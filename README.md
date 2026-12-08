@@ -39,3 +39,8 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 
 - Integracja CrazyGames zgłasza start, pauzę, wznowienie i koniec rozgrywki. „Jeszcze raz” zgłasza prośbę o reklamę między rundami. Brak reklamy lub błąd SDK pozwalają rozpocząć nową rundę. Zawalenie bloku uruchamia `happytime`. GitHub Pages działa samodzielnie. [Dokumentacja CrazyGames HTML5 SDK v3](https://docs.crazygames.com/sdk/intro/)
 - Manifest i ikony dzika (192 × 192 oraz 512 × 512) pozwalają dodać grę do ekranu głównego w obsługiwanej przeglądarce. Uruchom grę przez HTTPS i wybierz „Dodaj do ekranu głównego” albo „Zainstaluj aplikację”. Gra pobiera silnik 3D z CDN.
+
+## Ciężar klocków, nowe rośnięcie i finał z wieżowcem (Claude)
+- Materiały mają masę (`mass`): cegła i metal lecą krócej i ciężej spadają, szkło i liście rozsypują się szerzej. Dzik kopie odłamek tylko raz na kontakt (`dkick`, przerwa 0,45 s), a prędkość odłamków ma limit, więc nic już nie „wystrzeliwuje”.
+- Rozmiar zależy od `xp` (liczba rozwalonych klocków, auto w ruchu = 60), a nie od wyniku. Combo, misje i straszenie nabijają tylko wynik. Progi `TH=[0,300,900,1600,2900,4600]`, rośnięcie płynne bez skoków. W konsoli przy awansie jest log `[Rozwałka] poziom X po Y s` do wyważania.
+- Wieżowiec (poziom 6, róg północno-zachodni, ok. 3800 klocków) przewraca się dopiero po podcięciu podstawy z dwóch stron (`toppleAt=0.55`). Kamera odjeżdża, wieża się przechyla, a duże bryły kruszą się stopniowo przy kontakcie z ziemią (`crumble`). Ostatnia misja: „FINAŁ: przewróć wieżowiec”.
