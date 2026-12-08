@@ -9,3 +9,10 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 - Świat to tysiące voxeli (InstancedMesh), rozbite klocki stają się odłamkami z prostą fizyką.
 - Obiekty mają wymagany poziom; rośniesz, zdobywając punkty za szkody (progi w `TH`).
 - Duże budynki zapadają się, gdy zniszczysz ich odpowiednią część (`collapseAt`).
+
+## Efekty rozwałki
+
+- Szkło, tynk, cegła, drewno, metal i liście różnią się liczbą, wielkością i odbiciem odłamków. Każdy materiał ma własny syntetyczny dźwięk Web Audio. Szyba rozpada się na 3–4 drobne kawałki.
+- Uderzenia wzbijają pył w kolorze materiału, a zawalenie budynku tworzy dużą chmurę przy ziemi. Pył i odłamki korzystają z pul o stałym rozmiarze.
+- Przy generowaniu świata sąsiednie klocki przyciemniają wnęki. Cieplejsze słońce i lekkie rozmycie krawędzi kadru dają efekt makiety. Gdy spada płynność, gra kolejno wyłącza rozmycie i cienie oraz obniża rozdzielczość renderowania. Stabilna płynność pozwala przywrócić wyższą jakość.
+- Kontakt z przeszkodą wywołuje krótki wstrząs kamery i wibrację na obsługiwanych urządzeniach. Zawalenie budynku daje mocniejszy wstrząs i dłuższą wibrację. Przy zawaleniu bloku akcja zwalnia na około 0,4 s, a licznik rundy zachowuje dotychczasowe tempo.
