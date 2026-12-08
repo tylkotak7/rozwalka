@@ -210,10 +210,12 @@ const materials=[
 const paint=(color,material)=>color|(material<<24);
 const vx=new Float32Array(MAXV),vy=new Float32Array(MAXV),vz=new Float32Array(MAXV);
 const vcol=new Uint32Array(MAXV),vobj=new Int32Array(MAXV),vmat=new Uint8Array(MAXV),alive=new Uint8Array(MAXV);
-let NV=0;const objs=[];const grid=new Map(),cols=new Map();
+let NV=0;const objs=[];const grid=new Map(),cols=new Map(),cellMap=new Map();
+const cix=new Int16Array(MAXV),ciy=new Int16Array(MAXV),ciz=new Int16Array(MAXV);
+const cellKey=(o,ix,iy,iz)=>(((o*256+iy)*1200)+(ix+600))*1200+(iz+600);
 const ck=(cx,cz)=>(cx+500)*1000+(cz+500);
 const colKey=i=>(Math.floor(vx[i]/S)+2000)*5000+(Math.floor(vz[i]/S)+2000);
-function obj(name,minLevel,val,collapseAt){const o={id:objs.length,name,minLevel,val,collapseAt,total:0,broken:0,earned:0,collapsed:false,done:false,ids:[]};objs.push(o);return o;}
+function obj(name,minLevel,val,collapseAt){const o={id:objs.length,name,minLevel,val,collapseAt,total:0,broken:0,earned:0,collapsed:false,done:false,ground0:0,hx:0,hz:1,ids:[]};objs.push(o);return o;}
 function put(o,x0,z0,i,j,k,c){if(NV>=MAXV||c==null)return;vx[NV]=x0+i*S+S/2;vy[NV]=j*S+S/2;vz[NV]=z0+k*S+S/2;vcol[NV]=c&0xffffff;vmat[NV]=c>>>24;vobj[NV]=o.id;alive[NV]=1;o.ids.push(NV);o.total++;NV++;}
 function box(o,x0,z0,w,h,d,cf,hollow){for(let i=0;i<w;i++)for(let j=0;j<h;j++)for(let k=0;k<d;k++){if(hollow&&i>0&&i<w-1&&k>0&&k<d-1&&j<h-1)continue;put(o,x0,z0,i,j,k,cf(i,j,k));}}
 const pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -243,7 +245,7 @@ function cow(x0,z0){const o=obj('Krowa',2,15,0.2),sp=()=>Math.random()<0.3?0x2a2
 function hay(x0,z0){const o=obj('Siano',1,4,0.3);box(o,x0,z0,4,3,4,(i,j,k)=>((i===0||i===3)&&(k===0||k===3))?null:paint(j%2?0xe0c050:0xd4b040,LEAVES),false);}
 
 function genWorld(){
- NV=0;objs.length=0;grid.clear();cols.clear();
+ NV=0;objs.length=0;grid.clear();cols.clear();cellMap.clear();
  blok(-24,-22,20,10,18);blok(-24,8,20,10,18);blok(8,-24,10,20,16);
  shop(16,-10);kiosk(5,-8);
  for(const[x,z]of[[-14,24],[-24,30],[-36,22],[10,24],[22,30],[32,22]])house(x,z);
@@ -257,7 +259,8 @@ function genWorld(){
  for(let x=-44;x<-6;x+=4.5)fence(x,19);for(let x=6;x<44;x+=4.5)fence(x,19);
  for(let n=0;n<9;n++)cow(-40+Math.random()*60,-44+Math.random()*11);
  for(let n=0;n<6;n++)hay(-42+Math.random()*80,-42+Math.random()*9);
- for(let i=0;i<NV;i++){const g=ck(Math.floor(vx[i]),Math.floor(vz[i]));let a=grid.get(g);if(!a)grid.set(g,a=[]);a.push(i);const c=colKey(i);let b=cols.get(c);if(!b)cols.set(c,b=[]);b.push(i);}
+ for(let i=0;i<NV;i++){const g=ck(Math.floor(vx[i]),Math.floor(vz[i]));let a=grid.get(g);if(!a)grid.set(g,a=[]);a.push(i);const c=colKey(i);let b=cols.get(c);if(!b)cols.set(c,b=[]);b.push(i);
+  cix[i]=Math.floor(vx[i]/S);ciy[i]=Math.round((vy[i]-S/2)/S);ciz[i]=Math.floor(vz[i]/S);cellMap.set(cellKey(vobj[i],cix[i],ciy[i],ciz[i]),i);if(ciy[i]===0)objs[vobj[i]].ground0++;}
 }
 
 const vGeo=new THREE.BoxGeometry(S,S,S),vMat=new THREE.MeshLambertMaterial();
@@ -293,7 +296,7 @@ function fxRandom(){
  fxSeed^=fxSeed<<13;fxSeed^=fxSeed>>>17;fxSeed^=fxSeed<<5;
  return (fxSeed>>>0)/4294967296;
 }
-const DN=2800;
+const DN=4200;
 const deb=new THREE.InstancedMesh(new THREE.BoxGeometry(S*0.92,S*0.92,S*0.92),new THREE.MeshLambertMaterial(),DN);
 deb.receiveShadow=true;deb.frustumCulled=false;scene.add(deb);
 deb.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -304,9 +307,9 @@ deb.setColorAt(0,tc.setHex(0xffffff));deb.instanceColor.setUsage(THREE.DynamicDr
 deb.count=0;
 const dum=new THREE.Object3D();
 function clearDebris(){deb.count=0;dHead=0;}
-function spawn(i,ax,ay,az){
+function spawn(i,ax,ay,az,limit=99){
  const material=materials[vmat[i]];
- const count=material.fragments+(material.extra&&fxRandom()<0.5?1:0);
+ const count=Math.min(limit,material.fragments+(material.extra&&fxRandom()<0.5?1:0));
  const spin=Math.hypot(ax,ay,az)*2;
  const spread=material.spread*7;
  stat.getColorAt(i,tc);
@@ -493,17 +496,120 @@ function collapseEffects(o,x,z){
  shake=Math.max(shake,building?1.35:0.98);
  if(building)slowMotion=SLOW_MOTION_TIME;
 }
-function breakV(i,ax,ay,az,direct=false){if(!alive[i])return;alive[i]=0;stat.setMatrixAt(i,ZERO);statDirty=true;spawn(i,ax,ay,az);
- impactDust(i,direct);materialSound(vmat[i]);
- if(direct){haptic(18);shake=Math.max(shake,0.26);}
+function scoreVoxel(i){
  const o=objs[vobj[i]];o.broken++;if(o.broken===1){combo++;if(combo>maxCombo)maxCombo=combo;}comboT=2.5;
  const g=o.val*(1+Math.min(combo,20)*0.15);score+=g;o.earned+=g;
- const col=cols.get(colKey(i));if(col)for(const j of col)if(alive[j]&&vobj[j]===o.id&&vy[j]>vy[i])fall(j);
  if(!o.done&&o.broken>=o.total*Math.min(0.5,o.collapseAt+0.15)){o.done=true;destroyed++;popup('+'+Math.round(o.earned)+' '+o.name,vx[i],vy[i]+1.5,vz[i],'gold');}
- if(!o.collapsed&&o.broken>o.total*o.collapseAt)collapse(o);}
-function fall(j){breakV(j,(Math.random()-0.5)*1.2,-0.3,(Math.random()-0.5)*1.2);}
-function collapse(o){o.collapsed=true;let cx=0,cz=0,n=0;for(const i of o.ids)if(alive[i]){collapseQ.push([i,clock+Math.random()*0.6]);cx+=vx[i];cz+=vz[i];n++;}
- if(o.total>200&&n){hitStop=0.09;collapseEffects(o,cx/n,cz/n);thump();popup('ZAWALIŁ SIĘ!',cx/n,6,cz/n,'red');}else shake=Math.max(shake,0.18);}
+}
+function breakV(i,ax,ay,az,direct=false){if(!alive[i])return;alive[i]=0;stat.setMatrixAt(i,ZERO);statDirty=true;spawn(i,ax,ay,az);
+ impactDust(i,direct);materialSound(vmat[i]);
+ const o=objs[vobj[i]];
+ if(direct){haptic(18);shake=Math.max(shake,0.26);const l=Math.hypot(ax,az)||1;o.hx=ax/l;o.hz=az/l;}
+ dirtyObjs.add(o.id);scoreVoxel(i);}
+
+// ===== Statyka i odpadające bryły =====
+// Po każdym uszkodzeniu sprawdzamy, które klocki obiektu nadal łączą się z ziemią.
+// Oderwane kawałki spadają jako jedna bryła i pękają dopiero przy uderzeniu o ziemię.
+// Konstrukcja, która straciła zbyt dużo podparcia albo ma środek ciężkości poza podstawą, przechyla się i przewraca.
+const chunks=[],dirtyObjs=new Set();
+const visit=new Uint32Array(MAXV);let visitId=1;
+const NB=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+const qT=new THREE.Quaternion(),vT=new THREE.Vector3(),vT2=new THREE.Vector3(),ONE=new THREE.Vector3(1,1,1);
+function flood(seed,id,start,out){
+ visit[seed]=id;out.push(seed);
+ for(let h=0;h<out.length;h++){const i=out[h],o=vobj[i];
+  for(const n of NB){const j=cellMap.get(cellKey(o,cix[i]+n[0],ciy[i]+n[1],ciz[i]+n[2]));
+   if(j!==undefined&&alive[j]&&visit[j]<start){visit[j]=id;out.push(j);}}}
+}
+function checkObject(o){
+ const start=++visitId,live=[];
+ for(const i of o.ids)if(alive[i])live.push(i);
+ if(!live.length||!o.ground0)return;
+ const base=o.ground0/o.total;
+ for(const i of live){
+  if(ciy[i]!==0||visit[i]>=start)continue;
+  const comp=[];flood(i,++visitId,start,comp);
+  let cx=0,cy=0,cz=0,sx=0,sz=0,minx=1e9,maxx=-1e9,minz=1e9,maxz=-1e9;const ground=[];
+  for(const j of comp){cx+=vx[j];cy+=vy[j];cz+=vz[j];if(ciy[j]===0){ground.push(j);sx+=vx[j];sz+=vz[j];minx=Math.min(minx,vx[j]);maxx=Math.max(maxx,vx[j]);minz=Math.min(minz,vz[j]);maxz=Math.max(maxz,vz[j]);}}
+  const m=comp.length,g=ground.length;cx/=m;cy/=m;cz/=m;sx/=g;sz/=g;
+  const pad=S*0.6,outside=cx<minx-pad||cx>maxx+pad||cz<minz-pad||cz>maxz+pad;
+  if(m>=6&&((g/m)/base<0.4||outside))topple(o,comp,cx,cy,cz,sx,sz,ground);
+ }
+ for(const i of live){
+  if(visit[i]>=start)continue;
+  const comp=[];flood(i,++visitId,start,comp);
+  if(comp.length<=2){for(const j of comp)breakV(j,o.hx*2,1,o.hz*2);continue;}
+  const sp=1+Math.random()*1.5;
+  makeChunk(o,comp,'free',{vel:new THREE.Vector3(o.hx*1.6,0.5,o.hz*1.6),w:new THREE.Vector3(o.hz*sp,(Math.random()-0.5)*0.6,-o.hx*sp)});
+ }
+}
+function topple(o,comp,cx,cy,cz,sx,sz,ground){
+ let dx=cx-sx,dz=cz-sz,l=Math.hypot(dx,dz);
+ if(l<0.15){dx=o.hx;dz=o.hz;l=Math.hypot(dx,dz)||1;}
+ dx/=l;dz/=l;
+ let k=0;for(const j of ground){const p=(vx[j]-sx)*dx+(vz[j]-sz)*dz;if(p>k)k=p;}k+=S/2;
+ makeChunk(o,comp,'tip',{pivot:new THREE.Vector3(sx+dx*k,0,sz+dz*k),axis:new THREE.Vector3(dz,0,-dx),omega:0.12});
+ if(comp.length>120){creak(comp.length>400);if(!o.collapsed){o.collapsed=true;hitStop=0.06;collapseEffects(o,cx,cz);popup('WALI SIĘ!',cx,cy*2+1,cz,'red');}}
+}
+function makeChunk(o,comp,mode,opts){
+ const n=comp.length;let cx=0,cy=0,cz=0;
+ for(const i of comp){cx+=vx[i];cy+=vy[i];cz+=vz[i];alive[i]=0;}
+ cx/=n;cy/=n;cz/=n;
+ const lx=new Float32Array(n),ly=new Float32Array(n),lz=new Float32Array(n);
+ for(let k=0;k<n;k++){const i=comp[k];lx[k]=vx[i]-cx;ly[k]=vy[i]-cy;lz[k]=vz[i]-cz;}
+ const c=Object.assign({o,ids:comp,lx,ly,lz,wx:new Float32Array(n),wy:new Float32Array(n),wz:new Float32Array(n),
+  com0:new THREE.Vector3(cx,cy,cz),pos:new THREE.Vector3(cx,cy,cz),q:new THREE.Quaternion(),vel:new THREE.Vector3(),w:new THREE.Vector3(),
+  mode,theta:0,omega:0,pivot:null,axis:null,age:0},opts);
+ chunks.push(c);return c;
+}
+function updChunks(dt){
+ for(let n=chunks.length-1;n>=0;n--){const c=chunks[n];c.age+=dt;
+  if(c.mode==='tip'){
+   const H=Math.max(1,c.com0.y*2);
+   c.omega+=dt*(40/H)*Math.sin(c.theta+0.12);c.theta+=c.omega*dt;
+   c.q.setFromAxisAngle(c.axis,c.theta);
+   c.pos.copy(c.com0).sub(c.pivot).applyQuaternion(c.q).add(c.pivot);
+   if(c.theta>0.95){c.mode='free';c.w.copy(c.axis).multiplyScalar(c.omega);vT.copy(c.pos).sub(c.pivot);c.vel.crossVectors(c.w,vT);}
+  }else{
+   c.vel.y-=28*dt;c.pos.addScaledVector(c.vel,dt);
+   const wl=c.w.length();if(wl>1e-4){qT.setFromAxisAngle(vT.copy(c.w).divideScalar(wl),wl*dt);c.q.premultiply(qT);}
+  }
+  let minY=1e9;
+  for(let k=0;k<c.ids.length;k++){
+   vT.set(c.lx[k],c.ly[k],c.lz[k]).applyQuaternion(c.q).add(c.pos);
+   c.wx[k]=vT.x;c.wy[k]=vT.y;c.wz[k]=vT.z;if(vT.y<minY)minY=vT.y;
+   M.compose(vT,c.q,ONE);stat.setMatrixAt(c.ids[k],M);
+  }
+  statDirty=true;
+  if(minY<S*0.38||c.age>7)shatter(c,n);
+ }
+}
+function shatter(c,n){
+ chunks.splice(n,1);
+ if(c.mode==='tip'){c.w.copy(c.axis).multiplyScalar(c.omega);vT.copy(c.pos).sub(c.pivot);c.vel.crossVectors(c.w,vT);}
+ const size=c.ids.length,big=size>150,lim=size>60?1:2;let ix=0,iz=0,cnt=0;
+ for(let k=0;k<size;k++){const i=c.ids[k];
+  vT.set(c.wx[k]-c.pos.x,c.wy[k]-c.pos.y,c.wz[k]-c.pos.z);vT2.crossVectors(c.w,vT).add(c.vel);
+  vx[i]=c.wx[k];vy[i]=Math.max(c.wy[k],S*0.5);vz[i]=c.wz[k];
+  const low=c.wy[k]<1.4;
+  const ax=vT2.x*0.55+(Math.random()-0.5)*3,az=vT2.z*0.55+(Math.random()-0.5)*3;
+  const ay=low?1.5+Math.random()*4.5:vT2.y*0.6+Math.random()*2;
+  stat.setMatrixAt(i,ZERO);spawn(i,ax,ay,az,lim);scoreVoxel(i);
+  if(low){ix+=c.wx[k];iz+=c.wz[k];cnt++;}
+ }
+ statDirty=true;
+ if(cnt){ix/=cnt;iz/=cnt;}else{ix=c.pos.x;iz=c.pos.z;}
+ const mat=vmat[c.ids[0]];
+ dustBurst(ix,0.25,iz,mat,Math.min(90,8+Math.round(size/8)),Math.min(6,0.6+Math.sqrt(size)*0.13),true);
+ materialSound(mat);
+ if(big){thump();haptic(150);shake=Math.max(shake,1.25);}else{shake=Math.max(shake,0.32);haptic(35);}
+}
+function creak(big){noise(big?0.4:0.25,big?110:220,big?1.3:0.6,'lowpass');ring(big?62:120,0.07,big?1.1:0.5);}
+function processDirty(){
+ if(!dirtyObjs.size)return;
+ const list=[...dirtyObjs];dirtyObjs.clear();
+ for(const id of list)checkObject(objs[id]);
+}
 
 function levelUp(){P.level++;toast('Poziom '+P.level+'! Teraz: '+UNLOCK[P.level]);noise(0.4,1200,0.4,'highpass');}
 
@@ -583,7 +689,7 @@ function updHud(){
 
 function startGame(m){
  initAudio();if(AC&&AC.state==='suspended')AC.resume();
- mode=m;genWorld();buildStatic();clearDebris();clearDust();collapseQ.length=0;
+ mode=m;genWorld();buildStatic();clearDebris();clearDust();collapseQ.length=0;chunks.length=0;dirtyObjs.clear();
  shake=shakePhase=hitStop=slowMotion=0;
  Object.assign(P,{x:0,z:10,px:0,pz:10,dir:Math.PI,spd:0,level:1,scale:1,dash:0,cd:0});
  score=0;combo=0;comboT=0;maxCombo=0;destroyed=0;timeLeft=GAME_T;
@@ -625,6 +731,7 @@ function frame(now){requestAnimationFrame(frame);
  slowMotion=Math.max(0,slowMotion-Math.min(elapsed,0.25));clock+=dt;
  if(state==='play'){timeLeft-=roundDt;comboT-=roundDt;if(comboT<=0)combo=0;updPlayer(dt);while(P.level<6&&score>=TH[P.level])levelUp();if(timeLeft<=0)endGame();}
  for(let n=collapseQ.length-1;n>=0;n--){const q=collapseQ[n];if(q[1]<=clock){const i=q[0];collapseQ.splice(n,1);if(alive[i])breakV(i,(Math.random()-0.5)*2,-0.5-Math.random(),(Math.random()-0.5)*2);}}
+ processDirty();updChunks(dt);
  if(statDirty){stat.instanceMatrix.needsUpdate=true;statDirty=false;}
  updDebris(dt);updateDust(dt);updModels(dt);updCamera(realDt);if(state==='play')updHud();
  render();}
