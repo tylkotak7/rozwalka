@@ -28,3 +28,14 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 - Nowe obiekty: wesołe miasteczko (diabelski młyn od poziomu 5, karuzela, dmuchany zamek, kasa biletowa), supermarket z parkingiem i wózkami, latarnie, przystanki, billboard, plac zabaw, krasnale.
 - Życie: przechodnie (uciekają, nie da się ich skrzywdzić), gołębie, ruch uliczny (auta hamują przed graczem; od poziomu 2 da się je staranować).
 - Rośnięcie: progi `TH` dopasowane do mapy, a rozmiar rośnie płynnie z postępem do następnego poziomu (`growthTarget`), z „podskokiem” przy awansie.
+
+## Ustawienia i ładowanie
+
+- Zębatka w menu oraz pauza w rundzie (przycisk obok licznika lub klawisz Esc) otwierają ustawienia dźwięku, wibracji i jakości grafiki. Wybory są zapisywane lokalnie w przeglądarce. Pauza zatrzymuje licznik i ruch obiektów do chwili wznowienia.
+- W trybie Auto gra dobiera jakość do płynności. Niska, Średnia i Wysoka korzystają ze stałych ustawień renderowania.
+- Pasek ładowania pokazuje etapy pobrania three.js i przygotowania planszy. Jeśli gra się nie uruchomi, można ponowić próbę.
+
+## CrazyGames i ekran główny
+
+- Integracja CrazyGames zgłasza start, pauzę, wznowienie i koniec rozgrywki. „Jeszcze raz” zgłasza prośbę o reklamę między rundami. Brak reklamy lub błąd SDK pozwalają rozpocząć nową rundę. Zawalenie bloku uruchamia `happytime`. GitHub Pages działa samodzielnie. [Dokumentacja CrazyGames HTML5 SDK v3](https://docs.crazygames.com/sdk/intro/)
+- Manifest i ikony dzika (192 × 192 oraz 512 × 512) pozwalają dodać grę do ekranu głównego w obsługiwanej przeglądarce. Uruchom grę przez HTTPS i wybierz „Dodaj do ekranu głównego” albo „Zainstaluj aplikację”. Gra pobiera silnik 3D z CDN.

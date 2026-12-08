@@ -3,10 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#d6452e">
 <title>Rozwałka: Dzik i Tornado</title>
 <meta name="claude:search" content="Przeglądarkowa gra 3D w stylu voxel, w której grasz dzikiem albo trąbą powietrzną i rozwalasz miasteczko zbudowane z małych klocków. Sterujesz palcem, rośniesz z każdym zniszczeniem i odblokowujesz coraz większe cele: stragany, auta, domy, sklep i bloki. Gra zręcznościowa z fizyką rozpadu, podobna do gier typu rośnij i niszcz.">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/dzik-192.png">
+<link rel="apple-touch-icon" href="./icons/dzik-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 /* VOICE: głośna, kreskówkowa zręcznościówka. IDEA: miasteczko z klocków do rozwalenia.
    PICTURE: cały ekran to scena 3D. COLOUR: niebo, zieleń, ciepły brąz dzika, czerwień akcentu.
@@ -19,6 +23,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 .lab{font-size:12px;font-weight:500;opacity:.9}
 .big{font-size:22px;font-weight:800;line-height:1.1}
 #score{color:#ffd35a}#combo{color:#ff8fc0;font-size:30px;text-align:center}#time{text-align:right}
+#roundRight{display:flex;align-items:flex-start;justify-content:flex-end;gap:8px}
 #lvlwrap{grid-column:1/4;display:flex;align-items:center;gap:8px;margin-top:4px}
 #lvlbar{flex:1;height:12px;border-radius:6px;background:rgba(0,0,0,.35);overflow:hidden}
 #lvlfill{height:100%;width:0;background:#7ee08a;transition:width .2s}
@@ -49,16 +54,44 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
 .stats div{background:#f1e4c8;border-radius:12px;padding:8px}.stats b{display:block;font-size:22px;font-weight:800;color:#d6452e}
 .small{font-size:12px;opacity:.7}
+.menu-head{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center}
+.menu-head h1{grid-column:2;font-size:clamp(28px,9vw,44px)}
+.icon-button{width:44px;height:44px;border:0;border-radius:12px;display:grid;place-items:center;cursor:pointer}
+#menuSettings{background:#f1e4c8;color:#3a2a1a;font:25px system-ui,sans-serif}
+#pause{background:rgba(30,40,44,.78);color:#fff;pointer-events:auto}
+#pause span{display:block;width:14px;height:16px;border-inline:5px solid currentColor}
+.icon-button:focus-visible,.btn:focus-visible,.setting input:focus-visible,.setting select:focus-visible{outline:3px solid #197948;outline-offset:3px}
+.btn:disabled{opacity:.62;cursor:default}
+#settings{margin:auto;border:0;max-height:calc(100% - 32px);width:min(380px,calc(100% - 32px))}
+#settings::backdrop{background:rgba(14,24,30,.6)}
+#settings h2{color:#a82e1c;font-size:30px;margin-bottom:12px}
+.setting{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;text-align:left;border-bottom:1px solid #ead8b9}
+.setting input{width:22px;height:22px;margin-inline:8px;accent-color:#a82e1c}
+.setting select{max-width:60%;padding:8px;border:1px solid #b49b76;border-radius:8px;background:#fffdf7;color:#3a2a1a;font:inherit}
+#loading{z-index:2;background:#a8d8f0}
+#loading progress{display:block;width:100%;height:14px;margin-top:16px;accent-color:#a82e1c}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 
+<div id="loading" class="panel">
+  <div class="card">
+    <h1>Rozwałka</h1>
+    <progress id="loadingProgress" max="100" value="8" aria-label="Postęp ładowania"></progress>
+    <p id="loadingText" role="status">Przygotowuję grę…</p>
+    <button class="btn hide" id="retryLoad" type="button">Spróbuj ponownie</button>
+  </div>
+</div>
+
 <div id="hud" class="hide">
   <div><div class="lab">Szkody</div><div class="big" id="score">0 zł</div></div>
   <div class="big" id="combo"></div>
-  <div id="time"><div class="lab">Czas</div><div class="big" id="timer">1:40</div></div>
+  <div id="roundRight">
+    <div id="time"><div class="lab">Czas</div><div class="big" id="timer">1:40</div></div>
+    <button class="icon-button" id="pause" aria-label="Pauza i ustawienia" type="button"><span aria-hidden="true"></span></button>
+  </div>
   <div id="lvlwrap"><div id="lvltxt">Poziom 1</div><div id="lvlbar"><div id="lvlfill"></div></div></div>
 </div>
 <button id="act" class="hide">Szarża</button>
@@ -67,15 +100,18 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 <div id="mission" class="hide"><span id="mText"></span><span id="mProg"></span></div>
 <div id="arrow" class="hide"></div>
 
-<div id="menu" class="panel">
+<div id="menu" class="panel hide">
   <div class="card">
-    <h1>Rozwałka</h1>
+    <div class="menu-head">
+      <h1>Rozwałka</h1>
+      <button class="icon-button" id="menuSettings" aria-label="Ustawienia" type="button"><span aria-hidden="true">⚙︎</span></button>
+    </div>
     <p>Miasteczko z klocków czeka. Rozwalaj małe rzeczy, rośnij i zrównaj z ziemią nawet bloki.</p>
     <div class="pick">
       <button id="pDzik">Dzik<span>taranuje i szarżuje</span></button>
       <button id="pTor">Tornado<span>wciąga wszystko</span></button>
     </div>
-    <p class="small">Przeciągnij palcem w dowolnym miejscu, żeby się ruszać. Na komputerze: WASD i spacja.</p>
+    <p class="small">Przeciągnij palcem w dowolnym miejscu, żeby się ruszać. Na komputerze: WASD, spacja i Esc (pauza).</p>
     <p class="small" id="best"></p>
   </div>
 </div>
@@ -91,16 +127,74 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
     </div>
     <button class="btn" id="again">Jeszcze raz</button>
     <button class="btn alt" id="toMenu">Zmień postać</button>
+    <p class="small hide" id="adStatus" role="status"></p>
   </div>
 </div>
 
+<dialog id="settings" class="card" aria-labelledby="settingsTitle">
+  <h2 id="settingsTitle">Ustawienia</h2>
+  <label class="setting">Dźwięk <input type="checkbox" id="soundSetting"></label>
+  <label class="setting">Jakość grafiki
+    <select id="qualitySetting">
+      <option value="auto">Auto</option>
+      <option value="low">Niska</option>
+      <option value="medium">Średnia</option>
+      <option value="high">Wysoka</option>
+    </select>
+  </label>
+  <label class="setting">Wibracje <input type="checkbox" id="vibrationSetting"></label>
+  <form method="dialog"><button class="btn" id="closeSettings" autofocus>Zamknij</button></form>
+</dialog>
+
 <script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-{
 const $=id=>document.getElementById(id);
+function loadStep(value,text){
+ $('loadingProgress').value=value;
+ $('loadingText').textContent=text;
+}
+async function loadCrazyGames(){
+ const host=location.hostname;
+ const local=['localhost','127.0.0.1','[::1]'].includes(host);
+ const forced=new URLSearchParams(location.search).get('useLocalSdk')==='true';
+ if(!window.CrazyGames?.SDK){
+  if(window.parent===window&&!local&&!forced&&!/(^|\.)crazygames\.(com|net)$/.test(host))return null;
+  await new Promise((resolve,reject)=>{
+   const script=document.createElement('script');
+   script.src='https://sdk.crazygames.com/crazygames-sdk-v3.js';
+   script.onload=resolve;script.onerror=reject;
+   document.head.appendChild(script);
+  });
+ }
+ const sdk=window.CrazyGames?.SDK;
+ if(!sdk)return null;
+ await sdk.init();
+ return sdk.environment==='crazygames'||sdk.environment==='local'?sdk:null;
+}
+
+async function bootGame(){
+ const sdkReady=loadCrazyGames().catch(()=>null);
+ // Na wolnym połączeniu gra może ruszyć zanim odpowie opcjonalne SDK.
+ const sdkWindow=Promise.race([sdkReady,new Promise(resolve=>setTimeout(resolve,2200))]);
+ loadStep(15,'Wczytuję silnik 3D…');
+ const THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
+ loadStep(65,'Buduję miasteczko…');
+ await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
+
 const S=0.5, GY=S*0.46, GAME_T=100;
 const TH=[0,300,1000,2600,5500,10000];
 const UNLOCK={2:'auta, karuzela, przystanki i krowy',3:'domy, stodoła i dmuchany zamek',4:'supermarket',5:'bloki i diabelski młyn!',6:'wszystko!'};
+const SETTINGS_KEY='rozwalka_settings';
+const qualityPresets={auto:3,low:0,medium:2,high:3};
+const prefs={sound:true,quality:'auto',vibration:true};
+try{
+ const saved=JSON.parse(localStorage.getItem(SETTINGS_KEY));
+ if(typeof saved?.sound==='boolean')prefs.sound=saved.sound;
+ if(saved&&Object.hasOwn(qualityPresets,saved.quality))prefs.quality=saved.quality;
+ if(typeof saved?.vibration==='boolean')prefs.vibration=saved.vibration;
+}catch(e){}
+function saveSettings(){
+ try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(prefs));}catch(e){}
+}
 
 const renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:true});
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -170,7 +264,12 @@ function setQuality(level){
  renderer.shadowMap.enabled=qualityModes[level].shadows;
  resize();
 }
+function applyQualityPreference(){
+ qualityTime=qualityFrames=fastWindows=0;
+ setQuality(qualityPresets[prefs.quality]);
+}
 function measureQuality(elapsed){
+ if(prefs.quality!=='auto')return;
  if(document.hidden||elapsed>0.25){
   qualityTime=qualityFrames=fastWindows=0;
   return;
@@ -193,7 +292,7 @@ function render(){
  renderer.setRenderTarget(focusTarget);renderer.render(scene,camera);
  renderer.setRenderTarget(null);renderer.render(focusScene,focusCamera);
 }
-addEventListener('resize',resize);setQuality(quality);
+addEventListener('resize',resize);applyQualityPreference();
 
 function plane(w,d,x,z,c,y=0){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshLambertMaterial({color:c}));m.rotation.x=-Math.PI/2;m.position.set(x,y,z);m.receiveShadow=true;scene.add(m);}
 plane(240,240,0,0,0x8cc063);
@@ -479,30 +578,51 @@ function updateDust(dt){
  if(dustChanged){dustTint.needsUpdate=true;dustChanged=false;}
 }
 
-let AC=null,noiseBuf=null,wind=null,sfxBudget=0;
+let AC=null,audioOut=null,noiseBuf=null,wind=null,sfxBudget=0,sdkMuted=false;
 const nextMaterialSound=new Float64Array(materials.length);
-function initAudio(){if(AC)return;try{AC=new(window.AudioContext||window.webkitAudioContext)();const n=AC.sampleRate;noiseBuf=AC.createBuffer(1,n,AC.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;}catch(e){AC=null;}}
-function noise(vol,freq,dur,type='bandpass'){if(!AC)return;try{const s=AC.createBufferSource();s.buffer=noiseBuf;const f=AC.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=1;const g=AC.createGain(),t=AC.currentTime;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);s.connect(f).connect(g).connect(AC.destination);s.start(t,fxRandom()*0.5,dur+0.05);}catch(e){}}
+function canHear(){return prefs.sound&&!sdkMuted&&!adPending&&state==='play';}
+function syncAudio(){
+ const audible=canHear();
+ if(audioOut)audioOut.gain.value=audible?1:0;
+ if(audible&&mode==='tornado')windStart();else windStop();
+}
+function activateAudio(){
+ if(!prefs.sound)return;
+ initAudio();
+ if(AC?.state==='suspended')AC.resume().catch(()=>{});
+}
+function initAudio(){
+ if(AC)return;
+ try{
+  AC=new(window.AudioContext||window.webkitAudioContext)();
+  audioOut=AC.createGain();audioOut.gain.value=0;audioOut.connect(AC.destination);
+  const n=AC.sampleRate;
+  noiseBuf=AC.createBuffer(1,n,n);
+  const d=noiseBuf.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
+ }catch(e){AC=null;audioOut=null;}
+}
+function noise(vol,freq,dur,type='bandpass'){if(!AC||!canHear())return;try{const s=AC.createBufferSource();s.buffer=noiseBuf;const f=AC.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=1;const g=AC.createGain(),t=AC.currentTime;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);s.connect(f).connect(g).connect(audioOut);s.start(t,fxRandom()*0.5,dur+0.05);}catch(e){}}
 function ring(freq,volume,duration){
- if(!AC)return;
+ if(!AC||!canHear())return;
  try{
   const osc=AC.createOscillator(),gain=AC.createGain(),now=AC.currentTime;
   osc.frequency.setValueAtTime(freq,now);
   gain.gain.setValueAtTime(volume,now);
   gain.gain.exponentialRampToValueAtTime(0.001,now+duration);
-  osc.connect(gain).connect(AC.destination);osc.start(now);osc.stop(now+duration);
+  osc.connect(gain).connect(audioOut);osc.start(now);osc.stop(now+duration);
  }catch(e){}
 }
 function materialSound(id){
- if(!AC||sfxBudget<=0||AC.currentTime<nextMaterialSound[id])return;
+ if(!AC||!canHear()||sfxBudget<=0||AC.currentTime<nextMaterialSound[id])return;
  sfxBudget--;nextMaterialSound[id]=AC.currentTime+0.065;
  const material=materials[id];
  const pitch=0.86+fxRandom()*0.28;
  noise(material.volume,material.noise*pitch,material.duration,material.filter);
  if(material.ring)ring(material.ring*pitch,0.11,material.duration);
 }
-function thump(){if(!AC)return;try{const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.frequency.setValueAtTime(110,t);o.frequency.exponentialRampToValueAtTime(35,t+0.5);g.gain.setValueAtTime(0.6,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.6);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+0.65);}catch(e){}noise(0.5,300,0.7,'lowpass');}
-function windStart(){if(!AC||wind)return;try{const s=AC.createBufferSource();s.buffer=noiseBuf;s.loop=true;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=400;const g=AC.createGain();g.gain.value=0.08;s.connect(f).connect(g).connect(AC.destination);s.start();wind={s,f,g};}catch(e){}}
+function thump(){if(!AC||!canHear())return;try{const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.frequency.setValueAtTime(110,t);o.frequency.exponentialRampToValueAtTime(35,t+0.5);g.gain.setValueAtTime(0.6,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.6);o.connect(g).connect(audioOut);o.start(t);o.stop(t+0.65);}catch(e){}noise(0.5,300,0.7,'lowpass');}
+function windStart(){if(!AC||wind)return;try{const s=AC.createBufferSource();s.buffer=noiseBuf;s.loop=true;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=400;const g=AC.createGain();g.gain.value=0.08;s.connect(f).connect(g).connect(audioOut);s.start();wind={s,f,g};}catch(e){}}
 function windStop(){if(wind){try{wind.s.stop();}catch(e){}wind=null;}}
 
 function box3(w,h,d,c,x,y,z,parent){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color:c}));m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m;}
@@ -522,6 +642,7 @@ const tH=new Float32Array(TC),tA=new Float32Array(TC),tS=new Float32Array(TC);
 for(let i=0;i<TC;i++){tH[i]=Math.pow(Math.random(),0.8);tA[i]=Math.random()*6.28;tS[i]=0.7+Math.random()*0.8;tcm.setColorAt(i,tc.setHex(tH[i]<0.08?0x9a7a50:pick([0x8a8a8a,0xa5a5a5,0x777777,0xbcbcbc])));}
 
 let state='menu',mode='dzik',score=0,combo=0,comboT=0,maxCombo=0,destroyed=0,timeLeft=GAME_T,shake=0,hitStop=0,blockMsgT=0,clock=0;
+let crazySDK=null,sdkPlaying=false,adPending=false;
 const SLOW_MOTION_TIME=0.4;
 let slowMotion=0,shakePhase=0,nextHaptic=0;
 const P={x:0,z:10,px:0,pz:10,dir:Math.PI,spd:0,level:1,scale:1,dash:0,cd:0};
@@ -660,6 +781,7 @@ function updArrow(){
 }
 
 function haptic(duration){
+ if(!prefs.vibration||state!=='play')return;
  const now=performance.now();
  if(duration<50&&now<nextHaptic)return;
  try{
@@ -676,7 +798,10 @@ function collapseEffects(o,x,z){
  dustBurst(x,0.22,z,material,(building?76:48)+quality*12,radius,true);
  haptic(building?170:105);
  shake=Math.max(shake,building?1.35:0.98);
- if(building)slowMotion=SLOW_MOTION_TIME;
+ if(building){
+  slowMotion=SLOW_MOTION_TIME;
+  if(state==='play')sdkGame('happytime');
+ }
 }
 function scoreVoxel(i){
  const o=objs[vobj[i]];o.broken++;if(o.broken===1){combo++;if(combo>maxCombo)maxCombo=combo;}comboT=2.5;
@@ -870,19 +995,109 @@ function updHud(){
  const a=$('act');a.classList.toggle('cd',P.cd>0);
 }
 
+function sdkGame(event){
+ try{crazySDK?.game?.[event]?.();}catch(e){}
+}
+function syncGameplay(){
+ if(!crazySDK)return;
+ const playing=state==='play';
+ if(playing===sdkPlaying)return;
+ sdkPlaying=playing;
+ sdkGame(playing?'gameplayStart':'gameplayStop');
+}
+function connectCrazyGames(sdk){
+ if(!sdk)return;
+ crazySDK=sdk;
+ const readMute=settings=>{
+  sdkMuted=settings?.muteAudio===true;
+  syncAudio();
+ };
+ try{
+  readMute(sdk.game.settings);
+  sdk.game.addSettingsChangeListener?.(readMute);
+ }catch(e){}
+ syncGameplay();
+}
+function setAdPending(pending,text=''){
+ adPending=pending;
+ $('again').disabled=$('toMenu').disabled=pending;
+ const status=$('adStatus');
+ status.classList.toggle('hide',!pending);
+ status.textContent=text;
+ syncAudio();
+}
+function restartRound(){
+ if(state!=='end'||adPending)return;
+ activateAudio();
+ if(!crazySDK?.ad?.requestAd){startGame(mode);return;}
+ setAdPending(true,'Sprawdzam dostępność reklamy…');
+ let settled=false;
+ const finish=()=>{
+  if(settled)return;
+  settled=true;
+  clearTimeout(timer);
+  setAdPending(false);
+  startGame(mode);
+ };
+ const timer=setTimeout(finish,8000);
+ try{
+  const request=crazySDK.ad.requestAd('midgame',{
+   adStarted:()=>{
+    if(settled)return;
+    clearTimeout(timer);
+    setAdPending(true,'Reklama…');
+   },
+   adFinished:finish,
+   adError:finish
+  });
+  Promise.resolve(request).catch(finish);
+ }catch(e){finish();}
+}
+
+const settingsDialog=$('settings');
+function openSettings(){
+ if(settingsDialog.open||!(state==='menu'||state==='play'))return;
+ if(state==='play'){
+  state='paused';stopInput();syncAudio();syncGameplay();
+ }
+ $('soundSetting').checked=prefs.sound;
+ $('qualitySetting').value=prefs.quality;
+ $('vibrationSetting').checked=prefs.vibration;
+ $('closeSettings').textContent=state==='paused'?'Wznów grę':'Zamknij';
+ settingsDialog.showModal();
+}
+settingsDialog.addEventListener('close',()=>{
+ if(state!=='paused')return;
+ state='play';last=performance.now();activateAudio();syncAudio();syncGameplay();
+});
+$('menuSettings').onclick=$('pause').onclick=openSettings;
+$('soundSetting').onchange=e=>{
+ prefs.sound=e.target.checked;saveSettings();activateAudio();syncAudio();
+};
+$('qualitySetting').onchange=e=>{
+ prefs.quality=e.target.value;saveSettings();applyQualityPreference();
+};
+$('vibrationSetting').onchange=e=>{
+ prefs.vibration=e.target.checked;saveSettings();
+ if(!prefs.vibration){try{navigator.vibrate?.(0);}catch(e){}}
+};
+
 function startGame(m){
- initAudio();if(AC&&AC.state==='suspended')AC.resume();
+ activateAudio();stopInput();
  mode=m;genWorld();buildStatic();clearDebris();clearDust();collapseQ.length=0;chunks.length=0;dirtyObjs.clear();resetLife();
  shake=shakePhase=hitStop=slowMotion=0;
  Object.assign(P,{x:0,z:10,px:0,pz:10,dir:Math.PI,spd:0,level:1,scale:1,dash:0,cd:0});
  score=0;combo=0;comboT=0;maxCombo=0;destroyed=0;timeLeft=GAME_T;
  state='play';$('menu').classList.add('hide');$('end').classList.add('hide');$('hud').classList.remove('hide');$('act').classList.remove('hide');
- $('act').textContent=m==='dzik'?'Szarża':'Wir';windStop();if(m==='tornado')windStart();
+ $('act').textContent=m==='dzik'?'Szarża':'Wir';
  resetMissions();
+ updHud();
+ syncAudio();syncGameplay();
  toast(m==='dzik'?'Taranuj stragany i płoty!':'Zacznij od drzew i straganów!');
 }
 function endGame(){
- state='end';windStop();$('hud').classList.add('hide');$('mission').classList.add('hide');$('arrow').classList.add('hide');$('act').classList.add('hide');$('joy').classList.add('hide');
+ state='end';stopInput();syncAudio();syncGameplay();
+ for(const id of ['hud','act','mission','arrow'])$(id).classList.add('hide');
  const ranks=mode==='dzik'?['Prosiaczek','Dzik z lasu','Postrach osiedla','Burmistrz rozwałki','Legenda powiatu']:['Wietrzyk','Wichura','Trąba','Huragan','Kataklizm'];
  $('rank').textContent=ranks[Math.min(4,Math.floor(Math.log2(1+score/1500)))];
  $('eScore').textContent=fmt(score);$('eObj').textContent=destroyed;$('eCombo').textContent='x'+maxCombo;$('eLvl').textContent=P.level;
@@ -892,21 +1107,43 @@ function endGame(){
 function showBest(){try{const a=+localStorage.getItem('rozwalka_best_dzik')||0,b=+localStorage.getItem('rozwalka_best_tornado')||0;$('best').textContent=(a||b)?'Rekordy: dzik '+fmt(a)+' zł, tornado '+fmt(b)+' zł':'';}catch(e){}}
 
 $('pDzik').onclick=()=>startGame('dzik');$('pTor').onclick=()=>startGame('tornado');
-$('again').onclick=()=>startGame(mode);$('toMenu').onclick=()=>{state='menu';$('end').classList.add('hide');$('menu').classList.remove('hide');showBest();};
+$('again').onclick=restartRound;$('toMenu').onclick=()=>{if(adPending)return;state='menu';$('end').classList.add('hide');$('menu').classList.remove('hide');showBest();};
 function action(){if(state!=='play'||P.cd>0)return;P.dash=1.2;P.cd=3.5;noise(0.45,mode==='dzik'?180:500,0.5,'lowpass');shake=Math.max(shake,0.25);}
 $('act').addEventListener('pointerdown',e=>{e.stopPropagation();action();});
-addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space')action();});addEventListener('keyup',e=>{keys[e.code]=false;});
+addEventListener('keydown',e=>{
+ if(state!=='play'||settingsDialog.open)return;
+ if(e.code==='Escape'&&!e.repeat){e.preventDefault();openSettings();return;}
+ keys[e.code]=true;
+ if(e.code==='Space'&&!e.target.closest?.('button')){e.preventDefault();action();}
+});
+addEventListener('keyup',e=>{delete keys[e.code];});
 
 let jid=null,jx=0,jy=0;const joy=$('joy'),knob=$('knob');
 addEventListener('pointerdown',e=>{if(state!=='play'||jid!==null||e.target.closest('button'))return;jid=e.pointerId;jx=e.clientX;jy=e.clientY;joy.style.left=jx+'px';joy.style.top=jy+'px';knob.style.transform='';joy.classList.remove('hide');});
 addEventListener('pointermove',e=>{if(e.pointerId!==jid)return;let dx=e.clientX-jx,dy=e.clientY-jy;const d=Math.hypot(dx,dy),m=55;if(d>m){dx=dx/d*m;dy=dy/d*m;}knob.style.transform=`translate(${dx}px,${dy}px)`;input.x=dx/m;input.z=dy/m;if(d<8){input.x=input.z=0;}});
-const jend=e=>{if(e.pointerId!==jid)return;jid=null;input.x=input.z=0;joy.classList.add('hide');};
+function stopPointer(){jid=null;input.x=input.z=0;joy.classList.add('hide');}
+function stopInput(){
+ stopPointer();
+ for(const code of Object.keys(keys))delete keys[code];
+}
+const jend=e=>{if(e.pointerId===jid)stopPointer();};
 addEventListener('pointerup',jend);addEventListener('pointercancel',jend);
+addEventListener('blur',stopInput);
 
 genWorld();buildStatic();showBest();resetLife();
+updLife(0);updModels(0);updCamera(0);render();
+loadStep(95,'Kończę przygotowania…');
+sdkReady.then(connectCrazyGames);
+await sdkWindow;
+loadStep(100,'Gotowe!');
+$('loading').classList.add('hide');
+$('menu').classList.remove('hide');
+
 let last=performance.now();
 function frame(now){requestAnimationFrame(frame);
- const elapsed=(now-last)/1000;last=now;measureQuality(elapsed);
+ const elapsed=(now-last)/1000;last=now;
+ if(state==='paused'||adPending){render();return;}
+ measureQuality(elapsed);
  const realDt=Math.min(0.033,elapsed);
  let roundDt=realDt,dt=realDt;
  sfxBudget=2;impactDustBudget=24+quality*8;fallDustBudget=12+quality*4;
@@ -921,6 +1158,13 @@ function frame(now){requestAnimationFrame(frame);
  render();}
 requestAnimationFrame(frame);
 }
+bootGame().catch(error=>{
+ console.error(error);
+ $('loadingText').textContent='Nie udało się uruchomić gry. Sprawdź połączenie z internetem i obsługę WebGL.';
+ $('loadingProgress').classList.add('hide');
+ $('retryLoad').classList.remove('hide');
+ $('retryLoad').onclick=()=>location.reload();
+});
 </script>
 </body>
 </html>
