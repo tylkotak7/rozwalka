@@ -124,7 +124,7 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 
 - Każda mapa ma własną porę dnia (`skyColors`): Zakopane to mroźny poranek z różowym niebem, morze to jasne popołudnie, Port Gdańsk to złota godzina z pomarańczowym słońcem, Miasteczko to ciepłe późne popołudnie. Słońce świeci pod kątem z kierunku `dir`, niebo ma tarczę słońca, a cienie mają chłodny odcień nieba.
 - Cienie działają już od średniej jakości (mapa cieni 512 px), odłamki też rzucają cień.
-- W menu z napisu ROZWAŁKA cały czas osypują się klocki, a co 1,6–3,2 s jedna litera drży i odpada z niej większa garść. Efekt działa też przy włączonym ograniczeniu animacji w telefonie.
+- W menu z napisu ROZWAŁKA cały czas osypują się klocki, a co 3,2–6,4 s jedna litera lekko drży i odpada z niej większa garść. Efekt działa też przy włączonym ograniczeniu animacji w telefonie.
 
 ## Tryb DEMOLKA (Claude)
 
