@@ -237,6 +237,13 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #mini{width:86px;height:86px;border-width:3px}#mini.big{width:170px;height:170px}
 #mission{font-size:12px;padding:5px 9px 5px 10px;border-left-width:4px;max-width:calc(100% - 120px)}
 #mProg{font-size:11px}
+/* Online */
+#mapOnline{grid-column:1/-1;min-height:56px;color:#7fd6ff}
+.net-row{display:flex;gap:8px;align-items:center;margin:10px 0;color:var(--cream);font-size:14px}
+.net-row input{flex:1;min-width:0;height:44px;border-radius:8px;border:2px solid #735b3d;background:#1d1b19;color:#fff;font:700 18px Rubik,sans-serif;padding:0 10px;text-transform:uppercase}
+#netNick{text-transform:none}
+.net-result{font:400 20px Bungee,Rubik,sans-serif;color:#7fd6ff;margin:8px 0;text-align:center}
+.net-tag{position:fixed;transform:translate(-50%,-100%);font:800 13px Rubik,sans-serif;color:#7fd6ff;text-shadow:0 2px 0 #000;pointer-events:none;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -292,6 +299,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
       <button id="mapPort" class="map" type="button" aria-pressed="false">Port Gdańsk</button>
       <button id="mapPoz" class="map" type="button" aria-pressed="false">Poznań nocą</button>
       <button id="mapTown" class="map" type="button" aria-pressed="false">Miasteczko</button>
+      <button id="mapOnline" class="map" type="button">ONLINE<span class="st">pojedynek na żywo · DEMOLKA</span></button>
     </div>
     <p id="mapStory" class="map-story"></p>
     <div class="pick">
@@ -300,6 +308,16 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
     </div>
     <p class="small">Przeciągnij palcem w dowolnym miejscu, żeby się ruszać. Na komputerze: WASD, spacja i Esc (pauza).</p>
     <button class="btn alt" id="backFromCharacters" type="button">Wróć do menu</button>
+  </section>
+  <section id="onlineMenu" class="card screen-card hide" aria-labelledby="onlineTitle">
+    <h2 id="onlineTitle" tabindex="-1">Online: pojedynek</h2>
+    <p class="small">Dwóch graczy, jedno miasteczko, 60 sekund. Widzisz dzika przeciwnika i to, co rozwala. Wygrywa większa rozwałka.</p>
+    <label class="net-row">Twój nick <input id="netNick" maxlength="14" autocomplete="off"></label>
+    <button class="btn" id="netCreate" type="button">Stwórz pokój</button>
+    <div class="net-row"><input id="netCode" maxlength="4" placeholder="KOD" autocomplete="off" autocapitalize="characters"><button class="btn alt" id="netJoin" type="button">Dołącz</button></div>
+    <p id="netStatus" class="map-story" aria-live="polite"></p>
+    <button class="btn alt hide" id="netShare" type="button">Wyślij link znajomemu</button>
+    <button class="btn alt" id="backFromOnline" type="button">Wróć</button>
   </section>
   <section id="recordsMenu" class="card screen-card hide" aria-labelledby="recordsTitle">
     <h2 id="recordsTitle" tabindex="-1">Rekordy</h2>
@@ -320,6 +338,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
     <h2 id="rank" tabindex="-1">Koniec rundy</h2>
     <dl class="round-score"><dt>Wynik</dt><dd id="eScore">0 zł</dd></dl>
     <p id="eStars" class="stars-line"></p>
+    <p id="netResult" class="net-result hide"></p>
     <p class="record-badge hide" id="newRecord">Nowy rekord!</p>
     <dl class="round-stats">
       <div><dt>Rekord</dt><dd id="eRecord">0 zł</dd></div>
@@ -1973,12 +1992,15 @@ function collapseEffects(o,x,z){
 }
 let xpMul=1,xpBoost=1;
 function scoreVoxel(i,w=1){
- const o=objs[vobj[i]];xp+=w*xpMul*xpBoost;o.broken++;if(o.broken===1){combo++;if(combo>maxCombo)maxCombo=combo;}comboT=2.5;
- const g=o.val*(1+Math.min(combo,20)*0.15);score+=g;o.earned+=g;
+ const o=objs[vobj[i]];o.broken++;const mine=o.hitBy!=='opp';
+ if(mine){xp+=w*xpMul*xpBoost;if(o.broken===1){combo++;if(combo>maxCombo)maxCombo=combo;}comboT=2.5;
+ const g=o.val*(1+Math.min(combo,20)*0.15);score+=g;o.earned+=g;}
  if(o.explode&&!o.exploded&&o.broken>=Math.max(1,o.total*o.explode.at)){o.exploded=true;queueBoom(o.cx,o.cy||1,o.cz,o.explode.r,o.explode.p,0.12+Math.random()*0.22);}
- if(!o.done&&o.broken>=o.total*Math.min(0.5,o.collapseAt+0.15)){o.done=true;destroyed++;destroyedBy[o.name]=(destroyedBy[o.name]||0)+1;popup('+'+Math.round(o.earned)+' '+o.name,vx[i],vy[i]+1.5,vz[i],'gold');}
+ if(!o.done&&o.broken>=o.total*Math.min(0.5,o.collapseAt+0.15)){o.done=true;destroyed++;destroyedBy[o.name]=(destroyedBy[o.name]||0)+1;if(mine)popup('+'+Math.round(o.earned)+' '+o.name,vx[i],vy[i]+1.5,vz[i],'gold');}
 }
-function breakV(i,ax,ay,az,direct=false){if(!alive[i])return;alive[i]=0;stat.setMatrixAt(i,ZERO);statDirty=true;spawn(i,ax,ay,az);
+let netRemote=false;
+function breakV(i,ax,ay,az,direct=false){if(!alive[i])return;alive[i]=0;
+ {const oo=objs[vobj[i]];if(netRemote)oo.hitBy='opp';else if(direct){oo.hitBy='me';if(NET.on&&state==='play')NET.out.push(i);}}stat.setMatrixAt(i,ZERO);statDirty=true;spawn(i,ax,ay,az);
  impactDust(i,direct);materialSound(vmat[i]);
  const o=objs[vobj[i]];
  if(direct){haptic(18);shake=Math.max(shake,0.26);const l=Math.hypot(ax,az)||1;o.hx=ax/l;o.hz=az/l;}
@@ -2411,6 +2433,7 @@ function updMini(dt){
   mctx.fillRect(mpx(o.x0),mpx(o.z0),Math.max(2,(o.x1-o.x0)*mk),Math.max(2,(o.z1-o.z0)*mk));
   if(target){mctx.strokeStyle='#ffd35a';mctx.lineWidth=2/RZ;mctx.strokeRect(mpx(o.x0)-2,mpx(o.z0)-2,(o.x1-o.x0)*mk+4,(o.z1-o.z0)*mk+4);}
  }
+ if(NET.on&&NET.opp&&NET.opp.x!=null){mctx.fillStyle='#7fd6ff';mctx.strokeStyle='#0b2a40';mctx.lineWidth=2/RZ;mctx.beginPath();mctx.arc(mpx(NET.opp.x),mpx(NET.opp.z),5/RZ+1.5,0,7);mctx.fill();mctx.stroke();}
  for(const c of chasers)if(c.on){mctx.fillStyle=Math.sin(clock*18)>0?'#ff2a2a':'#2a5aff';mctx.beginPath();mctx.arc(mpx(c.x),mpx(c.z),4/RZ+1,0,7);mctx.fill();}
  mctx.fillStyle='#2b2b2b';for(const c of traffic)if(c.dead<=0)mctx.fillRect(mpx(c.mesh.position.x)-2,mpx(c.mesh.position.z)-2,4,4);
  const px=mpx(P.x),pz=mpx(P.z),a=P.dir;
@@ -2614,6 +2637,77 @@ function setAdPending(pending,text=''){
  status.textContent=text;
  syncAudio();
 }
+// ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
+// Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
+const FIREBASE_CONFIG=null;
+const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
+function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
+ Math.random=()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};try{genWorld();}finally{Math.random=old;}}
+function localTransport(){const ch=new BroadcastChannel('rozwalka-net'),uid='L'+Math.random().toString(36).slice(2,8),store={},subs=[];
+ const seg=p=>p.split('/').filter(Boolean),getAt=p=>seg(p).reduce((o,k)=>o==null?undefined:o[k],store);
+ const setAt=(p,v)=>{const k=seg(p);let o=store;for(let n=0;n<k.length-1;n++){if(typeof o[k[n]]!=='object'||o[k[n]]===null)o[k[n]]={};o=o[k[n]];}if(v===null||v===undefined)delete o[k[k.length-1]];else o[k[k.length-1]]=JSON.parse(JSON.stringify(v));};
+ const notify=()=>{for(const sb of subs){const v=getAt(sb.p);if(sb.add){const ks=v?Object.keys(v):[];for(const k of ks)if(!sb.seen.has(k)){sb.seen.add(k);sb.cb(v[k]);}}else{const j=JSON.stringify(v??null);if(j!==sb.last){sb.last=j;sb.cb(v??null);}}}};
+ const apply=m=>{if(m.op==='set')setAt(m.p,m.v);else if(m.op==='update')for(const k in m.v)setAt(m.p+'/'+k,m.v[k]);else if(m.op==='sync'){for(const k in m.v)store[k]=m.v[k];}notify();};
+ ch.onmessage=e=>{const m=e.data;if(m.op==='hello'){ch.postMessage({op:'sync',v:store});return;}apply(m);};ch.postMessage({op:'hello'});
+ const send=m=>{apply(m);ch.postMessage(m);return Promise.resolve();};let pid=0;
+ return {uid,now:()=>Date.now(),get:async p=>{await new Promise(r=>setTimeout(r,150));return getAt(p)??null;},set:(p,v)=>send({op:'set',p,v}),update:(p,v)=>send({op:'update',p,v}),
+  push:(p,v)=>send({op:'set',p:p+'/'+uid+'_'+(pid++),v}),remove:p=>send({op:'set',p,v:null}),onDisc:()=>{},
+  on:(p,cb)=>{subs.push({p,cb,last:undefined});notify();},onAdd:(p,cb)=>{subs.push({p,cb,add:true,seen:new Set()});notify();},close:()=>{subs.length=0;}};}
+async function firebaseTransport(){const B='https://www.gstatic.com/firebasejs/10.12.2/';
+ const [{initializeApp},{getAuth,signInAnonymously},db]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-database.js')]);
+ const app=initializeApp(FIREBASE_CONFIG),cred=await signInAnonymously(getAuth(app)),d=db.getDatabase(app),subs=[];let off=0;
+ db.onValue(db.ref(d,'.info/serverTimeOffset'),x=>off=x.val()||0);const R=p=>db.ref(d,p);
+ return {uid:cred.user.uid,now:()=>Date.now()+off,get:async p=>(await db.get(R(p))).val(),set:(p,v)=>db.set(R(p),v),update:(p,v)=>db.update(R(p),v),push:(p,v)=>db.push(R(p),v),remove:p=>db.remove(R(p)),
+  onDisc:p=>db.onDisconnect(R(p)).remove(),on:(p,cb)=>subs.push(db.onValue(R(p),x=>cb(x.val()))),onAdd:(p,cb)=>subs.push(db.onChildAdded(R(p),x=>cb(x.val()))),close:()=>subs.splice(0).forEach(u=>u())};}
+async function netTransport(){if(NET.tr)return NET.tr;
+ if(location.search.includes('lokalnie'))NET.tr=localTransport();
+ else if(FIREBASE_CONFIG)NET.tr=await firebaseTransport();
+ else throw new Error('Gra online nie jest jeszcze włączona (brak konfiguracji Firebase).');
+ NET.uid=NET.tr.uid;return NET.tr;}
+const netStatus=t=>{$('netStatus').textContent=t;};
+function netNick(){const n=($('netNick').value||'').trim().slice(0,14)||'Dzik';try{localStorage.setItem('rozwalka_nick',n);}catch(e){}return n;}
+try{$('netNick').value=localStorage.getItem('rozwalka_nick')||'';}catch(e){}
+async function netCreate(){try{netStatus('Łączę…');const tr=await netTransport();const A='ABCDEFGHJKLMNPRSTUWXYZ';let code='';for(let n=0;n<4;n++)code+=A[Math.floor(Math.random()*A.length)];
+  NET.code=code;NET.host=true;await tr.set('rooms/'+code,{state:'waiting',seed:1+Math.floor(Math.random()*2e9),host:NET.uid,created:tr.now(),players:{[NET.uid]:{nick:netNick()}}});
+  tr.onDisc('rooms/'+code+'/players/'+NET.uid);netListen();$('netShare').classList.remove('hide');netStatus('Pokój '+code+'. Podaj ten kod znajomemu albo wyślij mu link. Czekam na przeciwnika…');
+ }catch(e){netStatus(e.message||String(e));}}
+async function netJoin(code){try{code=(code||$('netCode').value).trim().toUpperCase();if(code.length!==4){netStatus('Kod ma 4 litery.');return;}netStatus('Łączę…');const tr=await netTransport();
+  const r=await tr.get('rooms/'+code);if(!r){netStatus('Nie ma pokoju '+code+'.');return;}if(r.state!=='waiting'||Object.keys(r.players||{}).length>=2){netStatus('Pokój '+code+' jest już zajęty.');return;}
+  NET.code=code;NET.host=false;await tr.update('rooms/'+code+'/players/'+NET.uid,{nick:netNick()});tr.onDisc('rooms/'+code+'/players/'+NET.uid);netListen();netStatus('Jesteś w pokoju '+code+'. Zaraz start…');
+ }catch(e){netStatus(e.message||String(e));}}
+function netListen(){const tr=NET.tr;tr.on('rooms/'+NET.code,r=>netRoom(r));}
+function netRoom(r){NET.room=r;if(!r)return;const ps=r.players||{},ids=Object.keys(ps);NET.oppId=ids.find(k=>k!==NET.uid)||null;NET.opp=NET.oppId?ps[NET.oppId]:null;
+ if(NET.started&&state==='play'&&!NET.opp){toast('Przeciwnik wyszedł');}
+ if(!NET.started&&r.state==='waiting'&&NET.opp)netStatus('Gracze: '+ids.map(k=>ps[k].nick).join(' vs ')+'. Start za chwilę…');
+ if(NET.host&&r.state==='waiting'&&ids.length===2)NET.tr.update('rooms/'+NET.code,{state:'countdown',startAt:NET.tr.now()+4000});
+ if(r.state==='countdown'&&!NET.started){NET.started=true;NET.seed=r.seed;const wait=Math.max(0,r.startAt-NET.tr.now());
+  for(const[k,t]of[[3,wait-3000],[2,wait-2000],[1,wait-1000]])if(t>0)setTimeout(()=>netStatus(NET.opp?(NET.opp.nick+' gotowy! Start za '+k+'…'):'Start za '+k+'…'),t);
+  setTimeout(netStart,wait);}
+ if(state==='end'&&NET.on)netShowResult();}
+function netStart(){NET.on=true;NET.final=false;NET.out.length=0;mapId='miasto';mode='dzik';startGame('dzik');$('pause').classList.add('hide');
+ NET.tr.onAdd('rooms/'+NET.code+'/br/'+NET.oppId,ids=>{if(state!=='play'||!Array.isArray(ids))return;netRemote=true;for(const i of ids)if(i<NV&&alive[i])breakV(i,(Math.random()-0.5)*4,2+Math.random()*2,(Math.random()-0.5)*4,false);netRemote=false;});
+ toast('START! Rozwal więcej niż '+(NET.opp?NET.opp.nick:'przeciwnik'));}
+function netLeave(){if(NET.tr&&NET.code){NET.tr.remove('rooms/'+NET.code+'/players/'+NET.uid);NET.tr.close();}
+ Object.assign(NET,{on:false,code:null,host:false,seed:0,room:null,oppId:null,opp:null,started:false,final:false});NET.out.length=0;if(NET.ghost)NET.ghost.visible=false;if(NET.tag)NET.tag.remove(),NET.tag=null;
+ $('pause').classList.remove('hide');$('netShare').classList.add('hide');$('netResult').classList.add('hide');netStatus('');}
+function netShowResult(){const el=$('netResult');el.classList.remove('hide');const me=Math.round(score),op=NET.opp&&NET.opp.final!=null?NET.opp.final:null;
+ if(op==null){el.textContent='Czekam na wynik przeciwnika…';return;}el.textContent=(me>op?'WYGRANA! ':me<op?'PRZEGRANA ':'REMIS ')+fmt(me)+' : '+fmt(op)+' zł ('+(NET.opp.nick||'przeciwnik')+')';}
+function updNet(dt){if(!NET.on)return;
+ if(state==='end'&&!NET.final){NET.final=true;NET.tr.update('rooms/'+NET.code+'/players/'+NET.uid,{final:Math.round(score)});netShowResult();}
+ if(state!=='play')return;
+ NET.sendT-=dt;if(NET.sendT<=0){NET.sendT=0.1;NET.tr.update('rooms/'+NET.code+'/players/'+NET.uid,{x:+P.x.toFixed(2),z:+P.z.toFixed(2),d:+P.dir.toFixed(2),s:+P.scale.toFixed(2),sc:Math.round(score)});
+  if(NET.out.length)NET.tr.push('rooms/'+NET.code+'/br/'+NET.uid,NET.out.splice(0,400));}
+ const o=NET.opp;if(!o||o.x==null){if(NET.ghost)NET.ghost.visible=false;return;}
+ if(!NET.ghost){NET.ghost=boar.clone(true);NET.ghost.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.color.setHex(0x9fc0ff);}});scene.add(NET.ghost);NET.gx=o.x;NET.gz=o.z;}
+ if(!NET.tag){NET.tag=document.createElement('div');NET.tag.className='net-tag';document.body.append(NET.tag);}
+ const g=NET.ghost;g.visible=true;NET.gx+=(o.x-NET.gx)*Math.min(1,dt*10);NET.gz+=(o.z-NET.gz)*Math.min(1,dt*10);g.position.set(NET.gx,0,NET.gz);g.rotation.y=o.d||0;g.scale.setScalar(o.s||1);
+ const v=new THREE.Vector3(NET.gx,2.2*(o.s||1)+0.6,NET.gz).project(camera);NET.tag.style.display=v.z>1?'none':'';NET.tag.style.left=((v.x+1)/2*innerWidth)+'px';NET.tag.style.top=((1-v.y)/2*innerHeight)+'px';
+ NET.tag.textContent=(o.nick||'Przeciwnik')+' · '+fmt(o.sc||0)+' zł';}
+$('mapOnline').onclick=()=>showMenu('onlineMenu','onlineTitle');
+$('backFromOnline').onclick=()=>{netLeave();showMenu('characterMenu','characterTitle');};
+$('netCreate').onclick=()=>netCreate();$('netJoin').onclick=()=>netJoin();
+$('netShare').onclick=async()=>{const url=location.origin+location.pathname+'?pokoj='+NET.code;try{if(navigator.share)await navigator.share({title:'Rozwałka: pojedynek',text:'Wchodź na pojedynek w Rozwałce! Kod: '+NET.code,url});else{await navigator.clipboard.writeText(url);netStatus('Link skopiowany: '+url);}}catch(e){}};
+{const m=location.search.match(/[?&]pokoj=([A-Za-z]{4})/);if(m){setTimeout(()=>{showMenu('onlineMenu','onlineTitle');$('netCode').value=m[1].toUpperCase();},400);}}
 function restartRound(){
  if(state!=='end'||adPending)return;
  activateAudio();
@@ -2690,7 +2784,7 @@ function startGame(m){
  readWallet();
  roundUpgrades={...wallet.levels};
  upgradeRange=1+0.05*roundUpgrades.range;
- mode=m;MISSIONS=MAPS[mapId].m();applyMapLook();genWorld();buildStatic();clearDebris();clearDust();collapseQ.length=0;chunks.length=0;dirtyObjs.clear();resetBooms();resetLife();xp=0;playT=0;cine=0;
+ mode=m;MISSIONS=MAPS[mapId].m();applyMapLook();netGenWorld();buildStatic();clearDebris();clearDust();collapseQ.length=0;chunks.length=0;dirtyObjs.clear();resetBooms();resetLife();xp=0;playT=0;cine=0;
  shake=shakePhase=hitStop=slowMotion=0;
  Object.assign(P,{x:0,z:10,px:0,pz:10,dir:Math.PI,spd:0,level:1,scale:1,dash:0,cd:0,y:0,jump:null});jumpCd=0;
  if(mapId==='zakopane'){P.x=P.px=0;P.z=P.pz=42;}
@@ -2948,8 +3042,8 @@ function tornadoUnlocked(){if(location.search.includes('odblokuj'))return true;c
 function renderTornado(){const ok=tornadoUnlocked(),b=$('pTor');b.classList.toggle('locked',!ok);const sp=b.querySelector('span');if(sp)sp.textContent=ok?'wciąga wszystko':'3★ na 3 mapach kampanii';}
 $('pDzik').onclick=()=>startGame('dzik');$('pTor').onclick=()=>{if(!tornadoUnlocked()){const st=loadStars();toast('Tornado: zdobądź 3★ na każdej mapie ('+['zakopane','morze','port'].map(id=>MAPS[id].name+' '+(st[id]||0)+'★').join(', ')+')');return;}startGame('tornado');};
 renderTornado();
-$('again').onclick=restartRound;
-$('toMenu').onclick=()=>{if(!adPending)showMenu('mainMenu','menuTitle');};
+$('again').onclick=()=>{if(NET.on){netLeave();showMenu('onlineMenu','onlineTitle');return;}restartRound();};
+$('toMenu').onclick=()=>{if(NET.on)netLeave();if(!adPending)showMenu('mainMenu','menuTitle');};
 function action(){if(state!=='play'||P.cd>0)return;P.dash=1.2+0.15*roundUpgrades.ability;P.cd=3.5-0.2*roundUpgrades.ability;noise(0.45,mode==='dzik'?180:500,0.5,'lowpass');shake=Math.max(shake,0.25);}
 $('act').addEventListener('pointerdown',e=>{e.stopPropagation();action();});
 addEventListener('keydown',e=>{
@@ -2998,7 +3092,7 @@ function frame(now){requestAnimationFrame(frame);
  processDirty();
  updChunks(dt);
  if(statDirty){stat.instanceMatrix.needsUpdate=true;statDirty=false;}
- updLife(dt);updBooms(dt);if(state==='play')updMissions();updDebris(dt);updNight(dt);updateDust(dt);updChase(dt);updModels(dt);chaseVisual();updCamera(realDt);updArrow();if(state==='play')updMini(realDt);{const f=cine>0;$('film').classList.toggle('hide',!f);if(f){$('mission').style.visibility=$('arrow').style.visibility='hidden';}else if($('mission').style.visibility){$('mission').style.visibility=$('arrow').style.visibility='';}}if(state==='play')updHud();
+ updLife(dt);updBooms(dt);if(state==='play')updMissions();updDebris(dt);updNight(dt);updateDust(dt);updChase(dt);updModels(dt);chaseVisual();updNet(dt);updCamera(realDt);updArrow();if(state==='play')updMini(realDt);{const f=cine>0;$('film').classList.toggle('hide',!f);if(f){$('mission').style.visibility=$('arrow').style.visibility='hidden';}else if($('mission').style.visibility){$('mission').style.visibility=$('arrow').style.visibility='';}}if(state==='play')updHud();
  if(state==='menu')updateMenuEffects(now);
  else{if(menuLast!==null)updateMenuEffects(now);render();}}
 requestAnimationFrame(frame);

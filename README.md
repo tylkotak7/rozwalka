@@ -173,3 +173,11 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 - Poziom 5: rozwalasz ich samym dotknięciem (+1000 zł, po 8 s przyjeżdża następny). Poziom 6: uciekają z mapy. Tornado wciąga ich zawsze.
 - Mniejsze napisy: wyskakujące kwoty i „WALI SIĘ!” (17–26 px), combo 24 px, komunikat 21 px pod misją i radarem, krótsze teksty (np. „Twarde! Użyj szarży”).
 - Mniejszy radar (86 px, po dotknięciu 170 px) i mniejszy panel misji.
+
+## Online: pojedynek na żywo (Claude)
+
+- Kafelek „ONLINE” na ekranie wyboru map → pokój z 4-literowym kodem (albo link `?pokoj=KOD`). Dwóch graczy gra DEMOLKĘ w tym samym Miasteczku (świat generowany z tego samego ziarna), 60 s. Widzisz niebieskiego dzika przeciwnika z nickiem i wynikiem, na radarze niebieską kropkę, a to, co on rozwala, rozpada się też u ciebie (bez punktów dla ciebie). Na końcu: WYGRANA / PRZEGRANA z oboma wynikami.
+- Synchronizacja (`NET`): pozycja i wynik 10× na sekundę, rozwalone klocki paczkami (`rooms/KOD/br/uid`). Zawalenia i wybuchy liczą się lokalnie z tych samych uderzeń.
+- Firebase: wklej konfigurację do `FIREBASE_CONFIG` w `index.html`, włącz logowanie anonimowe i Realtime Database z regułami:
+  `{"rules":{"rooms":{"$code":{".read":"auth != null",".write":"auth != null"}}}}`
+- Test bez Firebase: `?lokalnie` (dwie karty w tej samej przeglądarce łączą się przez BroadcastChannel).
