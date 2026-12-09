@@ -156,3 +156,9 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 
 - Dzik zbudowany z małych klocków według arkusza z ChatGPT (`voxMesh`, paleta `BC`): tułów z garbem, postrzępiona grzywa, ogon z kitką, duży łeb z różowym ryjem, kłami, czerwonymi oczami i brwiami, nogi z kopytami. Każda część (tułów, łeb, 4 nogi) to jedna siatka, więc animacja Codexa (`boarPose`, `boarBody`, `boarHead`, `legs`) działa bez zmian.
 - Komiksowa czcionka Bangers: napisy nad wybuchami i zawaleniami („WALI SIĘ!”, reakcje łańcuchowe, +zł), licznik combo i duże komunikaty na środku ekranu.
+
+## Woda, ledy w Poznaniu, kamera 3x (Claude)
+
+- Woda (morze i port): odłamek, który wpada do wody, tonie i wyrzuca w górę białe i niebieskie „piksele wody” (`splash`, materiał `WATER`). Duża bryła walnięta do wody robi wielki wytrysk. Dzik brodzący w wodzie jest w niej zanurzony do połowy nóg i rozbryzguje wodę przy biegu i szarży (`wading`, na molo i pokładach nie tonie).
+- Poznań: dwa razy więcej ledów (girlandy na kramach, cały diabelski młyn w lampkach, sople ledowe na kamienicach, bramy świetlne nad ulicą, świetlne renifery, gęstsze lampki na choince) i prezenty (pod choinką, przy szopce, przy diabelskim młynie i karuzeli; część wybucha jak niespodzianka). Nowa misja: rozwal 5 prezentów.
+- Domyślnie kamera jest oddalona na 3x (nowy klucz zapisu `rozwalka_zoom3`).

@@ -692,7 +692,7 @@ function applyMapLook(){
 }
 
 const MAXV=46000;
-const PLASTER=0,GLASS=1,BRICK=2,WOOD=3,METAL=4,LEAVES=5,SNOW=6,SAND=7,LIGHT=8;
+const PLASTER=0,GLASS=1,BRICK=2,WOOD=3,METAL=4,LEAVES=5,SNOW=6,SAND=7,LIGHT=8,WATER=9;
 const materials=[
  {mass:1.0,fragments:2,extra:true,size:0.62,spread:0.22,bounce:0.19,drag:0.67,dust:0xd9c4a4,noise:630,volume:0.24,duration:0.12,filter:'bandpass'},
  {mass:0.5,fragments:4,extra:true,size:0.26,spread:0.62,bounce:0.45,drag:0.8,dust:0xdff4fa,noise:4200,volume:0.21,duration:0.09,filter:'highpass',ring:2900},
@@ -702,11 +702,12 @@ const materials=[
  {mass:0.4,fragments:4,extra:true,size:0.40,spread:0.35,bounce:0.06,drag:0.48,dust:0x8aac57,noise:950,volume:0.15,duration:0.19,filter:'highpass'},
  {mass:0.45,fragments:3,extra:true,size:0.42,spread:0.5,bounce:0.04,drag:0.35,dust:0xffffff,noise:520,volume:0.2,duration:0.16,filter:'lowpass'},
  {mass:0.6,fragments:3,extra:true,size:0.4,spread:0.45,bounce:0.03,drag:0.4,dust:0xe8d49a,noise:420,volume:0.18,duration:0.18,filter:'lowpass'},
- {mass:0.5,fragments:3,extra:true,size:0.26,spread:0.62,bounce:0.45,drag:0.8,dust:0xfff2c0,noise:4200,volume:0.21,duration:0.09,filter:'highpass',ring:2900}
+ {mass:0.5,fragments:3,extra:true,size:0.26,spread:0.62,bounce:0.45,drag:0.8,dust:0xfff2c0,noise:4200,volume:0.21,duration:0.09,filter:'highpass',ring:2900},
+ {mass:0.35,fragments:1,size:0.2,spread:0,bounce:0,drag:0.3,dust:0xd8f0ff,noise:700,volume:0.12,duration:0.25,filter:'lowpass'}
 ];
 const paint=(color,material)=>color|(material<<24);
 // Kształt odłamka wg materiału: szkło = płaskie odpryski, drewno = podłużne drzazgi, reszta = kostki.
-const SHAPE=[[1,1,1],[1.1,0.25,0.8],[1,1,1],[0.5,0.42,1.6],[1,0.7,1],[1,1,1],[1,1,1],[1,1,1],[1.1,0.25,0.8]];
+const SHAPE=[[1,1,1],[1.1,0.25,0.8],[1,1,1],[0.5,0.42,1.6],[1,0.7,1],[1,1,1],[1,1,1],[1,1,1],[1.1,0.25,0.8],[1,1,1]];
 function shapeScale(m,sz){const q=SHAPE[m];dum.scale.set(q[0]*sz,q[1]*sz,q[2]*sz);}
 const vx=new Float32Array(MAXV),vy=new Float32Array(MAXV),vz=new Float32Array(MAXV);
 const vcol=new Uint32Array(MAXV),vobj=new Int32Array(MAXV),vmat=new Uint8Array(MAXV),alive=new Uint8Array(MAXV);
@@ -960,6 +961,7 @@ function kram(x0,z0,name='Kram',c=0x8a5a32){const o=obj(name,1,8,0.4);
   if(k===2&&!edge)put(o,x0,z0,i,1,k,paint(pick([0xe23b2b,0xf0c040,0xd9a441,0x8c5ac8,0x3c9ad6]),PLASTER));
   put(o,x0,z0,i,4,k,paint(0x4a2e1a,WOOD));if(i>0&&i<5)put(o,x0,z0,i,5,k,paint(0xf4f8ff,SNOW));}
  for(let i=1;i<5;i++)put(o,x0,z0,i,3,3,paint(BULBS[i%BULBS.length],LIGHT));
+ for(let i=0;i<6;i++)put(o,x0,z0,i,4,4,paint(BULBS[(i+3)%BULBS.length],LIGHT));
  return o;}
 function koksownik(x0,z0){const o=obj('Koksownik',1,10,0.3);o.explode={r:2.4,p:7,at:0.15};
  for(const[i,k]of[[0,0],[1,0],[0,1],[1,1]]){put(o,x0,z0,i,0,k,paint(0x2a2a2e,METAL));put(o,x0,z0,i,1,k,paint(0x3a3a40,METAL));put(o,x0,z0,i,2,k,paint(i===k?0xff7a1a:0xffb43a,LIGHT));}
@@ -984,12 +986,13 @@ function szopka(x0,z0){const o=obj('Szopka',3,6,0.35);
  nightLight(o,x0+2.5,5,z0+1.5,0xffe2a0,false);}
 function choinkaMiejska(x,z){const o=obj('Choinka miejska',4,6,0.15),R=8,H=34,x0=x-R*S,z0=z-R*S;
  for(let j=0;j<4;j++)for(const[i,k]of[[R,R],[R-1,R],[R,R-1],[R-1,R-1]])put(o,x0,z0,i,j,k,paint(0x5a3a1e,WOOD));
- for(let j=4;j<H;j++){const r=Math.max(0.75,(H-j)*0.23);for(let i=0;i<2*R;i++)for(let k=0;k<2*R;k++){const d=Math.hypot(i-R+0.5,k-R+0.5);if(d<=r+0.3){const outer=d>r-0.8;put(o,x0,z0,i,j,k,outer&&Math.random()<0.22?paint(pick([0xffd24a,0xff4a3a,0xffffff,0x5ab0ff]),LIGHT):paint(pick([0x1f6b35,0x23783b]),LEAVES));}}}
+ for(let j=4;j<H;j++){const r=Math.max(0.75,(H-j)*0.23);for(let i=0;i<2*R;i++)for(let k=0;k<2*R;k++){const d=Math.hypot(i-R+0.5,k-R+0.5);if(d<=r+0.3){const outer=d>r-0.8;put(o,x0,z0,i,j,k,outer&&Math.random()<0.42?paint(pick([0xffd24a,0xff4a3a,0xffffff,0x5ab0ff]),LIGHT):paint(pick([0x1f6b35,0x23783b]),LEAVES));}}}
  for(const[i,j]of[[0,0],[1,0],[-1,0],[0,1],[0,2]])for(const[a,b]of[[R-1,R-1]])put(o,x0,z0,a+i,H+j,b,paint(0xffe27a,LIGHT));
  nightLight(o,x,6,z,0xffd890,false);}
-function kamienicaNoc(x0,z0,w=10,h=14,d=8){const o=obj('Kamienica',3,4,0.35),wc=pick([0xb88a5a,0xa86a6a,0x8aa07a,0xc0a070,0x7a8ab0,0xb07a50]);
+function kamienicaNoc(x0,z0,w=10,h=14,d=8,noIce=false){const o=obj('Kamienica',3,4,0.35),wc=pick([0xb88a5a,0xa86a6a,0x8aa07a,0xc0a070,0x7a8ab0,0xb07a50]);
  box(o,x0,z0,w,h,d,(i,j,k)=>{if(j===h-1)return paint(0x5a3028,BRICK);const e=(i===0||i===w-1)?k:i;if(j%3===1&&e%3===1&&j>0)return Math.random()<0.6?paint(pick([0xffd27a,0xffc060,0xffe2a0]),LIGHT):paint(0x2a3550,GLASS);if(j===0)return paint(0x6a6058,BRICK);return paint(wc,BRICK);},true);
  for(let l=0;l<4;l++)for(let i=l;i<w-l;i++)for(let k=0;k<d;k++)put(o,x0,z0,i,h+l,k,paint(l===3?0xf4f8ff:0x6a2a22,l===3?SNOW:BRICK));
+ if(!noIce)for(let i=0;i<w;i++)for(const k of[-1,d]){put(o,x0,z0,i,h-1,k,paint(i%2?0xffffff:0xbfe6ff,LIGHT));if(i%3===1)put(o,x0,z0,i,h-2,k,paint(0xdff4ff,LIGHT));}
  return o;}
 function domkiBudnicze(x0,z0){const o=obj('Domki budnicze',4,4,0.3),cols=[0xe0b040,0x4a9a6a,0xd04a3a,0x3a7ac0,0xe08a3a,0x9a5ab0];
  for(let n=0;n<6;n++){const c=cols[n],h=13+(n%2);for(let i=0;i<4;i++)for(let k=0;k<8;k++)for(let j=0;j<h;j++){const sh=i===0&&n===0||i===3&&n===5||k===0||k===7||j===h-1;if(!sh&&!(i===0||i===3))continue;
@@ -1013,9 +1016,25 @@ function weneckaKaruzela(cx,cz){carousel(cx,cz);const o=objs[objs.length-1];o.na
  {const seen=new Set();for(let n=0;n<14;n++){const a=n/14*Math.PI*2,i=Math.round(Math.cos(a)*6),k=Math.round(Math.sin(a)*6);if(seen.has(i+','+k))continue;seen.add(i+','+k);put(o,cx,cz,i,7,k,paint(BULBS[n%6],LIGHT));}}
  nightLight(o,cx,4,cz,0xffc8a0,false);}
 function latarniaNoc(x,z){lamp(x,z);const o=objs[objs.length-1];nightLight(o,x,4.3,z,0xffd890,false);}
+function bramaLed(x0,zc){const o=obj('Girlanda',1,6,0.3),zA=Math.round(-4.8/S),zB=Math.round(4.8/S);
+ for(const k of[zA,zB])for(let j=0;j<10;j++)put(o,x0,0,0,j,k,paint(0x2a2a30,METAL));
+ for(let k=zA+1;k<zB;k++){put(o,x0,0,0,9,k,paint(BULBS[(k+20)%6],LIGHT));}
+ for(let k=zA;k<=zB;k+=3)put(o,x0,0,0,10,k,paint(0xffffff,LIGHT));}
+function reniferLed(x0,z0){const o=obj('Świetlny renifer',1,9,0.3),c=0xfff2c8,g=0xffd24a;
+ for(const[i,k]of[[0,0],[0,1],[4,0],[4,1]])for(let j=0;j<3;j++)put(o,x0,z0,i,j,k,paint(c,LIGHT));
+ for(let i=0;i<5;i++)for(let k=0;k<2;k++)for(let j=3;j<5;j++)put(o,x0,z0,i,j,k,paint(j===4&&i===2?g:c,LIGHT));
+ for(let j=4;j<8;j++)for(let k=0;k<2;k++)put(o,x0,z0,5,j,k,paint(c,LIGHT));put(o,x0,z0,6,7,0,paint(0xff4a3a,LIGHT));
+ for(const k of[0,1]){put(o,x0,z0,5,8,k,paint(g,LIGHT));put(o,x0,z0,5,9,k,paint(g,LIGHT));put(o,x0,z0,4,9,k,paint(g,LIGHT));put(o,x0,z0,6,9,k,paint(g,LIGHT));}}
+function prezent(x0,z0,big){const o=obj('Prezent',1,10,0.3),c=pick([0xd0283a,0x2f6fa8,0x2f9a4a,0x8c5ac8,0xf0c040,0xe76fa3]),rb=c===0xf0c040?0xd0283a:pick([0xffd24a,0xffffff]),w=big?3:2,h=big?3:2;
+ if(Math.random()<0.3)o.explode={r:2.2,p:7,at:0.05};
+ for(let i=0;i<w;i++)for(let k=0;k<w;k++)for(let j=0;j<h;j++){const mid=(i===(w>>1))||(k===(w>>1));put(o,x0,z0,i,j,k,paint(mid&&(big||j===h-1||i===0)?rb:c,PLASTER));}
+ put(o,x0,z0,w>>1,h,w>>1,paint(rb,big?LIGHT:PLASTER));}
+function placeGifts(cx,cz,r0,r1,n,cells){let put2=0;for(let t=0;t<n*6&&put2<n;t++){const a=Math.random()*6.283,r=r0+Math.random()*(r1-r0),x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r,big=Math.random()<0.4,w=(big?3:2)*S;
+  let ok=true;for(let gx=Math.floor((x-0.6)/S);gx<=Math.floor((x+w+0.6)/S);gx++)for(let gz=Math.floor((z-0.6)/S);gz<=Math.floor((z+w+0.6)/S);gz++)if(cells.has(gx+','+gz))ok=false;
+  if(!ok)continue;const before=NV;prezent(Math.round(x/S)*S,Math.round(z/S)*S,big);for(let i=before;i<NV;i++)cells.add(Math.floor(vx[i]/S)+','+Math.floor(vz[i]/S));put2++;}}
 function buildPoznan(){
  // Plac Wolności (zachód): diabelski młyn, karuzela, kramy, rzeźby lodowe, pociąg, szopka
- ferrisWheel(-28,-32);{const o=objs[objs.length-1];lightUp(o,i=>vcol[i]===0xf6f6f6,BULBS,0.45);nightLight(o,-28,7,-32,0xffd0e0,false);}
+ ferrisWheel(-28,-32);{const o=objs[objs.length-1];lightUp(o,i=>vcol[i]===0xf6f6f6,BULBS,1);lightUp(o,i=>vcol[i]===0xc8c8c8,[0xffffff,0xffd24a],0.5);nightLight(o,-28,7,-32,0xffd0e0,false);}
  weneckaKaruzela(-12,-22);
  for(let x=-44;x<-8;x+=4.2)kram(x,-10.5);for(let x=-44;x<-8;x+=4.2)kram(x,7.5);
  {const g=kram(-44,-17.5,'Kram z grzańcem',0x8a2a2a);butla(-40.6,-16.5);butla(-40.6,-15.8);}
@@ -1026,7 +1045,7 @@ function buildPoznan(){
  // Stary Rynek (wschód): Ratusz, domki budnicze, choinka miejska, kamienice, kramy, rzeźby
  ratusz(14,-31);domkiBudnicze(25,-31);choinkaMiejska(26,-13);
  for(let x=7;x<45;x+=5.2)kamienicaNoc(x,-44,10,14+Math.floor(Math.random()*3));
- for(let z=-24;z<-10;z+=5.2)kamienicaNoc(41,z,8,13,10);
+ for(let z=-24;z<-10;z+=5.2)kamienicaNoc(41,z,8,13,10,true);
  for(let x=8;x<40;x+=6.5)kamienicaNoc(x,38,12,12+Math.floor(Math.random()*3));
  for(let x=9;x<40;x+=4.6)kram(x,8);for(let x=9;x<34;x+=4.6)kram(x,20);
  for(const x of[12,18,30,36])rzezbaLodowa(x,15);
@@ -1036,6 +1055,10 @@ function buildPoznan(){
  for(const[x,z]of[[-38,-20],[-20,-30],[-40,-34],[-6,-24],[-36,34],[-24,22],[-8,16],[10,-22],[36,-20],[22,-8],[10,30],[32,32],[22,14]])latarniaNoc(x,z);
  for(const[x,z]of[[-46,30],[-46,-40],[2,40],[2,-30]])tree(x,z);
  for(const[x,z]of[[-4,-14],[-4,22]])bench(x,z);
+ for(const x of[-37,-25,-13,13,25,37])bramaLed(x);
+ for(const[x,z]of[[-44,-26],[-44,-38],[-6,-36],[-10,32],[-44,32],[16,-20],[29,-21]])reniferLed(x,z);
+ {const cells=new Set();for(let i=0;i<NV;i++)cells.add(Math.floor(vx[i]/S)+','+Math.floor(vz[i]/S));
+  placeGifts(26,-13,4.2,7,12,cells);placeGifts(-14,27,3,6,5,cells);placeGifts(-28,-32,4,9,5,cells);placeGifts(-12,-22,3.8,6,4,cells);placeGifts(0,16,1,10,6,cells);}
 }
 // Pula 6 dynamicznych świateł i padający śnieg (tylko na nocnej mapie).
 const nightPool=[];for(let n=0;n<6;n++){const L=new THREE.PointLight(0xffc080,0,16,1.6);L.visible=false;scene.add(L);nightPool.push(L);}
@@ -1728,6 +1751,13 @@ function smashCar(c){
  combo++;if(combo>maxCombo)maxCombo=combo;comboT=2.5;const g=600*(1+Math.min(combo,20)*0.15);score+=g;xp+=60;destroyed++;destroyedBy['Auto']=(destroyedBy['Auto']||0)+1;
  popup('+'+Math.round(g)+' Auto',p.x,2.5,p.z,'gold');dustBurst(p.x,0.3,p.z,METAL,24,1.6,true);materialSound(METAL);materialSound(GLASS);thump();shake=Math.max(shake,0.8);haptic(90);
 }
+// Woda: odłamek, który spada do morza, tonie i wyrzuca w górę „piksele wody”.
+const WATER_COLS=[0xffffff,0xe6f6ff,0xbfe6fa,0x8fd0f0,0x5fb4e0];let splashBudget=0;
+function inWater(x,z){return (mapId==='morze'&&z<-20)||(mapId==='port'&&z<-22);}
+function wading(x,z){if(!inWater(x,z))return false;const ix=Math.floor(x/S),iz=Math.floor(z/S);for(let iy=0;iy<4;iy++)for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const j=occ.get(occKey(ix+a,iy,iz+b));if(j!==undefined&&alive[j])return false;}return true;}
+function splash(x,z,n,pow){for(let k=0;k<n&&splashBudget>0;k++){splashBudget--;const a=Math.random()*6.283,r=Math.random()*0.35;
+ spawnRaw(x+Math.cos(a)*r,0.15,z+Math.sin(a)*r,pick(WATER_COLS),WATER,Math.cos(a)*pow*(0.15+Math.random()*0.25),pow*(0.55+Math.random()*0.6),Math.sin(a)*pow*(0.15+Math.random()*0.25));
+ const d=(dHead-1+DN)%DN;dsize[d]=0.18+Math.random()*0.16;dkick[d]=clock;}}
 function spawnRaw(x,y,z,color,mid,ax,ay,az){const material=materials[mid],d=dHead;dHead=(dHead+1)%DN;deb.count=Math.max(deb.count,d+1);
  dpx[d]=x;dpy[d]=y;dpz[d]=z;dvx[d]=ax;dvy[d]=ay;dvz[d]=az;dsize[d]=material.size*(0.8+fxRandom()*0.35);dmat[d]=mid;drx[d]=dry[d]=0;
  dwx[d]=(fxRandom()-0.5)*14;dwy[d]=(fxRandom()-0.5)*14;dsl[d]=0;deb.setColorAt(d,tc.setHex(color));deb.instanceColor.needsUpdate=true;}
@@ -1812,6 +1842,7 @@ const MISSIONS_SEA=[
 ];
 const MISSIONS_POZ=[
  {t:'Rozwal 4 kramy',name:'Kram',need:4,lvl:1},
+ {t:'Rozwal 5 prezentów',name:'Prezent',need:5,lvl:1},
  {t:'Przestrasz 12 przechodniów',scare:true,need:12,lvl:1},
  {t:'Rozwal 3 rzeźby lodowe',name:'Rzeźba lodowa',need:3,lvl:1},
  {t:'Zgaś 3 koksowniki',name:'Koksownik',need:3,lvl:1},
@@ -2050,6 +2081,7 @@ function shatter(c,n){
  statDirty=true;
  if(cnt){ix/=cnt;iz/=cnt;}else{ix=c.pos.x;iz=c.pos.z;}
  const mat=vmat[c.ids[0]];
+ if(inWater(ix,iz)){splashBudget+=60;splash(ix,iz,Math.min(60,8+Math.round(size/12)),7);noise(0.35,500,0.7,'lowpass');}
  dustBurst(ix,0.25,iz,mat,Math.min(90,8+Math.round(size/8)),Math.min(6,0.6+Math.sqrt(size)*0.13),true);
  materialSound(mat);
  if((mat===BRICK||mat===PLASTER)&&size>40){dustBurst(ix,0.1,iz,mat,Math.min(70,10+Math.round(size/12)),Math.min(9,1.4+Math.sqrt(size)*0.22),true);noise(Math.min(0.45,0.15+size/3000),140,0.9,'lowpass');}
@@ -2111,7 +2143,7 @@ function damageVoxel(i,amount,ax,ay,az){
 }
 function updPlayer(dt){
  jumpCd=Math.max(0,jumpCd-dt);
- if((mapId==='morze'&&P.z<-20||mapId==='port'&&P.z<-22)&&P.spd>1&&Math.random()<dt*9)dustBurst(P.x,0.2,P.z,SNOW,4,0.5+P.scale*0.3,false);
+ if(wading(P.x,P.z)&&!P.jump&&P.spd>1&&Math.random()<dt*(10+P.spd)){splashBudget+=6;const f=0.7*P.scale;splash(P.x+Math.sin(P.dir)*f,P.z+Math.cos(P.dir)*f,3,2+P.spd*0.22+(P.dash>0?3:0));}
  if(P.jump){updJump(dt);return;}
  if(mode==='dzik'&&P.dash>0&&jumpReady()&&Math.hypot(P.x-JPAD.x,P.z-JPAD.z)<2.2){startJump();return;}
  let ix=input.x,iz=input.z;if(keys.KeyA||keys.ArrowLeft)ix=-1;if(keys.KeyD||keys.ArrowRight)ix=1;if(keys.KeyW||keys.ArrowUp)iz=-1;if(keys.KeyS||keys.ArrowDown)iz=1;
@@ -2149,7 +2181,7 @@ function query(x,z,r,cb){const x0=Math.floor(x-r),x1=Math.floor(x+r),z0=Math.flo
 
 function updDebris(dt){
  const tw=mode==='tornado'&&state==='play';let R2=0,H=0;if(tw){R2=(0.7+P.scale*0.65)*2.6;H=2+P.scale*2.5;}
- let any=false,debBreaks=25;
+ let any=false,debBreaks=25;splashBudget=70;
  for(let i=0;i<deb.count;i++){
   if(dsize[i]===0)continue;
   if(tw){const dx=dpx[i]-P.x,dz=dpz[i]-P.z,d2=dx*dx+dz*dz;if(d2<R2*R2&&dpy[i]<H*1.6){dsl[i]=0;const d=Math.sqrt(d2)||0.05,pull=d>R2*0.35?-14:6;dvx[i]+=(-dz/d*18+dx/d*pull)*dt;dvz[i]+=(dx/d*18+dz/d*pull)*dt;if(dpy[i]<H)dvy[i]+=(40-dpy[i]/H*8)*dt;dvx[i]*=1-dt*1.2;dvz[i]*=1-dt*1.2;dvy[i]*=1-dt*0.8;}}
@@ -2161,6 +2193,7 @@ function updDebris(dt){
      if(sp2>81&&debBreaks>0&&(vmat[j]===GLASS||vmat[j]===LEAVES||sp2>196)){debBreaks--;breakV(j,dvx[i]*0.4,Math.abs(dvy[i])*0.3+1,dvz[i]*0.4);dvx[i]*=0.55;dvz[i]*=0.55;}
      else{dpx[i]-=dvx[i]*dt;dpy[i]-=dvy[i]*dt;dpz[i]-=dvz[i]*dt;dvx[i]*=-0.3;dvz[i]*=-0.3;dvy[i]*=-0.2;}}}}
    const ground=GY*dsize[i]+(hmap.get(hkey(dpx[i],dpz[i]))||0);
+   if(dpy[i]<ground&&(dmat[i]===WATER||inWater(dpx[i],dpz[i]))){if(dmat[i]!==WATER){splash(dpx[i],dpz[i],3+(dsize[i]>0.5?1:0),3+Math.min(5,Math.abs(dvy[i])*0.45));if(Math.random()<0.15)materialSound(WATER);}dsize[i]=0;deb.setMatrixAt(i,ZERO);any=true;continue;}
    if(dpy[i]<ground){const material=materials[dmat[i]];dpy[i]=ground;if(dvy[i]<0)dvy[i]=-dvy[i]*material.bounce;dvx[i]*=material.drag;dvz[i]*=material.drag;dwx[i]*=0.6;dwy[i]*=0.6;
    if(Math.abs(dvy[i])<1&&dvx[i]*dvx[i]+dvz[i]*dvz[i]<0.3){dsl[i]=1;dvx[i]=dvy[i]=dvz[i]=0;if((dmat[i]===GLASS||dmat[i]===LIGHT)&&fxRandom()<0.75){dsize[i]=0;deb.setMatrixAt(i,ZERO);any=true;continue;}drx[i]=dmat[i]===WOOD?0:Math.round(drx[i]/1.5708)*1.5708;toRubble(i);}}
    dum.position.set(dpx[i],dpy[i],dpz[i]);dum.rotation.set(drx[i],dry[i],0);shapeScale(dmat[i],dsize[i]);dum.updateMatrix();deb.setMatrixAt(i,dum.matrix);any=true;}
@@ -2185,7 +2218,7 @@ function updModels(dt){
   const brace=Math.sin(Math.PI*boarFx.brace/BOAR_BRACE)**0.55;
   const crouch=Math.sin(Math.PI*boarFx.crouch/BOAR_WINDUP);
   const sw=Math.sin(clock*P.spd*2.2)*Math.min(1,P.spd/3)*0.7*(1-0.8*brace)*(1-0.6*crouch);
-  boar.position.set(P.x,(P.y||0)+(P.jump?0:Math.abs(sw)*0.08*P.scale),P.z);
+  boar.position.set(P.x,(P.y||0)+(P.jump?0:Math.abs(sw)*0.08*P.scale)-(!P.jump&&wading(P.x,P.z)?0.42*P.scale:0),P.z);
   boar.rotation.y=P.dir;boar.scale.setScalar(P.scale);
   boar.rotation.x=P.jump?(P.jump.ph===1?0.55:P.jump.ph===2?-0.25:0):0;
   boarPose.position.set(0,0.10*brace,-0.34*brace);boarPose.rotation.x=-0.27*brace;
@@ -2221,9 +2254,9 @@ const camPos=new THREE.Vector3(0,30,40),camLook=new THREE.Vector3(),camTarget=ne
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 // ===== Minimapa i przybliżenie kamery =====
 const ZOOMS=[1,1.45,1.95];let zoomI=0;
-try{zoomI=Math.min(2,Math.max(0,+localStorage.getItem('rozwalka_zoom')||0));}catch(e){}
+zoomI=2;try{const zv=localStorage.getItem('rozwalka_zoom3');if(zv!==null)zoomI=Math.min(2,Math.max(0,+zv||0));}catch(e){}
 $('zoom').textContent=['1x','2x','3x'][zoomI];
-$('zoom').addEventListener('pointerdown',e=>{e.stopPropagation();zoomI=(zoomI+1)%ZOOMS.length;$('zoom').textContent=['1x','2x','3x'][zoomI];try{localStorage.setItem('rozwalka_zoom',zoomI);}catch(err){}});
+$('zoom').addEventListener('pointerdown',e=>{e.stopPropagation();zoomI=(zoomI+1)%ZOOMS.length;$('zoom').textContent=['1x','2x','3x'][zoomI];try{localStorage.setItem('rozwalka_zoom3',zoomI);}catch(err){}});
 $('mini').addEventListener('pointerdown',e=>{e.stopPropagation();$('mini').classList.toggle('big');});
 // ===== Obrót kamery: przyciski o 45° albo przeciąganie drugim palcem =====
 let camYaw=0,camYawT=0,rotId=null,rotX=0;
