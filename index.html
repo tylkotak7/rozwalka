@@ -644,11 +644,27 @@ function resize(){
  }
 }
 let qualityGlow=0,nightOn=false;function applyGlow(){voxelGlow.value=nightOn?Math.max(1.1,qualityGlow):qualityGlow;}
+const texturedGround=[];
+let voxelSurfaceMaterial=null;
+function applyTextureQuality(){
+ for(const {material,texture} of texturedGround){
+  const map=quality===0?null:texture;
+  if(material.map!==map){material.map=map;material.needsUpdate=true;}
+ }
+ if(voxelSurfaceMaterial){
+  const detail=quality===3;
+  if(detail!==Boolean(voxelSurfaceMaterial.defines?.VOXEL_SURFACE_DETAIL)){
+   voxelSurfaceMaterial.defines=detail?{VOXEL_SURFACE_DETAIL:1}:{};
+   voxelSurfaceMaterial.needsUpdate=true;
+  }
+ }
+}
 function setQuality(level){
  quality=level;
  const {shadowSize,focus}=qualityModes[level];
  renderer.shadowMap.enabled=shadowSize>0;
  qualityGlow=focus?(hdrBuffer?1:0.55):0;applyGlow();
+ applyTextureQuality();
  if(sun.shadow.mapSize.x!==shadowSize){
   sun.shadow.map?.dispose();sun.shadow.map=null;
   sun.shadow.mapSize.setScalar(shadowSize);
@@ -679,6 +695,9 @@ function measureQuality(elapsed){
  }else fastWindows=0;
 }
 function render(){
+ if(quality>0&&(groundSea.visible||groundPort.visible)){
+  groundTextures.water.offset.set((clock*0.024)%1,(clock*0.011)%1);
+ }
  if(!focusTarget){renderer.render(scene,camera);return;}
  renderer.setRenderTarget(focusTarget);renderer.render(scene,camera);
  renderer.setRenderTarget(bloomTarget);renderer.render(bloomScene,focusCamera);
@@ -686,25 +705,120 @@ function render(){
 }
 addEventListener('resize',resize);applyQualityPreference();
 
+// Jeden piksel kafelka odpowiada ćwierci klocka. Kolor materiału nadaje teksturze kolor mapy.
+const GROUND_TEXTURE_SIZE=64,GROUND_TILE=GROUND_TEXTURE_SIZE*S/4;
+function makeGroundTexture(seed,base,paint){
+ const canvas=document.createElement('canvas');
+ canvas.width=canvas.height=GROUND_TEXTURE_SIZE;
+ const ctx=canvas.getContext('2d',{alpha:false}),size=GROUND_TEXTURE_SIZE;
+ ctx.fillStyle=base;ctx.fillRect(0,0,size,size);
+ const roll=(max=size)=>{
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+  return Math.floor(seed/4294967296*max);
+ };
+ // Kępki i fale przechodzą przez brzeg kafelka.
+ const rect=(color,x,y,w=1,h=1)=>{
+  x=(x+size)%size;y=(y+size)%size;ctx.fillStyle=color;
+  ctx.fillRect(x,y,w,h);
+  if(x+w>size)ctx.fillRect(x-size,y,w,h);
+  if(y+h>size){
+   ctx.fillRect(x,y-size,w,h);
+   if(x+w>size)ctx.fillRect(x-size,y-size,w,h);
+  }
+ };
+ paint(rect,roll);
+ const texture=new THREE.CanvasTexture(canvas);
+ texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
+ texture.magFilter=texture.minFilter=THREE.NearestFilter;
+ texture.generateMipmaps=false;
+ return texture;
+}
+const groundTextures={
+ grass:makeGroundTexture(12,'#f3f8f2',(rect,roll)=>{
+  const greens=['#d5e7cc','#c9debb','#e1efda','#eff8e6'];
+  for(let i=0;i<94;i++){
+   const x=roll(),y=roll(),c=greens[roll(greens.length)];
+   rect(c,x,y,3+roll(3));rect(c,x+1,y-1,2+roll(2));rect(c,x+2,y-2);
+  }
+  for(let i=0;i<5;i++){
+   const x=roll(),y=roll();
+   rect('#bed6b0',x,y,1,3);rect('#fcf595',x-1,y,3);rect('#fff8d8',x,y-1);
+  }
+ }),
+ snow:makeGroundTexture(33,'#f9fcff',(rect,roll)=>{
+  for(let i=0;i<74;i++){
+   const x=roll(),y=roll();
+   rect('#eaf3ff',x,y,4+roll(5),2);rect('#e0ebfc',x+2,y+2,3+roll(3));
+  }
+  for(let i=0;i<13;i++){
+   const x=roll(),y=roll();
+   rect('#dceaff',x-1,y,3);rect('#dceaff',x,y-1,1,3);rect('#ffffff',x,y);
+  }
+ }),
+ sand:makeGroundTexture(57,'#faf6ee',(rect,roll)=>{
+  const grains=['#eee1ca','#e5d7bf','#f4e9d7'];
+  for(let i=0;i<260;i++)rect(grains[roll(grains.length)],roll(),roll(),1+roll(2));
+  for(let i=0;i<5;i++){
+   const x=roll(),y=roll();
+   rect('#dcccbd',x,y+1,3);rect('#fff7f2',x,y,3);rect('#f9efea',x+1,y-1,2);
+  }
+ }),
+ stone:makeGroundTexture(88,'#c7c5c1',(rect,roll)=>{
+  const stones=['#ededea','#e4e6e9','#e6e1d9','#f3f0e9'];
+  for(let y=0;y<GROUND_TEXTURE_SIZE;y+=4)for(let x=(y/4%2)*4;x<GROUND_TEXTURE_SIZE;x+=8){
+   rect(stones[roll(stones.length)],x,y,7,3);rect('#f7f6f1',x+1,y,5);
+   rect('#d2d0cb',x+6,y+2);
+  }
+ }),
+ asphalt:makeGroundTexture(101,'#f4f4f4',(rect,roll)=>{
+  const grit=['#c3c3c3','#d6d6d6','#e4e4e4','#ffffff'];
+  for(let i=0;i<560;i++)rect(grit[roll(grit.length)],roll(),roll(),1+roll(2));
+ }),
+ water:makeGroundTexture(124,'#dfeefb',(rect,roll)=>{
+  for(let i=0;i<84;i++){
+   const x=roll(),y=roll(),w=3+roll(8);
+   rect('#cbdff5',x,y,w);rect('#f6fcff',x+1,y-1,w-1);rect('#edf8ff',x+w,y);
+  }
+ })
+};
+function makeGroundPlane(w,d,x,z,c,y,kind){
+ const geometry=new THREE.PlaneGeometry(w,d);
+ const texture=groundTextures[kind];
+ const material=new THREE.MeshLambertMaterial({color:c,map:quality>0&&texture?texture:null});
+ if(texture){
+  const uv=geometry.attributes.uv;
+  for(let i=0;i<uv.count;i++){
+   uv.setXY(i,(x+(uv.getX(i)-0.5)*w)/GROUND_TILE,(-z+(uv.getY(i)-0.5)*d)/GROUND_TILE);
+  }
+  texturedGround.push({material,texture});
+ }
+ const mesh=new THREE.Mesh(geometry,material);
+ mesh.rotation.x=-Math.PI/2;mesh.position.set(x,y,z);mesh.receiveShadow=true;
+ return mesh;
+}
 const groundTown=new THREE.Group(),groundZak=new THREE.Group();scene.add(groundTown,groundZak);groundZak.visible=false;let groundTarget=groundTown;
-function plane(w,d,x,z,c,y=0){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshLambertMaterial({color:c}));m.rotation.x=-Math.PI/2;m.position.set(x,y,z);m.receiveShadow=true;groundTarget.add(m);return m;}
-plane(240,240,0,0,0x8cc063);
-plane(96,16,0,-38,0xb3bf72,0.005);
-plane(17,13,12,11,0xd6c9aa,0.006);
-plane(8,172,0,0,0xbdb8ae,0.008);plane(172,8,0,0,0xbdb8ae,0.009);
-plane(22,20,36,-18,0xe8d6c2,0.007);plane(10,6,19,-7,0x8f8f8a,0.0075);
-plane(6,172,0,0,0x6e6e6a,0.012);plane(172,6,0,0,0x6e6e6a,0.013);
-plane(13,10,52.5,10.5,0x8f8f8a,0.007);plane(14,6,53,-14,0x9a9890,0.007);
+function plane(w,d,x,z,c,y=0,kind){const mesh=makeGroundPlane(w,d,x,z,c,y,kind);groundTarget.add(mesh);return mesh;}
+function waterPlane(z,c,opacity){
+ const mesh=plane(400,180,0,z,c,0.07,'water');
+ mesh.material.transparent=true;mesh.material.opacity=opacity;mesh.receiveShadow=false;
+}
+plane(240,240,0,0,0x8cc063,0,'grass');
+plane(96,16,0,-38,0xb3bf72,0.005,'grass');
+plane(17,13,12,11,0xd6c9aa,0.006,'stone');
+plane(8,172,0,0,0xbdb8ae,0.008,'stone');plane(172,8,0,0,0xbdb8ae,0.009,'stone');
+plane(22,20,36,-18,0xe8d6c2,0.007,'stone');plane(10,6,19,-7,0x8f8f8a,0.0075,'asphalt');
+plane(6,172,0,0,0x6e6e6a,0.012,'asphalt');plane(172,6,0,0,0x6e6e6a,0.013,'asphalt');
+plane(13,10,52.5,10.5,0x8f8f8a,0.007,'asphalt');plane(14,6,53,-14,0x9a9890,0.007,'asphalt');
 for(let i=-84;i<84;i+=4){plane(0.25,1.8,0,i+1,0xf1efe8,0.016);plane(1.8,0.25,i+1,0,0xf1efe8,0.017);}
 // ===== Zakopane: podłoże i Tatry w tle =====
 groundTarget=groundZak;
-plane(260,260,0,0,0xf2f5f9);
-plane(8,44,0,25,0xbdb3a3,0.008);plane(1,44,-4.5,25,0xe4e7ec,0.009);plane(1,44,4.5,25,0xe4e7ec,0.009);
-plane(100,8,0,0,0xc9cdd3,0.008);plane(100,6,0,0,0x6e6e6a,0.012);
+plane(260,260,0,0,0xf2f5f9,0,'snow');
+plane(8,44,0,25,0xbdb3a3,0.008,'stone');plane(1,44,-4.5,25,0xe4e7ec,0.009,'snow');plane(1,44,4.5,25,0xe4e7ec,0.009,'snow');
+plane(100,8,0,0,0xc9cdd3,0.008,'stone');plane(100,6,0,0,0x6e6e6a,0.012,'asphalt');
 for(let i=-48;i<48;i+=4)plane(1.8,0.25,i+1,0,0xf1efe8,0.017);
 plane(17,9,-32,-22,0xa07850,0.007);
 plane(1.3,24,-22.5,-18,0x4a4440,0.0075);
-plane(11,12,31,-14,0xffffff,0.009);
+plane(11,12,31,-14,0xffffff,0.009,'snow');
 for(const z of[-18,-15,-12])plane(11,0.18,31,z,0x3c78d6,0.011);
 plane(0.25,12,25.6,-14,0xd63c3c,0.011);plane(0.25,12,36.4,-14,0xd63c3c,0.011);
 {const rock=new THREE.MeshLambertMaterial({color:0x7d8794,flatShading:true}),cap=new THREE.MeshLambertMaterial({color:0xf8fbff,flatShading:true});
@@ -715,11 +829,11 @@ const jumpPad=new THREE.Mesh(new THREE.RingGeometry(1.1,1.8,24),new THREE.MeshBa
 jumpPad.rotation.x=-Math.PI/2;jumpPad.position.set(37.5,0.03,-40);groundZak.add(jumpPad);
 // ===== Nad morzem: plaża, morze, deptak =====
 const groundSea=new THREE.Group();scene.add(groundSea);groundSea.visible=false;groundTarget=groundSea;
-plane(260,260,0,40,0x8cc063);
-plane(110,17,0,-11.5,0xf0dca0,0.006);
-plane(100,8,0,0,0xd8d2c4,0.008);plane(100,6,0,0,0x6e6e6a,0.012);for(let i=-48;i<48;i+=4)plane(1.8,0.25,i+1,0,0xf1efe8,0.017);
-{const w=new THREE.Mesh(new THREE.PlaneGeometry(400,180),new THREE.MeshLambertMaterial({color:0x2e86c1,transparent:true,opacity:0.86}));w.rotation.x=-Math.PI/2;w.position.set(0,0.07,-110);groundSea.add(w);
- const f=plane(110,1.2,0,-20.2,0xffffff,0.08);f.material.transparent=true;f.material.opacity=0.8;}
+plane(260,260,0,40,0x8cc063,0,'grass');
+plane(110,17,0,-11.5,0xf0dca0,0.006,'sand');
+plane(100,8,0,0,0xd8d2c4,0.008,'stone');plane(100,6,0,0,0x6e6e6a,0.012,'asphalt');for(let i=-48;i<48;i+=4)plane(1.8,0.25,i+1,0,0xf1efe8,0.017);
+waterPlane(-110,0x2e86c1,0.86);
+{const f=plane(110,1.2,0,-20.2,0xffffff,0.08);f.material.transparent=true;f.material.opacity=0.8;}
 groundTarget=groundTown;
 let mapId='zakopane';
 // ===== Okolice map: nie do rozwalenia, tylko tło, żeby mapa nie urywała się pustką =====
@@ -743,35 +857,35 @@ function decorRing(group,opt){
    d.position.set(x,0.6,z);d.rotation.set(0,0,0);d.scale.set(Math.abs(z)>HB-0.5?3.4:0.9,1.2,Math.abs(z)>HB-0.5?0.9:3.4);d.updateMatrix();g.setMatrixAt(n++,d.matrix);}
   g.count=n;group.add(g);}
 }
-{const ext=(g,both)=>{for(const[w,d]of both?[[6,240],[240,6]]:[[240,6]]){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshLambertMaterial({color:0x6e6e6a}));m.rotation.x=-Math.PI/2;m.position.y=0.011;m.receiveShadow=true;g.add(m);}};ext(groundTown,true);ext(groundZak,false);ext(groundSea,false);}
+{const ext=(g,both)=>{for(const[w,d]of both?[[6,240],[240,6]]:[[240,6]])g.add(makeGroundPlane(w,d,0,0,0x6e6e6a,0.011,'asphalt'));};ext(groundTown,true);ext(groundZak,false);ext(groundSea,false);}
 decorRing(groundTown,{r:32,seed:7,houses:110,trees:170,treeH:5,walls:[0xeadfc6,0xe0d0ae,0xf5e6c8,0xd8e8d0,0xf0d0d0,0xd8dcef],roofs:[0xb5452f,0x8a4a2a,0x5a5a62],leaves:[0x4f9a3a,0x5fae45,0x3f8a30],hedge:0x3f7f32,tall:true});
 decorRing(groundZak,{seed:11,houses:60,trees:320,treeH:7,walls:[0x8c572f,0xa1683c,0x7a4e2a],roofs:[0xebf5fc,0xdfe9f2],leaves:[0x2f6b3a,0x285c31,0x37773f],hedge:0x2f5f3a});
 const groundPort=new THREE.Group();scene.add(groundPort);groundPort.visible=false;
 {groundTarget=groundPort;
- plane(260,260,0,40,0x7f9a68);
- plane(96,18,0,-12,0x8f8f8a,0.006);plane(96,4,0,-20,0xb9b6ae,0.008);
+ plane(260,260,0,40,0x7f9a68,0,'grass');
+ plane(96,18,0,-12,0x8f8f8a,0.006,'stone');plane(96,4,0,-20,0xb9b6ae,0.008,'stone');
  for(let x=-46;x<48;x+=6)plane(0.6,0.6,x,-21.6,0x2a2a2a,0.012);
- plane(100,8,0,0,0xc9c6be,0.008);plane(100,6,0,0,0x6e6e6a,0.012);for(let i=-48;i<48;i+=4)plane(1.8,0.25,i+1,0,0xf1efe8,0.017);
- plane(40,38,-27,25,0xb9a68e,0.007);plane(56,1.8,18,17,0x5a5048,0.009);plane(56,0.2,18,16.5,0x9a9a9a,0.011);plane(56,0.2,18,17.5,0x9a9a9a,0.011);
- plane(30,26,28,31,0x9a9890,0.007);
- {const w=new THREE.Mesh(new THREE.PlaneGeometry(400,180),new THREE.MeshLambertMaterial({color:0x2c5f7c,transparent:true,opacity:0.9}));w.rotation.x=-Math.PI/2;w.position.set(0,0.07,-112);groundPort.add(w);}
+ plane(100,8,0,0,0xc9c6be,0.008,'stone');plane(100,6,0,0,0x6e6e6a,0.012,'asphalt');for(let i=-48;i<48;i+=4)plane(1.8,0.25,i+1,0,0xf1efe8,0.017);
+ plane(40,38,-27,25,0xb9a68e,0.007,'stone');plane(56,1.8,18,17,0x5a5048,0.009);plane(56,0.2,18,16.5,0x9a9a9a,0.011);plane(56,0.2,18,17.5,0x9a9a9a,0.011);
+ plane(30,26,28,31,0x9a9890,0.007,'stone');
+ waterPlane(-112,0x2c5f7c,0.9);
  groundTarget=groundTown;}
 decorRing(groundPort,{seed:21,houses:90,trees:90,treeH:5,minZ:-21,walls:[0x8d9aa6,0x6f7d8a,0xb5452f,0xa9a49a,0x3c6e9e],roofs:[0x5a5a62,0x7a3a2a],leaves:[0x4f8a42,0x3f7a3a],hedge:0x6b6b66,tall:true});
 const groundKrk=new THREE.Group();scene.add(groundKrk);groundKrk.visible=false;
 {groundTarget=groundKrk;
- plane(260,260,0,0,0x7fae55);
- plane(48,44,22,-24,0xb9a68e,0.006);
- plane(100,8,0,0,0xbdb8ae,0.007);plane(100,5,0,0,0x5d5d59,0.012);for(let i=-48;i<48;i+=4)plane(1.8,0.25,i+1,0,0xf1efe8,0.017);
- plane(32,22,-30,16,0x6f9a48,0.006);plane(100,3,0,31,0xc9c0ae,0.008);
+ plane(260,260,0,0,0x7fae55,0,'grass');
+ plane(48,44,22,-24,0xb9a68e,0.006,'stone');
+ plane(100,8,0,0,0xbdb8ae,0.007,'stone');plane(100,5,0,0,0x5d5d59,0.012,'asphalt');for(let i=-48;i<48;i+=4)plane(1.8,0.25,i+1,0,0xf1efe8,0.017);
+ plane(32,22,-30,16,0x6f9a48,0.006,'grass');plane(100,3,0,31,0xc9c0ae,0.008,'stone');
  {const w=new THREE.Mesh(new THREE.PlaneGeometry(400,180),new THREE.MeshLambertMaterial({color:0x3f7fa8,transparent:true,opacity:0.92}));w.rotation.x=-Math.PI/2;w.position.set(0,0.07,123);groundKrk.add(w);}
  groundTarget=groundTown;}
 decorRing(groundKrk,{seed:41,houses:100,trees:150,treeH:5,maxZ:33,walls:[0xe8c890,0xd8a080,0xe0b8a0,0xc8b090,0xf0d8b0],roofs:[0x9a3c28,0x7a3a2a],leaves:[0x4f8a42,0x3f7a3a],hedge:0x3f7a3a});
 const groundPoz=new THREE.Group();scene.add(groundPoz);groundPoz.visible=false;
 {groundTarget=groundPoz;
- plane(260,260,0,0,0x6c6e78);
- plane(100,8,0,0,0x8a8c94,0.006);plane(100,5,0,0,0x3e4048,0.012);for(let i=-48;i<48;i+=4)plane(1.8,0.25,i+1,0,0xd8dce4,0.017);
- plane(40,36,-26,-24,0x7e8090,0.007);plane(40,30,-26,24,0x7e8090,0.007);plane(40,40,26,-24,0x8a7c70,0.007);plane(40,30,26,24,0x8a7c70,0.007);
- for(let n=0;n<26;n++){const x=(Math.random()*2-1)*44,z=(Math.random()*2-1)*44;if(Math.abs(z)<5)continue;plane(2+Math.random()*5,2+Math.random()*4,x,z,0xe6ecf4,0.009);}
+ plane(260,260,0,0,0x6c6e78,0,'stone');
+ plane(100,8,0,0,0x8a8c94,0.006,'stone');plane(100,5,0,0,0x3e4048,0.012,'asphalt');for(let i=-48;i<48;i+=4)plane(1.8,0.25,i+1,0,0xd8dce4,0.017);
+ plane(40,36,-26,-24,0x7e8090,0.007,'stone');plane(40,30,-26,24,0x7e8090,0.007,'stone');plane(40,40,26,-24,0x8a7c70,0.007,'stone');plane(40,30,26,24,0x8a7c70,0.007,'stone');
+ for(let n=0;n<26;n++){const x=(Math.random()*2-1)*44,z=(Math.random()*2-1)*44;if(Math.abs(z)<5)continue;plane(2+Math.random()*5,2+Math.random()*4,x,z,0xe6ecf4,0.009,'snow');}
  groundTarget=groundTown;}
 decorRing(groundPoz,{seed:31,houses:110,trees:60,treeH:5,walls:[0x4a4e5e,0x5a4e48,0x6a5a50,0x50586a,0x5e5048],roofs:[0x3a2a2a,0x2e3038],leaves:[0x2a4a3a,0x23402f],hedge:0x3a3e48,tall:true});
 decorRing(groundSea,{seed:5,houses:70,trees:200,treeH:6,minZ:-21,walls:[0xf7e3b5,0xcfe8e0,0xf6d0c8,0xdfe6f5,0xffffff],roofs:[0xb5452f,0x3c6e9e],leaves:[0x3f7a3a,0x4f8a42],hedge:0xd9c995});
@@ -1382,7 +1496,22 @@ vMat.onBeforeCompile=shader=>{
   .replace('#include <begin_vertex>','#include <begin_vertex>\n vLightAmount=lightAmount;');
  shader.fragmentShader='uniform float voxelGlow; varying float vLightAmount;\n'+shader.fragmentShader
   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*vLightAmount*voxelGlow;');
+ if(vMat.defines?.VOXEL_SURFACE_DETAIL){
+  // Próbka 16 × 16 pikseli z asfaltu. Świecące klocki zachowują swój wygląd.
+  shader.uniforms.voxelDetailMap={value:groundTextures.asphalt};
+  shader.vertexShader='varying vec2 vVoxelDetailUv;\n'+shader.vertexShader
+   .replace('#include <uv_vertex>','#include <uv_vertex>\n vVoxelDetailUv=uv;');
+  shader.fragmentShader='uniform sampler2D voxelDetailMap; varying vec2 vVoxelDetailUv;\n'+shader.fragmentShader
+   .replace('#include <lights_lambert_fragment>',`
+    if(vLightAmount==0.0){
+     vec2 cell=min(floor(vVoxelDetailUv*16.0),vec2(15.0));
+     float grain=texture2D(voxelDetailMap,(cell+0.5)/${GROUND_TEXTURE_SIZE}.0).r;
+     diffuseColor.rgb*=1.0+(grain-0.932)*0.25;
+    }
+    #include <lights_lambert_fragment>`);
+ }
 };
+voxelSurfaceMaterial=vMat;applyTextureQuality();
 function lightVoxels(){
  const amounts=voxelLight.array;
  amounts.fill(0,0,NV);
