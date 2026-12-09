@@ -202,3 +202,5 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 - Smok Wawelski nad Wisłą zieje ogniem w stronę dzika, gdy ten podejdzie bliżej niż 24 jednostki (co 3–4,5 s seria małych wybuchów). Zniszczenia od ognia smoka nie dają punktów ani łańcuchów (`foe`).
 - Odblokowanie: 2★ w Poznaniu. 12 misji, pościg policji, własny motyw muzyczny, rekordy online.
 - Wynik pojedynku online: duży baner na górze ekranu końca (zielony WYGRAŁEŚ! / czerwony PRZEGRAŁEŚ / REMIS) z oboma wynikami i nickiem zwycięzcy; liczony z wyniku zamrożonego w chwili końca rundy; nick przeciwnika nad jego dzikiem znika po końcu.
+- Top 5 online na każdą mapę (Firebase `scores/{mapa}/{id}`: wynik, nick, czas; zapis tylko gdy wynik wchodzi do piątki, odczyt `orderByChild('score').limitToLast(5)`). W Rekordach zakładki map, lista 1–5 z podświetleniem twoich wyników i „Twój rekord”. Ekran końca: „NOWY TOP 1 ONLINE!” albo „Jesteś N. w top 5 online!”.
+- Przy pierwszym uruchomieniu gra pyta „Jak nazywa się twój dzik?” (nick, min. 2 znaki), potem zmiana w Rekordach.

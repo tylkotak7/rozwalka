@@ -251,7 +251,10 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 .net-tag{position:fixed;transform:translate(-50%,-100%);font:800 13px Rubik,sans-serif;color:#7fd6ff;text-shadow:0 2px 0 #000;pointer-events:none;white-space:nowrap}
 .rec-sub{font-size:18px!important;margin-top:14px}
 .map-records td,.map-records th{font-size:13px}.map-records small{display:block;font-size:11px;color:#bfb3a0;font-weight:500}
-#recNick{text-transform:none;letter-spacing:0;text-align:left}
+#recNick,#firstNick{text-transform:none;letter-spacing:0;text-align:left}
+.rec-tabs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0}.rec-tabs button{font:800 12px Rubik,sans-serif;padding:6px 9px;border-radius:8px;border:2px solid #735b3d;background:#1d1b19;color:#bfb3a0}.rec-tabs button.on{color:#1d1b19;background:#ffd35a;border-color:#ffd35a}
+.top5{list-style:none;margin:4px 0 8px;padding:0}.top5 li{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;border-bottom:1px solid #3a3530;font:700 14px Rubik,sans-serif;color:#f6e7c8}.top5 li.me{color:#ffd35a}.top5 li b{color:#bfb3a0;min-width:22px}
+.my-best{font:700 13px Rubik,sans-serif;color:#7ee08a;text-align:center;margin:2px 0}
 /* Zwarty ekran końca rundy: wszystko na jednym ekranie telefonu */
 #end .screen-card{padding-block:14px}
 #end #rank{font-size:clamp(22px,6.4vw,28px);margin:2px 0 6px;line-height:1.05}
@@ -329,6 +332,13 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
     <p class="small">Przeciągnij palcem w dowolnym miejscu, żeby się ruszać. Na komputerze: WASD, spacja i Esc (pauza).</p>
     <button class="btn alt" id="backFromCharacters" type="button">Wróć do menu</button>
   </section>
+  <section id="nickMenu" class="card screen-card hide" aria-labelledby="nickTitle">
+    <h2 id="nickTitle" tabindex="-1">Jak nazywa się twój dzik?</h2>
+    <p class="small">Ten nick zobaczą inni w tabeli top 5 i w pojedynkach online.</p>
+    <div class="net-row"><input id="firstNick" maxlength="14" autocomplete="off" placeholder="np. Dzik Zenek"></div>
+    <p id="nickErr" class="map-story"></p>
+    <button class="btn" id="saveNick" type="button">Gotowe</button>
+  </section>
   <section id="onlineMenu" class="card screen-card hide" aria-labelledby="onlineTitle">
     <h2 id="onlineTitle" tabindex="-1">Online: pojedynek</h2>
     <p class="small">Dwóch graczy, jedno miasteczko, 70 sekund. Widzisz dzika przeciwnika i to, co rozwala. Wygrywa większa rozwałka.</p>
@@ -349,11 +359,10 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
         <tr><th scope="row">Najdłuższe combo</th><td id="recordComboDzik">x0</td><td id="recordComboTornado">x0</td></tr>
       </tbody>
     </table>
-    <h2 class="rec-sub">Na mapach</h2>
-    <table class="record-table map-records">
-      <thead><tr><td></td><th scope="col">Twój</th><th scope="col">Top online</th></tr></thead>
-      <tbody id="mapRecords"></tbody>
-    </table>
+    <h2 class="rec-sub">Top 5 online</h2>
+    <div class="rec-tabs" id="recTabs"></div>
+    <ol class="top5" id="top5List"></ol>
+    <p class="my-best" id="myBest"></p>
     <label class="net-row">Nick do tabeli <input id="recNick" maxlength="14" autocomplete="off"></label>
     <button class="btn alt" id="backFromRecords" type="button">Wróć do menu</button>
   </section>
@@ -2770,7 +2779,7 @@ function saveRoundRecords(roundScore){
  try{localStorage.setItem(recordsKey(mode),JSON.stringify(best));}catch(e){}
  return {best,newScore};
 }
-function renderRecords(){renderMapRecords();
+function renderRecords(){recMap=REC_MAPS.some(m=>m[0]===mapId)?mapId:'zakopane';renderMapRecords();
  for(const [character,suffix] of [['dzik','Dzik'],['tornado','Tornado']]){
   const best=readRecords(character);
   $('recordScore'+suffix).textContent=fmt(best.score)+' zł';
@@ -2841,14 +2850,14 @@ function localTransport(){const ch=new BroadcastChannel('rozwalka-net'),uid='L'+
  ch.onmessage=e=>{const m=e.data;if(m.op==='hello'){ch.postMessage({op:'sync',v:store});return;}apply(m);};ch.postMessage({op:'hello'});
  const send=m=>{apply(m);ch.postMessage(m);return Promise.resolve();};let pid=0;
  return {uid,now:()=>Date.now(),get:async p=>{await new Promise(r=>setTimeout(r,150));return getAt(p)??null;},set:(p,v)=>send({op:'set',p,v}),update:(p,v)=>send({op:'update',p,v}),
-  push:(p,v)=>send({op:'set',p:p+'/'+uid+'_'+(pid++),v}),tx:async(p,f)=>{const n=f(getAt(p)??null);if(n!==undefined)await send({op:'set',p,v:n});return getAt(p)??null;},remove:p=>send({op:'set',p,v:null}),onDisc:()=>{},
+  push:(p,v)=>send({op:'set',p:p+'/'+uid+'_'+(pid++),v}),top:async(p,n)=>Object.values(getAt(p)||{}).sort((a,b)=>b.score-a.score).slice(0,n),tx:async(p,f)=>{const n=f(getAt(p)??null);if(n!==undefined)await send({op:'set',p,v:n});return getAt(p)??null;},remove:p=>send({op:'set',p,v:null}),onDisc:()=>{},
   on:(p,cb)=>{subs.push({p,cb,last:undefined});notify();},onAdd:(p,cb)=>{subs.push({p,cb,add:true,seen:new Set()});notify();},close:()=>{subs.length=0;}};}
 async function firebaseTransport(){const B='https://www.gstatic.com/firebasejs/13.4.0/';
  const [{initializeApp},{getAuth,signInAnonymously},db]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-database.js')]);
  const app=initializeApp(FIREBASE_CONFIG),cred=await signInAnonymously(getAuth(app)),d=db.getDatabase(app),subs=[];let off=0;
  db.onValue(db.ref(d,'.info/serverTimeOffset'),x=>off=x.val()||0);const R=p=>db.ref(d,p);
  return {uid:cred.user.uid,now:()=>Date.now()+off,get:async p=>(await db.get(R(p))).val(),set:(p,v)=>db.set(R(p),v),update:(p,v)=>db.update(R(p),v),push:(p,v)=>db.push(R(p),v),remove:p=>db.remove(R(p)),
-  tx:async(p,f)=>(await db.runTransaction(R(p),f)).snapshot.val(),onDisc:p=>db.onDisconnect(R(p)).remove(),on:(p,cb)=>subs.push(db.onValue(R(p),x=>cb(x.val()))),onAdd:(p,cb)=>subs.push(db.onChildAdded(R(p),x=>cb(x.val()))),close:()=>subs.splice(0).forEach(u=>u())};}
+  tx:async(p,f)=>(await db.runTransaction(R(p),f)).snapshot.val(),top:async(p,n)=>{const q=await db.get(db.query(R(p),db.orderByChild('score'),db.limitToLast(n)));const a=[];q.forEach(c=>{a.push(c.val());});return a.sort((x,y)=>y.score-x.score);},onDisc:p=>db.onDisconnect(R(p)).remove(),on:(p,cb)=>subs.push(db.onValue(R(p),x=>cb(x.val()))),onAdd:(p,cb)=>subs.push(db.onChildAdded(R(p),x=>cb(x.val()))),close:()=>subs.splice(0).forEach(u=>u())};}
 async function netTransport(){if(NET.tr)return NET.tr;
  if(location.search.includes('lokalnie'))NET.tr=localTransport();
  else if(FIREBASE_CONFIG)NET.tr=await firebaseTransport();
@@ -2860,17 +2869,23 @@ const REC_MAPS=[['zakopane','Zakopane'],['morze','Nad morzem'],['port','Port Gda
 function loadMapBest(){try{return JSON.parse(localStorage.getItem('rozwalka_mapy')||'{}');}catch(e){return {};}}
 function saveMapBest(id,sc){const b=loadMapBest();if(sc>(b[id]||0)){b[id]=sc;try{localStorage.setItem('rozwalka_mapy',JSON.stringify(b));}catch(e){}}return Math.max(sc,b[id]||0);}
 function myNick(){let n='';try{n=localStorage.getItem('rozwalka_nick')||'';}catch(e){}return n.trim()||'Anonim';}
-let topCache=null;
-async function fetchTop(){try{const tr=await netTransport();topCache=(await tr.get('top'))||{};}catch(e){topCache=topCache||{};}return topCache;}
+let recMap='zakopane';
+async function fetchTop5(id){try{const tr=await netTransport();return await tr.top('scores/'+id,5);}catch(e){return null;}}
 async function submitTop(id,sc){const el=$('eTop');el.textContent='';if(sc<=0)return;try{const tr=await netTransport();
-  const cur=await tr.tx('top/'+id,c=>(!c||sc>c.score)?{score:sc,nick:myNick(),at:Date.now()}:undefined);
-  const t=cur||{};if(t.score===sc&&t.nick===myNick())el.textContent='NOWY TOP ONLINE!';else if(t.score)el.textContent='Top online '+fmt(t.score)+' zł · '+t.nick;
+  let list=(await tr.top('scores/'+id,5))||[];const enters=list.length<5||sc>list[list.length-1].score;
+  if(enters){await tr.push('scores/'+id,{score:sc,nick:myNick(),at:Date.now()});list=(await tr.top('scores/'+id,5))||[];}
+  const pos=list.findIndex(e=>e.score===sc&&e.nick===myNick());
+  if(pos>=0)el.textContent=(pos===0?'NOWY TOP 1 ONLINE!':'Jesteś '+(pos+1)+'. w top 5 online!');else if(list[0])el.textContent='Top 1 online: '+fmt(list[0].score)+' zł · '+list[0].nick;
  }catch(e){}}
-async function renderMapRecords(){const b=loadMapBest(),tb=$('mapRecords');try{$('recNick').value=localStorage.getItem('rozwalka_nick')||'';}catch(e){}
- const draw=t=>{tb.innerHTML='';for(const[id,name]of REC_MAPS){const tr=document.createElement('tr');const th=document.createElement('th');th.scope='row';th.textContent=name;
-  const a=document.createElement('td');a.textContent=b[id]?fmt(b[id])+' zł':'–';const c=document.createElement('td');const x=t&&t[id];
-  if(x){c.textContent=fmt(x.score)+' zł';const sm=document.createElement('small');sm.textContent=x.nick;c.append(sm);}else c.textContent=t?'–':'…';tr.append(th,a,c);tb.append(tr);}};
- draw(topCache);draw(await fetchTop());}
+async function renderMapRecords(){try{$('recNick').value=localStorage.getItem('rozwalka_nick')||'';}catch(e){}
+ const tabs=$('recTabs');tabs.replaceChildren();for(const[id,name]of REC_MAPS){const bt=document.createElement('button');bt.type='button';bt.textContent=name;bt.classList.toggle('on',id===recMap);bt.onclick=()=>{recMap=id;renderMapRecords();};tabs.append(bt);}
+ const b=loadMapBest(),ol=$('top5List');$('myBest').textContent='Twój rekord: '+(b[recMap]?fmt(b[recMap])+' zł':'jeszcze brak');
+ ol.replaceChildren();const li0=document.createElement('li');li0.textContent='Ładuję…';ol.append(li0);
+ const want=recMap,list=await fetchTop5(want);if(want!==recMap)return;ol.replaceChildren();
+ if(!list||!list.length){const li=document.createElement('li');li.textContent=list?'Nikt jeszcze nie grał. Bądź pierwszy!':'Brak połączenia z tabelą online';ol.append(li);return;}
+ list.forEach((e,n)=>{const li=document.createElement('li');const bb=document.createElement('b');bb.textContent=(n+1)+'.';const nm=document.createElement('span');nm.textContent=e.nick||'Anonim';const sc=document.createElement('span');sc.textContent=fmt(e.score)+' zł';li.append(bb,nm,sc);if(e.nick===myNick())li.classList.add('me');ol.append(li);});}
+$('saveNick').onclick=()=>{const n=($('firstNick').value||'').trim().slice(0,14);if(n.length<2){$('nickErr').textContent='Nick musi mieć co najmniej 2 znaki.';return;}try{localStorage.setItem('rozwalka_nick',n);}catch(e){}$('netNick').value=n;showMenu('mainMenu','showCharacters');};
+$('firstNick').onkeydown=e=>{if(e.key==='Enter')$('saveNick').click();};
 $('recNick').onchange=()=>{const n=($('recNick').value||'').trim().slice(0,14);try{localStorage.setItem('rozwalka_nick',n);}catch(e){}$('netNick').value=n;};
 function netNick(){const n=($('netNick').value||'').trim().slice(0,14)||'Dzik';try{localStorage.setItem('rozwalka_nick',n);}catch(e){}return n;}
 try{$('netNick').value=localStorage.getItem('rozwalka_nick')||'';}catch(e){}
@@ -3286,7 +3301,7 @@ sdkReady.then(connectCrazyGames);
 await sdkWindow;
 loadStep(100,'Gotowe!');
 $('loading').classList.add('hide');
-showMenu();
+{let has='';try{has=localStorage.getItem('rozwalka_nick')||'';}catch(e){}if(has.trim())showMenu();else showMenu('nickMenu','nickTitle');}
 
 let last=performance.now();
 function frame(now){requestAnimationFrame(frame);
