@@ -139,3 +139,8 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 - Szkło pryska drobnymi, płaskimi odpryskami (część błyszczy), ma wysoki brzęk, a większość okruchów znika po upadku zamiast leżeć w kopcu.
 - Drewno łamie się w podłużne drzazgi, które wirują i kładą się płasko, z suchym trzaskiem.
 - Cegła i tynk osiadają: przy zawaleniu większej bryły wychodzi szeroka chmura pyłu i niski pomruk, a kopce gruzu z nich są wyższe (`SHAPE`, `shapeScale`, `toRubble`).
+
+## Czytelny HUD i „podróbka ray tracingu” (Claude)
+
+- HUD: ciemny pas u góry, wynik i czas w plakietkach, misja jako pasek po lewej (bez zasłaniania środka), okrągły radar jak w GTA w prawym górnym rogu: wyśrodkowany na dziku, obraca się z kamerą, cel misji to żółta kropka (na krawędzi, gdy jest daleko). Czas na czerwono w ostatnich 10 s. Strzałka do celu nie wchodzi pod misję.
+- Światło: przy budowie świata gra „puszcza promienie” z każdej odsłoniętej ściany klocka w niebo i przyciemnia miejsca, które widzą mało nieba (wnęki, parter pod daszkami, zaułki), a dół ścian łapie lekko kolor odbity od ziemi. Pod większymi obiektami leży miękki cień kontaktowy, który znika, gdy obiekt jest rozwalony. Na najwyższej jakości dochodzi lekka korekta kolorów (kontrast i nasycenie).
