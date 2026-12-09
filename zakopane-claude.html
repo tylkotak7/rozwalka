@@ -559,7 +559,7 @@ function wiezaSedziow(x0,z0){const o=obj('Wieża sędziowska',5,5,0.35);box(o,x0
  for(let i=-1;i<5;i++)for(let k=-1;k<5;k++)for(let j=18;j<22;j++){const edge=i===-1||i===4||k===-1||k===4;if(j===21)put(o,x0,z0,i,j,k,paint(0x2f6fa8,METAL));else if(j===18)put(o,x0,z0,i,j,k,paint(0x9aa1a8,BRICK));else if(edge)put(o,x0,z0,i,j,k,paint(0x9fd0ea,GLASS));}}
 // Wielka Krokiew: wieża startowa, rozbieg na podporach, próg na wysokości ok. 6 m.
 const KR={x0:28,zTop:-42,zTake:-20,yTop:44,yTake:12};
-function krokiew(){const o=obj('Wielka Krokiew',6,5,0.3);o.toppleAt=0.55;o.finale=true;const x0=KR.x0,zt=-46;
+function krokiew(){const o=obj('Wielka Krokiew',6,5,0.3);o.toppleAt=0.55;o.finale=true;o.split=true;const x0=KR.x0,zt=-46;
  box(o,x0,zt,12,KR.yTop,8,(i,j,k)=>{if(j===KR.yTop-1)return paint(0x6b7480,METAL);const e=(i===0||i===11)?k:i;if(j>KR.yTop-6&&e%2===1)return paint(0x9fd0ea,GLASS);return paint(j%8<1?0xc8102e:0xe3e1dc,BRICK);},true);
  const L=(KR.zTake-KR.zTop)/S,drop=KR.yTop-KR.yTake,deck=[];
  for(let k=0;k<=L;k++){const jj=Math.round(KR.yTop-1-k*drop/L);deck.push(jj);
@@ -1057,7 +1057,7 @@ function checkObject(o){
   for(const j of comp){cx+=vx[j];cy+=vy[j];cz+=vz[j];if(ciy[j]===0){ground.push(j);sx+=vx[j];sz+=vz[j];minx=Math.min(minx,vx[j]);maxx=Math.max(maxx,vx[j]);minz=Math.min(minz,vz[j]);maxz=Math.max(maxz,vz[j]);}}
   const m=comp.length,g=ground.length;cx/=m;cy/=m;cz/=m;sx/=g;sz/=g;
   const pad=S*0.6,outside=cx<minx-pad||cx>maxx+pad||cz<minz-pad||cz>maxz+pad;
-  if(m>=6&&((g/m)/base<(o.toppleAt||0.4)||outside))topple(o,comp,cx,cy,cz,sx,sz,ground);
+  if(m>=6&&((o.split?g/o.ground0:(g/m)/base)<(o.split?0.6:(o.toppleAt||0.4))||outside))topple(o,comp,cx,cy,cz,sx,sz,ground);
  }
  for(const i of live){
   if(visit[i]>=start)continue;
@@ -1067,7 +1067,23 @@ function checkObject(o){
   makeChunk(o,comp,'free',{vel:new THREE.Vector3(o.hx*1.6,0.5,o.hz*1.6),w:new THREE.Vector3(o.hz*sp,(Math.random()-0.5)*0.6,-o.hx*sp)});
  }
 }
-function topple(o,comp,cx,cy,cz,sx,sz,ground){
+// Skocznia nie przewraca się jak jedna sztywna belka: rozbieg pęka na odcinki, które po kolei spadają
+// i kruszą się od podpór, a wieża startowa przewraca się osobno, jeśli straciła własne podparcie.
+function toppleSplit(o,comp,cx,cy,cz){
+ const tower=[],segs=new Map();
+ for(const j of comp){if(vz[j]<KR.zTop){tower.push(j);continue;}const sg=Math.floor((vz[j]-KR.zTop)/4);if(!segs.has(sg))segs.set(sg,[]);segs.get(sg).push(j);}
+ const order=[...segs.keys()].sort((a,b)=>b-a);
+ order.forEach((sg,n)=>makeChunk(o,segs.get(sg),'wait',{wait:0.35+n*0.32,crumbly:true,vel:new THREE.Vector3((Math.random()-0.5)*0.6,0,(Math.random()-0.5)*0.6),w:new THREE.Vector3((Math.random()-0.5)*0.5,0,(Math.random()-0.5)*0.5)}));
+ let tx=0,ty=0,tz=0,sx=0,sz=0,minx=1e9,maxx=-1e9,minz=1e9,maxz=-1e9;const tg=[];
+ for(const j of tower){tx+=vx[j];ty+=vy[j];tz+=vz[j];if(ciy[j]===0){tg.push(j);sx+=vx[j];sz+=vz[j];minx=Math.min(minx,vx[j]);maxx=Math.max(maxx,vx[j]);minz=Math.min(minz,vz[j]);maxz=Math.max(maxz,vz[j]);}}
+ const tm=tower.length;
+ if(tm){tx/=tm;ty/=tm;tz/=tm;
+  const outside=!tg.length||tx<minx-0.3||tx>maxx+0.3||tz<minz-0.3||tz>maxz+0.3;
+  if(outside||tg.length<36*0.65){if(tg.length){sx/=tg.length;sz/=tg.length;}else{sx=tx;sz=tz-0.5;}topple(o,tower,tx,ty,tz,sx,sz,tg.length?tg:tower.filter(j=>vy[j]===Math.min(...tower.map(q=>vy[q]))),true);return;}}
+ if(!o.collapsed){o.collapsed=true;cineDX=0;cineDZ=1;cineSide=((P.x-cx)>=0)?-1:1;cine=6.5;cineX=cx;cineZ=cz-8;slowMotion=2.6;$('film').classList.remove('hide');toast('ROZBIEG SIĘ ZAWALA!');creak(true);hitStop=0.06;collapseEffects(o,cx,cz);popup('WALI SIĘ!',cx,cy*2+1,cz,'red');}
+}
+function topple(o,comp,cx,cy,cz,sx,sz,ground,noSplit){
+ if(o.split&&!noSplit){toppleSplit(o,comp,cx,cy,cz);return;}
  let dx=cx-sx,dz=cz-sz,l=Math.hypot(dx,dz);
  if(l<0.15){dx=o.hx;dz=o.hz;l=Math.hypot(dx,dz)||1;}
  dx/=l;dz/=l;
@@ -1090,6 +1106,7 @@ function makeChunk(o,comp,mode,opts){
 }
 function updChunks(dt){
  for(let n=chunks.length-1;n>=0;n--){const c=chunks[n];c.age+=dt;
+  if(c.mode==='wait'){c.wait-=dt;if(c.wait<=0){c.mode='free';c.age=0;creak(false);}continue;}
   if(c.mode==='tip'){
    const H=Math.max(1,c.com0.y*2);
    c.omega+=dt*(40/H)*Math.sin(c.theta+0.12);c.theta+=c.omega*dt;
@@ -1107,11 +1124,12 @@ function updChunks(dt){
    M.compose(vT,c.q,ONE);stat.setMatrixAt(c.ids[k],M);
   }
   statDirty=true;
-  if(minY<S*0.38||c.age>9){if(c.ids.length>300&&c.age<=9)crumble(c,n);else shatter(c,n);}
+  if(minY<S*0.38||c.age>9){if((c.ids.length>300||c.crumbly)&&c.age<=9)crumble(c,n);else shatter(c,n);}
  }
 }
 function shatter(c,n){
  chunks.splice(n,1);
+ if(!c.ids.length)return;
  if(c.mode==='tip'){c.w.copy(c.axis).multiplyScalar(c.omega);vT.copy(c.pos).sub(c.pivot);c.vel.crossVectors(c.w,vT);}
  const size=c.ids.length,big=size>150,lim=size>60?1:2;let ix=0,iz=0,cnt=0;
  for(let k=0;k<size;k++){const i=c.ids[k];
@@ -1147,7 +1165,7 @@ function crumble(c,n){
  const pick2=a=>Float32Array.from(keep,k=>a[k]);
  c.ids=keep.map(k=>c.ids[k]);c.lx=pick2(c.lx);c.ly=pick2(c.ly);c.lz=pick2(c.lz);c.wx=pick2(c.wx);c.wy=pick2(c.wy);c.wz=pick2(c.wz);
  c.vel.multiplyScalar(0.93);c.w.multiplyScalar(0.97);
- if(c.ids.length<120)shatter(c,n);
+ if(c.ids.length<(c.crumbly?25:120))shatter(c,n);
 }
 function creak(big){noise(big?0.4:0.25,big?110:220,big?1.3:0.6,'lowpass');ring(big?62:120,0.07,big?1.1:0.5);}
 function processDirty(){
