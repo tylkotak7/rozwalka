@@ -35,6 +35,12 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 - W trybie Auto gra dobiera jakość do płynności. Niska, Średnia i Wysoka korzystają ze stałych ustawień renderowania.
 - Pasek ładowania pokazuje etapy pobrania three.js i przygotowania planszy. Jeśli gra się nie uruchomi, można ponowić próbę.
 
+## Menu, rekordy i koniec rundy
+
+- Menu z obracającym się miasteczkiem oferuje „Graj”, „Rekordy” i „Ustawienia”. „Graj” otwiera wybór Dzika albo Tornada.
+- „Rekordy” pokazują osobno dla obu postaci najlepszy wynik w złotówkach, najwięcej misji ukończonych w jednej rundzie i najdłuższe combo. Gra zapisuje te wartości lokalnie i uwzględnia wcześniejsze rekordy w złotówkach. Jeśli przeglądarka blokuje zapis, rekordy z bieżącej sesji są dostępne do odświeżenia lub zamknięcia strony.
+- Podsumowanie rundy wyświetla wynik, rekord wybranej postaci, ukończone misje i najdłuższe combo. Poprawienie najlepszego wyniku w złotówkach pokazuje „Nowy rekord!”.
+
 ## CrazyGames i ekran główny
 
 - Integracja CrazyGames zgłasza start, pauzę, wznowienie i koniec rozgrywki. „Jeszcze raz” zgłasza prośbę o reklamę między rundami. Brak reklamy lub błąd SDK pozwalają rozpocząć nową rundę. Zawalenie bloku uruchamia `happytime`. GitHub Pages działa samodzielnie. [Dokumentacja CrazyGames HTML5 SDK v3](https://docs.crazygames.com/sdk/intro/)
