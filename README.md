@@ -50,3 +50,8 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 - Materiały mają masę (`mass`): cegła i metal lecą krócej i ciężej spadają, szkło i liście rozsypują się szerzej. Dzik kopie odłamek tylko raz na kontakt (`dkick`, przerwa 0,45 s), a prędkość odłamków ma limit, więc nic już nie „wystrzeliwuje”.
 - Rozmiar zależy od `xp` (liczba rozwalonych klocków, auto w ruchu = 60), a nie od wyniku. Combo, misje i straszenie nabijają tylko wynik. Progi `TH=[0,300,900,1600,2900,4600]`, rośnięcie płynne bez skoków. W konsoli przy awansie jest log `[Rozwałka] poziom X po Y s` do wyważania.
 - Wieżowiec (poziom 6, róg północno-zachodni, ok. 3800 klocków) przewraca się dopiero po podcięciu podstawy z dwóch stron (`toppleAt=0.55`). Kamera odjeżdża, wieża się przechyla, a duże bryły kruszą się stopniowo przy kontakcie z ziemią (`crumble`). Ostatnia misja: „FINAŁ: przewróć wieżowiec”.
+
+## Minimapa, przybliżenie kamery i filmowy finał (Claude)
+- Minimapa w lewym dolnym rogu (`updMini`, odświeżana co 0,12 s): budynki do rozwalenia (jasne), za duże na teraz (czerwone), zniszczone (wyblakłe), cel misji (pulsujący żółty), auta i strzałka gracza. Dotknięcie powiększa ją albo zmniejsza.
+- Przycisk nad szarżą przełącza oddalenie kamery 1x / 2x / 3x (`ZOOMS`, zapis w localStorage).
+- Przewracanie wieżowca to ujęcie filmowe: czarne pasy, kamera z boku linii upadku, zwolnione tempo (`cine`, `slowMotion`). Panel misji i strzałka chowają się na ten czas.
