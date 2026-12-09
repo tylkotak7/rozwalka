@@ -386,6 +386,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 <dialog id="settings" class="card" aria-labelledby="settingsTitle">
   <h2 id="settingsTitle">Ustawienia</h2>
   <label class="setting">Dźwięk <input type="checkbox" id="soundSetting"></label>
+  <label class="setting">Muzyka <input type="checkbox" id="musicSetting"></label>
   <label class="setting">Jakość grafiki
     <select id="qualitySetting">
       <option value="auto">Auto</option>
@@ -442,12 +443,13 @@ const UNLOCK_ZAK={2:'choinka, budki i auta',3:'góralskie chaty i wagonik kolejk
 const UNLOCK={6:'WIEŻOWIEC! Podetnij go z dwóch stron',2:'auta, karuzela, przystanki i krowy',3:'domy, stodoła i dmuchany zamek',4:'supermarket',5:'bloki i diabelski młyn!'};
 const SETTINGS_KEY='rozwalka_settings';
 const qualityPresets={auto:3,low:0,medium:2,high:3};
-const prefs={sound:true,quality:'auto',vibration:true};
+const prefs={sound:true,music:true,quality:'auto',vibration:true};
 try{
  const saved=JSON.parse(localStorage.getItem(SETTINGS_KEY));
  if(typeof saved?.sound==='boolean')prefs.sound=saved.sound;
  if(saved&&Object.hasOwn(qualityPresets,saved.quality))prefs.quality=saved.quality;
  if(typeof saved?.vibration==='boolean')prefs.vibration=saved.vibration;
+ if(typeof saved?.music==='boolean')prefs.music=saved.music;
 }catch(e){}
 function saveSettings(){
  try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(prefs));}catch(e){}
@@ -1489,6 +1491,7 @@ function activateAudio(){
  if(!prefs.sound)return;
  initAudio();
  if(AC?.state==='suspended')AC.resume().catch(()=>{});
+ musInit();
 }
 function initAudio(){
  if(AC)return;
@@ -1501,6 +1504,26 @@ function initAudio(){
   for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
  }catch(e){AC=null;audioOut=null;}
 }
+// ===== Muzyka: chiptune generowany na żywo (WebAudio), osobny motyw dla każdej mapy, szybciej w pościgu =====
+const MUSIC={zakopane:{bpm:128,root:50,ch:[[0,3,7],[-2,2,5],[-4,0,3],[-2,2,5]],arp:'up',bell:false},
+ morze:{bpm:112,root:48,ch:[[0,4,7],[7,11,14],[9,12,16],[5,9,12]],arp:'updown',bell:false},
+ port:{bpm:132,root:45,ch:[[0,3,7],[-4,0,3],[3,7,10],[-2,2,5]],arp:'up',bell:false},
+ poznan:{bpm:120,root:43,ch:[[0,4,7],[9,12,16],[5,9,12],[7,11,14]],arp:'updown',bell:true},
+ miasto:{bpm:150,root:40,ch:[[0,3,7],[-4,0,3],[3,7,10],[-2,2,5]],arp:'up',bell:false}};
+let musGain=null,musStep=0,musNext=0,musTimer=null;
+const mf=m=>440*Math.pow(2,(m-69)/12);
+function musNote(t,m,dur,type,vol){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=mf(m);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+0.01);g.gain.exponentialRampToValueAtTime(0.0008,t+dur);o.connect(g).connect(musGain);o.start(t);o.stop(t+dur+0.02);}
+function musDrum(t,kind){if(kind==='k'){const o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(40,t+0.12);g.gain.setValueAtTime(0.5,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.16);o.connect(g).connect(musGain);o.start(t);o.stop(t+0.18);return;}
+ const sN=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();sN.buffer=noiseBuf;f.type=kind==='h'?'highpass':'bandpass';f.frequency.value=kind==='h'?7000:1800;g.gain.setValueAtTime(kind==='h'?0.08:0.25,t);g.gain.exponentialRampToValueAtTime(0.001,t+(kind==='h'?0.04:0.12));sN.connect(f).connect(g).connect(musGain);sN.start(t,Math.random()*0.5,0.2);}
+function musTick(){if(!AC||!musGain)return;const want=prefs.music&&canHear()&&MUSIC[mapId];musGain.gain.value=want?0.16:0;if(!want){musNext=AC.currentTime;return;}
+ const M=MUSIC[mapId],fast=chaseOn&&!chaseFled,sp=60/(M.bpm*(fast?1.12:1))/4;if(musNext<AC.currentTime)musNext=AC.currentTime+0.05;
+ while(musNext<AC.currentTime+0.2){const t=musNext,st=musStep%16,bar=Math.floor(musStep/16)%4,ch=M.ch[bar],r=M.root;
+  if(st===0||st===6||st===8||st===14)musNote(t,r+ch[0]-12,sp*1.8,'triangle',0.32);
+  if(st%2===0){const seq=M.arp==='up'?[0,1,2,1]:[0,1,2,1,2,0];const ni=ch[seq[(st/2)%seq.length]];musNote(t,r+12+ni,sp*1.4,'square',0.05);}
+  if(M.bell&&st%4===2)musNote(t,r+24+ch[(st/4|0)%3],sp*3,'sine',0.07);
+  if(st%4===0)musDrum(t,'k');if(st%2===1)musDrum(t,'h');if((fast||M.bpm>=140)&&(st===4||st===12))musDrum(t,'s');
+  musNext+=sp;musStep++;}}
+function musInit(){if(!AC||musGain)return;musGain=AC.createGain();musGain.gain.value=0;musGain.connect(audioOut);musTimer=setInterval(musTick,50);}
 function noise(vol,freq,dur,type='bandpass'){if(!AC||!canHear())return;try{const s=AC.createBufferSource();s.buffer=noiseBuf;const f=AC.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=1;const g=AC.createGain(),t=AC.currentTime;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);s.connect(f).connect(g).connect(audioOut);s.start(t,fxRandom()*0.5,dur+0.05);}catch(e){}}
 function ring(freq,volume,duration){
  if(!AC||!canHear())return;
@@ -2076,7 +2099,26 @@ function toppleSplit(o,comp,cx,cy,cz){
   if(outside||tg.length<36*0.65){if(tg.length){sx/=tg.length;sz/=tg.length;}else{sx=tx;sz=tz-0.5;}topple(o,tower,tx,ty,tz,sx,sz,tg.length?tg:tower.filter(j=>vy[j]===Math.min(...tower.map(q=>vy[q]))),true);return;}}
  if(!o.collapsed){o.collapsed=true;cineDX=0;cineDZ=1;cineSide=((P.x-cx)>=0)?-1:1;cine=6.5;cineX=cx;cineZ=cz-8;slowMotion=2.6;$('film').classList.remove('hide');toast('ROZBIEG SIĘ ZAWALA!');creak(true);hitStop=0.06;collapseEffects(o,cx,cz);popup('WALI SIĘ!',cx,cy*2+1,cz,'red');}
 }
+// Pęknięcia przed zawaleniem: duża konstrukcja przez ~1,3 s pęka (ciemne rysy idą od podstawy w górę),
+// sypie się tynk i pył, trzeszczy, drży. Potem obiekt jest sprawdzany ponownie i dopiero wtedy się przewraca.
+const cracking=[],CRACK_T=1.3,crackCol=new THREE.Color();
+function startCrack(o,comp){o.cracking=true;const set=new Set(comp),paths=[],base=comp.filter(j=>ciy[j]<=1);
+ const seeds=Math.min(6,2+Math.floor(comp.length/400));
+ for(let n=0;n<seeds&&base.length;n++){let j=base[Math.floor(Math.random()*base.length)];const path=[j];
+  for(let st=0;st<26;st++){let nx=-1;for(const[a,b,c]of[[0,1,0],[Math.random()<0.5?1:-1,1,0],[0,1,Math.random()<0.5?1:-1],[Math.random()<0.5?1:-1,0,0],[0,0,Math.random()<0.5?1:-1]]){const q=cellMap.get(cellKey(o.id,cix[j]+a,ciy[j]+b,ciz[j]+c));if(q!==undefined&&set.has(q)&&alive[q]){nx=q;break;}}
+   if(nx<0)break;j=nx;path.push(j);}
+  paths.push(path);}
+ let cx=0,cz=0;for(const j of base){cx+=vx[j];cz+=vz[j];}const nb=base.length||1;
+ cracking.push({o,paths,t:0,cx:cx/nb,cz:cz/nb,size:comp.length});creak(comp.length>400);noise(0.3,180,1.2,'lowpass');}
+function updCracks(dt){for(let n=cracking.length-1;n>=0;n--){const c=cracking[n];c.t+=dt;const k=Math.min(1,c.t/CRACK_T);
+ for(const path of c.paths){const upto=Math.floor(path.length*k);for(let q=0;q<upto;q++){const j=path[q];if(!alive[j]||j<0)continue;stat.getColorAt(j,crackCol);if(crackCol.r+crackCol.g+crackCol.b>0.12){crackCol.multiplyScalar(0.35);stat.setColorAt(j,crackCol);stat.instanceColor.needsUpdate=true;
+   if(Math.random()<0.35){stat.getColorAt(j,tc);spawnRaw(vx[j]+(Math.random()-0.5)*0.4,vy[j],vz[j]+(Math.random()-0.5)*0.4,tc.getHex(),vmat[j],(Math.random()-0.5)*1.5,0.5,(Math.random()-0.5)*1.5);const d=(dHead-1+DN)%DN;dsize[d]*=0.5;}}}}
+ if(Math.random()<dt*10)dustBurst(c.cx+(Math.random()-0.5)*3,0.3,c.cz+(Math.random()-0.5)*3,PLASTER,4,1.5+c.size/600,true);
+ if(Math.random()<dt*4)noise(0.12,300+Math.random()*400,0.15,'bandpass');
+ shake=Math.max(shake,0.18+0.22*k);
+ if(c.t>=CRACK_T){cracking.splice(n,1);c.o.cracking=false;c.o.crackDone=true;dirtyObjs.add(c.o.id);}}}
 function topple(o,comp,cx,cy,cz,sx,sz,ground,noSplit){
+ if(comp.length>150&&!o.crackDone&&state==='play'){if(!o.cracking)startCrack(o,comp);return;}
  if(o.split&&!noSplit){toppleSplit(o,comp,cx,cy,cz);return;}
  let dx=cx-sx,dz=cz-sz,l=Math.hypot(dx,dz);
  if(l<0.15){dx=o.hx;dz=o.hz;l=Math.hypot(dx,dz)||1;}
@@ -2778,7 +2820,7 @@ function openSettings(){
  if(state==='play'){
   state='paused';stopInput();syncAudio();syncGameplay();
  }
- $('soundSetting').checked=prefs.sound;
+ $('soundSetting').checked=prefs.sound;$('musicSetting').checked=prefs.music;
  $('qualitySetting').value=prefs.quality;
  $('vibrationSetting').checked=prefs.vibration;
  $('closeSettings').textContent=state==='paused'?'Wznów grę':'Zamknij';
@@ -2793,6 +2835,7 @@ $('menuSettings').onclick=$('pause').onclick=openSettings;
 $('soundSetting').onchange=e=>{
  prefs.sound=e.target.checked;saveSettings();activateAudio();syncAudio();
 };
+$('musicSetting').onchange=e=>{prefs.music=e.target.checked;saveSettings();activateAudio();};
 $('qualitySetting').onchange=e=>{
  prefs.quality=e.target.value;saveSettings();applyQualityPreference();
 };
@@ -2827,7 +2870,7 @@ function startGame(m){
  if(mapId==='morze'){P.x=P.px=-8;P.z=P.pz=-9;}
  if(mapId==='port'){P.x=P.px=-4;P.z=P.pz=9;}
  if(mapId==='poznan'){P.x=P.px=0;P.z=P.pz=6;}
- score=0;combo=0;comboT=0;maxCombo=0;destroyed=0;timeLeft=mapId==='miasto'?70:GAME_T+5*roundUpgrades.time;xpBoost=mapId==='miasto'?3.2:1;demoTotal=Math.max(1,objs.reduce((a,o)=>a+o.total,0));
+ cracking.length=0;score=0;combo=0;comboT=0;maxCombo=0;destroyed=0;timeLeft=mapId==='miasto'?70:GAME_T+5*roundUpgrades.time;xpBoost=mapId==='miasto'?3.2:1;demoTotal=Math.max(1,objs.reduce((a,o)=>a+o.total,0));
  state='play';$('menu').classList.add('hide');$('end').classList.add('hide');$('hud').classList.remove('hide');$('act').classList.remove('hide');$('mini').classList.remove('hide');$('zoom').classList.remove('hide');$('rotL').classList.remove('hide');$('rotR').classList.remove('hide');camYaw=camYawT=0;
  $('act').textContent=m==='dzik'?'Szarża':'Wir';$('act').classList.toggle('dzik',m==='dzik');
  resetMissions();resetChase();
@@ -3128,7 +3171,7 @@ function frame(now){requestAnimationFrame(frame);
  processDirty();
  updChunks(dt);
  if(statDirty){stat.instanceMatrix.needsUpdate=true;statDirty=false;}
- updLife(dt);updBooms(dt);if(state==='play')updMissions();updDebris(dt);updNight(dt);updateDust(dt);updChase(dt);updModels(dt);chaseVisual();updNet(dt);updCamera(realDt);updArrow();if(state==='play')updMini(realDt);{const f=cine>0;$('film').classList.toggle('hide',!f);if(f){$('mission').style.visibility=$('arrow').style.visibility='hidden';}else if($('mission').style.visibility){$('mission').style.visibility=$('arrow').style.visibility='';}}if(state==='play')updHud();
+ updLife(dt);updBooms(dt);if(state==='play')updMissions();updDebris(dt);updCracks(dt);updNight(dt);updateDust(dt);updChase(dt);updModels(dt);chaseVisual();updNet(dt);updCamera(realDt);updArrow();if(state==='play')updMini(realDt);{const f=cine>0;$('film').classList.toggle('hide',!f);if(f){$('mission').style.visibility=$('arrow').style.visibility='hidden';}else if($('mission').style.visibility){$('mission').style.visibility=$('arrow').style.visibility='';}}if(state==='play')updHud();
  if(state==='menu')updateMenuEffects(now);
  else{if(menuLast!==null)updateMenuEffects(now);render();}}
 requestAnimationFrame(frame);

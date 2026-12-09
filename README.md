@@ -188,3 +188,8 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 - „Rekordy” → „Na mapach”: twój najlepszy wynik na każdej mapie (lokalnie, `rozwalka_mapy`) i obok top online z nickiem (Firebase `top/{mapa}`, zapis transakcją tylko gdy wynik jest wyższy). Nick do tabeli ustawiasz w Rekordach (ten sam co w pojedynku).
 - Ekran końca rundy: „Rekord mapy” i linijka z topem online albo „NOWY TOP ONLINE na tej mapie!”.
 - Reguły bazy muszą mieć gałąź `top` (patrz niżej w rozmowie / README).
+
+## Pęknięcia przed zawaleniem i muzyka (Claude)
+
+- Duża konstrukcja (ponad 150 klocków), która ma się przewrócić, najpierw przez ok. 1,3 s pęka: ciemne rysy biegną od podstawy w górę, odpadają kawałki tynku, unosi się pył, trzeszczy i drży kamera (`startCrack`, `updCracks`). Potem obiekt jest sprawdzany ponownie i dopiero wtedy się wali, więc można uciec albo jeszcze go dobić.
+- Muzyka generowana na żywo (WebAudio, bez plików): osobny motyw dla każdej mapy (Zakopane góralskie moll, morze pogodne dur, port ostry, Poznań świąteczny z dzwonkami, DEMOLKA szybka punkowa). W pościgu tempo rośnie o 12% i dochodzi werbel. Przełącznik „Muzyka” w ustawieniach.
