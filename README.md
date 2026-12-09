@@ -128,7 +128,8 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 
 ## Tryb DEMOLKA (Claude)
 
-- Miasteczko nie jest już mapą kampanii, tylko trybem DEMOLKA (szeroki przycisk pod mapami, dostępny od startu): równe 60 s, bez misji, xp ×3,2, wynik to procent zniszczonych klocków. Gwiazdki: ★ za 15%, ★★ za 30%, ★★★ za 50%.
-- Miasteczko jest większe: granica ±57 zamiast ±45, drogi, ruch aut i minimapa sięgają dalej (`decorRing` z `r:12`).
+- Miasteczko nie jest już mapą kampanii, tylko trybem DEMOLKA (szeroki przycisk pod mapami, dostępny od startu): równe 60 s, bez misji, xp ×3,2, wynik to procent zniszczonych klocków. Gwiazdki: ★ za 35%, ★★ za 55%, ★★★ za 75%.
+- Miasteczko jest większe: granica ±66 zamiast ±45, drogi, ruch aut i minimapa sięgają dalej (`decorRing` z `r:20`).
 - Nowe obiekty na obrzeżach (`buildTownOuter`): stacja paliw z dystrybutorami, sklepem i zbiornikiem LPG, garaże, hurtownia, kamienice, stoiska z fajerwerkami, szkoła (blok), domy z butlami gazowymi, cysterna, wiejska gazownia i druga stodoła.
 - Wybuchają: butle gazowe, dystrybutory, zbiornik LPG, fajerwerki, beczki, cysterna, gazownia i rozbite auta. Działa ten sam system reakcji łańcuchowych co w Porcie.
+- W DEMOLCE wieżowiec wali się bez zwolnionego tempa i bez filmowej kamery.
