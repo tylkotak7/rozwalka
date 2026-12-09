@@ -195,3 +195,9 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 - Muzyka generowana na żywo (WebAudio, bez plików): osobny motyw dla każdej mapy (Zakopane góralskie moll, morze pogodne dur, port ostry, Poznań świąteczny z dzwonkami, DEMOLKA szybka punkowa). W pościgu tempo rośnie o 12% i dochodzi werbel. Przełącznik „Muzyka” w ustawieniach.
 - Głośność: muzyka 0,5, efekty przez wspólną szynę sfxBus na 0,45 (muzyka wyraźnie głośniej niż efekty).
 - Ekran końca rundy zwarty: mniejsze nagłówki i kafelki, krótsze teksty (premia, gwiazdki, top online w jednej linijce), wszystko mieści się na ekranie telefonu bez przewijania.
+
+## Mapa 5: Kraków (Claude)
+
+- Wieczór w różowo-złotym świetle. Rynek Główny z Sukiennicami (attyka z grzebieniem), Kościołem Mariackim (dwie wieże, hejnałowa z koroną; finał, podcięcie z dwóch stron), wieżą ratuszową, pomnikiem Mickiewicza, kamienicami, dorożkami, stoiskami z obwarzankami i kwiaciarniami. Na Plantach Barbakan i Brama Floriańska z murami, na południu Wawel ze złotą kopułą, Kazimierz i Wisła ze statkiem wycieczkowym (w Wiśle dzik brodzi i rozbryzguje wodę).
+- Smok Wawelski nad Wisłą zieje ogniem w stronę dzika, gdy ten podejdzie bliżej niż 24 jednostki (co 3–4,5 s seria małych wybuchów). Zniszczenia od ognia smoka nie dają punktów ani łańcuchów (`foe`).
+- Odblokowanie: 2★ w Poznaniu. 12 misji, pościg policji, własny motyw muzyczny, rekordy online.
