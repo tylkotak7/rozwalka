@@ -155,3 +155,4 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 ## Nowy model dzika (Claude)
 
 - Dzik zbudowany z małych klocków według arkusza z ChatGPT (`voxMesh`, paleta `BC`): tułów z garbem, postrzępiona grzywa, ogon z kitką, duży łeb z różowym ryjem, kłami, czerwonymi oczami i brwiami, nogi z kopytami. Każda część (tułów, łeb, 4 nogi) to jedna siatka, więc animacja Codexa (`boarPose`, `boarBody`, `boarHead`, `legs`) działa bez zmian.
+- Komiksowa czcionka Bangers: napisy nad wybuchami i zawaleniami („WALI SIĘ!”, reakcje łańcuchowe, +zł), licznik combo i duże komunikaty na środku ekranu.
