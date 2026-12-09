@@ -1052,7 +1052,7 @@ function levelUp(){P.level++;haptic(60);console.info('[Rozwałka] poziom '+P.lev
 function updPlayer(dt){
  let ix=input.x,iz=input.z;if(keys.KeyA||keys.ArrowLeft)ix=-1;if(keys.KeyD||keys.ArrowRight)ix=1;if(keys.KeyW||keys.ArrowUp)iz=-1;if(keys.KeyS||keys.ArrowDown)iz=1;
  const mag=Math.min(1,Math.hypot(ix,iz));P.cd=Math.max(0,P.cd-dt);P.dash=Math.max(0,P.dash-dt);
- const base=(mode==='dzik'?5.5:4.5)+P.level*0.7,target=mag*base*(P.dash>0?2.1:1);
+ const base=((mode==='dzik'?5.5:4.5)+P.level*0.7)*(1+0.06*((roundUpgrades&&roundUpgrades.speed)||0)),target=mag*base*(P.dash>0?2.1:1);
  P.spd+=(target-P.spd)*Math.min(1,dt*6);
  if(mag>0.1){const want=Math.atan2(ix,iz);let d=want-P.dir;while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;P.dir+=d*Math.min(1,dt*(mode==='dzik'?8:14));}
  P.px=P.x;P.pz=P.z;P.x+=Math.sin(P.dir)*P.spd*dt;P.z+=Math.cos(P.dir)*P.spd*dt;P.x=Math.max(-48,Math.min(48,P.x));P.z=Math.max(-48,Math.min(48,P.z));
@@ -1156,7 +1156,7 @@ const WALLET_KEY='rozwalka_upgrades';
 const MAX_UPGRADE=5;
 const upgrades=[
  {id:'ability',name:'Szarża / Wir',price:25,effect:'+0,15 s działania i −0,2 s odnowienia za poziom.'},
- {id:'speed',name:'Prędkość',price:20,effect:'Planowany bonus: +6% prędkości bazowej za poziom.',available:false},
+ {id:'speed',name:'Prędkość',price:20,effect:'+6% prędkości bazowej za poziom.'},
  {id:'time',name:'Czas rundy',price:20,effect:'+5 s na starcie rundy za poziom.'},
  {id:'range',name:'Zasięg rozwałki',price:30,effect:'+5% promienia zniszczeń za poziom.'},
  {id:'combo',name:'Magnes combo',price:15,effect:'+0,3 s na podtrzymanie combo za poziom.'}
