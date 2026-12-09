@@ -101,7 +101,7 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 - Wolniejsze rośnięcie: progi `TH=[0,500,1500,2900,5000,8000]`, a klocki z zawaleń i kruszenia (`shatter`, `crumble`) dają tylko 0,4 xp, więc jeden zawalony budynek nie wystrzeliwuje już o dwa poziomy.
 
 ## Kampania i trzecia mapa „Nad morzem” (Claude)
-- Kampania: każda mapa to rozdział (`MAPS`). Gwiazdki za rundę: ★ za 3 misje, ★★ za 6 misji, ★★★ za finał. Najlepszy wynik zapisuje się w `localStorage` (`rozwalka_kampania`). Zakopane odblokowuje się po 2★ w Miasteczku, a mapa nad morzem po 2★ w Zakopanem. Adres z `?odblokuj` otwiera wszystkie mapy do testów.
+- Kampania: każda mapa to rozdział (`MAPS`). Gwiazdki za rundę: ★ za 3 misje, ★★ za 6 misji, ★★★ za finał. Najlepszy wynik zapisuje się w `localStorage` (`rozwalka_kampania`). Kolejność kampanii: 1. Zakopane (od startu), 2. Nad morzem (2★ w Zakopanem), 3. Port Gdańsk (2★ nad morzem). Miasteczko to rozdział dodatkowy po 2★ w Porcie. Adres z `?odblokuj` otwiera wszystkie mapy do testów.
 - Nad morzem: plaża z parawanami, leżakami, parasolami i zamkami z piasku (nowy materiał piasek), budki z goframi, rybą i lodami, dwie wieże ratownika, molo na palach, statek Pirat, Grand Hotel, lunapark (karuzela, diabelski młyn) i finał: latarnia morska (`o.finale`, `toppleAt=0.55`). Dzik brodzi w morzu wolniej i chlapie, nad plażą latają mewy. 10 misji.
 - Minimapa przeniesiona w prawy górny róg (pod panel misji), żeby nie przeszkadzała w sterowaniu kciukiem.
 
@@ -114,8 +114,14 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 ## Obrót kamery, okolice map, tornado do odblokowania (Claude)
 - Kamera obraca się przyciskami ⟲ ⟳ (płynnie o 45°), przeciąganiem drugim palcem w trakcie jazdy albo klawiszami Q/E. Joystick i klawisze są liczone względem kamery (`camYaw`), a minimapa obraca się razem z widokiem.
 - Okolice map (`decorRing`): niezniszczalne tło z domów i drzew za żywopłotem/granicą (Miasteczko: przedmieścia, Zakopane: las świerkowy i chaty, Nad morzem: miasteczko i las, morze na północy); drogi ciągną się dalej. Przy krawędzi gracz łagodnie zwalnia, a komunikat mówi, żeby wracał.
-- Tornado odblokowuje się dopiero za 3★ na wszystkich trzech mapach (z `?odblokuj` od razu).
+- Tornado odblokowuje się dopiero za 3★ na Zakopanem, nad morzem i w Porcie Gdańsk (z `?odblokuj` od razu).
 
 ## Mapa 4: Port Gdańsk z wybuchami (Claude)
 - Odblokowanie: 2★ na mapie Nad morzem. Nabrzeże z wodą portową, terminal kontenerowy (stosy kontenerów do przewracania), skład paliwa (3 zbiorniki z beczkami między nimi), cysterny, wózki widłowe, dwa dźwigi portowe, kontenerowiec i holownik, stare miasto ze spichlerzami i Żurawiem, magazyny, wagony na torach, biurowiec stoczni i finał: dźwig stoczniowy (podciąć nogi z dwóch stron). 11 misji, w tym „Zrób reakcję łańcuchową x3”.
 - Wybuchy (tylko w porcie): obiekty z `o.explode={r,p,at}` wybuchają po zniszczeniu części (`at`). Wybuch (`explode`) kruszy klocki w promieniu przez `damageVoxel` (twarde obiekty słabiej: dzielone przez 1+0,6×różnica poziomów), odpycha gruz, odpala kolejne ładunki. Kolejne wybuchy w ciągu 1,6 s to łańcuch: popup „REAKCJA ŁAŃCUCHOWA xN!” i bonus 200×N. Rozbite auto w porcie też wybucha. Efekty z puli: kula ognia, dym, błysk światła. Klocki z wybuchów dają tylko 0,35 xp, żeby łańcuch nie wystrzeliwał dzika o kilka poziomów.
+
+## Klimat świateł i sypiący się napis (Claude)
+
+- Każda mapa ma własną porę dnia (`skyColors`): Zakopane to mroźny poranek z różowym niebem, morze to jasne popołudnie, Port Gdańsk to złota godzina z pomarańczowym słońcem, Miasteczko to ciepłe późne popołudnie. Słońce świeci pod kątem z kierunku `dir`, niebo ma tarczę słońca, a cienie mają chłodny odcień nieba.
+- Cienie działają już od średniej jakości (mapa cieni 512 px), odłamki też rzucają cień.
+- W menu z napisu ROZWAŁKA cały czas osypują się klocki, a co 1,6–3,2 s jedna litera drży i odpada z niej większa garść. Efekt działa też przy włączonym ograniczeniu animacji w telefonie.

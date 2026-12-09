@@ -239,10 +239,10 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
   <section id="characterMenu" class="card screen-card hide" aria-labelledby="characterTitle">
     <h2 id="characterTitle" tabindex="-1">Kampania: wybierz mapę</h2>
     <div class="maps" role="group" aria-label="Mapa">
-      <button id="mapTown" class="map on" type="button" aria-pressed="true">Miasteczko</button>
-      <button id="mapZak" class="map" type="button" aria-pressed="false">Zakopane</button>
+      <button id="mapZak" class="map on" type="button" aria-pressed="true">Zakopane</button>
       <button id="mapSea" class="map" type="button" aria-pressed="false">Nad morzem</button>
       <button id="mapPort" class="map" type="button" aria-pressed="false">Port Gdańsk</button>
+      <button id="mapTown" class="map" type="button" aria-pressed="false">Miasteczko</button>
     </div>
     <p id="mapStory" class="map-story"></p>
     <div class="pick">
@@ -384,17 +384,19 @@ const camera=new THREE.PerspectiveCamera(50,1,0.1,250);
 const hemi=new THREE.HemisphereLight(0xfff4e3,0x7a9a5a,1.45);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffddb3,2.25);
 sun.castShadow=true;
-Object.assign(sun.shadow.camera,{left:-28,right:28,top:28,bottom:-28,near:1,far:100});
+Object.assign(sun.shadow.camera,{left:-28,right:28,top:28,bottom:-28,near:1,far:170});
 sun.shadow.bias=-0.0006;sun.shadow.normalBias=0.035;scene.add(sun,sun.target);
 
+// Klimat każdej mapy: pora dnia, kierunek i barwa słońca, chłodne cienie od nieba.
 const skyColors={
- miasto:{horizon:0xffd5a5,zenith:0x7eabdc,sun:0xffddb0,hemi:0xfff0de,ground:0x879a68,light:0xffdbac},
- zakopane:{horizon:0xd9e8f4,zenith:0x779ecc,sun:0xffebdc,hemi:0xe9f3ff,ground:0xbdcede,light:0xfff7f0},
- morze:{horizon:0xc2eafb,zenith:0x489cde,sun:0xfff4d0,hemi:0xf2fbff,ground:0xd9c995,light:0xffefd2},
- port:{horizon:0xb9cede,zenith:0x6a91af,sun:0xe9ebed,hemi:0xf1f6fa,ground:0xd9c995,light:0xf6eee2}
+ miasto:{horizon:0xffc58e,zenith:0x5b8ed2,sun:0xffe0aa,hemi:0xa8c4ea,ground:0x6f7c55,light:0xffc888,hemiI:1.25,sunI:3.0,dir:[0.62,0.85,0.45],exp:1.0},
+ zakopane:{horizon:0xf6d4c4,zenith:0x5c8ed2,sun:0xffe6d2,hemi:0xb4cef2,ground:0xd4dfec,light:0xffd6b6,hemiI:1.3,sunI:2.6,dir:[-0.6,0.8,0.5],exp:0.95},
+ morze:{horizon:0xc4e8f8,zenith:0x3584d4,sun:0xfff4d6,hemi:0xbcdbff,ground:0xd9c995,light:0xfff0d4,hemiI:1.3,sunI:2.9,dir:[0.45,0.95,0.5],exp:1.0},
+ port:{horizon:0xffad74,zenith:0x47699a,sun:0xffcf8a,hemi:0x8ea7cc,ground:0x7d7466,light:0xffa45c,hemiI:1.35,sunI:3.2,dir:[0.8,0.7,0.35],exp:1.08}
 };
+const sunDir=new THREE.Vector3(0.72,0.5,0.48).normalize();
 const skyUniforms={
- horizon:{value:new THREE.Color()},zenith:{value:new THREE.Color()},sunTint:{value:new THREE.Color()}
+ horizon:{value:new THREE.Color()},zenith:{value:new THREE.Color()},sunTint:{value:new THREE.Color()},sunDir:{value:sunDir}
 };
 const skyDome=new THREE.Mesh(new THREE.SphereGeometry(1,20,12),new THREE.ShaderMaterial({
  uniforms:skyUniforms,
@@ -407,13 +409,15 @@ const skyDome=new THREE.Mesh(new THREE.SphereGeometry(1,20,12),new THREE.ShaderM
   }
  `,
  fragmentShader:`
-  uniform vec3 horizon,zenith,sunTint;
+  uniform vec3 horizon,zenith,sunTint,sunDir;
   varying vec3 skyDirection;
   void main(){
    vec3 dir=normalize(skyDirection);
    vec3 color=mix(horizon,zenith,smoothstep(-0.02,0.64,dir.y));
-   float sunlight=smoothstep(0.65,1.0,dot(dir,normalize(vec3(0.47,0.22,0.86))));
-   color=mix(color,sunTint,sunlight*0.32*smoothstep(-0.16,0.05,dir.y));
+   float sd=max(dot(dir,sunDir),0.0);
+   float sunlight=smoothstep(0.55,1.0,sd);
+   color=mix(color,sunTint,sunlight*0.45*smoothstep(-0.16,0.05,dir.y));
+   color+=sunTint*pow(sd,180.0)*1.4;
    gl_FragColor=vec4(color,1.0);
    #include <tonemapping_fragment>
    #include <colorspace_fragment>
@@ -428,8 +432,9 @@ function setSkyLook(id){
  skyUniforms.sunTint.value.setHex(look.sun);
  scene.background.setHex(look.horizon);scene.fog.color.setHex(look.horizon);
  hemi.color.setHex(look.hemi);hemi.groundColor.setHex(look.ground);sun.color.setHex(look.light);
+ hemi.intensity=look.hemiI;sun.intensity=look.sunI;sunDir.set(...look.dir).normalize();renderer.toneMappingExposure=look.exp;
 }
-setSkyLook('miasto');
+setSkyLook('zakopane');
 
 // Rozmycie, bloom i winieta omijają interfejs. Bloom powstaje w 1/4 rozdzielczości na każdej osi.
 const focusScene=new THREE.Scene(),bloomScene=new THREE.Scene(),focusCamera=new THREE.Camera();
@@ -495,7 +500,7 @@ const bufferSize=new THREE.Vector2();
 const voxelGlow={value:0};
 const qualityModes=[
  {ratio:0.8,shadowSize:0,focus:false},
- {ratio:1,shadowSize:0,focus:false},
+ {ratio:1,shadowSize:512,focus:false},
  {ratio:1.15,shadowSize:512,focus:false},
  {ratio:1.4,shadowSize:1024,focus:true}
 ];
@@ -597,7 +602,7 @@ plane(100,8,0,0,0xd8d2c4,0.008);plane(100,6,0,0,0x6e6e6a,0.012);for(let i=-48;i<
 {const w=new THREE.Mesh(new THREE.PlaneGeometry(400,180),new THREE.MeshLambertMaterial({color:0x2e86c1,transparent:true,opacity:0.86}));w.rotation.x=-Math.PI/2;w.position.set(0,0.07,-110);groundSea.add(w);
  const f=plane(110,1.2,0,-20.2,0xffffff,0.08);f.material.transparent=true;f.material.opacity=0.8;}
 groundTarget=groundTown;
-let mapId='miasto';
+let mapId='zakopane';
 // ===== Okolice map: nie do rozwalenia, tylko tło, żeby mapa nie urywała się pustką =====
 function decorRing(group,opt){
  let seed=opt.seed;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
@@ -1017,7 +1022,7 @@ function fxRandom(){
 }
 const DN=4200;
 const deb=new THREE.InstancedMesh(new THREE.BoxGeometry(S*0.92,S*0.92,S*0.92),new THREE.MeshLambertMaterial(),DN);
-deb.receiveShadow=true;deb.frustumCulled=false;scene.add(deb);
+deb.castShadow=deb.receiveShadow=true;deb.frustumCulled=false;scene.add(deb);
 deb.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
 const dpx=new Float32Array(DN),dpy=new Float32Array(DN),dpz=new Float32Array(DN),dvx=new Float32Array(DN),dvy=new Float32Array(DN),dvz=new Float32Array(DN),drx=new Float32Array(DN),dry=new Float32Array(DN),dwx=new Float32Array(DN),dwy=new Float32Array(DN);
 const dkick=new Float32Array(DN),dsize=new Float32Array(DN),dmat=new Uint8Array(DN),dsl=new Uint8Array(DN);
@@ -1413,10 +1418,11 @@ const MISSIONS_PORT=[
  {t:'Rozwal kontenerowiec',name:'Kontenerowiec',need:1,lvl:5},
  {t:'FINAŁ: przewróć dźwig stoczniowy',name:'Dźwig stoczniowy',need:1,lvl:6}
 ];
-const MAPS={miasto:{name:'Miasteczko',m:()=>MISSIONS_TOWN,need:null,story:'Rozdział 1. Dzik wychodzi z lasu i odkrywa, że miasteczko jest zbudowane z klocków.'},
- zakopane:{name:'Zakopane',m:()=>MISSIONS_ZAK,need:['miasto',2],story:'Rozdział 2. Wieść o dziku dociera w góry. Krupówki, Gubałówka i na koniec Wielka Krokiew.'},
- port:{name:'Port Gdańsk',m:()=>MISSIONS_PORT,need:['morze',2],story:'Rozdział 4. Dzik trafia do portu w Gdańsku: kontenery, beczki z paliwem i dźwigi stoczni. Tu wszystko wybucha!'},
- morze:{name:'Nad morzem',m:()=>MISSIONS_SEA,need:['zakopane',2],story:'Rozdział 3. Wakacje nad Bałtykiem: parawany, molo, statek Pirat i latarnia morska na finał.'}};
+// Kolejność kampanii: 1 Zakopane → 2 Nad morzem → 3 Port Gdańsk. Miasteczko to rozdział dodatkowy.
+const MAPS={zakopane:{name:'Zakopane',m:()=>MISSIONS_ZAK,need:null,story:'Rozdział 1. Dzik schodzi z Tatr i odkrywa, że Zakopane jest zbudowane z klocków. Krupówki, Gubałówka i na koniec Wielka Krokiew.'},
+ morze:{name:'Nad morzem',m:()=>MISSIONS_SEA,need:['zakopane',2],story:'Rozdział 2. Wakacje nad Bałtykiem: parawany, molo, statek Pirat i latarnia morska na finał.'},
+ port:{name:'Port Gdańsk',m:()=>MISSIONS_PORT,need:['morze',2],story:'Rozdział 3. Dzik trafia do portu w Gdańsku: kontenery, beczki z paliwem i dźwigi stoczni. Tu wszystko wybucha!'},
+ miasto:{name:'Miasteczko',m:()=>MISSIONS_TOWN,need:['port',2],story:'Rozdział dodatkowy. Dzik wraca do rodzinnego miasteczka i robi porządek z wesołym miasteczkiem.'}};
 let MISSIONS=MISSIONS_TOWN;
 let mi=0,mDone=0;const tgtV=new THREE.Vector3();
 function missionProg(m){return Math.min(m.need,m.scare?scared:m.chain?chainMax:(destroyedBy[m.name]||0));}
@@ -1824,7 +1830,7 @@ function updCamera(dt){
   }
   shake*=Math.exp(-dt*(shake>0.3?19:55));
  }else{shake=0;shakePhase=0;}
- camera.lookAt(camLook);sun.position.set(camLook.x+18,38,camLook.z+14);sun.target.position.set(camLook.x,0,camLook.z);
+ camera.lookAt(camLook);sun.position.set(camLook.x+sunDir.x*80,sunDir.y*80,camLook.z+sunDir.z*80);sun.target.position.set(camLook.x,0,camLook.z);
 }
 
 const fmt=n=>Math.round(n).toLocaleString('pl-PL');
@@ -2127,9 +2133,10 @@ function endGame(){
 // Współrzędne liczone na grafice menu w skali 471 × 836, niezależnie od ekranu.
 const menuCanvas=$('menuEffects'),menuContext=menuCanvas.getContext('2d');
 const mainMenu=$('mainMenu'),menuArt=new Image();
-const menuChips=Array.from({length:48},()=>({life:0}));
+const menuChips=Array.from({length:140},()=>({life:0}));
 const logoEdges=[[45,274],[110,269],[151,260],[207,266],[268,265],[321,267],[392,263],[438,271]];
 const playEdges=[[30,475],[62,476],[116,507],[231,523],[383,514],[441,473]];
+const logoColors=[['#e9cf9c','#fff1cc','#8e6c47'],['#dcbf8a','#f7e2b4','#7a5a3a'],['#cfae78','#efd6a6','#6e4f32'],['#8a8178','#b5aca2','#4c4640']];
 const chipColors=[['#b78960','#f2ca98','#724331'],['#7d5540','#bc956f','#482c22'],['#ac6944','#f3ab59','#623926']];
 const playCracks=[
  [[16,469],[41,458],[66,459],[72,447],[85,440],[90,424],[101,415],[106,398],[115,388]],
@@ -2150,7 +2157,7 @@ function menuRandom(){
  menuSeed=(Math.imul(menuSeed,1664525)+1013904223)>>>0;
  return menuSeed/4294967296;
 }
-let ballPatch=null,playPatch=null;
+let ballPatch=null,playPatch=null,logoPatch=null;
 function cutMenuPatch(x,y,w,h,topFade,rightFade){
  const patch=document.createElement('canvas');
  patch.width=w*2;patch.height=h*2;
@@ -2172,6 +2179,7 @@ if(menuContext){
  menuArt.onload=()=>{
   ballPatch=cutMenuPatch(351,0,120,139,0,0);
   playPatch=cutMenuPatch(3,373,465,163,9,10);
+  logoPatch=cutMenuPatch(14,130,443,124,10,10);
  };
  menuArt.src='ui/menu.jpg';
 }
@@ -2179,7 +2187,7 @@ function paintMenuPatch({patch,x,y,w,h}){
  menuContext.drawImage(patch,x,y,w,h);
 }
 function menuMotionAllowed(){
- return menuContext&&quality>0&&!reducedMotion.matches&&!document.hidden&&
+ return menuContext&&!document.hidden&&
   state==='menu'&&!$('menu').classList.contains('hide')&&!mainMenu.classList.contains('hide');
 }
 function emitMenuChip(x,y,kind){
@@ -2192,6 +2200,16 @@ function emitMenuChip(x,y,kind){
  p.life=p.duration=mote?2+menuRandom()*2:dust?0.48+menuRandom()*0.32:0.72+menuRandom()*0.68;
  p.colors=chipColors[Math.floor(menuRandom()*chipColors.length)];
 }
+function emitLogoChip(x,y,big){
+ const p=menuChips[menuHead];menuHead=(menuHead+1)%menuChips.length;
+ p.x=x;p.y=y;p.kind='cube';p.vx=(menuRandom()-0.5)*(big?90:40);p.vy=big?-30-menuRandom()*50:menuRandom()*25;
+ p.angle=menuRandom()*6.28;p.spin=(menuRandom()-0.5)*(big?9:5);
+ p.size=(big?7:5)+menuRandom()*(big?9:6);p.life=p.duration=1.5+menuRandom()*0.9;
+ p.colors=logoColors[Math.floor(menuRandom()*logoColors.length)];
+}
+// Litery napisu: x od 28 do 445, dolna krawędź ok. y=242, góra ok. y=150 (skala grafiki 471 × 836).
+const logoLetters=[[52,0],[100,0],[148,0],[196,0],[244,0],[290,0],[338,0],[384,0],[426,0]];
+let nextCrumble=1.4,shakeLetter=-1,shakeT=0;
 function burstMenuChips(edges,count){
  for(let i=0;i<count;i++){
   const [x,y]=edges[Math.floor(menuRandom()*edges.length)];
@@ -2205,7 +2223,7 @@ function drawMenuChips(dt){
   if(p.life<=0)continue;
   p.life-=dt;if(p.life<=0)continue;
   p.x+=p.vx*dt;p.y+=p.vy*dt;p.angle+=p.spin*dt;
-  if(p.kind==='cube')p.vy+=153*dt;
+  if(p.kind==='cube')p.vy+=320*dt;
   const remaining=p.life/p.duration;
   if(p.kind!=='cube'){
    g.globalAlpha=(p.kind==='mote'?0.20:0.16)*Math.sin(Math.PI*remaining);
@@ -2255,7 +2273,18 @@ function updateMenuEffects(now){
  const dt=Math.min(0.06,(now-menuLast)/1000);
  if(dt<0.028&&playAt===null&&dt!==0)return;
  menuLast=now;menuTime+=dt;
- if(menuTime>=nextLogo){burstMenuChips(logoEdges,2+Math.floor(menuRandom()*3));nextLogo=menuTime+0.6+menuRandom()*0.9;}
+ if(menuTime>=nextLogo){
+  const n=1+Math.floor(menuRandom()*2);
+  for(let i=0;i<n;i++)emitLogoChip(30+menuRandom()*412,226+menuRandom()*18,false);
+  nextLogo=menuTime+0.1+menuRandom()*0.22;
+ }
+ if(menuTime>=nextCrumble){
+  const [lx]=logoLetters[Math.floor(menuRandom()*logoLetters.length)];
+  for(let i=0;i<14;i++)emitLogoChip(lx+(menuRandom()-0.5)*40,165+menuRandom()*75,true);
+  burstMenuChips([[lx,240]],3);shakeLetter=lx;shakeT=0.25;
+  nextCrumble=menuTime+1.6+menuRandom()*1.6;
+ }
+ if(shakeT>0)shakeT-=dt;
  if(menuTime>=nextMote){
   const x=22+menuRandom()*425;
   emitMenuChip(x,322+menuRandom()*56,'mote');
@@ -2274,6 +2303,7 @@ function updateMenuEffects(now){
   g.save();g.translate(458,0);g.rotate(Math.sin(menuTime*1.55)*0.043);g.translate(-458,0);
   paintMenuPatch(ballPatch);g.restore();
  }
+ if(logoPatch&&shakeT>0){const a=shakeT/0.25;g.save();g.translate(Math.sin(menuTime*95)*3*a,Math.cos(menuTime*70)*1.5*a);paintMenuPatch(logoPatch);g.restore();}
  if(playPatch&&rattle!==0){g.save();g.translate(rattle,0);paintMenuPatch(playPatch);g.restore();}
  drawPlayCracks(press,Math.min(1,pressAge/105),rattle);drawMenuChips(dt);
 }
@@ -2310,11 +2340,11 @@ function renderMaps(){const st=loadStars();
 function pickMap(id){if(!mapUnlocked(id)){const n=MAPS[id].need;toast('Zdobądź '+n[1]+'★ na mapie '+MAPS[n[0]].name);return;}mapId=id;renderMaps();}
 function roundStars(){const last=MISSIONS[MISSIONS.length-1];return (mDone>=3?1:0)+(mDone>=6?1:0)+((destroyedBy[last.name]||0)>=last.need?1:0);}
 $('mapTown').onclick=()=>pickMap('miasto');$('mapZak').onclick=()=>pickMap('zakopane');$('mapSea').onclick=()=>pickMap('morze');$('mapPort').onclick=()=>pickMap('port');
-{const h=location.hash.slice(1);mapId=MAPS[h]&&mapUnlocked(h)?h:'miasto';renderMaps();}
-// Tornado odblokowuje się dopiero za 3★ na wszystkich trzech mapach kampanii (albo z ?odblokuj).
-function tornadoUnlocked(){if(location.search.includes('odblokuj'))return true;const st=loadStars();return ['miasto','zakopane','morze'].every(id=>(st[id]||0)>=3);}
-function renderTornado(){const ok=tornadoUnlocked(),b=$('pTor');b.classList.toggle('locked',!ok);const sp=b.querySelector('span');if(sp)sp.textContent=ok?'wciąga wszystko':'3★ na wszystkich mapach';}
-$('pDzik').onclick=()=>startGame('dzik');$('pTor').onclick=()=>{if(!tornadoUnlocked()){const st=loadStars();toast('Tornado: zdobądź 3★ na każdej mapie ('+['miasto','zakopane','morze'].map(id=>MAPS[id].name+' '+(st[id]||0)+'★').join(', ')+')');return;}startGame('tornado');};
+{const h=location.hash.slice(1);mapId=MAPS[h]&&mapUnlocked(h)?h:'zakopane';renderMaps();}
+// Tornado odblokowuje się dopiero za 3★ na Zakopanem, nad morzem i w Porcie Gdańsk (albo z ?odblokuj).
+function tornadoUnlocked(){if(location.search.includes('odblokuj'))return true;const st=loadStars();return ['zakopane','morze','port'].every(id=>(st[id]||0)>=3);}
+function renderTornado(){const ok=tornadoUnlocked(),b=$('pTor');b.classList.toggle('locked',!ok);const sp=b.querySelector('span');if(sp)sp.textContent=ok?'wciąga wszystko':'3★ na 3 mapach kampanii';}
+$('pDzik').onclick=()=>startGame('dzik');$('pTor').onclick=()=>{if(!tornadoUnlocked()){const st=loadStars();toast('Tornado: zdobądź 3★ na każdej mapie ('+['zakopane','morze','port'].map(id=>MAPS[id].name+' '+(st[id]||0)+'★').join(', ')+')');return;}startGame('tornado');};
 renderTornado();
 $('again').onclick=restartRound;
 $('toMenu').onclick=()=>{if(!adPending)showMenu('mainMenu','menuTitle');};
