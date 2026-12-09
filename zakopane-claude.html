@@ -524,10 +524,23 @@ function ferrisWheel(x0,z0){const o=obj('Diabelski młyn',5,6,0.3),cells=new Map
   add(pi,pj-1,0,0x777777);for(let i=-1;i<=1;i++)for(let j=pj-3;j<=pj-2;j++)for(let k=-1;k<=1;k++)add(pi+i,j,k,gc[n]);}
  for(const[i,j,k,c]of cells.values())put(o,x0,z0,i,j,k,paint(c,METAL));}
 // ===== Zakopane: obiekty =====
-function chata(x0,z0){const w=10,d=10,h=5,o=obj('Chata góralska',3,4,0.35),log=[0x7a4e2a,0x8a5a32];
- box(o,x0,z0,w,h,d,(i,j,k)=>{const e=(i===0||i===w-1)?k:i;if(k===d-1&&i>=4&&i<=5&&j<3)return paint(0x4a2e18,WOOD);if(j===2&&e%3===1)return paint(0xfff1b0,GLASS);return paint(log[j%2],WOOD);},true);
- for(let l=0;l<5;l++)for(let i=l;i<w-l;i++)for(let k=0;k<d;k++){const edge=i===l||i===w-1-l||k===0||k===d-1;if(!edge&&l<4)continue;put(o,x0,z0,i,h+l,k,(i===l||i===w-1-l)&&l>0?paint(0xffffff,SNOW):paint(0x3d2b1f,WOOD));}
- for(let k=0;k<d;k++)put(o,x0,z0,4,h+5,k,paint(0xffffff,SNOW));put(o,x0,z0,5,h+5,0,paint(0xffffff,SNOW));}
+// Chata góralska według projektu Codexa: podmurówka, okna z ciepłym światłem, okap ze śniegiem i komin.
+function chata(x,z){
+ const o=obj('Chata góralska',3,4,0.35),w=11,d=8,h=7,roof=pick([0x59423c,0x683e33,0x4a514f]);
+ box(o,x,z,w,h,d,(i,j,k)=>{
+  if(j===0)return paint(0x858990,BRICK);
+  if(k===d-1&&i>=4&&i<=6&&j<5)return paint(0x57321f,WOOD);
+  if((i===0||i===w-1)&&(k===2||k===5)&&j>=3&&j<=5)return paint(0xffcb76,GLASS);
+  if((k===0||k===d-1)&&(i===2||i===8)&&j>=3&&j<=5)return paint(0xffcb76,GLASS);
+  return paint(j%2?0xa1683c:0x8c572f,WOOD);
+ },true);
+ for(let i=-1;i<=w;i++){
+  const rise=Math.max(0,5-Math.abs(i-5));
+  for(let k=-1;k<=d;k++){put(o,x,z,i,h+rise,k,paint(roof,WOOD));put(o,x,z,i,h+rise+1,k,paint(0xebf5fc,SNOW));}
+  if(i>=0&&i<w)for(let j=h;j<h+rise;j++){put(o,x,z,i,j,0,paint(0xa87849,WOOD));put(o,x,z,i,j,d-1,paint(0x98633b,WOOD));}
+ }
+ for(let j=h+5;j<h+10;j++)put(o,x,z,7,j,3,paint(0x755449,BRICK));
+}
 function pensjonat(x0,z0){const w=16,d=10,h=8,o=obj('Pensjonat',4,4,0.35);
  box(o,x0,z0,w,h,d,(i,j,k)=>{const e=(i===0||i===w-1)?k:i;if(j<3)return paint(0xd9d4c8,BRICK);if(j===5&&e%3===1)return paint(0xfff1b0,GLASS);return paint(j%2?0x8a5a32:0x7a4e2a,WOOD);},true);
  for(let l=0;l<6;l++)for(let i=0;i<w;i++)for(let k=l;k<d-l;k++){const edge=k===l||k===d-1-l||i===0||i===w-1;if(!edge&&l<5)continue;put(o,x0,z0,i,h+l,k,(k===l||k===d-1-l)&&l>0?paint(0xffffff,SNOW):paint(0x3d2b1f,WOOD));}}
