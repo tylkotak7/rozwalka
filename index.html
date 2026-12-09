@@ -3000,7 +3000,7 @@ function loadMapBest(){try{return JSON.parse(localStorage.getItem('rozwalka_mapy
 function saveMapBest(id,sc){const b=loadMapBest();if(sc>(b[id]||0)){b[id]=sc;try{localStorage.setItem('rozwalka_mapy',JSON.stringify(b));}catch(e){}}return Math.max(sc,b[id]||0);}
 function myNick(){let n='';try{n=localStorage.getItem('rozwalka_nick')||'';}catch(e){}return n.trim()||'Anonim';}
 let recMap='zakopane';
-async function fetchTop5(id){try{const tr=await netTransport();return await tr.top('scores/'+id,5);}catch(e){return null;}}
+let topErr='';async function fetchTop5(id){try{const tr=await netTransport();topErr='';return await tr.top('scores/'+id,5);}catch(e){topErr=String(e&&(e.code||e.message)||e);console.warn('[top5]',e);return null;}}
 async function submitTop(id,sc){const el=$('eTop');el.textContent='';if(sc<=0)return;try{const tr=await netTransport();
   let list=(await tr.top('scores/'+id,5))||[];const enters=list.length<5||sc>list[list.length-1].score;
   if(enters){await tr.push('scores/'+id,{score:sc,nick:myNick(),at:Date.now()});list=(await tr.top('scores/'+id,5))||[];}
@@ -3012,7 +3012,7 @@ async function renderMapRecords(){try{$('recNick').value=localStorage.getItem('r
  const b=loadMapBest(),ol=$('top5List');$('myBest').textContent='Twój rekord: '+(b[recMap]?fmt(b[recMap])+' zł':'jeszcze brak');
  ol.replaceChildren();const li0=document.createElement('li');li0.textContent='Ładuję…';ol.append(li0);
  const want=recMap,list=await fetchTop5(want);if(want!==recMap)return;ol.replaceChildren();
- if(!list||!list.length){const li=document.createElement('li');li.textContent=list?'Nikt jeszcze nie grał. Bądź pierwszy!':'Brak połączenia z tabelą online';ol.append(li);return;}
+ if(!list||!list.length){const li=document.createElement('li');li.textContent=list?'Nikt jeszcze nie grał. Bądź pierwszy!':(/permission/i.test(topErr)?'Baza odrzuca odczyt: opublikuj nowe reguły w Firebase':'Brak połączenia z tabelą online ('+topErr.slice(0,60)+')');ol.append(li);return;}
  list.forEach((e,n)=>{const li=document.createElement('li');const bb=document.createElement('b');bb.textContent=(n+1)+'.';const nm=document.createElement('span');nm.textContent=e.nick||'Anonim';const sc=document.createElement('span');sc.textContent=fmt(e.score)+' zł';li.append(bb,nm,sc);if(e.nick===myNick())li.classList.add('me');ol.append(li);});}
 $('saveNick').onclick=()=>{const n=($('firstNick').value||'').trim().slice(0,14);if(n.length<2){$('nickErr').textContent='Nick musi mieć co najmniej 2 znaki.';return;}try{localStorage.setItem('rozwalka_nick',n);}catch(e){}$('netNick').value=n;showMenu('mainMenu','showCharacters');};
 $('firstNick').onkeydown=e=>{if(e.key==='Enter')$('saveNick').click();};
