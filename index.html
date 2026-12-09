@@ -697,18 +697,36 @@ function latarniaMorska(cx,cz){const o=obj('Latarnia morska',6,5,0.3);o.toppleAt
  for(let j=0;j<H;j++){const r=j<46?R-(j/46)*1.2:2.6;for(let i=-5;i<=5;i++)for(let k=-5;k<=5;k++){const d=Math.hypot(i,k);if(d<=r+0.5&&(d>=r-1.05||j===0||j===H-1||j===45)){
   let c=Math.floor(j/7)%2?paint(0xd63c3c,BRICK):paint(0xffffff,BRICK);if(j>=46&&j<52)c=paint(0xfff1b0,GLASS);if(j>=52)c=paint(0x9e2a22,METAL);put(o,x0,z0,i,j,k,c);}}}
  for(let i=-1;i<=1;i++)for(let k=-1;k<=1;k++)put(o,x0,z0,i,H,k,paint(0x9e2a22,METAL));}
+function pensjonatMorze(x0,z0){const w=14,d=10,h=12,o=obj('Pensjonat',4,4,0.35),c=pick([0xf7e3b5,0xcfe8e0,0xf6d0c8,0xdfe6f5]);
+ box(o,x0,z0,w,h,d,(i,j,k)=>{if(j===h-1)return paint(0xb5452f,BRICK);if(j===0)return paint(0xa9a49a,BRICK);const e=(i===0||i===w-1)?k:i;
+  if(j%3===1&&e%3!==0)return paint(0x8fc6e6,GLASS);if(j%3===0&&k===d-1)return paint(0xffffff,METAL);return paint(c,PLASTER);},true);}
+function apartamentowiec(x0,z0){const w=12,d=12,h=34,o=obj('Apartamentowiec',5,3,0.3);
+ box(o,x0,z0,w,h,d,(i,j,k)=>{if(j===h-1)return paint(0x6b7480,METAL);if(j%4===0)return paint(0xf4f4f0,BRICK);const e=(i===0||i===w-1)?k:i;return e%4===0?paint(0xdfe3e6,BRICK):paint(0x7fb6d9,GLASS);},true);}
+function smazalnia(x0,z0){const o=obj('Smażalnia ryb',2,6,0.35);box(o,x0,z0,10,4,6,(i,j,k)=>{if(j===3)return paint(0x2f6fa8,WOOD);if(k===5&&j===1&&i>1&&i<8)return paint(0xfff1b0,GLASS);return paint(j%2?0xffffff:0xe9f1f8,WOOD);},true);
+ for(let i=2;i<8;i++)for(let j=4;j<6;j++)put(o,x0,z0,i,j,5,paint(j===5?0xf0c040:0x2f6fa8,WOOD));}
+function sklepPamiatki(x0,z0){const o=obj('Sklep z pamiątkami',2,6,0.35),c=pick([0xe76fa3,0x4aa05a,0xf0c040,0x3c9ad6]);box(o,x0,z0,6,4,5,(i,j,k)=>{if(j===3)return paint(k===4?(i%2?0xffffff:0xe23b2b):c,PLASTER);if(k===4&&j===1&&i>0&&i<5)return paint(0xcfe9f6,GLASS);return paint(c,PLASTER);},true);}
+function rowerWodny(x0,z0){const o=obj('Rower wodny',1,6,0.4);for(let i=0;i<3;i++)for(let k=0;k<4;k++){put(o,x0,z0,i,0,k,paint(i===1?0x3c9ad6:0xffffff,PLASTER));if(i!==1&&(k===1||k===2))put(o,x0,z0,i,1,k,paint(0xf0c040,PLASTER));}put(o,x0,z0,1,1,3,paint(0x3c9ad6,PLASTER));put(o,x0,z0,1,2,3,paint(0xe23b2b,PLASTER));}
+function koszPlazowy(x0,z0){const o=obj('Kosz plażowy',1,6,0.4),c=pick([0x3c78d6,0xe23b2b,0x4aa05a]);
+ for(let i=0;i<3;i++)for(let k=0;k<2;k++){for(let j=0;j<2;j++)put(o,x0,z0,i,j,k,paint(0xd9c08a,WOOD));if(k===0||i!==1)for(let j=2;j<4;j++)put(o,x0,z0,i,j,k,paint(j===3||i===1?c:0xffffff,PLASTER));}}
+function barPlazowy(x0,z0){const o=obj('Bar plażowy',2,7,0.35);
+ for(const[i,k]of[[0,0],[7,0],[0,4],[7,4]])for(let j=0;j<4;j++)put(o,x0,z0,i,j,k,paint(0x8a5a32,WOOD));
+ for(let i=1;i<7;i++)for(let j=0;j<2;j++)put(o,x0,z0,i,j,4,paint(j?0xd9b26a:0x8a5a32,WOOD));
+ for(let i=-1;i<9;i++)for(let k=-1;k<6;k++)put(o,x0,z0,i,4,k,paint((i+k)%3?0xd9b26a:0xc49a52,SAND));for(let i=1;i<7;i++)for(let k=1;k<4;k++)put(o,x0,z0,i,5,k,paint(0xc49a52,SAND));}
 function buildSea(){
  molo();statek(6,-41);latarniaMorska(38,-23);hotel(-38,7);
  wiezaRatownika(-22,-17);wiezaRatownika(20,-17);
  const used=[];const free=(x,z,r)=>!(Math.abs(x)<4.5&&z<-3)&&!(Math.abs(x+21)<4&&z<-12)&&!(Math.abs(x-21)<4&&z<-12)&&!(x>32&&z<-17)&&used.every(([a,b])=>Math.hypot(a-x,b-z)>r);
  const place=(n,r,fn)=>{let t=0;while(n>0&&t<400){t++;const x=-44+Math.random()*88,z=-18.5+Math.random()*9.5;if(!free(x,z,r))continue;used.push([x,z]);fn(x,z);n--;}};
- place(14,3.6,(x,z)=>parawan(x,z,Math.random()<0.6));place(10,2.6,(x,z)=>lezak(x,z));place(7,3,(x,z)=>parasol(x,z));place(6,3,(x,z)=>zamekPiasek(x,z));
+ place(14,3.6,(x,z)=>parawan(x,z,Math.random()<0.6));place(2,6,(x,z)=>barPlazowy(x-2,z-1.2));place(6,2.8,(x,z)=>koszPlazowy(x,z));place(10,2.6,(x,z)=>lezak(x,z));place(7,3,(x,z)=>parasol(x,z));place(6,3,(x,z)=>zamekPiasek(x,z));
  const bud=[['Budka z goframi',0xe2a23b,1],['Budka z rybą',0x3c78d6,1],['Budka z lodami',0xe76fa3,1]];
  [-40,-31,-13,8,26,44].forEach((x,n)=>{const b=bud[n%3];budkaMorze(x-1.25,-6.2,b[0],b[1],b[2]);});
  for(const x of[-42,-34,-26,-18,-10,10,18,26,34,42]){lamp(x,-4.3);lamp(x,4.3);}
  for(const[x,z]of[[-12,24],[0,30],[12,24],[-14,36],[14,36]])house(x,z);
  kiosk(5,6);kiosk(-8,6);carousel(29,20);ferrisWheel(40,34);booth(25,10);
- for(const[x,z]of[[-44,24],[-44,40],[-20,44],[26,44],[46,14],[-2,44],[20,12],[-22,26]])tree(x,z);
+ for(const[x,z]of[[-44,24],[-44,40],[26,44],[46,14],[-2,44],[20,12],[-22,26]])tree(x,z);
+ for(const x of[-40,-30,-14,12,24])rowerWodny(x,-21.6);
+ pensjonatMorze(-46,28);pensjonatMorze(-34,38);pensjonatMorze(16,40);pensjonatMorze(-24,40);
+ apartamentowiec(34,8);apartamentowiec(-6,12);smazalnia(-22,18);sklepPamiatki(18,8);sklepPamiatki(-3,6.2);bouncy(20,26);
  for(const[x,z]of[[-30,30],[30,6]])bench(x,z);for(const[x,z]of[[4.2,8],[-5.2,8]])bin(x,z);
  car(-26,22,true);car(8,14,false);car(-16,12,false);
 }

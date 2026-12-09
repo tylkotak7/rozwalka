@@ -98,3 +98,5 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 - Kampania: każda mapa to rozdział (`MAPS`). Gwiazdki za rundę: ★ za 3 misje, ★★ za 6 misji, ★★★ za finał. Najlepszy wynik zapisuje się w `localStorage` (`rozwalka_kampania`). Zakopane odblokowuje się po 2★ w Miasteczku, a mapa nad morzem po 2★ w Zakopanem. Adres z `?odblokuj` otwiera wszystkie mapy do testów.
 - Nad morzem: plaża z parawanami, leżakami, parasolami i zamkami z piasku (nowy materiał piasek), budki z goframi, rybą i lodami, dwie wieże ratownika, molo na palach, statek Pirat, Grand Hotel, lunapark (karuzela, diabelski młyn) i finał: latarnia morska (`o.finale`, `toppleAt=0.55`). Dzik brodzi w morzu wolniej i chlapie, nad plażą latają mewy. 10 misji.
 - Minimapa przeniesiona w prawy górny róg (pod panel misji), żeby nie przeszkadzała w sterowaniu kciukiem.
+
+- Nad morzem dołożone budynki (ok. 6500 klocków więcej): 4 pensjonaty, 2 apartamentowce, smażalnia ryb, sklepy z pamiątkami, dmuchany zamek, bary plażowe, kosze plażowe i rowery wodne przy brzegu, żeby dało się dobić do 6. poziomu bez czekania na auta.
