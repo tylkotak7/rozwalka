@@ -227,6 +227,11 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #rotL,#rotR{width:38px;height:38px;font-size:18px;bottom:calc(max(22px,env(safe-area-inset-bottom)) + 146px)}
 #rotR{right:max(20px,calc(env(safe-area-inset-right) + 12px))}#rotL{right:max(64px,calc(env(safe-area-inset-right) + 56px))}
 #pause{width:40px;height:40px}
+/* Mniejsze wyskakujące napisy, combo i komunikaty (Claude) */
+.pop{font-size:17px}.pop.gold{font-size:20px}.pop.red{font-size:26px}
+#combo{font-size:24px}
+#toast{font-size:21px;line-height:1.15;top:calc(max(10px,env(safe-area-inset-top)) + 222px);transform:translate(-50%,0) scale(.85);width:max-content;max-width:84vw;white-space:normal;text-align:center}
+#toast.show{transform:translate(-50%,0) scale(1)}
 </style>
 </head>
 <body>
@@ -2247,7 +2252,7 @@ function updPlayer(dt){
    if(ramT<=0){ramT=0.28;const pw=P.dash>0?0.95:0.4,spF=1;
     for(const i of tough){const gap=objs[vobj[i]].minLevel-P.level;damageVoxel(i,pw*spF/Math.pow(gap,1.15),fx*3+(Math.random()-0.5)*2,2+Math.random()*3,fz*3+(Math.random()-0.5)*2);}
     impactDust(blockedVoxel,true);materialSound(vmat[blockedVoxel]);haptic(28);shake=Math.max(shake,P.dash>0?0.45:0.29);
-    if(toughHintT<=0){toast(blocked.name+': twarde! Taranuj dalej'+(P.dash>0?'':' albo użyj szarży'));toughHintT=4;}}
+    if(toughHintT<=0){toast('Twarde! '+(P.dash>0?'Taranuj dalej':'Użyj szarży'));toughHintT=4;}}
    P.x=P.px-fx*0.22;P.z=P.pz-fz*0.22;P.spd*=0.25;}
   const rr=r*1.5;if(P.spd>1)for(let i=0;i<deb.count;i++){if(dsize[i]===0||dpy[i]>hmax||clock-dkick[i]<0.45)continue;const dx=dpx[i]-hx,dz=dpz[i]-hz;if(dx*dx+dz*dz<rr*rr){const ms=materials[dmat[i]].mass,kh=Math.pow(1/ms,0.55),pw=P.dash>0?1.25:0.8;dkick[i]=clock;dsl[i]=0;dvx[i]=(fx*P.spd*0.55*pw+dx*1.4)*kh;dvz[i]=(fz*P.spd*0.55*pw+dz*1.4)*kh;dvy[i]=Math.max(dvy[i],(1.5+Math.random()*2.5)*pw/Math.sqrt(ms));dwx[i]=(Math.random()-0.5)*10;dwy[i]=(Math.random()-0.5)*10;}}
   if(P.spd>1){let nw=0;queryRubble(hx,hz,rr,q=>{if(nw>30||rby[q]>hmax)return;nw++;const dx=rbx[q]-hx,dz=rbz[q]-hz,ms=materials[rbm[q]].mass,kh=Math.pow(1/ms,0.55),pw=P.dash>0?1.25:0.8;wakeRubble(q,(fx*P.spd*0.55*pw+dx*1.4)*kh,(1.5+Math.random()*2.5)*pw/Math.sqrt(ms),(fz*P.spd*0.55*pw+dz*1.4)*kh);});}
@@ -2256,7 +2261,7 @@ function updPlayer(dt){
   query(P.x,P.z,r,i=>{const dx=vx[i]-P.x,dz=vz[i]-P.z,d2=dx*dx+dz*dz;if(d2>r*r||vy[i]>hmax)return;const o=objs[vobj[i]];if(o.minLevel>P.level){weak=o;if(Math.random()<dt*10){const d=Math.sqrt(d2)||0.1;damageVoxel(i,0.22/Math.pow(o.minLevel-P.level,1.2),-dz/d*6-dx/d,4+Math.random()*4,dx/d*6-dz/d);}return;}
    if(Math.random()<dt*10){const d=Math.sqrt(d2)||0.1;breakV(i,-dz/d*6-dx/d,4+Math.random()*4,dx/d*6-dz/d,true);}});
   {let nw=0;queryRubble(P.x,P.z,r*1.6,q=>{if(nw>40)return;nw++;const dx=rbx[q]-P.x,dz=rbz[q]-P.z,d=Math.hypot(dx,dz)||1;wakeRubble(q,-dz/d*5,4+Math.random()*3,dx/d*5);});}
-  if(weak&&blockMsgT<=0){toast(weak.name+': twarde, tornado kruszy powoli');blockMsgT=4;}
+  if(weak&&blockMsgT<=0){toast('Twarde! Kruszę powoli');blockMsgT=4;}
  }
  blockMsgT-=dt;
 }
