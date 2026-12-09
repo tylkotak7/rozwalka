@@ -164,3 +164,9 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 - Domyślnie kamera jest oddalona na 3x (nowy klucz zapisu `rozwalka_zoom3`).
 - Zakopane: około 35 dodatkowych świerków w małych zagajnikach na wolnych placach (poza drogą, Krupówkami i skocznią).
 - HUD: wynik zawsze w jednej linii (przy dużych kwotach mniejsza czcionka), licznik combo unosi się na środku i nie przesuwa reszty HUD-u. Przyciski w grze (szarża, zoom, obrót, pauza) są o około 20% mniejsze.
+
+## Pościg (Claude)
+
+- Od poziomu 3 gonią cię służby (`chasers`, `CHASE_LOOK`): w Zakopanem TOPR, nad morzem WOPR, w porcie straż pożarna, w Poznaniu straż miejska, w DEMOLCE policja. 2 pojazdy, od poziomu 4 trzeci. Migające koguty, na radarze czerwono-niebieskie kropki, w wodzie rozbryzgi.
+- Poziom 3–4: dotknięcie spowalnia cię o połowę na 2 s i zeruje combo. Trzecie złapanie: dzik rozsypuje się na klocki, które po chwili wracają jak przewinięty film i składają go z powrotem (`scatterBoar`, ok. 2,3 s), potem 2 s nietykalności z miganiem.
+- Poziom 5: rozwalasz ich samym dotknięciem (+1000 zł, po 8 s przyjeżdża następny). Poziom 6: uciekają z mapy. Tornado wciąga ich zawsze.

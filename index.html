@@ -2160,15 +2160,79 @@ function damageVoxel(i,amount,ax,ay,az){
  if(vhp[i]<=0){breakV(i,ax,ay,az,true);return;}
  if(Math.ceil(vhp[i]*3)<Math.ceil(before*3)){stat.getColorAt(i,tc);tc.multiplyScalar(0.76);stat.setColorAt(i,tc);stat.instanceColor.needsUpdate=true;}
 }
+// ===== POŚCIG: od poziomu 3 gonią cię służby (3 złapania = dzik się rozsypuje i składa z powrotem).
+// Od poziomu 5 rozwalasz ich samym dotknięciem, na poziomie 6 uciekają z mapy. =====
+const CHASE_LOOK={zakopane:{name:'TOPR',body:0xd8281e,stripe:0xf0c040,what:'skuter TOPR'},morze:{name:'WOPR',body:0xe0281e,stripe:0xf6d23a,what:'quad WOPR'},
+ port:{name:'Straż',body:0xc8102e,stripe:0xf2f2f2,what:'wóz strażacki'},poznan:{name:'Straż Miejska',body:0xf2f2f2,stripe:0x2f9a4a,what:'radiowóz straży miejskiej'},miasto:{name:'Policja',body:0x2f4f9e,stripe:0xf2f2f2,what:'radiowóz'}};
+const chasers=[],CH_MAX=3;let chaseOn=false,chaseFled=false,hitsTaken=0,hitCd=0,slowT=0,scatterT=0,invulnT=0,sirenT=0;
+for(let n=0;n<CH_MAX;n++){const g=new THREE.Group();g.visible=false;scene.add(g);
+ const body=box3(1.5,0.7,2.8,0xffffff,0,0.55,0,g),cab=box3(1.3,0.55,1.3,0xffffff,0,1.15,-0.2,g),st=box3(1.54,0.18,2.84,0xffffff,0,0.62,0,g);
+ const win=box3(1.32,0.36,0.1,0x9fd3ef,0,1.2,0.46,g);
+ const red=new THREE.Mesh(new THREE.BoxGeometry(0.42,0.18,0.3),new THREE.MeshBasicMaterial({color:0xff2020}));red.position.set(-0.3,1.52,-0.2);g.add(red);
+ const blue=new THREE.Mesh(new THREE.BoxGeometry(0.42,0.18,0.3),new THREE.MeshBasicMaterial({color:0x2050ff}));blue.position.set(0.3,1.52,-0.2);g.add(blue);
+ for(const[x,z]of[[-0.62,0.9],[0.62,0.9],[-0.62,-0.9],[0.62,-0.9]])box3(0.3,0.42,0.5,0x1e1e1e,x,0.22,z,g);
+ chasers.push({g,body,cab,st,red,blue,x:0,z:0,dir:0,spd:0,dead:0,on:false});}
+const BITS=260,bits=new THREE.InstancedMesh(new THREE.BoxGeometry(0.1,0.1,0.1),new THREE.MeshLambertMaterial(),BITS);bits.frustumCulled=false;bits.count=0;scene.add(bits);
+const bitP0=[],bitV=[];
+function resetChase(){chaseOn=false;chaseFled=false;hitsTaken=0;hitCd=0;slowT=0;scatterT=0;invulnT=0;bits.count=0;for(const c of chasers){c.on=false;c.dead=0;c.g.visible=false;}}
+function sirenSound(){for(let k=0;k<3;k++)setTimeout(()=>{ring(720,0.06,0.28);setTimeout(()=>ring(560,0.06,0.28),300);},k*600);}
+function spawnChaser(c){const L=CHASE_LOOK[mapId]||CHASE_LOOK.miasto,lim=mapId==='miasto'?62:43;
+ const a=Math.random()*6.283;c.x=Math.max(-lim,Math.min(lim,P.x+Math.cos(a)*26));c.z=Math.max(-lim,Math.min(lim,P.z+Math.sin(a)*26));
+ c.dir=Math.atan2(P.x-c.x,P.z-c.z);c.spd=0;c.on=true;c.dead=0;c.g.visible=true;
+ c.body.material.color.setHex(L.body);c.cab.material.color.setHex(L.body);c.st.material.color.setHex(L.stripe);}
+function startChase(){chaseOn=true;const n=mapId==='miasto'?3:2;for(let k=0;k<n;k++)spawnChaser(chasers[k]);sirenSound();
+ toast('POŚCIG! '+(CHASE_LOOK[mapId]||CHASE_LOOK.miasto).name+' cię goni');haptic(120);}
+function smashChaser(c){const L=CHASE_LOOK[mapId]||CHASE_LOOK.miasto;c.on=false;c.dead=8;c.g.visible=false;
+ for(let n=0;n<44;n++){const col=n%5===0?0x1e1e1e:n%3===0?L.stripe:n%11===0?0x2050ff:L.body;spawnRaw(c.x+(Math.random()-0.5)*1.4,0.3+Math.random()*1.3,c.z+(Math.random()-0.5)*2.6,col,METAL,(Math.random()-0.5)*9+Math.sin(P.dir)*5,3+Math.random()*6,(Math.random()-0.5)*9+Math.cos(P.dir)*5);}
+ if(mapId==='port'||mapId==='miasto')queueBoom(c.x,0.8,c.z,3.2,9,0.1);
+ score+=1000;combo++;comboT=2.5;if(combo>maxCombo)maxCombo=combo;popup(L.name.toUpperCase()+' ROZWALONY! +1000',c.x,2.5,c.z,'red');thump();haptic(140);shake=Math.max(shake,0.9);}
+function scatterBoar(){scatterT=2.3;hitsTaken=0;combo=0;P.dash=0;P.spd=0;bits.count=0;bitP0.length=bitV.length=0;
+ boar.updateMatrixWorld(true);const seen=new Set(),v=new THREE.Vector3(),cc=new THREE.Color();const list=[];
+ boar.traverse(m=>{if(!m.isMesh||!m.visible)return;const pa=m.geometry.attributes.position,ca=m.geometry.attributes.color;for(let i=0;i<pa.count;i+=3){v.fromBufferAttribute(pa,i).applyMatrix4(m.matrixWorld);const k=Math.round(v.x*8)+','+Math.round(v.y*8)+','+Math.round(v.z*8);if(seen.has(k))continue;seen.add(k);
+  if(ca)cc.fromBufferAttribute(ca,i);else cc.copy(m.material.color||cc.setHex(0x75432f));list.push([v.x,v.y,v.z,cc.r,cc.g,cc.b]);}});
+ const step=Math.max(1,Math.ceil(list.length/BITS));let n=0;
+ for(let i=0;i<list.length&&n<BITS;i+=step){const[x,y,z,r,g,b]=list[i];bitP0[n]=[x,y,z];const dx=x-P.x,dz=z-P.z,l=Math.hypot(dx,dz)||1;bitV[n]=[dx/l*(2+Math.random()*4),3+Math.random()*5,dz/l*(2+Math.random()*4)];bits.setColorAt(n,cc.setRGB(r,g,b));n++;}
+ bits.count=n;if(bits.instanceColor)bits.instanceColor.needsUpdate=true;
+ noise(0.45,600,0.5,'bandpass');thump();haptic(220);shake=Math.max(shake,1.2);toast('ZŁAPANY!');}
+function bitPos(n,t){const p=bitP0[n],v=bitV[n];return[p[0]+v[0]*t,Math.max(0.05,p[1]+v[1]*t-13*t*t),p[2]+v[2]*t];}
+function updScatter(dt){if(scatterT<=0)return;scatterT-=dt;const T=2.3-scatterT,OUT=0.55;let t;
+ if(T<OUT)t=T;else if(T<0.85)t=OUT;else{const k=Math.min(1,(T-0.85)/1.35),e=k*k*(3-2*k);t=OUT*(1-e);if(Math.random()<dt*8)ring(300+e*700,0.04,0.12);}
+ const s=Math.max(0.6,P.scale);for(let n=0;n<bits.count;n++){const q=bitPos(n,t);dum.position.set(q[0],q[1],q[2]);dum.rotation.set(t*9+n,t*7,0);dum.scale.setScalar(s);dum.updateMatrix();bits.setMatrixAt(n,dum.matrix);}
+ bits.instanceMatrix.needsUpdate=true;if(scatterT<=0){bits.count=0;invulnT=2;ring(980,0.08,0.3);}}
+function updChase(dt){
+ if(state!=='play'){return;}
+ if(!chaseOn&&!chaseFled&&P.level>=3&&P.level<6)startChase();
+ if(chaseOn&&P.level>=6&&!chaseFled){chaseFled=true;toast((CHASE_LOOK[mapId]||CHASE_LOOK.miasto).name+' UCIEKA Z MAPY!');}
+ hitCd=Math.max(0,hitCd-dt);slowT=Math.max(0,slowT-dt);invulnT=Math.max(0,invulnT-dt);updScatter(dt);
+ if(!chaseOn)return;
+ if(P.level>=4&&!chaseFled&&!chasers[2].on&&chasers[2].dead<=0)spawnChaser(chasers[2]);
+ const lim=mapId==='miasto'?64:46,blink=Math.sin(clock*18)>0;
+ for(const c of chasers){
+  if(!c.on){if(c.dead>0&&!chaseFled){c.dead-=dt;if(c.dead<=0)spawnChaser(c);}continue;}
+  const dx=P.x-c.x,dz=P.z-c.z,d=Math.hypot(dx,dz)||1,want=chaseFled?Math.atan2(-dx,-dz):Math.atan2(dx,dz);let a=want-c.dir;while(a>Math.PI)a-=6.283;while(a<-Math.PI)a+=6.283;c.dir+=a*Math.min(1,dt*3);
+  const vmax=(chaseFled?9:6.2)+P.level*0.75,tgt=scatterT>0?0:(Math.abs(a)>1.2?vmax*0.5:vmax);c.spd+=(tgt-c.spd)*Math.min(1,dt*2);
+  c.x+=Math.sin(c.dir)*c.spd*dt;c.z+=Math.cos(c.dir)*c.spd*dt;if(chaseFled){if(Math.max(Math.abs(c.x),Math.abs(c.z))>lim+6){c.on=false;c.g.visible=false;continue;}}else{c.x=Math.max(-lim,Math.min(lim,c.x));c.z=Math.max(-lim,Math.min(lim,c.z));}
+  c.g.position.set(c.x,wading(c.x,c.z)?-0.25:0,c.z);c.g.rotation.y=c.dir;c.red.visible=blink;c.blue.visible=!blink;
+  if(wading(c.x,c.z)&&c.spd>2&&Math.random()<dt*8){splashBudget+=4;splash(c.x,c.z,2,3);}
+  const R=0.9+0.75*P.scale;
+  if(d<R&&scatterT<=0){
+   if(mode==='tornado'||P.level>=5){smashChaser(c);continue;}
+   if(invulnT>0||hitCd>0)continue;
+   hitCd=1.3;slowT=2;c.spd=-3;combo=0;
+   hitsTaken++;if(hitsTaken>=3)scatterBoar();else{toast('Złapali cię! '+hitsTaken+'/3');noise(0.3,800,0.25,'bandpass');haptic(90);}
+  }}
+}
+function chaseVisual(){if(scatterT>0)boar.visible=tor.visible=false;else if(invulnT>0&&Math.sin(clock*30)<0){boar.visible=false;}}
 function updPlayer(dt){
  jumpCd=Math.max(0,jumpCd-dt);
+ if(scatterT>0){P.spd=0;return;}
  if(wading(P.x,P.z)&&!P.jump&&P.spd>1&&Math.random()<dt*(10+P.spd)){splashBudget+=6;const f=0.7*P.scale;splash(P.x+Math.sin(P.dir)*f,P.z+Math.cos(P.dir)*f,3,2+P.spd*0.22+(P.dash>0?3:0));}
  if(P.jump){updJump(dt);return;}
  if(mode==='dzik'&&P.dash>0&&jumpReady()&&Math.hypot(P.x-JPAD.x,P.z-JPAD.z)<2.2){startJump();return;}
  let ix=input.x,iz=input.z;if(keys.KeyA||keys.ArrowLeft)ix=-1;if(keys.KeyD||keys.ArrowRight)ix=1;if(keys.KeyW||keys.ArrowUp)iz=-1;if(keys.KeyS||keys.ArrowDown)iz=1;
  {const c=Math.cos(camYaw),sn=Math.sin(camYaw),rx=ix*c+iz*sn,rz=-ix*sn+iz*c;ix=rx;iz=rz;}
  const mag=Math.min(1,Math.hypot(ix,iz));P.cd=Math.max(0,P.cd-dt);P.dash=Math.max(0,P.dash-dt);
- const inSea=(mapId==='morze'&&P.z<-20)||(mapId==='port'&&P.z<-22),base=((mode==='dzik'?5.5:4.5)+P.level*0.7)*(1+0.06*((roundUpgrades&&roundUpgrades.speed)||0))*(inSea&&mode==='dzik'?0.62:1),target=mag*base*(P.dash>0?2.1:1);
+ const inSea=(mapId==='morze'&&P.z<-20)||(mapId==='port'&&P.z<-22),base=((mode==='dzik'?5.5:4.5)+P.level*0.7)*(1+0.06*((roundUpgrades&&roundUpgrades.speed)||0))*(inSea&&mode==='dzik'?0.62:1),target=mag*base*(P.dash>0?2.1:1)*(slowT>0?0.5:1);
  P.spd+=(target-P.spd)*Math.min(1,dt*6);
  if(mag>0.1){const want=Math.atan2(ix,iz);let d=want-P.dir;while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;P.dir+=d*Math.min(1,dt*(mode==='dzik'?8:14));}
  P.px=P.x;P.pz=P.z;P.x+=Math.sin(P.dir)*P.spd*dt;P.z+=Math.cos(P.dir)*P.spd*dt;{const e=Math.max(Math.abs(P.x),Math.abs(P.z)),lim=mapId==='miasto'?66:45;if(e>lim){P.spd*=1-Math.min(0.5,(e-lim)*0.18*dt*10);if(blockMsgT<=0&&e>lim+2){toast(mapId==='poznan'?'Dalej ciemne zaułki, wracaj na jarmark!':mapId==='morze'&&P.z<0?'Dalej tylko otwarte morze!':mapId==='zakopane'?'Dalej las i góry, wracaj na Krupówki!':'Dalej tylko spokojne przedmieścia, wracaj!');blockMsgT=3;}}}
@@ -2332,6 +2396,7 @@ function updMini(dt){
   mctx.fillRect(mpx(o.x0),mpx(o.z0),Math.max(2,(o.x1-o.x0)*mk),Math.max(2,(o.z1-o.z0)*mk));
   if(target){mctx.strokeStyle='#ffd35a';mctx.lineWidth=2/RZ;mctx.strokeRect(mpx(o.x0)-2,mpx(o.z0)-2,(o.x1-o.x0)*mk+4,(o.z1-o.z0)*mk+4);}
  }
+ for(const c of chasers)if(c.on){mctx.fillStyle=Math.sin(clock*18)>0?'#ff2a2a':'#2a5aff';mctx.beginPath();mctx.arc(mpx(c.x),mpx(c.z),4/RZ+1,0,7);mctx.fill();}
  mctx.fillStyle='#2b2b2b';for(const c of traffic)if(c.dead<=0)mctx.fillRect(mpx(c.mesh.position.x)-2,mpx(c.mesh.position.z)-2,4,4);
  const px=mpx(P.x),pz=mpx(P.z),a=P.dir;
  {const t=missionTarget();if(t){const q=mctx.getTransform().transformPoint(new DOMPoint(mpx(t[0]),mpx(t[2])));let dx=q.x-MS/2,dy=q.y-MS/2;const d=Math.hypot(dx,dy),R=MS/2-12;if(d>R){dx*=R/d;dy*=R/d;}
@@ -2620,7 +2685,7 @@ function startGame(m){
  score=0;combo=0;comboT=0;maxCombo=0;destroyed=0;timeLeft=mapId==='miasto'?60:GAME_T+5*roundUpgrades.time;xpBoost=mapId==='miasto'?3.2:1;demoTotal=Math.max(1,objs.reduce((a,o)=>a+o.total,0));
  state='play';$('menu').classList.add('hide');$('end').classList.add('hide');$('hud').classList.remove('hide');$('act').classList.remove('hide');$('mini').classList.remove('hide');$('zoom').classList.remove('hide');$('rotL').classList.remove('hide');$('rotR').classList.remove('hide');camYaw=camYawT=0;
  $('act').textContent=m==='dzik'?'Szarża':'Wir';$('act').classList.toggle('dzik',m==='dzik');
- resetMissions();
+ resetMissions();resetChase();
  updHud();
  syncAudio();syncGameplay();
  toast(mapId==='poznan'?'Betlejem Poznańskie! Rozwalaj kramy i gaś światła':mapId==='miasto'?'DEMOLKA! 60 sekund, rozwal wszystko!':mapId==='port'?'Port! Beczki z paliwem wybuchają, uważaj na reakcje łańcuchowe':mapId==='morze'?(m==='dzik'?'Plaża! Zacznij od parawanów':'Plaża! Porwij parawany i leżaki'):mapId==='zakopane'?(m==='dzik'?'Krupówki! Zacznij od oscypków':'Krupówki! Zacznij od bałwanów i straganów'):(m==='dzik'?'Taranuj stragany i płoty!':'Zacznij od drzew i straganów!'));
@@ -2918,7 +2983,7 @@ function frame(now){requestAnimationFrame(frame);
  processDirty();
  updChunks(dt);
  if(statDirty){stat.instanceMatrix.needsUpdate=true;statDirty=false;}
- updLife(dt);updBooms(dt);if(state==='play')updMissions();updDebris(dt);updNight(dt);updateDust(dt);updModels(dt);updCamera(realDt);updArrow();if(state==='play')updMini(realDt);{const f=cine>0;$('film').classList.toggle('hide',!f);if(f){$('mission').style.visibility=$('arrow').style.visibility='hidden';}else if($('mission').style.visibility){$('mission').style.visibility=$('arrow').style.visibility='';}}if(state==='play')updHud();
+ updLife(dt);updBooms(dt);if(state==='play')updMissions();updDebris(dt);updNight(dt);updateDust(dt);updChase(dt);updModels(dt);chaseVisual();updCamera(realDt);updArrow();if(state==='play')updMini(realDt);{const f=cine>0;$('film').classList.toggle('hide',!f);if(f){$('mission').style.visibility=$('arrow').style.visibility='hidden';}else if($('mission').style.visibility){$('mission').style.visibility=$('arrow').style.visibility='';}}if(state==='play')updHud();
  if(state==='menu')updateMenuEffects(now);
  else{if(menuLast!==null)updateMenuEffects(now);render();}}
 requestAnimationFrame(frame);
