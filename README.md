@@ -208,3 +208,5 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 - Mapa nad morzem nazywa się teraz Kołobrzeg. Latarnia jest szersza i wyższa (promień 6, 74 klocki wysokości, biało-czerwone pasy, galeria) i stoi na ceglanym forcie.
 - Wybór mapy: kampania u góry, pod paskiem „Inne tryby” wyraźne kafle DEMOLKA (czerwony, 70 s · bez misji) i ONLINE (niebieski).
 - Samoaktualizacja: przy starcie gra pobiera świeży index.html (no-store); jeśli jego BUILD różni się od wczytanego, przeładowuje się z ?v=BUILD (omija 10-minutową pamięć podręczną GitHub Pages). BUILD podbijany przy każdym wydaniu.
+- Kafle DEMOLKA i ONLINE w stylu kamiennych przycisków kampanii, ale zabarwione (pomarańczowo-czerwony i niebieski), pod paskiem „Inne tryby”.
+- Samouczek przed pierwszą grą (4 plansze): małe rzeczy → rośniesz, potem duże budynki szybciej, szarża, pościg (szarżą ogłuszysz). Pokazuje się raz (`rozwalka_tut`), można pominąć.
