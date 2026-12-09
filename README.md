@@ -144,3 +144,10 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 
 - HUD: ciemny pas u góry, wynik i czas w plakietkach, misja jako pasek po lewej (bez zasłaniania środka), okrągły radar jak w GTA w prawym górnym rogu: wyśrodkowany na dziku, obraca się z kamerą, cel misji to żółta kropka (na krawędzi, gdy jest daleko). Czas na czerwono w ostatnich 10 s. Strzałka do celu nie wchodzi pod misję.
 - Światło: przy budowie świata gra „puszcza promienie” z każdej odsłoniętej ściany klocka w niebo i przyciemnia miejsca, które widzą mało nieba (wnęki, parter pod daszkami, zaułki), a dół ścian łapie lekko kolor odbity od ziemi. Na najwyższej jakości dochodzi lekka korekta kolorów (kontrast i nasycenie).
+
+## Mapa 4: Poznań nocą (Claude)
+
+- Betlejem Poznańskie zimową nocą: plac Wolności (diabelski młyn z lampkami, karuzela wenecka, kramy, rzeźby lodowe, pociąg Mikołaja, szopka, koksowniki) i Stary Rynek (Ratusz z koziołkami jako finał, domki budnicze, choinka miejska, kamienice z zapalonymi oknami).
+- Odblokowanie: 2★ w Porcie Gdańsk. 11 misji, finał: przewróć Ratusz (podetnij z dwóch stron).
+- Gra świateł: nowy materiał `LIGHT` (lampki, okna, ogień) świeci zawsze na tej mapie, a po rozwaleniu gaśnie. Pula 6 prawdziwych świateł punktowych (`nightPool`) co 0,2 s przypina się do najbliższych źródeł (`nightSrc`: koksowniki migoczą jak ogień, latarnie, szopka, choinka, Ratusz). Rozwalone źródło przestaje świecić.
+- Nocne niebo z gwiazdami, księżycowe światło, mgła, padający śnieg (`snowFx`). Koksowniki i butle przy kramach z grzańcem wybuchają.
