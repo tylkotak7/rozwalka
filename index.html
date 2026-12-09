@@ -1389,7 +1389,7 @@ function updLife(dt){
   p.scaredT-=dt;
   if(p.flee>0){p.flee-=dt;const l=d||1;mvx=dx/l*5.2;mvz=dz/l*5.2;}
   else{const ex=p.tx-p.x,ez=p.tz-p.z,l=Math.hypot(ex,ez);if(l<0.5){const[a,b]=rz();p.tx=a;p.tz=b;}else{mvx=ex/l*p.sp;mvz=ez/l*p.sp;}}
-  p.x=Math.max(-47,Math.min(47,p.x+mvx*dt));p.z=Math.max(-47,Math.min(47,p.z+mvz*dt));
+  {const B=mapId==="miasto"?66:47;p.x=Math.max(-B,Math.min(B,p.x+mvx*dt));p.z=Math.max(-B,Math.min(B,p.z+mvz*dt));}
   const spd=Math.hypot(mvx,mvz);if(spd>0.1)p.yaw=Math.atan2(mvx,mvz);p.ph+=dt*spd*3;
   const bob=Math.abs(Math.sin(p.ph))*0.08*Math.min(1,spd);
   dum.rotation.set(0,p.yaw,0);
@@ -1757,7 +1757,7 @@ function updPlayer(dt){
  P.spd+=(target-P.spd)*Math.min(1,dt*6);
  if(mag>0.1){const want=Math.atan2(ix,iz);let d=want-P.dir;while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;P.dir+=d*Math.min(1,dt*(mode==='dzik'?8:14));}
  P.px=P.x;P.pz=P.z;P.x+=Math.sin(P.dir)*P.spd*dt;P.z+=Math.cos(P.dir)*P.spd*dt;{const e=Math.max(Math.abs(P.x),Math.abs(P.z)),lim=mapId==='miasto'?66:45;if(e>lim){P.spd*=1-Math.min(0.5,(e-lim)*0.18*dt*10);if(blockMsgT<=0&&e>lim+2){toast(mapId==='morze'&&P.z<0?'Dalej tylko otwarte morze!':mapId==='zakopane'?'Dalej las i góry, wracaj na Krupówki!':'Dalej tylko spokojne przedmieścia, wracaj!');blockMsgT=3;}}}
- P.x=Math.max(-48,Math.min(48,P.x));P.z=Math.max(-48,Math.min(48,P.z));
+ {const B=mapId==="miasto"?68:48;P.x=Math.max(-B,Math.min(B,P.x));P.z=Math.max(-B,Math.min(B,P.z));}
  P.scale+=(growthTarget()-P.scale)*Math.min(1,dt*3);
  const fx=Math.sin(P.dir),fz=Math.cos(P.dir);
  if(mode==='dzik'){
