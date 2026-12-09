@@ -1154,7 +1154,10 @@ const MAPS={miasto:{name:'Miasteczko',m:()=>MISSIONS_TOWN,need:null,story:'Rozdz
 let MISSIONS=MISSIONS_TOWN;
 let mi=0,mDone=0;const tgtV=new THREE.Vector3();
 function missionProg(m){return Math.min(m.need,m.scare?scared:(destroyedBy[m.name]||0));}
-function resetMissions(){mi=0;mDone=0;$('mission').classList.remove('hide');showMission();}
+// Za misję +6 s (wcześniej 12, przez co w Miasteczku zostawało ponad minutę). Po finale runda kończy się sama po 4,5 s,
+// a pozostały czas zamienia się na premię 50 zł za sekundę.
+const MISSION_TIME=6;let finishT=0,timeBonus=0;
+function resetMissions(){mi=0;mDone=0;finishT=0;timeBonus=0;$('mission').classList.remove('hide');showMission();}
 function showMission(){const el=$('mission');
  if(mi>=MISSIONS.length){$('mText').textContent='Wszystkie misje zaliczone!';$('mProg').textContent='';return;}
  const m=MISSIONS[mi];$('mText').textContent='Misja '+(mi+1)+'/'+MISSIONS.length+': '+m.t;
@@ -1163,10 +1166,10 @@ function updMissions(){
  if(mi>=MISSIONS.length)return;
  const m=MISSIONS[mi];
  if(missionProg(m)>=m.need){
-  const bonus=150*(mi+1);score+=bonus;timeLeft+=12;mDone++;mi++;
-  toast('Misja wykonana! +'+bonus+' zł, +12 s');noise(0.3,1600,0.25,'highpass');ring(880,0.08,0.25);haptic(80);
+  const bonus=150*(mi+1);score+=bonus;timeLeft+=MISSION_TIME;mDone++;mi++;
+  toast('Misja wykonana! +'+bonus+' zł, +'+MISSION_TIME+' s');noise(0.3,1600,0.25,'highpass');ring(880,0.08,0.25);haptic(80);
   const el=$('mission');el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');
-  if(mi>=MISSIONS.length){score+=1500;toast('Wszystkie misje! +1500 zł');}
+  if(mi>=MISSIONS.length){score+=1500;finishT=4.5;toast('Wszystkie misje! +1500 zł');}
  }
  showMission();
 }
@@ -1799,7 +1802,7 @@ function startGame(m){
  Object.assign(P,{x:0,z:10,px:0,pz:10,dir:Math.PI,spd:0,level:1,scale:1,dash:0,cd:0,y:0,jump:null});jumpCd=0;
  if(mapId==='zakopane'){P.x=P.px=0;P.z=P.pz=42;}
  if(mapId==='morze'){P.x=P.px=-8;P.z=P.pz=-9;}
- score=0;combo=0;comboT=0;maxCombo=0;destroyed=0;timeLeft=GAME_T+5*roundUpgrades.time;
+ score=0;combo=0;comboT=0;maxCombo=0;destroyed=0;timeLeft=(mapId==='miasto'?80:GAME_T)+5*roundUpgrades.time;
  state='play';$('menu').classList.add('hide');$('end').classList.add('hide');$('hud').classList.remove('hide');$('act').classList.remove('hide');$('mini').classList.remove('hide');$('zoom').classList.remove('hide');
  $('act').textContent=m==='dzik'?'Szarża':'Wir';$('act').classList.toggle('dzik',m==='dzik');
  resetMissions();
@@ -1828,7 +1831,7 @@ function endGame(){
   if(got>before){st[mapId]=got;saveStars(st);}
   const el=$('eStars');el.textContent=starStr(got);const sm=document.createElement('small');
   const opened=lockedBefore.filter(id=>mapUnlocked(id));
-  sm.textContent=opened.length?'Nowa mapa odblokowana: '+MAPS[opened[0]].name+'!':(got>before?'Nowy rekord gwiazdek na mapie '+MAPS[mapId].name:'Najlepiej: '+starStr(Math.max(got,before))+' (3 misje = ★, 6 misji = ★★, finał = ★★★)');
+  sm.textContent=(timeBonus?'Premia za czas: +'+fmt(timeBonus)+' zł. ':'')+(opened.length?'Nowa mapa odblokowana: '+MAPS[opened[0]].name+'!':(got>before?'Nowy rekord gwiazdek na mapie '+MAPS[mapId].name:'Najlepiej: '+starStr(Math.max(got,before))+' (3 misje = ★, 6 misji = ★★, finał = ★★★)'));
   el.append(sm);renderMaps();}
  $('eCombo').textContent='x'+fmt(maxCombo);
  $('newRecord').classList.toggle('hide',!newScore);
@@ -1904,7 +1907,7 @@ function frame(now){requestAnimationFrame(frame);
  else if(slowMotion>0)dt*=1-0.65*Math.min(1,slowMotion/0.14);
  slowMotion=Math.max(0,slowMotion-Math.min(elapsed,0.25));clock+=dt;
  // Uderzenia dalej ustawiają 2,5 s. Magnes daje dodatkowy czas przed wyzerowaniem combo.
- if(state==='play'){timeLeft-=roundDt;comboT-=roundDt;if(comboT<=-0.3*roundUpgrades.combo)combo=0;updPlayer(dt);playT+=roundDt;cine=Math.max(0,cine-realDt);while(P.level<6&&xp>=TH[P.level])levelUp();if(timeLeft<=0)endGame();}
+ if(state==='play'){timeLeft-=roundDt;comboT-=roundDt;if(comboT<=-0.3*roundUpgrades.combo)combo=0;updPlayer(dt);playT+=roundDt;cine=Math.max(0,cine-realDt);while(P.level<6&&xp>=TH[P.level])levelUp();if(finishT>0){finishT-=realDt;if(finishT<=0&&state==='play'){timeBonus=Math.max(0,Math.round(timeLeft))*50;score+=timeBonus;timeLeft=0;}}if(timeLeft<=0)endGame();}
  for(let n=collapseQ.length-1;n>=0;n--){const q=collapseQ[n];if(q[1]<=clock){const i=q[0];collapseQ.splice(n,1);if(alive[i])breakV(i,(Math.random()-0.5)*2,-0.5-Math.random(),(Math.random()-0.5)*2);}}
  processDirty();updChunks(dt);
  if(statDirty){stat.instanceMatrix.needsUpdate=true;statDirty=false;}

@@ -100,3 +100,7 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 - Minimapa przeniesiona w prawy górny róg (pod panel misji), żeby nie przeszkadzała w sterowaniu kciukiem.
 
 - Nad morzem dołożone budynki (ok. 6500 klocków więcej): 4 pensjonaty, 2 apartamentowce, smażalnia ryb, sklepy z pamiątkami, dmuchany zamek, bary plażowe, kosze plażowe i rowery wodne przy brzegu, żeby dało się dobić do 6. poziomu bez czekania na auta.
+
+## Czas rundy
+- Miasteczko startuje z 80 s (Zakopane i morze ze 100 s), ulepszenie Czas dalej dodaje +5 s na poziom.
+- Za misję +6 s (wcześniej +12 s). Po wykonaniu wszystkich misji runda kończy się sama po 4,5 s, a pozostały czas zamienia się na premię 50 zł za sekundę (widać ją na ekranie końca rundy).
