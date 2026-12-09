@@ -859,6 +859,13 @@ function buildZakopane(){
  for(const x of[-40.5,-36,-31.5,-27])barierka(x,-26.6);luneta(-39,-25);luneta(-30,-25);
  krokiew();trybuna(20,-14.5);trybuna(35,-14.5);trybuna(27.5,-8);wiezaSedziow(40,-27);
  car(-18,-14,true);car(12,-9,false);car(-34,10,false);
+ // Więcej świerków: małe zagajniki w wolnych miejscach (bez drogi, Krupówek i skoczni)
+ {const cells=new Set();for(let i=0;i<NV;i++)cells.add(Math.floor(vx[i])+','+Math.floor(vz[i]));
+  const free=(x,z)=>{if(Math.abs(z)<6.5||Math.abs(x)>45||Math.abs(z)>45)return false;if(Math.abs(x)<7&&z>3)return false;if(x>26&&z<-30)return false;
+   for(let a=Math.floor(x-3);a<=Math.floor(x+3);a++)for(let b=Math.floor(z-3);b<=Math.floor(z+3);b++)if(cells.has(a+','+b))return false;return true;};
+  let made=0;for(let g=0;g<260&&made<60;g++){const cx=(Math.random()*2-1)*42,cz=(Math.random()*2-1)*42;if(!free(cx,cz))continue;
+   for(let t=0;t<6;t++){const x=cx+(Math.random()*2-1)*4,z=cz+(Math.random()*2-1)*4;if(!free(x,z))continue;const before=NV;swierk(x,z);made++;
+    for(let i=before;i<NV;i++)cells.add(Math.floor(vx[i])+','+Math.floor(vz[i]));}}}
 }
 // ===== Nad morzem: obiekty =====
 function parawan(x0,z0,alongX){const o=obj('Parawan',1,5,0.4),c=pick([[0xe23b2b,0xffffff],[0x3c78d6,0xffffff],[0xf0c040,0x3c9ad6],[0x4aa05a,0xf6f2ea],[0xe76fa3,0xffffff]]);

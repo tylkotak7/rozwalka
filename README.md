@@ -162,3 +162,4 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 - Woda (morze i port): odłamek, który wpada do wody, tonie i wyrzuca w górę białe i niebieskie „piksele wody” (`splash`, materiał `WATER`). Duża bryła walnięta do wody robi wielki wytrysk. Dzik brodzący w wodzie jest w niej zanurzony do połowy nóg i rozbryzguje wodę przy biegu i szarży (`wading`, na molo i pokładach nie tonie).
 - Poznań: dwa razy więcej ledów (girlandy na kramach, cały diabelski młyn w lampkach, sople ledowe na kamienicach, bramy świetlne nad ulicą, świetlne renifery, gęstsze lampki na choince) i prezenty (pod choinką, przy szopce, przy diabelskim młynie i karuzeli; część wybucha jak niespodzianka). Nowa misja: rozwal 5 prezentów.
 - Domyślnie kamera jest oddalona na 3x (nowy klucz zapisu `rozwalka_zoom3`).
+- Zakopane: około 35 dodatkowych świerków w małych zagajnikach na wolnych placach (poza drogą, Krupówkami i skocznią).
