@@ -108,6 +108,7 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 ## Kampania i trzecia mapa „Nad morzem” (Claude)
 - Kampania: każda mapa to rozdział (`MAPS`). Gwiazdki za rundę: ★ za 3 misje, ★★ za 6 misji, ★★★ za finał. Najlepszy wynik zapisuje się w `localStorage` (`rozwalka_kampania`). Kolejność kampanii: 1. Zakopane (od startu), 2. Nad morzem (2★ w Zakopanem), 3. Port Gdańsk (2★ nad morzem). Miasteczko to osobny tryb DEMOLKA. Adres z `?odblokuj` otwiera wszystkie mapy do testów.
 - Nad morzem: plaża z parawanami, leżakami, parasolami i zamkami z piasku (nowy materiał piasek), budki z goframi, rybą i lodami, dwie wieże ratownika, molo na palach, statek Pirat, Grand Hotel, lunapark (karuzela, diabelski młyn) i finał: latarnia morska (`o.finale`, `toppleAt=0.55`). Dzik brodzi w morzu wolniej i chlapie, nad plażą latają mewy. 10 misji.
+- Kołobrzeg ma szersze molo z otwartym wejściem od plaży i dwoma zadaszeniami na końcu. Statek Pirat ma dłuższy kadłub, nadbudówkę i dwa większe maszty. Oba obiekty pozostają celami misji na poziomie 4.
 - Minimapa przeniesiona w prawy górny róg (pod panel misji), żeby nie przeszkadzała w sterowaniu kciukiem.
 
 - Nad morzem dołożone budynki (ok. 6500 klocków więcej): 4 pensjonaty, 2 apartamentowce, smażalnia ryb, sklepy z pamiątkami, dmuchany zamek, bary plażowe, kosze plażowe i rowery wodne przy brzegu, żeby dało się dobić do 6. poziomu bez czekania na auta.
