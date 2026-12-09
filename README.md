@@ -182,3 +182,9 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
   `{"rules":{"rooms":{"$code":{".read":"auth != null",".write":"auth != null"}}}}`
 - Test bez Firebase: `?lokalnie` (dwie karty w tej samej przeglądarce łączą się przez BroadcastChannel).
 - DEMOLKA: trzecia obręcz Miasteczka (68–77): fabryka z magazynami i dwoma kominami do przewrócenia, cysterna i beczki, 4 bloki, rząd kamienic, domy z butlami i druga stacja paliw. Czas rundy 70 s.
+
+## Rekordy na mapach i top online (Claude)
+
+- „Rekordy” → „Na mapach”: twój najlepszy wynik na każdej mapie (lokalnie, `rozwalka_mapy`) i obok top online z nickiem (Firebase `top/{mapa}`, zapis transakcją tylko gdy wynik jest wyższy). Nick do tabeli ustawiasz w Rekordach (ten sam co w pojedynku).
+- Ekran końca rundy: „Rekord mapy” i linijka z topem online albo „NOWY TOP ONLINE na tej mapie!”.
+- Reguły bazy muszą mieć gałąź `top` (patrz niżej w rozmowie / README).
