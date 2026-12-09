@@ -231,3 +231,4 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 - Stadion Narodowy wali się sektorami trybun (18 sektorów): osuwa się tylko ta część, która straciła podparcie, reszta stoi. Murawa jest teraz na ziemi, nie z klocków.
 - Rozwalone metro rozsypuje się na klocki w kształcie wagonów (z małym wybuchem), zamiast znikać.
 - Kamera: nowy poziom oddalenia 4x (domyślny przy starcie), mgła odsunięta dużo dalej na wszystkich mapach.
+- Wybór mapy mieści się na jednym ekranie (mapy po 3 w rzędzie, Demolka i Online obok siebie). Dzik/Tornado się tylko zaznacza, gra rusza dużym przyciskiem START (z podpisem postać · mapa).

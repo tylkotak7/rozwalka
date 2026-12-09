@@ -294,6 +294,25 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 .tut-pic img{height:100px;image-rendering:pixelated}.tut-pic .ar{font-size:28px;color:#f6e7c8}
 .tut-text{font:600 16px/1.45 Rubik,sans-serif;color:#f6e7c8;margin:6px 4px 12px;text-align:center}
 .tut-text b{color:#ffd35a}
+/* Wybór mapy na jednym ekranie: mapy 3 w rzędzie, tryby 2 w rzędzie, postać tylko się zaznacza, gra rusza przyciskiem START */
+#characterMenu{padding-block:12px}
+#characterMenu h2{font-size:21px;line-height:1.1;margin:0 0 2px}
+#characterMenu .maps{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:6px 0 0}
+#characterMenu .map{grid-column:span 2;min-height:54px;font-size:10.5px;letter-spacing:0;padding:6px 2px}
+#characterMenu .map .st{font-size:10px}
+#characterMenu .map.mode-tile{grid-column:span 3;min-height:58px}
+#characterMenu .map.mode-tile>span:first-child{font-size:15px}
+#characterMenu .map.mode-tile .st{font-size:9.5px;letter-spacing:0}
+#characterMenu .maps-sep{margin:4px 0 0;font-size:11px}
+#characterMenu .map-story{font-size:11.5px;line-height:1.3;min-height:0;margin:6px 2px 0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#characterMenu .pick{gap:8px;margin:8px 0 6px}
+#characterMenu .pick button{min-height:92px;padding:60px 4px 6px;font-size:15px;border-color:#5a4a30;opacity:.7}
+#characterMenu .pick button.sel{border-color:#f2b705;opacity:1;background:rgba(242,183,5,.14)!important}
+#characterMenu .pick button::before{width:58px;height:54px;top:5px}
+#characterMenu .pick button span{font-size:10.5px;margin-top:2px}
+#startBtn{width:100%;min-height:62px;font-size:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+#startBtn span{font:700 11px Rubik,sans-serif;letter-spacing:0;margin-top:4px;color:#f6e7c8}
+#backFromCharacters{width:100%;min-height:42px;font-size:13px;margin-top:6px}
 </style>
 </head>
 <body>
@@ -352,14 +371,14 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
       <button id="mapWaw" class="map" type="button" aria-pressed="false">Warszawa</button>
       <div class="maps-sep" aria-hidden="true">Inne tryby</div>
       <button id="mapTown" class="map mode-tile" type="button" aria-pressed="false">Miasteczko</button>
-      <button id="mapOnline" class="map mode-tile" type="button"><span>ONLINE</span><span class="st">pojedynek na żywo z drugim graczem</span></button>
+      <button id="mapOnline" class="map mode-tile" type="button"><span>ONLINE</span><span class="st">na żywo z drugim graczem</span></button>
     </div>
     <p id="mapStory" class="map-story"></p>
     <div class="pick">
       <button id="pDzik" type="button">Dzik<span>taranuje i szarżuje</span></button>
       <button id="pTor" type="button">Tornado<span>wciąga wszystko</span></button>
     </div>
-    <p class="small">Przeciągnij palcem w dowolnym miejscu, żeby się ruszać. Na komputerze: WASD, spacja i Esc (pauza).</p>
+    <button class="btn play-btn" id="startBtn" type="button">Start<span id="startSub"></span></button>
     <button class="btn alt" id="backFromCharacters" type="button">Wróć do menu</button>
   </section>
   <section id="tutMenu" class="card screen-card hide" aria-labelledby="tutTitle">
@@ -3437,7 +3456,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1210003716';
+const BUILD='1210004020';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -3861,8 +3880,8 @@ function renderMaps(){const st=loadStars();
  for(const[id,btn]of Object.entries(MAP_BTN)){const b=$(btn),ok=mapUnlocked(id),n=MAPS[id].need;
   b.classList.toggle('locked',!ok);b.classList.toggle('on',id===mapId);b.setAttribute('aria-pressed',String(id===mapId));
   b.innerHTML='';const t=document.createElement('span');t.textContent=MAPS[id].name;const s2=document.createElement('span');s2.className='st';
-  s2.textContent=id==='miasto'?'70 s · rozwal wszystko '+starStr(st[id]||0):(ok?starStr(st[id]||0):'2★ na: '+MAPS[n[0]].name);if(id==='miasto')t.textContent='DEMOLKA';b.append(t,s2);}
- $('mapStory').textContent=MAPS[mapId].story;if(typeof renderTornado==='function')renderTornado();}
+  s2.textContent=id==='miasto'?'70 s · '+starStr(st[id]||0):(ok?starStr(st[id]||0):'2★ na: '+MAPS[n[0]].name);if(id==='miasto')t.textContent='DEMOLKA';b.append(t,s2);}
+ $('mapStory').textContent=MAPS[mapId].story;if(typeof renderTornado==='function')renderTornado();renderStart();}
 function pickMap(id){if(!mapUnlocked(id)){const n=MAPS[id].need;toast('Zdobądź '+n[1]+'★ na mapie '+MAPS[n[0]].name);return;}mapId=id;renderMaps();}
 function roundStars(){if(mapId==='miasto'){const pc=demoPct();return (pc>=35?1:0)+(pc>=55?1:0)+(pc>=75?1:0);}const last=MISSIONS[MISSIONS.length-1];return (mDone>=3?1:0)+(mDone>=6?1:0)+((destroyedBy[last.name]||0)>=last.need?1:0);}
 $('mapTown').onclick=()=>pickMap('miasto');$('mapZak').onclick=()=>pickMap('zakopane');$('mapSea').onclick=()=>pickMap('morze');$('mapPort').onclick=()=>pickMap('port');$('mapPoz').onclick=()=>pickMap('poznan');$('mapKrk').onclick=()=>pickMap('krakow');$('mapWaw').onclick=()=>pickMap('warszawa');
@@ -3881,7 +3900,12 @@ function tutShow(){const st=TUT[tutI];$('tutStep').textContent=(tutI+1)+'/'+TUT.
 function tutDone(){try{localStorage.setItem('rozwalka_tut','1');}catch(e){}startGame(tutMode);}
 $('tutNext').onclick=()=>{if(tutI<TUT.length-1){tutI++;tutShow();}else tutDone();};$('tutSkip').onclick=tutDone;
 function playWithTut(m){if(tutSeen()){startGame(m);return;}tutMode=m;tutI=0;tutShow();showMenu('tutMenu','tutTitle');}
-$('pDzik').onclick=()=>playWithTut('dzik');$('pTor').onclick=()=>{if(!tornadoUnlocked()){const st=loadStars();toast('Tornado: 3★ na wszystkich mapach ('+TORNADO_MAPS.map(id=>MAPS[id].name+' '+(st[id]||0)+'★').join(', ')+')');return;}startGame('tornado');};
+var selChar='dzik';
+function renderStart(){if(selChar==='tornado'&&!tornadoUnlocked())selChar='dzik';for(const[id,b]of[['dzik','pDzik'],['tornado','pTor']]){$(b).classList.toggle('sel',selChar===id);$(b).setAttribute('aria-pressed',String(selChar===id));}
+ $('startSub').textContent=(selChar==='tornado'?'Tornado':'Dzik')+' · '+(mapId==='miasto'?'Demolka':MAPS[mapId].name);}
+$('pDzik').onclick=()=>{selChar='dzik';renderStart();};
+$('pTor').onclick=()=>{if(!tornadoUnlocked()){const st=loadStars();toast('Tornado: 3★ na wszystkich mapach ('+TORNADO_MAPS.map(id=>MAPS[id].name+' '+(st[id]||0)+'★').join(', ')+')');return;}selChar='tornado';renderStart();};
+$('startBtn').onclick=()=>{if(selChar==='tornado'&&tornadoUnlocked())startGame('tornado');else playWithTut('dzik');};
 renderTornado();
 $('again').onclick=()=>{if(NET.on){netLeave();showMenu('onlineMenu','onlineTitle');return;}restartRound();};
 $('toMenu').onclick=()=>{if(NET.on)netLeave();if(!adPending)showMenu('mainMenu','menuTitle');};
