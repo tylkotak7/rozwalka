@@ -2092,6 +2092,7 @@ const MISSIONS_PORT=[
  {t:'FINAŁ: przewróć dźwig stoczniowy',name:'Dźwig stoczniowy',need:1,lvl:6}
 ];
 // Kolejność kampanii: 1 Zakopane → 2 Nad morzem → 3 Port Gdańsk. Miasteczko to rozdział dodatkowy.
+const TORNADO_MAPS=['zakopane','morze','port','poznan','krakow'];
 const MAPS={zakopane:{name:'Zakopane',m:()=>MISSIONS_ZAK,need:null,story:'Rozdział 1. Dzik schodzi z Tatr i odkrywa, że Zakopane jest zbudowane z klocków. Krupówki, Gubałówka i na koniec Wielka Krokiew.'},
  morze:{name:'Nad morzem',m:()=>MISSIONS_SEA,need:['zakopane',2],story:'Rozdział 2. Wakacje nad Bałtykiem: parawany, molo, statek Pirat i latarnia morska na finał.'},
  krakow:{name:'Kraków',m:()=>MISSIONS_KRK,need:['poznan',2],story:'Rozdział 5. Wieczór w Krakowie: Rynek z Sukiennicami, dorożki, obwarzanki, Barbakan i Wawel. Nad Wisłą czeka Smok Wawelski, który zieje ogniem, a na finał Kościół Mariacki.'},
@@ -3265,10 +3266,10 @@ function pickMap(id){if(!mapUnlocked(id)){const n=MAPS[id].need;toast('Zdobądź
 function roundStars(){if(mapId==='miasto'){const pc=demoPct();return (pc>=35?1:0)+(pc>=55?1:0)+(pc>=75?1:0);}const last=MISSIONS[MISSIONS.length-1];return (mDone>=3?1:0)+(mDone>=6?1:0)+((destroyedBy[last.name]||0)>=last.need?1:0);}
 $('mapTown').onclick=()=>pickMap('miasto');$('mapZak').onclick=()=>pickMap('zakopane');$('mapSea').onclick=()=>pickMap('morze');$('mapPort').onclick=()=>pickMap('port');$('mapPoz').onclick=()=>pickMap('poznan');$('mapKrk').onclick=()=>pickMap('krakow');
 {const h=location.hash.slice(1);mapId=MAPS[h]&&mapUnlocked(h)?h:'zakopane';renderMaps();}
-// Tornado odblokowuje się dopiero za 3★ na Zakopanem, nad morzem i w Porcie Gdańsk (albo z ?odblokuj).
-function tornadoUnlocked(){if(location.search.includes('odblokuj'))return true;const st=loadStars();return ['zakopane','morze','port'].every(id=>(st[id]||0)>=3);}
-function renderTornado(){const ok=tornadoUnlocked(),b=$('pTor');b.classList.toggle('locked',!ok);const sp=b.querySelector('span');if(sp)sp.textContent=ok?'wciąga wszystko':'3★ na 3 mapach kampanii';}
-$('pDzik').onclick=()=>startGame('dzik');$('pTor').onclick=()=>{if(!tornadoUnlocked()){const st=loadStars();toast('Tornado: zdobądź 3★ na każdej mapie ('+['zakopane','morze','port'].map(id=>MAPS[id].name+' '+(st[id]||0)+'★').join(', ')+')');return;}startGame('tornado');};
+// Tornado odblokowuje się dopiero za 3★ na wszystkich mapach kampanii (albo z ?odblokuj).
+function tornadoUnlocked(){if(location.search.includes('odblokuj'))return true;const st=loadStars();return TORNADO_MAPS.every(id=>(st[id]||0)>=3);}
+function renderTornado(){const ok=tornadoUnlocked(),b=$('pTor');b.classList.toggle('locked',!ok);const sp=b.querySelector('span');if(sp)sp.textContent=ok?'wciąga wszystko':'3★ na wszystkich mapach';}
+$('pDzik').onclick=()=>startGame('dzik');$('pTor').onclick=()=>{if(!tornadoUnlocked()){const st=loadStars();toast('Tornado: 3★ na wszystkich mapach ('+TORNADO_MAPS.map(id=>MAPS[id].name+' '+(st[id]||0)+'★').join(', ')+')');return;}startGame('tornado');};
 renderTornado();
 $('again').onclick=()=>{if(NET.on){netLeave();showMenu('onlineMenu','onlineTitle');return;}restartRound();};
 $('toMenu').onclick=()=>{if(NET.on)netLeave();if(!adPending)showMenu('mainMenu','menuTitle');};

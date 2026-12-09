@@ -114,7 +114,7 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 ## Obrót kamery, okolice map, tornado do odblokowania (Claude)
 - Kamera obraca się przyciskami ⟲ ⟳ (płynnie o 45°), przeciąganiem drugim palcem w trakcie jazdy albo klawiszami Q/E. Joystick i klawisze są liczone względem kamery (`camYaw`), a minimapa obraca się razem z widokiem.
 - Okolice map (`decorRing`): niezniszczalne tło z domów i drzew za żywopłotem/granicą (Miasteczko: przedmieścia, Zakopane: las świerkowy i chaty, Nad morzem: miasteczko i las, morze na północy); drogi ciągną się dalej. Przy krawędzi gracz łagodnie zwalnia, a komunikat mówi, żeby wracał.
-- Tornado odblokowuje się dopiero za 3★ na Zakopanem, nad morzem i w Porcie Gdańsk (z `?odblokuj` od razu).
+- Tornado odblokowuje się dopiero za 3★ na wszystkich mapach kampanii: Zakopane, morze, Port Gdańsk, Poznań i Kraków (z `?odblokuj` od razu).
 
 ## Mapa 4: Port Gdańsk z wybuchami (Claude)
 - Odblokowanie: 2★ na mapie Nad morzem. Nabrzeże z wodą portową, terminal kontenerowy (stosy kontenerów do przewracania), skład paliwa (3 zbiorniki z beczkami między nimi), cysterny, wózki widłowe, dwa dźwigi portowe, kontenerowiec i holownik, stare miasto ze spichlerzami i Żurawiem, magazyny, wagony na torach, biurowiec stoczni i finał: dźwig stoczniowy (podciąć nogi z dwóch stron). 11 misji, w tym „Zrób reakcję łańcuchową x3”.
