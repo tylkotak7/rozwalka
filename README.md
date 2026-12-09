@@ -151,3 +151,7 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 - Odblokowanie: 2★ w Porcie Gdańsk. 11 misji, finał: przewróć Ratusz (podetnij z dwóch stron).
 - Gra świateł: nowy materiał `LIGHT` (lampki, okna, ogień) świeci zawsze na tej mapie, a po rozwaleniu gaśnie. Pula 6 prawdziwych świateł punktowych (`nightPool`) co 0,2 s przypina się do najbliższych źródeł (`nightSrc`: koksowniki migoczą jak ogień, latarnie, szopka, choinka, Ratusz). Rozwalone źródło przestaje świecić.
 - Nocne niebo z gwiazdami, księżycowe światło, mgła, padający śnieg (`snowFx`). Koksowniki i butle przy kramach z grzańcem wybuchają.
+
+## Nowy model dzika (Claude)
+
+- Dzik zbudowany z małych klocków według arkusza z ChatGPT (`voxMesh`, paleta `BC`): tułów z garbem, postrzępiona grzywa, ogon z kitką, duży łeb z różowym ryjem, kłami, czerwonymi oczami i brwiami, nogi z kopytami. Każda część (tułów, łeb, 4 nogi) to jedna siatka, więc animacja Codexa (`boarPose`, `boarBody`, `boarHead`, `legs`) działa bez zmian.
