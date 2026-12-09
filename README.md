@@ -108,7 +108,7 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 - Nad morzem dołożone budynki (ok. 6500 klocków więcej): 4 pensjonaty, 2 apartamentowce, smażalnia ryb, sklepy z pamiątkami, dmuchany zamek, bary plażowe, kosze plażowe i rowery wodne przy brzegu, żeby dało się dobić do 6. poziomu bez czekania na auta.
 
 ## Czas rundy
-- Miasteczko startuje z 80 s (Zakopane i morze ze 100 s), ulepszenie Czas dalej dodaje +5 s na poziom.
+- Zakopane, morze i Port startują ze 100 s, ulepszenie Czas dodaje +5 s na poziom.
 - Za misję +6 s (wcześniej +12 s). Po wykonaniu wszystkich misji runda kończy się sama po 4,5 s, a pozostały czas zamienia się na premię 50 zł za sekundę (widać ją na ekranie końca rundy).
 
 ## Obrót kamery, okolice map, tornado do odblokowania (Claude)
@@ -125,3 +125,10 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 - Każda mapa ma własną porę dnia (`skyColors`): Zakopane to mroźny poranek z różowym niebem, morze to jasne popołudnie, Port Gdańsk to złota godzina z pomarańczowym słońcem, Miasteczko to ciepłe późne popołudnie. Słońce świeci pod kątem z kierunku `dir`, niebo ma tarczę słońca, a cienie mają chłodny odcień nieba.
 - Cienie działają już od średniej jakości (mapa cieni 512 px), odłamki też rzucają cień.
 - W menu z napisu ROZWAŁKA cały czas osypują się klocki, a co 1,6–3,2 s jedna litera drży i odpada z niej większa garść. Efekt działa też przy włączonym ograniczeniu animacji w telefonie.
+
+## Tryb DEMOLKA (Claude)
+
+- Miasteczko nie jest już mapą kampanii, tylko trybem DEMOLKA (szeroki przycisk pod mapami, dostępny od startu): równe 60 s, bez misji, xp ×3,2, wynik to procent zniszczonych klocków. Gwiazdki: ★ za 15%, ★★ za 30%, ★★★ za 50%.
+- Miasteczko jest większe: granica ±57 zamiast ±45, drogi, ruch aut i minimapa sięgają dalej (`decorRing` z `r:12`).
+- Nowe obiekty na obrzeżach (`buildTownOuter`): stacja paliw z dystrybutorami, sklepem i zbiornikiem LPG, garaże, hurtownia, kamienice, stoiska z fajerwerkami, szkoła (blok), domy z butlami gazowymi, cysterna, wiejska gazownia i druga stodoła.
+- Wybuchają: butle gazowe, dystrybutory, zbiornik LPG, fajerwerki, beczki, cysterna, gazownia i rozbite auta. Działa ten sam system reakcji łańcuchowych co w Porcie.
