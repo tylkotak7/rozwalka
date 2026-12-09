@@ -335,7 +335,7 @@ async function bootGame(){
  await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
 
 const S=0.5, GY=S*0.46, GAME_T=100;
-const TH=[0,300,900,1600,2900,4600];
+const TH=[0,500,1500,2900,5000,8000];
 const UNLOCK_ZAK={2:'choinka, budki i auta',3:'góralskie chaty i wagonik kolejki',4:'stacja kolejki, trybuny i pensjonaty',5:'wieża sędziowska',6:'WIELKA KROKIEW! Podetnij ją z dwóch stron'};
 const UNLOCK={6:'WIEŻOWIEC! Podetnij go z dwóch stron',2:'auta, karuzela, przystanki i krowy',3:'domy, stodoła i dmuchany zamek',4:'supermarket',5:'bloki i diabelski młyn!'};
 const SETTINGS_KEY='rozwalka_settings';
@@ -497,7 +497,7 @@ const paint=(color,material)=>color|(material<<24);
 const vx=new Float32Array(MAXV),vy=new Float32Array(MAXV),vz=new Float32Array(MAXV);
 const vcol=new Uint32Array(MAXV),vobj=new Int32Array(MAXV),vmat=new Uint8Array(MAXV),alive=new Uint8Array(MAXV);
 let NV=0;const objs=[];const grid=new Map(),cols=new Map(),cellMap=new Map();
-const cix=new Int16Array(MAXV),ciy=new Int16Array(MAXV),ciz=new Int16Array(MAXV);
+const vhp=new Float32Array(MAXV),cix=new Int16Array(MAXV),ciy=new Int16Array(MAXV),ciz=new Int16Array(MAXV);
 const cellKey=(o,ix,iy,iz)=>(((o*256+iy)*1200)+(ix+600))*1200+(iz+600);
 const ck=(cx,cz)=>(cx+500)*1000+(cz+500);
 const colKey=i=>(Math.floor(vx[i]/S)+2000)*5000+(Math.floor(vz[i]/S)+2000);
@@ -675,6 +675,7 @@ function indexWorld(){
  occ.clear();
  for(let i=0;i<NV;i++){const g=ck(Math.floor(vx[i]),Math.floor(vz[i]));let a=grid.get(g);if(!a)grid.set(g,a=[]);a.push(i);const c=colKey(i);let b=cols.get(c);if(!b)cols.set(c,b=[]);b.push(i);
   cix[i]=Math.floor(vx[i]/S);ciy[i]=Math.round((vy[i]-S/2)/S);ciz[i]=Math.floor(vz[i]/S);cellMap.set(cellKey(vobj[i],cix[i],ciy[i],ciz[i]),i);if(ciy[i]===0)objs[vobj[i]].ground0++;}
+ vhp.fill(1,0,NV);
  for(let i=0;i<NV;i++){const k=occKey(cix[i],ciy[i],ciz[i]);if(!occ.has(k))occ.set(k,i);}
  for(const o of objs){let x=0,z=0,a=1e9,b=-1e9,c=1e9,d=-1e9;for(const i of o.ids){x+=vx[i];z+=vz[i];a=Math.min(a,vx[i]);b=Math.max(b,vx[i]);c=Math.min(c,vz[i]);d=Math.max(d,vz[i]);}o.cx=x/(o.total||1);o.cz=z/(o.total||1);o.x0=a-S/2;o.x1=b+S/2;o.z0=c-S/2;o.z1=d+S/2;}
 }
@@ -1020,8 +1021,8 @@ function updLife(dt){
   const hx=mode==='dzik'?P.x+fx*0.65*P.scale:P.x,hz=mode==='dzik'?P.z+fz*0.65*P.scale:P.z;
   const reach=((mode==='dzik'?0.55*P.scale+0.3:0.7+P.scale*0.65)+1.3)*upgradeRange,dd=Math.hypot(px-hx,pz-hz);
   if(dd<reach&&(mode==='tornado'||P.spd>1.5)){
-   if(P.level>=2)smashCar(c);
-   else if(mode==='dzik'){P.x=P.px-fx*0.3;P.z=P.pz-fz*0.3;P.spd=0;shake=Math.max(shake,0.3);if(blockMsgT<=0){toast('Za mały na: auto (poziom 2)');noise(0.25,480,0.3);blockMsgT=1.6;}}}}
+   if(P.level>=2||(mode==='dzik'&&P.dash>0))smashCar(c);
+   else if(mode==='dzik'){P.x=P.px-fx*0.3;P.z=P.pz-fz*0.3;P.spd=0;shake=Math.max(shake,0.3);if(blockMsgT<=0){toast('Auto: za twarde! Użyj szarży');noise(0.25,480,0.3);blockMsgT=1.6;}}}}
 }
 
 // ===== Misje =====
@@ -1056,7 +1057,7 @@ function resetMissions(){mi=0;mDone=0;$('mission').classList.remove('hide');show
 function showMission(){const el=$('mission');
  if(mi>=MISSIONS.length){$('mText').textContent='Wszystkie misje zaliczone!';$('mProg').textContent='';return;}
  const m=MISSIONS[mi];$('mText').textContent='Misja '+(mi+1)+'/'+MISSIONS.length+': '+m.t;
- $('mProg').textContent=missionProg(m)+'/'+m.need+(P.level<m.lvl?'  ·  od poziomu '+m.lvl:'');}
+ $('mProg').textContent=missionProg(m)+'/'+m.need+(P.level<m.lvl?'  ·  łatwiej od poz. '+m.lvl:'');}
 function updMissions(){
  if(mi>=MISSIONS.length)return;
  const m=MISSIONS[mi];
@@ -1110,8 +1111,8 @@ function collapseEffects(o,x,z){
   if(state==='play')sdkGame('happytime');
  }
 }
-function scoreVoxel(i){
- const o=objs[vobj[i]];xp++;o.broken++;if(o.broken===1){combo++;if(combo>maxCombo)maxCombo=combo;}comboT=2.5;
+function scoreVoxel(i,w=1){
+ const o=objs[vobj[i]];xp+=w;o.broken++;if(o.broken===1){combo++;if(combo>maxCombo)maxCombo=combo;}comboT=2.5;
  const g=o.val*(1+Math.min(combo,20)*0.15);score+=g;o.earned+=g;
  if(!o.done&&o.broken>=o.total*Math.min(0.5,o.collapseAt+0.15)){o.done=true;destroyed++;destroyedBy[o.name]=(destroyedBy[o.name]||0)+1;popup('+'+Math.round(o.earned)+' '+o.name,vx[i],vy[i]+1.5,vz[i],'gold');}
 }
@@ -1241,7 +1242,7 @@ function shatter(c,n){
   const low=c.wy[k]<1.4;
   const ax=vT2.x*0.55+(Math.random()-0.5)*3,az=vT2.z*0.55+(Math.random()-0.5)*3;
   const ay=low?1.5+Math.random()*4.5:vT2.y*0.6+Math.random()*2;
-  stat.setMatrixAt(i,ZERO);if(size<1500||k%2===0)spawn(i,ax,ay,az,lim);scoreVoxel(i);
+  stat.setMatrixAt(i,ZERO);if(size<1500||k%2===0)spawn(i,ax,ay,az,lim);scoreVoxel(i,0.4);
   if(low){ix+=c.wx[k];iz+=c.wz[k];cnt++;}
  }
  statDirty=true;
@@ -1260,7 +1261,7 @@ function crumble(c,n){
   const i=c.ids[k];vT.set(c.wx[k]-c.pos.x,c.wy[k]-c.pos.y,c.wz[k]-c.pos.z);vT2.crossVectors(c.w,vT).add(c.vel);
   vx[i]=c.wx[k];vy[i]=Math.max(c.wy[k],S*0.5);vz[i]=c.wz[k];stat.setMatrixAt(i,ZERO);
   if(cnt%every===0)spawn(i,vT2.x*0.35+(Math.random()-0.5)*4,2+Math.random()*5,vT2.z*0.35+(Math.random()-0.5)*4,1);
-  scoreVoxel(i);ix+=c.wx[k];iz+=c.wz[k];cnt++;
+  scoreVoxel(i,0.4);ix+=c.wx[k];iz+=c.wz[k];cnt++;
  }
  statDirty=true;
  if(cnt){ix/=cnt;iz/=cnt;dustBurst(ix,0.3,iz,vmat[c.ids[0]],Math.min(40,6+Math.round(cnt/6)),Math.min(5,0.8+Math.sqrt(cnt)*0.2),true);materialSound(vmat[c.ids[0]]);}
@@ -1280,7 +1281,7 @@ function processDirty(){
 // Rozmiar zależy tylko od rozwalonych klocków (xp), a nie od wyniku: combo i misje nabijają rekord, nie wzrost.
 let xp=0,playT=0,cine=0,cineX=0,cineZ=0,cineDX=0,cineDZ=1,cineSide=1;
 function growthTarget(){if(P.level>=6)return 3.5+Math.min(0.6,(xp-TH[5])/5000);const lo=TH[P.level-1],hi=TH[P.level],f=Math.max(0,Math.min(1,(xp-lo)/(hi-lo)));return 1+(P.level-1+f)*0.5;}
-function levelUp(){P.level++;haptic(60);console.info('[Rozwałka] poziom '+P.level+' po '+Math.round(playT)+' s gry, xp '+xp);toast('Poziom '+P.level+'! Teraz: '+(mapId==='zakopane'?UNLOCK_ZAK:UNLOCK)[P.level]);noise(0.4,1200,0.4,'highpass');}
+function levelUp(){P.level++;haptic(60);console.info('[Rozwałka] poziom '+P.level+' po '+Math.round(playT)+' s gry, xp '+xp);toast('Poziom '+P.level+'! Łatwiej: '+(mapId==='zakopane'?UNLOCK_ZAK:UNLOCK)[P.level]);noise(0.4,1200,0.4,'highpass');}
 
 // ===== Skok dzika z Wielkiej Krokwi =====
 let jumpCd=0;const JPAD={x:37.5,z:-40},JTOP={x:31,y:KR.yTop*S+0.6,z:KR.zTop+0.5},JTAKE={x:31,y:KR.yTake*S+0.9,z:KR.zTake},JLAND={x:31.5,z:-8.5};
@@ -1296,6 +1297,15 @@ function landJump(){P.jump=null;P.y=0;P.spd=0;jumpCd=12;const R=2.6+P.scale*1.2;
  for(let i=0;i<deb.count;i++){if(dsize[i]===0)continue;const dx=dpx[i]-JLAND.x,dz=dpz[i]-JLAND.z,d=Math.hypot(dx,dz);if(d<R*1.8){dsl[i]=0;dvx[i]+=dx/(d||1)*6;dvz[i]+=dz/(d||1)*6;dvy[i]+=5;}}
  dustBurst(JLAND.x,0.3,JLAND.z,SNOW,70,R,true);thump();haptic(260);shake=Math.max(shake,1.7);hitStop=0.08;
  const m=118+Math.floor(Math.random()*25);score+=500;popup('SKOK '+m+' m!',JLAND.x,4,JLAND.z,'red');toast('Lądowanie! '+m+' m, +500 zł');}
+// ===== Twarde obiekty =====
+// Obiekt powyżej poziomu gracza nie jest zablokowany, tylko twardy: każde staranowanie odbiera klockom część
+// wytrzymałości (vhp), klocki ciemnieją przy pękaniu i w końcu odpadają. Szarża robi to ok. 2,5 raza szybciej.
+let ramT=0,toughHintT=0;
+function damageVoxel(i,amount,ax,ay,az){
+ const before=vhp[i];vhp[i]-=amount;
+ if(vhp[i]<=0){breakV(i,ax,ay,az,true);return;}
+ if(Math.ceil(vhp[i]*3)<Math.ceil(before*3)){stat.getColorAt(i,tc);tc.multiplyScalar(0.76);stat.setColorAt(i,tc);stat.instanceColor.needsUpdate=true;}
+}
 function updPlayer(dt){
  jumpCd=Math.max(0,jumpCd-dt);
  if(P.jump){updJump(dt);return;}
@@ -1309,18 +1319,23 @@ function updPlayer(dt){
  P.scale+=(growthTarget()-P.scale)*Math.min(1,dt*3);
  const fx=Math.sin(P.dir),fz=Math.cos(P.dir);
  if(mode==='dzik'){
-  const r=(0.55*P.scale+0.3)*upgradeRange,hmax=1.05*P.scale+0.2,hx=P.x+fx*0.65*P.scale,hz=P.z+fz*0.65*P.scale;let blocked=null,blockedVoxel=-1;const hits=[];
-  if(P.spd>1.2)query(hx,hz,r,i=>{const dx=vx[i]-hx,dz=vz[i]-hz;if(dx*dx+dz*dz>r*r||vy[i]>hmax)return;const o=objs[vobj[i]];if(o.minLevel>P.level){blocked=o;blockedVoxel=i;return;}hits.push(i);});
-  if(blocked){P.x=P.px-fx*0.15;P.z=P.pz-fz*0.15;P.spd=0;shake=Math.max(shake,0.29);haptic(22);impactDust(blockedVoxel,true);materialSound(vmat[blockedVoxel]);if(blockMsgT<=0){toast('Za mały na: '+blocked.name.toLowerCase()+' (poziom '+blocked.minLevel+')');noise(0.3,200,0.2);blockMsgT=1.6;}}
-  else for(const i of hits){const dx=vx[i]-P.x,dz=vz[i]-P.z,d=Math.hypot(dx,dz)||1,sp=2.5+P.spd*0.7;breakV(i,fx*sp+dx/d*2.5+(Math.random()-0.5)*2,2+Math.random()*5+P.spd*0.3,fz*sp+dz/d*2.5+(Math.random()-0.5)*2,true);}
+  const r=(0.55*P.scale+0.3)*upgradeRange,hmax=1.05*P.scale+0.2,hx=P.x+fx*0.65*P.scale,hz=P.z+fz*0.65*P.scale;let blocked=null,blockedVoxel=-1;const hits=[],tough=[];ramT-=dt;toughHintT-=dt;
+  if(P.spd>1.2)query(hx,hz,r,i=>{const dx=vx[i]-hx,dz=vz[i]-hz;if(dx*dx+dz*dz>r*r||vy[i]>hmax)return;const o=objs[vobj[i]];if(o.minLevel>P.level){blocked=o;blockedVoxel=i;tough.push(i);return;}hits.push(i);});
+  for(const i of hits){const dx=vx[i]-P.x,dz=vz[i]-P.z,d=Math.hypot(dx,dz)||1,sp=2.5+P.spd*0.7;breakV(i,fx*sp+dx/d*2.5+(Math.random()-0.5)*2,2+Math.random()*5+P.spd*0.3,fz*sp+dz/d*2.5+(Math.random()-0.5)*2,true);}
+  if(blocked){
+   if(ramT<=0){ramT=0.28;const pw=P.dash>0?0.95:0.4,spF=1;
+    for(const i of tough){const gap=objs[vobj[i]].minLevel-P.level;damageVoxel(i,pw*spF/Math.pow(gap,1.15),fx*3+(Math.random()-0.5)*2,2+Math.random()*3,fz*3+(Math.random()-0.5)*2);}
+    impactDust(blockedVoxel,true);materialSound(vmat[blockedVoxel]);haptic(28);shake=Math.max(shake,P.dash>0?0.45:0.29);
+    if(toughHintT<=0){toast(blocked.name+': twarde! Taranuj dalej'+(P.dash>0?'':' albo użyj szarży'));toughHintT=4;}}
+   P.x=P.px-fx*0.22;P.z=P.pz-fz*0.22;P.spd*=0.25;}
   const rr=r*1.5;if(P.spd>1)for(let i=0;i<deb.count;i++){if(dsize[i]===0||dpy[i]>hmax||clock-dkick[i]<0.45)continue;const dx=dpx[i]-hx,dz=dpz[i]-hz;if(dx*dx+dz*dz<rr*rr){const ms=materials[dmat[i]].mass,kh=Math.pow(1/ms,0.55),pw=P.dash>0?1.25:0.8;dkick[i]=clock;dsl[i]=0;dvx[i]=(fx*P.spd*0.55*pw+dx*1.4)*kh;dvz[i]=(fz*P.spd*0.55*pw+dz*1.4)*kh;dvy[i]=Math.max(dvy[i],(1.5+Math.random()*2.5)*pw/Math.sqrt(ms));dwx[i]=(Math.random()-0.5)*10;dwy[i]=(Math.random()-0.5)*10;}}
   if(P.spd>1){let nw=0;queryRubble(hx,hz,rr,q=>{if(nw>30||rby[q]>hmax)return;nw++;const dx=rbx[q]-hx,dz=rbz[q]-hz,ms=materials[rbm[q]].mass,kh=Math.pow(1/ms,0.55),pw=P.dash>0?1.25:0.8;wakeRubble(q,(fx*P.spd*0.55*pw+dx*1.4)*kh,(1.5+Math.random()*2.5)*pw/Math.sqrt(ms),(fz*P.spd*0.55*pw+dz*1.4)*kh);});}
  }else{
   const r=(0.7+P.scale*0.65*(P.dash>0?1.4:1))*upgradeRange,hmax=2+P.scale*2.5;let weak=null;
-  query(P.x,P.z,r,i=>{const dx=vx[i]-P.x,dz=vz[i]-P.z,d2=dx*dx+dz*dz;if(d2>r*r||vy[i]>hmax)return;const o=objs[vobj[i]];if(o.minLevel>P.level){weak=o;return;}
+  query(P.x,P.z,r,i=>{const dx=vx[i]-P.x,dz=vz[i]-P.z,d2=dx*dx+dz*dz;if(d2>r*r||vy[i]>hmax)return;const o=objs[vobj[i]];if(o.minLevel>P.level){weak=o;if(Math.random()<dt*10){const d=Math.sqrt(d2)||0.1;damageVoxel(i,0.22/Math.pow(o.minLevel-P.level,1.2),-dz/d*6-dx/d,4+Math.random()*4,dx/d*6-dz/d);}return;}
    if(Math.random()<dt*10){const d=Math.sqrt(d2)||0.1;breakV(i,-dz/d*6-dx/d,4+Math.random()*4,dx/d*6-dz/d,true);}});
   {let nw=0;queryRubble(P.x,P.z,r*1.6,q=>{if(nw>40)return;nw++;const dx=rbx[q]-P.x,dz=rbz[q]-P.z,d=Math.hypot(dx,dz)||1;wakeRubble(q,-dz/d*5,4+Math.random()*3,dx/d*5);});}
-  if(weak&&blockMsgT<=0){toast('Za słabe na: '+weak.name.toLowerCase()+' (poziom '+weak.minLevel+')');blockMsgT=2.5;}
+  if(weak&&blockMsgT<=0){toast(weak.name+': twarde, tornado kruszy powoli');blockMsgT=4;}
  }
  blockMsgT-=dt;
 }

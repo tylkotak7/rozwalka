@@ -89,3 +89,7 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 - `occ` to globalna mapa zajętych komórek (wszystkie obiekty). Spadające bryły (`updChunks`) sprawdzają, czy wchodzą w klocki innych obiektów, i miażdżą je (`domino`): pierwsze trafienie obiektu daje „DOMINO! +300” i combo, a trafiony obiekt może stracić podparcie i runąć dalej. Wieżowiec przesunięty na (-38,-27), żeby przewrócony na wschód trafiał w blok.
 - Szybkie odłamki wybijają szyby i liście oraz, przy dużej prędkości, inne klocki; wolne odbijają się od ścian zamiast przez nie przenikać.
 - Zatrzymane odłamki przechodzą do trwałej siatki gruzu (`rubble`, do 14 000 klocków) i podnoszą wysokość kopca (`hmap`), więc gruz się piętrzy i nie znika. Dzik rozkopuje kopce, a tornado podrywa gruz z powrotem w powietrze (`wakeRubble`).
+
+## Twarde obiekty zamiast blokady i wolniejsze rośnięcie (Claude)
+- Obiekt powyżej poziomu gracza nie jest już zablokowany, tylko twardy: każde staranowanie (co 0,28 s) zabiera klockom wytrzymałość `vhp` (dzik: 0,4, w szarży 0,95, podzielone przez różnicę poziomów^1,15). Klocki ciemnieją przy pękaniu i w końcu odpadają, więc mały dzik może podkopać blok, ale długo to trwa. Tornado kruszy twarde obiekty powoli. Auto w ruchu na poziomie 1 da się rozbić szarżą.
+- Wolniejsze rośnięcie: progi `TH=[0,500,1500,2900,5000,8000]`, a klocki z zawaleń i kruszenia (`shatter`, `crumble`) dają tylko 0,4 xp, więc jeden zawalony budynek nie wystrzeliwuje już o dwa poziomy.
