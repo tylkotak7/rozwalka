@@ -243,7 +243,11 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 .net-row .btn{flex:0 0 52%;width:auto;margin:0}
 .net-row input{flex:1;min-width:90px;letter-spacing:.2em;text-align:center;height:44px;border-radius:8px;border:2px solid #735b3d;background:#1d1b19;color:#fff;font:700 18px Rubik,sans-serif;padding:0 10px;text-transform:uppercase}
 #netNick{text-transform:none;letter-spacing:0;text-align:left}
-.net-result{font:400 20px Bungee,Rubik,sans-serif;color:#7fd6ff;margin:8px 0;text-align:center}
+.net-result{margin:8px 0;padding:8px 10px;border-radius:10px;text-align:center;background:#1d1b19;border:3px solid #7fd6ff}
+.net-result b{display:block;font:400 30px Bungee,Rubik,sans-serif;line-height:1.1;color:#7fd6ff;text-shadow:0 3px 0 #000}
+.net-result span{display:block;font:800 14px Rubik,sans-serif;color:#f6e7c8;margin-top:4px}
+.net-result.win{border-color:#3ed66a;background:#10301a}.net-result.win b{color:#4ee06a}
+.net-result.lose{border-color:#ff4a3a;background:#3a1210}.net-result.lose b{color:#ff5a4a}
 .net-tag{position:fixed;transform:translate(-50%,-100%);font:800 13px Rubik,sans-serif;color:#7fd6ff;text-shadow:0 2px 0 #000;pointer-events:none;white-space:nowrap}
 .rec-sub{font-size:18px!important;margin-top:14px}
 .map-records td,.map-records th{font-size:13px}.map-records small{display:block;font-size:11px;color:#bfb3a0;font-weight:500}
@@ -358,9 +362,9 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 <div id="end" class="panel hide">
   <section class="card screen-card" aria-labelledby="rank">
     <h2 id="rank" tabindex="-1">Koniec rundy</h2>
+    <p id="netResult" class="net-result hide"></p>
     <dl class="round-score"><dt>Wynik</dt><dd id="eScore">0 zł</dd></dl>
     <p id="eStars" class="stars-line"></p>
-    <p id="netResult" class="net-result hide"></p>
     <p id="eTop" class="small"></p>
     <p class="record-badge hide" id="newRecord">Nowy rekord!</p>
     <dl class="round-stats">
@@ -2891,12 +2895,16 @@ function netStart(){NET.on=true;NET.final=false;NET.out.length=0;mapId='miasto';
  NET.tr.onAdd('rooms/'+NET.code+'/br/'+NET.oppId,ids=>{if(state!=='play'||!Array.isArray(ids))return;netRemote=true;for(const i of ids)if(i<NV&&alive[i])breakV(i,(Math.random()-0.5)*4,2+Math.random()*2,(Math.random()-0.5)*4,false);netRemote=false;});
  toast('START! Rozwal więcej niż '+(NET.opp?NET.opp.nick:'przeciwnik'));}
 function netLeave(){if(NET.tr&&NET.code){NET.tr.remove('rooms/'+NET.code+'/players/'+NET.uid);NET.tr.close();}
- Object.assign(NET,{on:false,code:null,host:false,seed:0,room:null,oppId:null,opp:null,started:false,final:false});NET.out.length=0;if(NET.ghost)NET.ghost.visible=false;if(NET.tag)NET.tag.remove(),NET.tag=null;
+ Object.assign(NET,{myFinal:null,on:false,code:null,host:false,seed:0,room:null,oppId:null,opp:null,started:false,final:false});NET.out.length=0;if(NET.ghost)NET.ghost.visible=false;if(NET.tag)NET.tag.remove(),NET.tag=null;
  $('pause').classList.remove('hide');$('netShare').classList.add('hide');$('netResult').classList.add('hide');netStatus('');}
-function netShowResult(){const el=$('netResult');el.classList.remove('hide');const me=Math.round(score),op=NET.opp&&NET.opp.final!=null?NET.opp.final:null;
- if(op==null){el.textContent='Czekam na wynik przeciwnika…';return;}el.textContent=(me>op?'WYGRANA! ':me<op?'PRZEGRANA ':'REMIS ')+fmt(me)+' : '+fmt(op)+' zł ('+(NET.opp.nick||'przeciwnik')+')';}
+function netShowResult(){const el=$('netResult');el.classList.remove('hide','win','lose');const me=NET.myFinal??Math.round(score),op=NET.opp&&NET.opp.final!=null?NET.opp.final:null;
+ el.replaceChildren();const big=document.createElement('b'),sm=document.createElement('span');el.append(big,sm);
+ if(op==null){big.textContent='Czekam na wynik…';sm.textContent=(NET.opp?NET.opp.nick:'Przeciwnik')+' jeszcze gra';return;}
+ const on=NET.opp.nick||'Przeciwnik';el.classList.add(me>op?'win':me<op?'lose':'draw');big.textContent=me>op?'WYGRAŁEŚ!':me<op?'PRZEGRAŁEŚ':'REMIS';
+ sm.textContent='Ty '+fmt(me)+' zł : '+fmt(op)+' zł '+on+(me<op?' · wygrał '+on:'');}
 function updNet(dt){if(!NET.on)return;
- if(state==='end'&&!NET.final){NET.final=true;NET.tr.update('rooms/'+NET.code+'/players/'+NET.uid,{final:Math.round(score)});netShowResult();}
+ if(state==='end'&&!NET.final){NET.final=true;NET.myFinal=Math.round(score);NET.tr.update('rooms/'+NET.code+'/players/'+NET.uid,{final:NET.myFinal});netShowResult();}
+ if(state!=='play'&&NET.tag)NET.tag.style.display='none';
  if(state!=='play')return;
  NET.sendT-=dt;if(NET.sendT<=0){NET.sendT=0.1;NET.tr.update('rooms/'+NET.code+'/players/'+NET.uid,{x:+P.x.toFixed(2),z:+P.z.toFixed(2),d:+P.dir.toFixed(2),s:+P.scale.toFixed(2),sc:Math.round(score)});
   if(NET.out.length)NET.tr.push('rooms/'+NET.code+'/br/'+NET.uid,NET.out.splice(0,400));}
