@@ -1090,16 +1090,6 @@ function bakeVoxelColors(){
   stat.setColorAt(i,tc);
  }
 }
-// Miękki cień kontaktowy pod każdym większym obiektem (udaje światło odbite od ziemi). Znika, gdy obiekt jest rozwalony.
-const blobTex=(()=>{const N=64,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d'),im=g.createImageData(N,N);const e=t=>{const d=Math.min(t,N-1-t)/(N*0.24);return Math.min(1,d*d*(3-2*Math.min(1,d)));};for(let y=0;y<N;y++)for(let x=0;x<N;x++){const k=(y*N+x)*4,v=e(x)*e(y)*255;im.data[k]=im.data[k+1]=im.data[k+2]=v;im.data[k+3]=255;}g.putImageData(im,0,0);return new THREE.CanvasTexture(c);})();
-const BLOBS=700,blobMesh=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x10140f,alphaMap:blobTex,transparent:true,opacity:0.38,depthWrite:false}),BLOBS);
-blobMesh.frustumCulled=false;blobMesh.renderOrder=1;blobMesh.count=0;scene.add(blobMesh);const blobObj=[];let blobT=0;
-function buildBlobs(){blobObj.length=0;let n=0;for(const o of objs){if(o.total<20||n>=BLOBS)continue;if(o.ground0<4)continue;const w=o.x1-o.x0,d=o.z1-o.z0;
- dum.position.set((o.x0+o.x1)/2,0.03,(o.z0+o.z1)/2);dum.rotation.set(0,0,0);dum.scale.set(w+1.6,1,d+1.6);dum.updateMatrix();blobMesh.setMatrixAt(n,dum.matrix);blobObj.push(o);n++;}
- blobMesh.count=n;blobMesh.instanceMatrix.needsUpdate=true;}
-function updBlobs(dt){blobT-=dt;if(blobT>0)return;blobT=0.3;let ch=false;
- for(let n=0;n<blobObj.length;n++){const o=blobObj[n];if(o.blobGone)continue;if(o.broken/o.total>0.6){o.blobGone=true;blobMesh.setMatrixAt(n,ZERO);ch=true;}}
- if(ch)blobMesh.instanceMatrix.needsUpdate=true;}
 let stat=null,statDirty=false;
 function buildStatic(){if(stat){scene.remove(stat);stat.dispose();}
  lightVoxels();
@@ -2239,7 +2229,7 @@ function startGame(m){
  readWallet();
  roundUpgrades={...wallet.levels};
  upgradeRange=1+0.05*roundUpgrades.range;
- mode=m;MISSIONS=MAPS[mapId].m();applyMapLook();genWorld();buildStatic();buildBlobs();clearDebris();clearDust();collapseQ.length=0;chunks.length=0;dirtyObjs.clear();resetBooms();resetLife();xp=0;playT=0;cine=0;
+ mode=m;MISSIONS=MAPS[mapId].m();applyMapLook();genWorld();buildStatic();clearDebris();clearDust();collapseQ.length=0;chunks.length=0;dirtyObjs.clear();resetBooms();resetLife();xp=0;playT=0;cine=0;
  shake=shakePhase=hitStop=slowMotion=0;
  Object.assign(P,{x:0,z:10,px:0,pz:10,dir:Math.PI,spd:0,level:1,scale:1,dash:0,cd:0,y:0,jump:null});jumpCd=0;
  if(mapId==='zakopane'){P.x=P.px=0;P.z=P.pz=42;}
@@ -2520,7 +2510,7 @@ const jend=e=>{if(e.pointerId===jid)stopPointer();};
 addEventListener('pointerup',jend);addEventListener('pointercancel',jend);
 addEventListener('blur',stopInput);
 
-genWorld();buildStatic();buildBlobs();resetLife();
+genWorld();buildStatic();resetLife();
 updLife(0);updModels(0);updCamera(0);render();
 loadStep(95,'Kończę przygotowania…');
 sdkReady.then(connectCrazyGames);
@@ -2546,7 +2536,7 @@ function frame(now){requestAnimationFrame(frame);
  processDirty();
  updChunks(dt);
  if(statDirty){stat.instanceMatrix.needsUpdate=true;statDirty=false;}
- updLife(dt);updBooms(dt);if(state==='play')updMissions();updDebris(dt);updBlobs(dt);updateDust(dt);updModels(dt);updCamera(realDt);updArrow();if(state==='play')updMini(realDt);{const f=cine>0;$('film').classList.toggle('hide',!f);if(f){$('mission').style.visibility=$('arrow').style.visibility='hidden';}else if($('mission').style.visibility){$('mission').style.visibility=$('arrow').style.visibility='';}}if(state==='play')updHud();
+ updLife(dt);updBooms(dt);if(state==='play')updMissions();updDebris(dt);updateDust(dt);updModels(dt);updCamera(realDt);updArrow();if(state==='play')updMini(realDt);{const f=cine>0;$('film').classList.toggle('hide',!f);if(f){$('mission').style.visibility=$('arrow').style.visibility='hidden';}else if($('mission').style.visibility){$('mission').style.visibility=$('arrow').style.visibility='';}}if(state==='play')updHud();
  if(state==='menu')updateMenuEffects(now);
  else{if(menuLast!==null)updateMenuEffects(now);render();}}
 requestAnimationFrame(frame);
