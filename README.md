@@ -55,6 +55,11 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 - Mapowanie tonów ACES i wyjście sRGB zapewniają spójne kolory. Niebo i światło mają ciepłe barwy w Miasteczku, chłodne w Zakopanem, jasne letnie nad morzem i stonowane błękity w Porcie Gdańsk.
 - Średnia jakość ma miękkie cienie w rozdzielczości 512 × 512. Wysoka podnosi ją do 1024 × 1024 i dodaje rozmycie krawędzi kadru, lekką winietę oraz poświatę jasnych powierzchni, w tym okien, szyb i latarni. Poświata jest liczona w ćwierci rozdzielczości na każdej osi. Niska jakość wyłącza cienie, a tryb Auto dobiera poziom efektów według płynności gry.
 
+## Woda w Kołobrzegu, Porcie Gdańsk i Krakowie
+
+- Na średniej i wysokiej jakości przez płyciznę widać fakturę dna. Bałtyk ma jasny pas wody i ruchomą pianę przy plaży, w porcie powierzchnia jest ciemniejsza, a na Wiśle fale płyną wzdłuż brzegu.
+- Na wysokiej jakości pojawiają się także refleksy dopasowane do położenia i barwy słońca. Niska jakość pokazuje statyczne przejście od płycizny do głębi na jednej powierzchni. Systemowe ograniczenie ruchu zatrzymuje animację fal i piany.
+
 ## Monety i ulepszenia
 
 - Po ukończonej rundzie gra przelicza wynik na monety według `Math.round(wynik / 100)`. Dzik i Tornado mają wspólny portfel i wspólne poziomy ulepszeń. Gra zapisuje je w przeglądarce. Przy zablokowanym zapisie działają do odświeżenia strony.
