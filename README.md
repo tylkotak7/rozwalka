@@ -41,6 +41,22 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 - „Rekordy” pokazują osobno dla obu postaci najlepszy wynik w złotówkach, najwięcej misji ukończonych w jednej rundzie i najdłuższe combo. Gra zapisuje te wartości lokalnie i uwzględnia wcześniejsze rekordy w złotówkach. Jeśli przeglądarka blokuje zapis, rekordy z bieżącej sesji są dostępne do odświeżenia lub zamknięcia strony.
 - Podsumowanie rundy wyświetla wynik, rekord wybranej postaci, ukończone misje i najdłuższe combo. Poprawienie najlepszego wyniku w złotówkach pokazuje „Nowy rekord!”.
 
+## Monety i ulepszenia
+
+- Po ukończonej rundzie gra przelicza wynik na monety według `Math.round(wynik / 100)`. Dzik i Tornado mają wspólny portfel i wspólne poziomy ulepszeń. Gra zapisuje je w przeglądarce. Przy zablokowanym zapisie działają do odświeżenia strony.
+- Sklep „Ulepszenia” otwiera się z menu i z podsumowania rundy. Poziomy są liczone od 0 do 5, a cena kolejnego poziomu to cena początkowa pomnożona przez numer kupowanego poziomu.
+
+| Ulepszenie | Bonus za poziom | Cena początkowa |
+| --- | --- | ---: |
+| Szarża / Wir | +0,15 s działania i −0,2 s odnowienia | 25 monet |
+| Prędkość | Planowane +6% prędkości bazowej. Karta jest w przygotowaniu. | — |
+| Czas rundy | +5 s na starcie rundy | 20 monet |
+| Zasięg rozwałki | +5% promienia niszczenia klocków i sięgania do aut w ruchu | 30 monet |
+| Magnes combo | +0,3 s na podtrzymanie combo | 15 monet |
+
+- Bonusy wchodzą w życie od następnej rundy. Zakupy nie dodają XP, a progi poziomów pozostają takie same.
+- Przycisk „Menu główne” w pauzie porzuca rundę bez wypłaty monet.
+
 ## CrazyGames i ekran główny
 
 - Integracja CrazyGames zgłasza start, pauzę, wznowienie i koniec rozgrywki. „Jeszcze raz” zgłasza prośbę o reklamę między rundami. Brak reklamy lub błąd SDK pozwalają rozpocząć nową rundę. Zawalenie bloku uruchamia `happytime`. GitHub Pages działa samodzielnie. [Dokumentacja CrazyGames HTML5 SDK v3](https://docs.crazygames.com/sdk/intro/)

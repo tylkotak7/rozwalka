@@ -92,6 +92,25 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 .round-stats div{padding:8px 3px;border-radius:10px;background:#f1e4c8}
 .round-stats dd{margin-top:4px;font-size:clamp(15px,4.7vw,21px);font-weight:800;overflow-wrap:anywhere}
 .card .record-badge{margin:10px auto 0;padding:5px 12px;width:fit-content;border-radius:20px;background:#ffe19b;color:#713711;font-weight:800}
+.card .coin-reward{margin:0;color:#75421a;font-weight:800}
+.end-links{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.end-links .btn{font-size:clamp(13px,4.4vw,16px)}
+.btn.upgrade-entry{background:#744923;box-shadow:0 4px #4e2d15}
+#upgradeShop{margin:auto;border:0;width:min(470px,calc(100% - 24px));max-height:calc(100% - 28px);overflow:hidden}
+#upgradeShop[open]{display:flex;flex-direction:column}
+#upgradeShop::backdrop{background:rgba(14,24,30,.66)}
+.shop-header{display:flex;flex:none;align-items:center;justify-content:space-between;gap:8px;text-align:left}
+.shop-balance{flex:none;padding:7px 9px;border-radius:9px;background:#ffe19b;color:#713711;font-size:13px;font-weight:800}
+.shop-list{display:grid;gap:8px;margin:12px 0 0;padding:0 3px 4px 0;min-height:0;max-height:480px;overflow:auto;touch-action:pan-y;overscroll-behavior:contain}
+.upgrade-card{background:#f1e4c8;border-radius:12px;padding:10px;text-align:left}
+.upgrade-head,.upgrade-buy{display:flex;align-items:center;justify-content:space-between;gap:7px}
+.upgrade-head h3{font-size:16px;line-height:1.13}
+.upgrade-level{flex:none;color:#714724;font-size:12px;font-weight:800}
+.card .upgrade-effect{margin:4px 0;font-size:13px;line-height:1.3}
+.upgrade-cost{font-size:13px;font-weight:800;color:#67411e}
+.upgrade-buy .btn{width:auto;min-width:76px;min-height:44px;margin:0;padding:6px 10px;font-size:15px;box-shadow:none}
+.card #shopStatus{flex:none;margin:6px 0 0;min-height:1.3em;font-size:13px;color:#664019}
+#upgradeShop form{flex:none}
 .icon-button{width:44px;height:44px;border:0;border-radius:12px;display:grid;place-items:center;cursor:pointer}
 #pause{background:rgba(30,40,44,.78);color:#fff;pointer-events:auto}
 #pause span{display:block;width:14px;height:16px;border-inline:5px solid currentColor}
@@ -143,6 +162,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
     <h1 id="menuTitle" class="game-logo" tabindex="-1">Rozwałka</h1>
     <div class="menu-actions">
       <button class="btn play-btn" id="showCharacters" type="button">Graj</button>
+      <button class="btn upgrade-entry" id="showUpgrades" type="button">Ulepszenia</button>
       <div class="menu-secondary">
         <button class="btn alt" id="showRecords" type="button">Rekordy</button>
         <button class="btn alt" id="menuSettings" type="button"><span class="settings-gear" aria-hidden="true">⚙︎</span> Ustawienia</button>
@@ -182,11 +202,32 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
       <div><dt>Misje</dt><dd id="eMissions">0</dd></div>
       <div><dt>Najdłuższe combo</dt><dd id="eCombo">x0</dd></div>
     </dl>
+    <p class="coin-reward">Monety za rundę <strong id="eCoins">+0</strong></p>
     <button class="btn" id="again" type="button">Jeszcze raz</button>
-    <button class="btn alt" id="toMenu" type="button">Menu główne</button>
+    <div class="end-links">
+      <button class="btn upgrade-entry" id="showUpgradesEnd" type="button">Ulepszenia</button>
+      <button class="btn alt" id="toMenu" type="button">Menu główne</button>
+    </div>
     <p class="small hide" id="adStatus" role="status"></p>
   </section>
 </div>
+
+<dialog id="upgradeShop" class="card screen-card" aria-labelledby="shopTitle">
+  <div class="shop-header">
+    <h2 id="shopTitle">Ulepszenia</h2>
+    <div class="shop-balance">Monety <strong id="shopCoins">0</strong></div>
+  </div>
+  <div id="shopList" class="shop-list" tabindex="0" role="region" aria-label="Lista ulepszeń"></div>
+  <p id="shopStatus" role="status"></p>
+  <form method="dialog"><button class="btn alt" id="closeShop" autofocus>Zamknij</button></form>
+</dialog>
+<template id="upgradeCard">
+  <article class="upgrade-card">
+    <div class="upgrade-head"><h3></h3><span class="upgrade-level"></span></div>
+    <p class="upgrade-effect"></p>
+    <div class="upgrade-buy"><span class="upgrade-cost"></span><button class="btn" type="button">Kup</button></div>
+  </article>
+</template>
 
 <dialog id="settings" class="card" aria-labelledby="settingsTitle">
   <h2 id="settingsTitle">Ustawienia</h2>
@@ -201,6 +242,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
   </label>
   <label class="setting">Wibracje <input type="checkbox" id="vibrationSetting"></label>
   <form method="dialog"><button class="btn" id="closeSettings" autofocus>Zamknij</button></form>
+  <button class="btn alt hide" id="leaveRound" type="button">Menu główne</button>
 </dialog>
 
 <script type="module">
@@ -704,6 +746,7 @@ for(let i=0;i<TC;i++){tH[i]=Math.pow(Math.random(),0.8);tA[i]=Math.random()*6.28
 
 let state='menu',mode='dzik',score=0,combo=0,comboT=0,maxCombo=0,destroyed=0,timeLeft=GAME_T,shake=0,hitStop=0,blockMsgT=0,clock=0;
 let crazySDK=null,sdkPlaying=false,adPending=false;
+let roundUpgrades=null,upgradeRange=1;
 const SLOW_MOTION_TIME=0.4;
 let slowMotion=0,shakePhase=0,nextHaptic=0;
 const P={x:0,z:10,px:0,pz:10,dir:Math.PI,spd:0,level:1,scale:1,dash:0,cd:0};
@@ -786,7 +829,7 @@ function updLife(dt){
   if(!play)continue;
   const fx=Math.sin(P.dir),fz=Math.cos(P.dir);
   const hx=mode==='dzik'?P.x+fx*0.65*P.scale:P.x,hz=mode==='dzik'?P.z+fz*0.65*P.scale:P.z;
-  const reach=(mode==='dzik'?0.55*P.scale+0.3:0.7+P.scale*0.65)+1.3,dd=Math.hypot(px-hx,pz-hz);
+  const reach=((mode==='dzik'?0.55*P.scale+0.3:0.7+P.scale*0.65)+1.3)*upgradeRange,dd=Math.hypot(px-hx,pz-hz);
   if(dd<reach&&(mode==='tornado'||P.spd>1.5)){
    if(P.level>=2)smashCar(c);
    else if(mode==='dzik'){P.x=P.px-fx*0.3;P.z=P.pz-fz*0.3;P.spd=0;shake=Math.max(shake,0.3);if(blockMsgT<=0){toast('Za mały na: auto (poziom 2)');noise(0.25,480,0.3);blockMsgT=1.6;}}}}
@@ -1016,13 +1059,13 @@ function updPlayer(dt){
  P.scale+=(growthTarget()-P.scale)*Math.min(1,dt*3);
  const fx=Math.sin(P.dir),fz=Math.cos(P.dir);
  if(mode==='dzik'){
-  const r=0.55*P.scale+0.3,hmax=1.05*P.scale+0.2,hx=P.x+fx*0.65*P.scale,hz=P.z+fz*0.65*P.scale;let blocked=null,blockedVoxel=-1;const hits=[];
+  const r=(0.55*P.scale+0.3)*upgradeRange,hmax=1.05*P.scale+0.2,hx=P.x+fx*0.65*P.scale,hz=P.z+fz*0.65*P.scale;let blocked=null,blockedVoxel=-1;const hits=[];
   if(P.spd>1.2)query(hx,hz,r,i=>{const dx=vx[i]-hx,dz=vz[i]-hz;if(dx*dx+dz*dz>r*r||vy[i]>hmax)return;const o=objs[vobj[i]];if(o.minLevel>P.level){blocked=o;blockedVoxel=i;return;}hits.push(i);});
   if(blocked){P.x=P.px-fx*0.15;P.z=P.pz-fz*0.15;P.spd=0;shake=Math.max(shake,0.29);haptic(22);impactDust(blockedVoxel,true);materialSound(vmat[blockedVoxel]);if(blockMsgT<=0){toast('Za mały na: '+blocked.name.toLowerCase()+' (poziom '+blocked.minLevel+')');noise(0.3,200,0.2);blockMsgT=1.6;}}
   else for(const i of hits){const dx=vx[i]-P.x,dz=vz[i]-P.z,d=Math.hypot(dx,dz)||1,sp=2.5+P.spd*0.7;breakV(i,fx*sp+dx/d*2.5+(Math.random()-0.5)*2,2+Math.random()*5+P.spd*0.3,fz*sp+dz/d*2.5+(Math.random()-0.5)*2,true);}
   const rr=r*1.5;if(P.spd>1)for(let i=0;i<deb.count;i++){if(dpy[i]>hmax||clock-dkick[i]<0.45)continue;const dx=dpx[i]-hx,dz=dpz[i]-hz;if(dx*dx+dz*dz<rr*rr){const ms=materials[dmat[i]].mass,kh=Math.pow(1/ms,0.55),pw=P.dash>0?1.25:0.8;dkick[i]=clock;dsl[i]=0;dvx[i]=(fx*P.spd*0.55*pw+dx*1.4)*kh;dvz[i]=(fz*P.spd*0.55*pw+dz*1.4)*kh;dvy[i]=Math.max(dvy[i],(1.5+Math.random()*2.5)*pw/Math.sqrt(ms));dwx[i]=(Math.random()-0.5)*10;dwy[i]=(Math.random()-0.5)*10;}}
  }else{
-  const r=0.7+P.scale*0.65*(P.dash>0?1.4:1),hmax=2+P.scale*2.5;let weak=null;
+  const r=(0.7+P.scale*0.65*(P.dash>0?1.4:1))*upgradeRange,hmax=2+P.scale*2.5;let weak=null;
   query(P.x,P.z,r,i=>{const dx=vx[i]-P.x,dz=vz[i]-P.z,d2=dx*dx+dz*dz;if(d2>r*r||vy[i]>hmax)return;const o=objs[vobj[i]];if(o.minLevel>P.level){weak=o;return;}
    if(Math.random()<dt*10){const d=Math.sqrt(d2)||0.1;breakV(i,-dz/d*6-dx/d,4+Math.random()*4,dx/d*6-dz/d,true);}});
   if(weak&&blockMsgT<=0){toast('Za słabe na: '+weak.name.toLowerCase()+' (poziom '+weak.minLevel+')');blockMsgT=2.5;}
@@ -1109,6 +1152,98 @@ function updCamera(dt){
 }
 
 const fmt=n=>Math.round(n).toLocaleString('pl-PL');
+const WALLET_KEY='rozwalka_upgrades';
+const MAX_UPGRADE=5;
+const upgrades=[
+ {id:'ability',name:'Szarża / Wir',price:25,effect:'+0,15 s działania i −0,2 s odnowienia za poziom.'},
+ {id:'speed',name:'Prędkość',price:20,effect:'Planowany bonus: +6% prędkości bazowej za poziom.',available:false},
+ {id:'time',name:'Czas rundy',price:20,effect:'+5 s na starcie rundy za poziom.'},
+ {id:'range',name:'Zasięg rozwałki',price:30,effect:'+5% promienia zniszczeń za poziom.'},
+ {id:'combo',name:'Magnes combo',price:15,effect:'+0,3 s na podtrzymanie combo za poziom.'}
+];
+let wallet={coins:0,levels:Object.fromEntries(upgrades.map(({id})=>[id,0]))};
+let walletStorage=true,purchasePending=false;
+
+function readWallet(){
+ if(!walletStorage)return;
+ let raw;
+ try{raw=localStorage.getItem(WALLET_KEY);}catch(e){walletStorage=false;return;}
+ try{
+  const saved=JSON.parse(raw);
+  wallet.coins=recordNumber(saved?.coins);
+  for(const {id} of upgrades)wallet.levels[id]=Math.min(MAX_UPGRADE,recordNumber(saved?.levels?.[id]));
+ }catch(e){}
+}
+async function updateWallet(change){
+ const commit=()=>{
+  readWallet();
+  const changed=change();
+  if(changed&&walletStorage){
+   try{localStorage.setItem(WALLET_KEY,JSON.stringify(wallet));}catch(e){walletStorage=false;}
+  }
+  return changed;
+ };
+ // W przeglądarkach z blokadami zapis zakupu i nagrody jest wspólny dla otwartych kart.
+ try{
+  if(walletStorage&&navigator.locks?.request)return await navigator.locks.request(WALLET_KEY,commit);
+ }catch(e){}
+ return commit();
+}
+
+const shopDialog=$('upgradeShop'),shopStatus=$('shopStatus');
+const priceFor=(item,level)=>item.price*(level+1);
+const shopCards=upgrades.map(item=>{
+ const card=$('upgradeCard').content.firstElementChild.cloneNode(true);
+ card.dataset.upgrade=item.id;
+ card.querySelector('h3').textContent=item.name;
+ card.querySelector('.upgrade-effect').textContent=item.effect;
+ const buy=card.querySelector('button');
+ buy.setAttribute('aria-label','Kup ulepszenie: '+item.name);
+ buy.onclick=()=>buyUpgrade(item,buy);
+ $('shopList').append(card);
+ return {item,levelLabel:card.querySelector('.upgrade-level'),cost:card.querySelector('.upgrade-cost'),buy};
+});
+function renderShop(){
+ $('shopCoins').textContent=fmt(wallet.coins);
+ $('closeShop').disabled=purchasePending;
+ for(const {item,levelLabel,cost,buy} of shopCards){
+  const level=wallet.levels[item.id],price=priceFor(item,level);
+  const locked=item.available===false,full=level>=MAX_UPGRADE;
+  levelLabel.textContent='Poziom '+level+'/'+MAX_UPGRADE;
+  cost.textContent=locked?'W przygotowaniu':full?'Maksymalny poziom':'Cena: '+fmt(price);
+  buy.disabled=locked||full||wallet.coins<price||purchasePending;
+ }
+}
+async function buyUpgrade(item,button){
+ if(!shopDialog.open||purchasePending||item.available===false)return;
+ purchasePending=true;
+ renderShop();
+ const bought=await updateWallet(()=>{
+  const level=wallet.levels[item.id],price=priceFor(item,level);
+  if(level>=MAX_UPGRADE||wallet.coins<price)return false;
+  wallet.coins-=price;
+  wallet.levels[item.id]=level+1;
+  return true;
+ });
+ purchasePending=false;
+ renderShop();
+ shopStatus.textContent=bought?item.name+' · poziom '+wallet.levels[item.id]:'Zakup niedostępny. Sprawdź saldo i poziom.';
+ (button.disabled?$('closeShop'):button).focus({preventScroll:true});
+}
+function openShop(){
+ if(adPending||shopDialog.open||(state!=='menu'&&state!=='end'))return;
+ readWallet();
+ renderShop();
+ shopStatus.textContent='';
+ $('shopList').scrollTop=0;
+ shopDialog.showModal();
+}
+shopDialog.addEventListener('cancel',e=>{if(purchasePending)e.preventDefault();});
+addEventListener('storage',e=>{
+ if((e.key===WALLET_KEY||e.key===null)&&shopDialog.open){readWallet();renderShop();}
+});
+$('showUpgrades').onclick=$('showUpgradesEnd').onclick=openShop;
+
 const recordModes={
  dzik:{score:0,missions:0,combo:0},
  tornado:{score:0,missions:0,combo:0}
@@ -1188,7 +1323,7 @@ function connectCrazyGames(sdk){
 }
 function setAdPending(pending,text=''){
  adPending=pending;
- $('again').disabled=$('toMenu').disabled=pending;
+ $('again').disabled=$('toMenu').disabled=$('showUpgradesEnd').disabled=pending;
  const status=$('adStatus');
  status.classList.toggle('hide',!pending);
  status.textContent=text;
@@ -1232,6 +1367,7 @@ function openSettings(){
  $('qualitySetting').value=prefs.quality;
  $('vibrationSetting').checked=prefs.vibration;
  $('closeSettings').textContent=state==='paused'?'Wznów grę':'Zamknij';
+ $('leaveRound').classList.toggle('hide',state!=='paused');
  settingsDialog.showModal();
 }
 settingsDialog.addEventListener('close',()=>{
@@ -1249,13 +1385,30 @@ $('vibrationSetting').onchange=e=>{
  prefs.vibration=e.target.checked;saveSettings();
  if(!prefs.vibration){try{navigator.vibrate?.(0);}catch(e){}}
 };
+$('leaveRound').onclick=()=>{
+ if(state!=='paused')return;
+ state='menu';
+ cine=0;
+ settingsDialog.close();
+ hideRoundUi();
+ $('toast').classList.remove('show');
+ for(const popup of document.querySelectorAll('.pop'))popup.remove();
+ showMenu('mainMenu','showCharacters');
+};
+
+function hideRoundUi(){
+ for(const id of ['hud','act','mission','arrow','mini','zoom','film'])$(id).classList.add('hide');
+}
 
 function startGame(m){
  activateAudio();stopInput();
+ readWallet();
+ roundUpgrades={...wallet.levels};
+ upgradeRange=1+0.05*roundUpgrades.range;
  mode=m;genWorld();buildStatic();clearDebris();clearDust();collapseQ.length=0;chunks.length=0;dirtyObjs.clear();resetLife();xp=0;playT=0;cine=0;
  shake=shakePhase=hitStop=slowMotion=0;
  Object.assign(P,{x:0,z:10,px:0,pz:10,dir:Math.PI,spd:0,level:1,scale:1,dash:0,cd:0});
- score=0;combo=0;comboT=0;maxCombo=0;destroyed=0;timeLeft=GAME_T;
+ score=0;combo=0;comboT=0;maxCombo=0;destroyed=0;timeLeft=GAME_T+5*roundUpgrades.time;
  state='play';$('menu').classList.add('hide');$('end').classList.add('hide');$('hud').classList.remove('hide');$('act').classList.remove('hide');$('mini').classList.remove('hide');$('zoom').classList.remove('hide');
  $('act').textContent=m==='dzik'?'Szarża':'Wir';
  resetMissions();
@@ -1264,11 +1417,18 @@ function startGame(m){
  toast(m==='dzik'?'Taranuj stragany i płoty!':'Zacznij od drzew i straganów!');
 }
 function endGame(){
+ if(state!=='play')return;
  state='end';stopInput();syncAudio();syncGameplay();
- for(const id of ['hud','act','mission','arrow','mini','zoom','film'])$(id).classList.add('hide');
+ hideRoundUi();
  const ranks=mode==='dzik'?['Prosiaczek','Dzik z lasu','Postrach osiedla','Burmistrz rozwałki','Legenda powiatu']:['Wietrzyk','Wichura','Trąba','Huragan','Kataklizm'];
  $('rank').textContent=ranks[Math.min(4,Math.floor(Math.log2(1+score/1500)))];
  const roundScore=Math.round(score);
+ const coins=Math.round(score/100);
+ $('eCoins').textContent='+'+fmt(coins);
+ if(coins>0)updateWallet(()=>{
+  wallet.coins=Math.min(Number.MAX_SAFE_INTEGER,wallet.coins+coins);
+  return true;
+ }).then(()=>{if(shopDialog.open)renderShop();});
  const {best,newScore}=saveRoundRecords(roundScore);
  $('eScore').textContent=fmt(roundScore)+' zł';
  $('eRecord').textContent=fmt(best.score)+' zł';
@@ -1286,7 +1446,7 @@ $('backFromRecords').onclick=()=>showMenu('mainMenu','showRecords');
 $('pDzik').onclick=()=>startGame('dzik');$('pTor').onclick=()=>startGame('tornado');
 $('again').onclick=restartRound;
 $('toMenu').onclick=()=>{if(!adPending)showMenu('mainMenu','menuTitle');};
-function action(){if(state!=='play'||P.cd>0)return;P.dash=1.2;P.cd=3.5;noise(0.45,mode==='dzik'?180:500,0.5,'lowpass');shake=Math.max(shake,0.25);}
+function action(){if(state!=='play'||P.cd>0)return;P.dash=1.2+0.15*roundUpgrades.ability;P.cd=3.5-0.2*roundUpgrades.ability;noise(0.45,mode==='dzik'?180:500,0.5,'lowpass');shake=Math.max(shake,0.25);}
 $('act').addEventListener('pointerdown',e=>{e.stopPropagation();action();});
 addEventListener('keydown',e=>{
  if(state!=='play'||settingsDialog.open)return;
@@ -1328,7 +1488,8 @@ function frame(now){requestAnimationFrame(frame);
  if(hitStop>0){hitStop-=realDt;roundDt*=0.12;dt=roundDt;}
  else if(slowMotion>0)dt*=1-0.65*Math.min(1,slowMotion/0.14);
  slowMotion=Math.max(0,slowMotion-Math.min(elapsed,0.25));clock+=dt;
- if(state==='play'){timeLeft-=roundDt;comboT-=roundDt;if(comboT<=0)combo=0;updPlayer(dt);playT+=roundDt;cine=Math.max(0,cine-realDt);while(P.level<6&&xp>=TH[P.level])levelUp();if(timeLeft<=0)endGame();}
+ // Uderzenia dalej ustawiają 2,5 s. Magnes daje dodatkowy czas przed wyzerowaniem combo.
+ if(state==='play'){timeLeft-=roundDt;comboT-=roundDt;if(comboT<=-0.3*roundUpgrades.combo)combo=0;updPlayer(dt);playT+=roundDt;cine=Math.max(0,cine-realDt);while(P.level<6&&xp>=TH[P.level])levelUp();if(timeLeft<=0)endGame();}
  for(let n=collapseQ.length-1;n>=0;n--){const q=collapseQ[n];if(q[1]<=clock){const i=q[0];collapseQ.splice(n,1);if(alive[i])breakV(i,(Math.random()-0.5)*2,-0.5-Math.random(),(Math.random()-0.5)*2);}}
  processDirty();updChunks(dt);
  if(statDirty){stat.instanceMatrix.needsUpdate=true;statDirty=false;}
