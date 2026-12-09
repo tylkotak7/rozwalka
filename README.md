@@ -215,3 +215,12 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 - Samoaktualizacja: przy starcie gra pobiera świeży index.html (no-store); jeśli jego BUILD różni się od wczytanego, przeładowuje się z ?v=BUILD (omija 10-minutową pamięć podręczną GitHub Pages). BUILD podbijany przy każdym wydaniu.
 - Kafle DEMOLKA i ONLINE w stylu kamiennych przycisków kampanii, ale zabarwione (pomarańczowo-czerwony i niebieski), pod paskiem „Inne tryby”.
 - Samouczek przed pierwszą grą (4 plansze): małe rzeczy → rośniesz, potem duże budynki szybciej, szarża, pościg (szarżą ogłuszysz). Pokazuje się raz (`rozwalka_tut`), można pominąć.
+
+## Warszawa – finał kampanii (rozdział 6)
+- Odblokowanie: 2★ w Krakowie. Wieczór w neonach (światła nocne jak w Poznaniu, bez śniegu).
+- Centrum z Pałacem Kultury i Nauki (finał, przewraca się po podcięciu ~55%), wieżowce, neony, Kioski Ruchu, wejścia do metra z czerwonym „M”.
+- Stare Miasto: Zamek Królewski z wieżą zegarową, Kolumna Zygmunta (przewracalna), Syrenka.
+- Okęcie: pas startowy, terminal, wieża kontroli lotów, 2 samoloty (wybuchowe), cysterna, wózki bagażowe.
+- Stadion Narodowy (biało-czerwony, poziom 5).
+- Metro: pociąg przejeżdża torem przez miasto i taranuje wszystko (bez punktów dla gracza), odpycha dzika; szarżą od poz. 3 (albo od poz. 5 samym dzikiem) rozwalasz go za +2000 i wraca po 14 s.
+- 12 misji, ostatnia: przewróć Pałac Kultury. Mapa jest też dostępna w Tornado.
