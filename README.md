@@ -163,3 +163,4 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 - Poznań: dwa razy więcej ledów (girlandy na kramach, cały diabelski młyn w lampkach, sople ledowe na kamienicach, bramy świetlne nad ulicą, świetlne renifery, gęstsze lampki na choince) i prezenty (pod choinką, przy szopce, przy diabelskim młynie i karuzeli; część wybucha jak niespodzianka). Nowa misja: rozwal 5 prezentów.
 - Domyślnie kamera jest oddalona na 3x (nowy klucz zapisu `rozwalka_zoom3`).
 - Zakopane: około 35 dodatkowych świerków w małych zagajnikach na wolnych placach (poza drogą, Krupówkami i skocznią).
+- HUD: wynik zawsze w jednej linii (przy dużych kwotach mniejsza czcionka), licznik combo unosi się na środku i nie przesuwa reszty HUD-u. Przyciski w grze (szarża, zoom, obrót, pauza) są o około 20% mniejsze.

@@ -215,6 +215,18 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 .pop.gold{font-size:28px}.pop.red{font-size:38px;color:#ff5a3a}
 #combo{font-size:32px;text-shadow:2px 2px 0 #000,-1px -1px 0 #000,0 0 10px rgba(255,80,160,.5)}
 #toast{font-size:32px}
+/* Stabilny HUD i mniejsze przyciski (Claude) */
+#hud{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#hud>div:first-child{min-width:0;max-width:100%}
+#score{white-space:nowrap}
+#combo{position:absolute;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 14px);transform:translateX(-50%);pointer-events:none}
+#roundRight{grid-column:2}
+#lvlwrap{grid-column:1/3}
+#act{width:80px;height:80px}
+#zoom{width:48px;height:48px;font-size:13px;right:max(34px,calc(env(safe-area-inset-right) + 16px));bottom:calc(max(22px,env(safe-area-inset-bottom)) + 88px)}
+#rotL,#rotR{width:38px;height:38px;font-size:18px;bottom:calc(max(22px,env(safe-area-inset-bottom)) + 146px)}
+#rotR{right:max(20px,calc(env(safe-area-inset-right) + 12px))}#rotL{right:max(64px,calc(env(safe-area-inset-right) + 56px))}
+#pause{width:40px;height:40px}
 </style>
 </head>
 <body>
@@ -2485,7 +2497,7 @@ function showMenu(view='mainMenu',focusId){
 }
 
 function updHud(){
- $('score').textContent=fmt(score)+' zł';$('combo').textContent=combo>1?'x'+combo:'';
+ {const st=fmt(score)+' zł',el=$('score');if(el.textContent!==st){el.textContent=st;el.style.fontSize=st.length>11?'15px':st.length>9?'17px':'';}}$('combo').textContent=combo>1?'x'+combo:'';
  const s=Math.max(0,Math.ceil(timeLeft));$('timer').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');$('time').classList.toggle('low',s<=10);
  $('lvltxt').textContent='Poziom '+P.level;const lo=TH[P.level-1],hi=TH[P.level];$('lvlfill').style.width=(P.level>=6?100:Math.min(100,(xp-lo)/(hi-lo)*100))+'%';
  const a=$('act');a.classList.toggle('cd',P.cd>0);
