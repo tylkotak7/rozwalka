@@ -45,9 +45,15 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 
 ## Menu, rekordy i koniec rundy
 
-- Menu z obracającym się miasteczkiem oferuje „Graj”, „Rekordy” i „Ustawienia”. „Graj” otwiera wybór Dzika albo Tornada.
+- Menu na placu rozbiórki oferuje „Graj”, „Ulepszenia”, „Rekordy” i „Ustawienia”. Przycisk „Graj” pulsuje i co kilka sekund drży. Po naciśnięciu pęknięcia rozświetlają się na 160 ms, po czym otwiera się wybór mapy i postaci. Z logo odpadają klocki, w tle unosi się pył, a kula wyburzeniowa się kołysze.
+- Animacje menu korzystają z płótna 2D i stałej puli drobin. Wyłączają się na niskiej jakości oraz przy systemowym ustawieniu ograniczonego ruchu.
 - „Rekordy” pokazują osobno dla obu postaci najlepszy wynik w złotówkach, najwięcej misji ukończonych w jednej rundzie i najdłuższe combo. Gra zapisuje te wartości lokalnie i uwzględnia wcześniejsze rekordy w złotówkach. Jeśli przeglądarka blokuje zapis, rekordy z bieżącej sesji są dostępne do odświeżenia lub zamknięcia strony.
 - Podsumowanie rundy wyświetla wynik, rekord wybranej postaci, ukończone misje i najdłuższe combo. Poprawienie najlepszego wyniku w złotówkach pokazuje „Nowy rekord!”.
+
+## Oświetlenie plansz
+
+- Mapowanie tonów ACES i wyjście sRGB zapewniają spójne kolory. Niebo i światło mają ciepłe barwy w Miasteczku, chłodne w Zakopanem, jasne letnie nad morzem i stonowane błękity w Porcie Gdańsk.
+- Średnia jakość ma miękkie cienie w rozdzielczości 512 × 512. Wysoka podnosi ją do 1024 × 1024 i dodaje rozmycie krawędzi kadru, lekką winietę oraz poświatę jasnych powierzchni, w tym okien, szyb i latarni. Poświata jest liczona w ćwierci rozdzielczości na każdej osi. Niska jakość wyłącza cienie, a tryb Auto dobiera poziom efektów według płynności gry.
 
 ## Monety i ulepszenia
 
