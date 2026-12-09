@@ -94,6 +94,9 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 .round-stats dd{margin-top:4px;font-size:clamp(15px,4.7vw,21px);font-weight:800;overflow-wrap:anywhere}
 .card .record-badge{margin:10px auto 0;padding:5px 12px;width:fit-content;border-radius:20px;background:#ffe19b;color:#713711;font-weight:800}
 .card .coin-reward{margin:0;color:#75421a;font-weight:800}
+#roundMoment{max-width:320px;margin:12px auto 4px;overflow:hidden;border:1px solid #735b3d;border-radius:8px;background:#1d1b19}
+#roundMomentImage{display:block;width:100%;height:clamp(106px,21dvh,184px);object-fit:cover}
+#roundMomentCaption{padding:7px 8px;color:var(--cream);font-size:13px;font-weight:800}
 .end-links{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .end-links .btn{font-size:clamp(13px,4.4vw,16px)}
 .btn.upgrade-entry{background:#744923;box-shadow:0 4px #4e2d15}
@@ -279,6 +282,10 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
       <div><dt>Najdłuższe combo</dt><dd id="eCombo">x0</dd></div>
     </dl>
     <p class="coin-reward">Monety za rundę <strong id="eCoins">+0</strong></p>
+    <figure id="roundMoment" class="hide">
+      <img id="roundMomentImage" alt="">
+      <figcaption id="roundMomentCaption"></figcaption>
+    </figure>
     <button class="btn" id="again" type="button">Jeszcze raz</button>
     <div class="end-links">
       <button class="btn upgrade-entry" id="showUpgradesEnd" type="button">Ulepszenia</button>
@@ -1280,13 +1287,17 @@ function windStop(){if(wind){try{wind.s.stop();}catch(e){}wind=null;}}
 
 function box3(w,h,d,c,x,y,z,parent){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color:c}));m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m;}
 const boar=new THREE.Group();scene.add(boar);
-box3(0.95,0.8,1.5,0x5a3a1e,0,0.85,0,boar);box3(0.5,0.25,1.3,0x3a2412,0,1.32,-0.05,boar);
-box3(0.75,0.65,0.6,0x6e4826,0,0.9,0.95,boar);box3(0.4,0.32,0.25,0xd48a8a,0,0.8,1.33,boar);
-box3(0.08,0.28,0.08,0xf4f0e0,-0.22,0.86,1.25,boar).rotation.x=-0.5;box3(0.08,0.28,0.08,0xf4f0e0,0.22,0.86,1.25,boar).rotation.x=-0.5;
-box3(0.12,0.12,0.06,0xe23b2b,-0.2,1.08,1.25,boar);box3(0.12,0.12,0.06,0xe23b2b,0.2,1.08,1.25,boar);
-box3(0.18,0.22,0.1,0x3a2412,-0.28,1.3,0.8,boar);box3(0.18,0.22,0.1,0x3a2412,0.28,1.3,0.8,boar);
-box3(0.08,0.35,0.08,0x3a2412,0,0.95,-0.82,boar).rotation.x=0.6;
-const legs=[[-0.3,0.5],[0.3,0.5],[-0.3,-0.5],[0.3,-0.5]].map(([x,z])=>{const g=new THREE.Group();g.position.set(x,0.5,z);boar.add(g);box3(0.22,0.5,0.22,0x3a2412,0,-0.25,0,g);return g;});
+const boarPose=new THREE.Group(),boarBody=new THREE.Group(),boarHead=new THREE.Group();
+boar.add(boarPose);boarPose.add(boarBody);boarBody.add(boarHead);boarHead.position.set(0,0.9,0.68);
+box3(0.95,0.8,1.5,0x5a3a1e,0,0.85,0,boarBody);box3(0.5,0.25,1.3,0x3a2412,0,1.32,-0.05,boarBody);
+box3(0.75,0.65,0.6,0x6e4826,0,0,0.27,boarHead);box3(0.4,0.32,0.25,0xd48a8a,0,-0.1,0.65,boarHead);
+box3(0.08,0.28,0.08,0xf4f0e0,-0.22,-0.04,0.57,boarHead).rotation.x=-0.5;box3(0.08,0.28,0.08,0xf4f0e0,0.22,-0.04,0.57,boarHead).rotation.x=-0.5;
+box3(0.12,0.12,0.06,0xe23b2b,-0.2,0.18,0.57,boarHead);box3(0.12,0.12,0.06,0xe23b2b,0.2,0.18,0.57,boarHead);
+box3(0.18,0.22,0.1,0x3a2412,-0.28,0.4,0.12,boarHead);box3(0.18,0.22,0.1,0x3a2412,0.28,0.4,0.12,boarHead);
+box3(0.08,0.35,0.08,0x3a2412,0,0.95,-0.82,boarBody).rotation.x=0.6;
+const legs=[[-0.3,0.5],[0.3,0.5],[-0.3,-0.5],[0.3,-0.5]].map(([x,z])=>{const g=new THREE.Group();g.position.set(x,0.5,z);boarPose.add(g);box3(0.22,0.5,0.22,0x3a2412,0,-0.25,0,g);return g;});
+const BOAR_WINDUP=0.15,BOAR_BRACE=0.20;
+const boarFx={round:null,dash:0,ram:0,crouch:0,brace:0,moving:false,dustIn:0,dustSeed:0x8946e13f};
 
 const tor=new THREE.Group();scene.add(tor);
 const cone=new THREE.Mesh(new THREE.CylinderGeometry(1.3,0.15,1,24,1,true),new THREE.MeshLambertMaterial({color:0xc8c8c8,transparent:true,opacity:0.22,side:THREE.DoubleSide,depthWrite:false}));tor.add(cone);
@@ -1806,7 +1817,46 @@ function updDebris(dt){
 
 function updModels(dt){
  boar.visible=mode==='dzik'&&state!=='menu';const tv=mode==='tornado'&&state!=='menu';tor.visible=tv;tcm.visible=tv;
- if(boar.visible){boar.position.set(P.x,0,P.z);boar.rotation.y=P.dir;boar.scale.setScalar(P.scale);const sw=Math.sin(clock*P.spd*2.2)*Math.min(1,P.spd/3)*0.7;legs.forEach((l,n)=>l.rotation.x=n%3===0?sw:-sw);boar.position.y=(P.y||0)+(P.jump?0:Math.abs(sw)*0.08*P.scale);if(P.jump){boar.rotation.x=P.jump.ph===1?0.55:P.jump.ph===2?-0.25:0;}else boar.rotation.x=0;}
+ if(boar.visible){
+  if(boarFx.round!==roundUpgrades){
+   Object.assign(boarFx,{round:roundUpgrades,dash:0,ram:ramT,crouch:0,brace:0,moving:false,dustIn:0});
+  }
+  const driving=state==='play'&&!P.jump;
+  const moving=driving&&P.spd>0.65;
+  if(driving&&P.dash>boarFx.dash)boarFx.crouch=BOAR_WINDUP;
+  if(driving&&ramT>0&&ramT>boarFx.ram){boarFx.brace=BOAR_BRACE;boarFx.crouch=0;}
+  boarFx.dash=P.dash;boarFx.ram=ramT;
+  if(!driving)boarFx.crouch=boarFx.brace=0;
+  boarFx.crouch=Math.max(0,boarFx.crouch-dt);
+  boarFx.brace=Math.max(0,boarFx.brace-dt);
+  const brace=Math.sin(Math.PI*boarFx.brace/BOAR_BRACE)**0.55;
+  const crouch=Math.sin(Math.PI*boarFx.crouch/BOAR_WINDUP);
+  const sw=Math.sin(clock*P.spd*2.2)*Math.min(1,P.spd/3)*0.7*(1-0.8*brace)*(1-0.6*crouch);
+  boar.position.set(P.x,(P.y||0)+(P.jump?0:Math.abs(sw)*0.08*P.scale),P.z);
+  boar.rotation.y=P.dir;boar.scale.setScalar(P.scale);
+  boar.rotation.x=P.jump?(P.jump.ph===1?0.55:P.jump.ph===2?-0.25:0):0;
+  boarPose.position.set(0,0.10*brace,-0.34*brace);boarPose.rotation.x=-0.27*brace;
+  boarBody.position.y=-0.14*crouch;boarHead.rotation.x=0.47*crouch-0.09*brace;
+  legs.forEach((leg,n)=>{
+   leg.position.y=0.5-0.1*crouch;leg.scale.y=1-0.2*crouch;
+   leg.rotation.x=(n%3===0?sw:-sw)+(n<2?-0.22:0.14)*brace;
+  });
+  boarFx.dustIn=Math.max(0,boarFx.dustIn-dt);
+  const charging=P.dash>0&&boarFx.crouch===0;
+  if(moving&&boarFx.dustIn===0&&(!boarFx.moving||charging)){
+   const fx=Math.sin(P.dir),fz=Math.cos(P.dir),side=0.3*P.scale;
+   const x=P.x-fx*0.49*P.scale,z=P.z-fz*0.49*P.scale;
+   const material=mapId==='zakopane'?SNOW:mapId==='morze'?SAND:PLASTER;
+   const count=charging&&quality>0?4:2;
+   // Osobny stan losowań pyłu. Kolejne odłamki zachowują swój ciąg losowań.
+   const worldFxSeed=fxSeed;fxSeed=boarFx.dustSeed;
+   dustBurst(x+fz*side,0.07,z-fx*side,material,count,0.22*P.scale);
+   dustBurst(x-fz*side,0.07,z+fx*side,material,count,0.22*P.scale);
+   boarFx.dustSeed=fxSeed;fxSeed=worldFxSeed;
+   boarFx.dustIn=charging?0.13:0.08;
+  }
+  boarFx.moving=moving;
+ }
  if(tv){const H=3+P.scale*2.6;cone.scale.set(P.scale,H,P.scale);cone.position.y=H/2;tor.position.set(P.x,0,P.z);cone.rotation.y+=dt*4;
   for(let i=0;i<TC;i++){const t=tH[i];tA[i]+=dt*(5+(1-t)*7)*tS[i];const rad=(0.15+t*t*1.15+t*0.25)*P.scale+(t<0.08?0.6*P.scale:0),wob=Math.sin(clock*2+t*5)*0.35*t*P.scale;
    dum.position.set(P.x+Math.cos(tA[i])*rad+wob,t*H,P.z+Math.sin(tA[i])*rad);dum.rotation.set(tA[i],tA[i]*0.7,0);dum.scale.setScalar((0.7+t*0.9)*Math.min(1.6,P.scale*0.8));dum.updateMatrix();tcm.setMatrixAt(i,dum.matrix);}
@@ -2025,8 +2075,70 @@ function renderRecords(){
   $('recordCombo'+suffix).textContent='x'+fmt(best.combo);
  }
 }
+
+const MOMENT_WIDTH=320,MOMENT_INTERVAL=250,MOMENT_COUNT=4,MOMENT_CHUNK_LIMIT=400,MOMENT_CHAIN_MIN=3;
+const momentFigure=$('roundMoment'),momentImage=$('roundMomentImage'),momentCaption=$('roundMomentCaption');
+const momentCanvas=document.createElement('canvas'),momentContext=momentCanvas.getContext('2d',{alpha:false});
+const momentViewPoint=new THREE.Vector3();
+let momentChunks=new WeakSet(),roundMoment=null,momentUnavailable=false;
+
+function resetRoundMoment(){
+ roundMoment=null;momentChunks=new WeakSet();momentUnavailable=false;
+ momentFigure.classList.add('hide');momentImage.removeAttribute('src');momentCaption.textContent='';
+}
+function offerRoundMoment(priority,title,focus,chunk=null){
+ roundMoment={priority,title,focus,chunk,frames:[],nextAt:0,playAt:0,displayed:-1,crop:50};
+}
+function watchCollapseMoment(){
+ if(!momentContext||momentUnavailable)return;
+ for(const chunk of chunks){
+  if(chunk.ids.length<=MOMENT_CHUNK_LIMIT||chunk.mode==='wait'||momentChunks.has(chunk))continue;
+  momentChunks.add(chunk);
+  // Porównanie z własnym progiem pozwala zestawić wielkość bryły z długością łańcucha.
+  const priority=chunk.ids.length/MOMENT_CHUNK_LIMIT;
+  if(priority>(roundMoment?.priority??0))offerRoundMoment(priority,chunk.o.name+' się wali!',chunk.pos,chunk);
+ }
+}
+function updateRoundMoment(){
+ const moment=roundMoment;
+ if(!moment||document.hidden)return;
+ const now=performance.now();
+ if(moment.frames.length<MOMENT_COUNT&&now>=moment.nextAt){
+  const chunk=moment.chunk;
+  // Przy przechylaniu poczekaj na widoczny ruch. Krusząca się bryła trafia do klipu od razu.
+  if(state==='play'&&chunk?.mode==='tip'&&chunk.theta<0.24&&chunk.age<1.6)return;
+  if(moment.focus){
+   momentViewPoint.copy(moment.focus);
+   if(chunk)momentViewPoint.y*=0.7;
+   momentViewPoint.project(camera);
+   if(momentViewPoint.z<=1)moment.crop=THREE.MathUtils.clamp((1-momentViewPoint.y)*50,0,100);
+   moment.focus=moment.chunk=null;
+  }
+  try{
+   const source=renderer.domElement;
+   const height=Math.max(1,Math.round(source.height*MOMENT_WIDTH/source.width));
+   if(momentCanvas.width!==MOMENT_WIDTH||momentCanvas.height!==height){
+    momentCanvas.width=MOMENT_WIDTH;momentCanvas.height=height;
+   }
+   // Kopia w tej samej klatce, po końcowym renderze. WebGL może od razu oddać swój bufor.
+   momentContext.drawImage(source,0,0,MOMENT_WIDTH,height);
+   moment.frames.push(momentCanvas.toDataURL('image/jpeg',0.6));
+   moment.nextAt=now+MOMENT_INTERVAL;
+  }catch(e){roundMoment=null;momentUnavailable=true;return;}
+ }
+ if(state!=='end'||moment.frames.length!==MOMENT_COUNT)return;
+ if(moment.displayed===-1){
+  moment.playAt=now;
+  momentCaption.textContent='Najlepszy moment: '+moment.title;
+  momentImage.style.objectPosition='50% '+moment.crop+'%';
+  momentFigure.classList.remove('hide');
+ }
+ const index=Math.floor((now-moment.playAt)/MOMENT_INTERVAL)%MOMENT_COUNT;
+ if(index!==moment.displayed){momentImage.src=moment.frames[index];moment.displayed=index;}
+}
 function showMenu(view='mainMenu',focusId){
  state='menu';
+ resetRoundMoment();
  $('end').classList.add('hide');
  const menu=$('menu');
  for(const screen of menu.children)screen.classList.toggle('hide',screen.id!==view);
@@ -2146,6 +2258,7 @@ function hideRoundUi(){
 
 function startGame(m){
  activateAudio();stopInput();
+ resetRoundMoment();
  readWallet();
  roundUpgrades={...wallet.levels};
  upgradeRange=1+0.05*roundUpgrades.range;
@@ -2443,6 +2556,7 @@ let last=performance.now();
 function frame(now){requestAnimationFrame(frame);
  const elapsed=(now-last)/1000;last=now;
  if(state==='paused'||adPending){render();return;}
+ const roundTick=state==='play';
  measureQuality(elapsed);
  const realDt=Math.min(0.033,elapsed);
  let roundDt=realDt,dt=realDt;
@@ -2453,11 +2567,16 @@ function frame(now){requestAnimationFrame(frame);
  // Uderzenia dalej ustawiają 2,5 s. Magnes daje dodatkowy czas przed wyzerowaniem combo.
  if(state==='play'){timeLeft-=roundDt;comboT-=roundDt;if(comboT<=-0.3*roundUpgrades.combo)combo=0;updPlayer(dt);playT+=roundDt;cine=Math.max(0,cine-realDt);while(P.level<6&&xp>=TH[P.level])levelUp();if(finishT>0){finishT-=realDt;if(finishT<=0&&state==='play'){timeBonus=Math.max(0,Math.round(timeLeft))*50;score+=timeBonus;timeLeft=0;}}if(timeLeft<=0)endGame();}
  for(let n=collapseQ.length-1;n>=0;n--){const q=collapseQ[n];if(q[1]<=clock){const i=q[0];collapseQ.splice(n,1);if(alive[i])breakV(i,(Math.random()-0.5)*2,-0.5-Math.random(),(Math.random()-0.5)*2);}}
- processDirty();updChunks(dt);
+ processDirty();
+ if(roundTick)watchCollapseMoment();
+ updChunks(dt);
  if(statDirty){stat.instanceMatrix.needsUpdate=true;statDirty=false;}
  updLife(dt);updBooms(dt);if(state==='play')updMissions();updDebris(dt);updateDust(dt);updModels(dt);updCamera(realDt);updArrow();if(state==='play')updMini(realDt);{const f=cine>0;$('film').classList.toggle('hide',!f);if(f){$('mission').style.visibility=$('arrow').style.visibility='hidden';}else if($('mission').style.visibility){$('mission').style.visibility=$('arrow').style.visibility='';}}if(state==='play')updHud();
+ if(roundTick&&momentContext&&!momentUnavailable&&chainMax>=MOMENT_CHAIN_MIN&&chainMax/MOMENT_CHAIN_MIN>(roundMoment?.priority??0)){
+  offerRoundMoment(chainMax/MOMENT_CHAIN_MIN,'Reakcja łańcuchowa ×'+chainMax+'!',fireballs[(fbI-1)%FBN].m.position);
+ }
  if(state==='menu')updateMenuEffects(now);
- else{if(menuLast!==null)updateMenuEffects(now);render();}}
+ else{if(menuLast!==null)updateMenuEffects(now);render();updateRoundMoment();}}
 requestAnimationFrame(frame);
 }
 bootGame().catch(error=>{
