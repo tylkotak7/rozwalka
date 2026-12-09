@@ -75,6 +75,7 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 
 - Bonusy wchodzą w życie od następnej rundy. Zakupy nie dodają XP, a progi poziomów pozostają takie same.
 - Przycisk „Menu główne” w pauzie porzuca rundę bez wypłaty monet.
+- W sklepie w zakładce „Kolory dzika” można kupić Śnieżnego, Miedzianego lub Nocnego. Każdy kolor kosztuje 18 000 monet, czyli równowartość około 1 800 000 zł szkód zebranych w rundach. Zakup od razu zakłada kolor. Do kupionych kolorów i brązowego można później wrócić za darmo. Zakupy i wybrany kolor zapisują się w portfelu. Kolory są kosmetyczne.
 
 ## CrazyGames i ekran główny
 
@@ -144,6 +145,7 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 - Szkło pryska drobnymi, płaskimi odpryskami (część błyszczy), ma wysoki brzęk, a większość okruchów znika po upadku zamiast leżeć w kopcu.
 - Drewno łamie się w podłużne drzazgi, które wirują i kładą się płasko, z suchym trzaskiem.
 - Cegła i tynk osiadają: przy zawaleniu większej bryły wychodzi szeroka chmura pyłu i niski pomruk, a kopce gruzu z nich są wyższe (`SHAPE`, `shapeScale`, `toRubble`).
+- Przy uderzeniu szkło daje niebieskobiałe błyski i wyraźniejszy brzęk, drewno jasne drzazgi, cegła gęstszy pył i niski łomot, a metal krótkie bursztynowe iskry. Efekty korzystają ze wspólnej puli pyłu i dotychczasowego limitu dźwięków.
 
 ## Czytelny HUD i „podróbka ray tracingu” (Claude)
 
