@@ -5,6 +5,14 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 - Cała gra jest w jednym pliku: `index.html` (three.js ładowany z CDN).
 - Zagraj: https://tylkotak7.github.io/rozwalka/
 
+## Druga mapa: Zakopane
+
+- [Otwórz wersję z Zakopanem](https://tylkotak7.github.io/rozwalka/zakopane-codex.html). Po „Graj” wybierz mapę i postać. Plik `zakopane-codex.html` działa samodzielnie, a główny `index.html` nadal uruchamia Miasteczko.
+- W jednej rundzie odwiedzasz **Krupówki**, **Gubałówkę** i **Wielką Krokiew**. Plansza ma dziesięć własnych misji, osobne teksty awansów i minimapę. Śnieg daje biały pył i miękkie odłamki, a Tatry są częścią nieniszczalnego tła.
+- **Dzik:** na poziomie 6 wjedź na żółte pole „Wejście na rozbieg”, z prawej strony skoczni. Na rozbiegu naciśnij „Szarża”, żeby skoczyć i rozbić obiekty w strefie lądowania.
+- **Tornado:** od poziomu 5 włącz „Wir” wzdłuż zeskoku, w pobliżu trybun, żeby podrywać ich całe sekcje. Finał dla obu postaci to podcięcie podpór skoczni na poziomie 6 i doprowadzenie do jej upadku.
+- Mapy współdzielą sklep, monety i ustawienia. Rekordy są zapisane osobno dla każdej mapy i postaci. Zakopane ma 13 269 niszczalnych voxeli przy limicie 14 000.
+
 ## Mechanika
 - Świat to tysiące voxeli (InstancedMesh), rozbite klocki stają się odłamkami z prostą fizyką.
 - Obiekty mają wymagany poziom; rośniesz, zdobywając punkty za szkody (progi w `TH`).
