@@ -541,11 +541,11 @@ renderer.toneMappingExposure=0.95;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0xa8d8f0);scene.fog=new THREE.Fog(0xa8d8f0,50,110);
-const camera=new THREE.PerspectiveCamera(50,1,0.1,250);
+const camera=new THREE.PerspectiveCamera(50,1,0.1,320);
 const hemi=new THREE.HemisphereLight(0xfff4e3,0x7a9a5a,1.45);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffddb3,2.25);
 sun.castShadow=true;
-Object.assign(sun.shadow.camera,{left:-28,right:28,top:28,bottom:-28,near:1,far:170});
+Object.assign(sun.shadow.camera,{left:-36,right:36,top:36,bottom:-36,near:1,far:200});
 sun.shadow.bias=-0.0006;sun.shadow.normalBias=0.035;scene.add(sun,sun.target);
 
 // Klimat każdej mapy: pora dnia, kierunek i barwa słońca, chłodne cienie od nieba.
@@ -1045,7 +1045,7 @@ decorRing(groundPoz,{seed:31,houses:110,trees:60,treeH:5,walls:[0x4a4e5e,0x5a4e4
 decorRing(groundSea,{seed:5,houses:70,trees:200,treeH:6,minZ:-21,walls:[0xf7e3b5,0xcfe8e0,0xf6d0c8,0xdfe6f5,0xffffff],roofs:[0xb5452f,0x3c6e9e],leaves:[0x3f7a3a,0x4f8a42],hedge:0xd9c995});
 function applyMapLook(){
  const z=mapId==='zakopane',pt=mapId==='port',m=mapId==='morze'||pt;groundPoz.visible=mapId==='poznan';groundKrk.visible=mapId==='krakow';snowFx.visible=mapId==='poznan';for(const L of nightPool)L.visible=mapId==='poznan'||mapId==='warszawa';groundWaw.visible=mapId==='warszawa';metro.g.visible=mapId==='warszawa';groundTown.visible=mapId==='miasto';groundZak.visible=z;groundSea.visible=mapId==='morze';groundPort.visible=pt;
- setSkyLook(mapId);nightOn=mapId==='poznan'||mapId==='warszawa';applyGlow();scene.fog.far=z||m?150:mapId==='poznan'?95:110;
+ setSkyLook(mapId);nightOn=mapId==='poznan'||mapId==='warszawa';applyGlow();scene.fog.far=z||m?240:mapId==='poznan'?170:210;scene.fog.near=scene.fog.far*0.6;
  if(typeof birdMesh!=='undefined')birdMesh.material.color.setHex(m?0xf4f4f4:0x8a8f98);
 }
 
@@ -3110,10 +3110,10 @@ function updModels(dt){
 const camPos=new THREE.Vector3(0,30,40),camLook=new THREE.Vector3(),camTarget=new THREE.Vector3();
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 // ===== Minimapa i przybliżenie kamery =====
-const ZOOMS=[1,1.45,1.95];let zoomI=0;
-zoomI=2;try{const zv=localStorage.getItem('rozwalka_zoom3');if(zv!==null)zoomI=Math.min(2,Math.max(0,+zv||0));}catch(e){}
-$('zoom').textContent=['1x','2x','3x'][zoomI];
-$('zoom').addEventListener('pointerdown',e=>{e.stopPropagation();zoomI=(zoomI+1)%ZOOMS.length;$('zoom').textContent=['1x','2x','3x'][zoomI];try{localStorage.setItem('rozwalka_zoom3',zoomI);}catch(err){}});
+const ZOOMS=[1,1.45,1.95,2.5],ZL=['1x','2x','3x','4x'];let zoomI=0;
+zoomI=3;try{const zv=localStorage.getItem('rozwalka_zoom4');if(zv!==null)zoomI=Math.min(3,Math.max(0,+zv||0));}catch(e){}
+$('zoom').textContent=ZL[zoomI];
+$('zoom').addEventListener('pointerdown',e=>{e.stopPropagation();zoomI=(zoomI+1)%ZOOMS.length;$('zoom').textContent=ZL[zoomI];try{localStorage.setItem('rozwalka_zoom4',zoomI);}catch(err){}});
 $('mini').addEventListener('pointerdown',e=>{e.stopPropagation();$('mini').classList.toggle('big');});
 // ===== Obrót kamery: przyciski o 45° albo przeciąganie drugim palcem =====
 let camYaw=0,camYawT=0,rotId=null,rotX=0;
