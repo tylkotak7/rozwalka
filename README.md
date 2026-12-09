@@ -225,3 +225,5 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 - Metro: pociąg przejeżdża torem przez miasto i taranuje wszystko (bez punktów dla gracza), odpycha dzika; szarżą od poz. 3 (albo od poz. 5 samym dzikiem) rozwalasz go za +2000 i wraca po 14 s.
 - 12 misji, ostatnia: przewróć Pałac Kultury. Mapa jest też dostępna w Tornado.
 - Warszawa, średnie cele (poz. 2–3): wiaty przystankowe, budki z zapiekankami, stacje Veturilo, słupy ogłoszeniowe, tramwaj, autobus (wybucha). Dwie nowe misje: budki z zapiekankami i tramwaj (14 misji).
+- Stadion Narodowy wali się sektorami trybun (18 sektorów): osuwa się tylko ta część, która straciła podparcie, reszta stoi. Murawa jest teraz na ziemi, nie z klocków.
+- Rozwalone metro rozsypuje się na klocki w kształcie wagonów (z małym wybuchem), zamiast znikać.
