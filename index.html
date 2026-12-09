@@ -671,6 +671,8 @@ function resize(){
 }
 let qualityGlow=0,nightOn=false;function applyGlow(){voxelGlow.value=nightOn?Math.max(1.1,qualityGlow):qualityGlow;}
 const texturedGround=[];
+const waterSurfaces=[];
+const waterTime={value:0};
 let voxelSurfaceMaterial=null;
 function applyTextureQuality(){
  for(const {material,texture} of texturedGround){
@@ -691,6 +693,7 @@ function setQuality(level){
  renderer.shadowMap.enabled=shadowSize>0;
  qualityGlow=focus?(hdrBuffer?1:0.55):0;applyGlow();
  applyTextureQuality();
+ applyWaterQuality();
  if(sun.shadow.mapSize.x!==shadowSize){
   sun.shadow.map?.dispose();sun.shadow.map=null;
   sun.shadow.mapSize.setScalar(shadowSize);
@@ -721,8 +724,8 @@ function measureQuality(elapsed){
  }else fastWindows=0;
 }
 function render(){
- if(quality>0&&(groundSea.visible||groundPort.visible)){
-  groundTextures.water.offset.set((clock*0.024)%1,(clock*0.011)%1);
+ if(quality>0&&(groundSea.visible||groundPort.visible||groundKrk.visible)){
+  waterTime.value=reducedMotion.matches?0:clock;
  }
  if(!focusTarget){renderer.render(scene,camera);return;}
  renderer.setRenderTarget(focusTarget);renderer.render(scene,camera);
@@ -742,7 +745,7 @@ function makeGroundTexture(seed,base,paint){
   seed=(Math.imul(seed,1664525)+1013904223)>>>0;
   return Math.floor(seed/4294967296*max);
  };
- // Kępki i fale przechodzą przez brzeg kafelka.
+ // Detale przechodzą przez brzeg kafelka.
  const rect=(color,x,y,w=1,h=1)=>{
   x=(x+size)%size;y=(y+size)%size;ctx.fillStyle=color;
   ctx.fillRect(x,y,w,h);
@@ -799,12 +802,6 @@ const groundTextures={
  asphalt:makeGroundTexture(101,'#f4f4f4',(rect,roll)=>{
   const grit=['#c3c3c3','#d6d6d6','#e4e4e4','#ffffff'];
   for(let i=0;i<560;i++)rect(grit[roll(grit.length)],roll(),roll(),1+roll(2));
- }),
- water:makeGroundTexture(124,'#dfeefb',(rect,roll)=>{
-  for(let i=0;i<84;i++){
-   const x=roll(),y=roll(),w=3+roll(8);
-   rect('#cbdff5',x,y,w);rect('#f6fcff',x+1,y-1,w-1);rect('#edf8ff',x+w,y);
-  }
  })
 };
 function makeGroundPlane(w,d,x,z,c,y,kind){
@@ -824,9 +821,112 @@ function makeGroundPlane(w,d,x,z,c,y,kind){
 }
 const groundTown=new THREE.Group(),groundZak=new THREE.Group();scene.add(groundTown,groundZak);groundZak.visible=false;let groundTarget=groundTown;
 function plane(w,d,x,z,c,y=0,kind){const mesh=makeGroundPlane(w,d,x,z,c,y,kind);groundTarget.add(mesh);return mesh;}
-function waterPlane(z,c,opacity){
- const mesh=plane(400,180,0,z,c,0.07,'water');
- mesh.material.transparent=true;mesh.material.opacity=opacity;mesh.receiveShadow=false;
+const waterVertex=`
+ #include <fog_pars_vertex>
+ varying vec3 waterPosition;
+ void main(){
+  waterPosition=(modelMatrix*vec4(position,1.0)).xyz;
+  vec4 mvPosition=modelViewMatrix*vec4(position,1.0);
+  gl_Position=projectionMatrix*mvPosition;
+  #include <fog_vertex>
+ }`;
+const waterFragment=`
+ #include <fog_pars_fragment>
+ varying vec3 waterPosition;
+ uniform vec3 shallowColor,deepColor,skyColor,sunColor,sunDirection;
+ uniform vec2 flow;
+ uniform float time,shoreZ,shoreDirection,shallowWidth,foamStrength;
+ void main(){
+  vec2 p=waterPosition.xz;
+  float shoreDistance=(p.y-shoreZ)*shoreDirection;
+  if(foamStrength>0.0)shoreDistance+=0.19*sin(p.x*0.69)+0.085*sin(p.x*2.6+time);
+  if(shoreDistance<0.0)discard;
+  float depthMix=smoothstep(0.35,shallowWidth,shoreDistance);
+  vec3 color=mix(shallowColor,deepColor,depthMix);
+  float opacity=mix(0.37,1.0,depthMix);
+  vec2 waveUV=p-flow*time;
+  float a=sin(dot(waveUV,vec2(0.67,1.7))+0.8*sin(waveUV.x*1.35-waveUV.y*0.49));
+  float b=sin(dot(waveUV,vec2(-1.38,1.1))+0.85*sin(waveUV.y*1.21+waveUV.x*0.58));
+  float ripple=0.5+0.5*(0.62*a+0.38*b);
+  float crest=smoothstep(0.77,0.99,ripple)*(0.58+0.42*smoothstep(-0.2,0.8,sin(waveUV.x*2.7+waveUV.y*0.6)));
+  vec3 normal=normalize(vec3(a*0.12,1.0,b*0.14));
+  vec3 eye=normalize(cameraPosition-waterPosition);
+  float fresnel=pow(1.0-max(0.0,dot(normal,eye)),3.0);
+  float foam=0.0;
+  if(foamStrength>0.0){
+   float edge=smoothstep(0.03,0.13,shoreDistance)
+              *(1.0-smoothstep(0.21,0.58,shoreDistance+0.12*b))
+              *(0.63+0.37*smoothstep(-0.68,0.77,a));
+   float curl=(1.0-smoothstep(0.075,0.23,abs(shoreDistance-0.72-0.14*sin(waveUV.x*1.42))))
+              *smoothstep(0.37,0.9,a)*0.4;
+   foam=clamp(edge+curl,0.0,1.0)*foamStrength;
+  }
+  color=mix(color*(0.88+ripple*0.16),skyColor,min(0.5,fresnel*0.35+crest*mix(0.09,0.2,foamStrength)));
+  color=mix(color,vec3(0.79,0.96,0.90),foam);
+  opacity=mix(opacity,1.0,clamp(foam+crest*0.27,0.0,1.0));
+  #ifdef WATER_REFLECTION
+   float glint=pow(max(0.0,dot(reflect(-sunDirection,normal),eye)),43.0);
+   color+=sunColor*glint*(0.055+0.34*crest);
+  #endif
+  gl_FragColor=vec4(color,opacity);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  #include <fog_fragment>
+ }`;
+function applyWaterQuality(){
+ const waves=quality>0,reflection=quality===3;
+ for(const {surface,bottom,stillGeometry,wavesMaterial,wavesGeometry} of waterSurfaces){
+  bottom.visible=waves;
+  surface.material=waves?wavesMaterial:stillWaterMaterial;
+  surface.geometry=waves?wavesGeometry:stillGeometry;
+  if(Boolean(wavesMaterial.defines.WATER_REFLECTION)!==reflection){
+   wavesMaterial.defines=reflection?{WATER_REFLECTION:1}:{};
+   wavesMaterial.needsUpdate=true;
+  }
+ }
+}
+function stillWaterGeometry(width,length,direction,shallowWidth,shallow,deep,bottom){
+ // Na niskiej jakości gradient jest zapisany w kolorach wierzchołków jednej płaszczyzny.
+ const stops=[0,0.25*shallowWidth,0.5*shallowWidth,0.75*shallowWidth,shallowWidth,length];
+ const geometry=new THREE.PlaneGeometry(width,length,1,stops.length-1);
+ const position=geometry.attributes.position,colors=[],color=new THREE.Color();
+ if(direction<0)stops.reverse();
+ for(let row=0;row<stops.length;row++){
+  const d=stops[row],t=THREE.MathUtils.smoothstep(d,0.35,shallowWidth),y=direction*(length/2-d);
+  color.copy(shallow).lerp(deep,t).lerp(bottom,0.63*(1-t));
+  for(let col=0;col<2;col++){
+   position.setY(row*2+col,y);
+   colors.push(color.r,color.g,color.b);
+  }
+ }
+ geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+ return geometry;
+}
+const stillWaterMaterial=new THREE.MeshBasicMaterial({vertexColors:true});
+function waterPlane({shore,direction,shallowWidth,shallow,deep,bottomColor,bottomTexture,flow,foamStrength}){
+ const width=400,length=180,edgeOverlap=foamStrength>0?0.35:0;
+ const bottomDepth=shallowWidth+1;
+ const bottom=plane(width,bottomDepth+0.4,0,shore+direction*(bottomDepth-0.4)/2,bottomColor,0.003,bottomTexture);
+ const shallowTint=new THREE.Color(shallow),deepTint=new THREE.Color(deep);
+ const stillGeometry=stillWaterGeometry(width,length,direction,shallowWidth,shallowTint,deepTint,new THREE.Color(bottomColor));
+ const wavesMaterial=new THREE.ShaderMaterial({
+  transparent:true,depthWrite:false,fog:true,
+  uniforms:{
+   ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
+   shallowColor:{value:shallowTint},deepColor:{value:deepTint},
+   skyColor:skyUniforms.horizon,
+   sunColor:{value:sun.color},sunDirection:{value:sunDir},
+   time:waterTime,flow:{value:new THREE.Vector2(...flow)},
+   shoreZ:{value:shore},shoreDirection:{value:direction},
+   shallowWidth:{value:shallowWidth},foamStrength:{value:foamStrength}
+  },
+  vertexShader:waterVertex,fragmentShader:waterFragment
+ });
+ const wavesGeometry=new THREE.PlaneGeometry(width,length+2*edgeOverlap);
+ const surface=new THREE.Mesh(wavesGeometry,wavesMaterial);
+ surface.rotation.x=-Math.PI/2;surface.position.set(0,0.07,shore+direction*length/2);
+ groundTarget.add(surface);
+ waterSurfaces.push({surface,bottom,stillGeometry,wavesMaterial,wavesGeometry});
 }
 plane(240,240,0,0,0x8cc063,0,'grass');
 plane(96,16,0,-38,0xb3bf72,0.005,'grass');
@@ -858,8 +958,7 @@ const groundSea=new THREE.Group();scene.add(groundSea);groundSea.visible=false;g
 plane(260,260,0,40,0x8cc063,0,'grass');
 plane(110,17,0,-11.5,0xf0dca0,0.006,'sand');
 plane(100,8,0,0,0xd8d2c4,0.008,'stone');plane(100,6,0,0,0x6e6e6a,0.012,'asphalt');for(let i=-48;i<48;i+=4)plane(1.8,0.25,i+1,0,0xf1efe8,0.017);
-waterPlane(-110,0x2e86c1,0.86);
-{const f=plane(110,1.2,0,-20.2,0xffffff,0.08);f.material.transparent=true;f.material.opacity=0.8;}
+waterPlane({shore:-20,direction:-1,shallowWidth:9.3,shallow:0x56cfbd,deep:0x175e87,bottomColor:0xdbbc80,bottomTexture:'sand',flow:[0.13,0.53],foamStrength:1});
 groundTarget=groundTown;
 let mapId='zakopane';
 // ===== Okolice map: nie do rozwalenia, tylko tło, żeby mapa nie urywała się pustką =====
@@ -894,7 +993,7 @@ const groundPort=new THREE.Group();scene.add(groundPort);groundPort.visible=fals
  plane(100,8,0,0,0xc9c6be,0.008,'stone');plane(100,6,0,0,0x6e6e6a,0.012,'asphalt');for(let i=-48;i<48;i+=4)plane(1.8,0.25,i+1,0,0xf1efe8,0.017);
  plane(40,38,-27,25,0xb9a68e,0.007,'stone');plane(56,1.8,18,17,0x5a5048,0.009);plane(56,0.2,18,16.5,0x9a9a9a,0.011);plane(56,0.2,18,17.5,0x9a9a9a,0.011);
  plane(30,26,28,31,0x9a9890,0.007,'stone');
- waterPlane(-112,0x2c5f7c,0.9);
+ waterPlane({shore:-22,direction:-1,shallowWidth:4.7,shallow:0x528c91,deep:0x23495d,bottomColor:0x7d7a64,bottomTexture:'stone',flow:[0.15,0.11],foamStrength:0});
  groundTarget=groundTown;}
 decorRing(groundPort,{seed:21,houses:90,trees:90,treeH:5,minZ:-21,walls:[0x8d9aa6,0x6f7d8a,0xb5452f,0xa9a49a,0x3c6e9e],roofs:[0x5a5a62,0x7a3a2a],leaves:[0x4f8a42,0x3f7a3a],hedge:0x6b6b66,tall:true});
 const groundKrk=new THREE.Group();scene.add(groundKrk);groundKrk.visible=false;
@@ -903,8 +1002,9 @@ const groundKrk=new THREE.Group();scene.add(groundKrk);groundKrk.visible=false;
  plane(48,44,22,-24,0xb9a68e,0.006,'stone');
  plane(100,8,0,0,0xbdb8ae,0.007,'stone');plane(100,5,0,0,0x5d5d59,0.012,'asphalt');for(let i=-48;i<48;i+=4)plane(1.8,0.25,i+1,0,0xf1efe8,0.017);
  plane(32,22,-30,16,0x6f9a48,0.006,'grass');plane(100,3,0,31,0xc9c0ae,0.008,'stone');
- {const w=new THREE.Mesh(new THREE.PlaneGeometry(400,180),new THREE.MeshLambertMaterial({color:0x3f7fa8,transparent:true,opacity:0.92}));w.rotation.x=-Math.PI/2;w.position.set(0,0.07,123);groundKrk.add(w);}
+ waterPlane({shore:33,direction:1,shallowWidth:6.1,shallow:0x759d9a,deep:0x355d6a,bottomColor:0x8e8368,bottomTexture:'sand',flow:[0.55,-0.06],foamStrength:0});
  groundTarget=groundTown;}
+applyWaterQuality();
 decorRing(groundKrk,{seed:41,houses:100,trees:150,treeH:5,maxZ:33,walls:[0xe8c890,0xd8a080,0xe0b8a0,0xc8b090,0xf0d8b0],roofs:[0x9a3c28,0x7a3a2a],leaves:[0x4f8a42,0x3f7a3a],hedge:0x3f7a3a});
 const groundPoz=new THREE.Group();scene.add(groundPoz);groundPoz.visible=false;
 {groundTarget=groundPoz;
@@ -2997,7 +3097,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1209234840';
+const BUILD='1209235332';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
