@@ -313,6 +313,9 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #startBtn{width:100%;min-height:62px;font-size:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
 #startBtn span{font:700 11px Rubik,sans-serif;letter-spacing:0;margin-top:4px;color:#f6e7c8}
 #backFromCharacters{width:100%;min-height:42px;font-size:13px;margin-top:6px}
+#story{z-index:60;background:rgba(10,10,16,.78)}
+.story-card img{display:block;width:100%;max-height:34vh;object-fit:cover;border-radius:10px;border:3px solid #f2b705;margin:0 0 8px}
+.story-card .tut-text{font-size:15px;line-height:1.45;min-height:88px}
 </style>
 </head>
 <body>
@@ -425,6 +428,16 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
   </section>
 </div>
 
+<div id="story" class="panel hide">
+  <section class="card screen-card story-card" aria-labelledby="storyTitle">
+    <img id="storyImg" alt="" onerror="this.style.display='none'">
+    <p class="tut-step" id="storyStep">1/3</p>
+    <h2 id="storyTitle" tabindex="-1"></h2>
+    <p id="storyText" class="tut-text"></p>
+    <button class="btn play-btn" id="storyNext" type="button">Dalej</button>
+    <button class="btn alt" id="storySkip" type="button">Pomiń</button>
+  </section>
+</div>
 <div id="end" class="panel hide">
   <section class="card screen-card" aria-labelledby="rank">
     <h2 id="rank" tabindex="-1">Koniec rundy</h2>
@@ -1612,6 +1625,73 @@ function metroWreck(M,pdx,pdz){M.g.visible=false;const pl=Math.hypot(pdx,pdz)||1
    const ax=(x-P.x)/pl*6*near+(Math.random()-0.5)*5,az=(z-P.z)*2*near+(Math.random()-0.5)*5-pdz/pl*4*near;
    spawnRaw(x,y,z,col,(j===2||j===3)&&side?GLASS:METAL,ax,2+Math.random()*6*near+j*0.6,az);}}
  queueBoom(M.x,1,M.Z,3,8,0.05,true);dustBurst(M.x,0.5,M.Z,METAL,24,4,true);}
+// ===== BOSS w finale Warszawy: po upadku Pałacu Kultury wjeżdża czołg (3 szarże) i 2 policyjne śmigłowce (1 szarża, kiedy nurkują nisko). =====
+const boss={on:false,won:false,tank:null,helis:[],shells:[],kills:0,hitT:0};
+function bossTankMesh(){const g=new THREE.Group();scene.add(g);g.visible=false;const C=0x4a5a32,D=0x343f24,K=0x1e1e1e;
+ box3(3.2,0.9,4.6,C,0,0.75,0,g);box3(3.4,0.7,4.8,K,0,0.35,0,g);for(const x of[-1.45,1.45])for(let z=-1.8;z<=1.81;z+=0.9)box3(0.5,0.5,0.5,0x3a3a3a,x,0.35,z,g);
+ const tur=new THREE.Group();tur.position.y=1.2;g.add(tur);box3(2,0.7,2.2,D,0,0.35,0,tur);const barrel=box3(0.3,0.3,2.8,0x2a2a22,0,0.45,1.9,tur);box3(0.5,0.3,0.6,C,0.5,0.85,-0.4,tur);
+ for(const[x,z]of[[-0.9,-1.4],[0.7,1.2],[-0.4,0.6]])box3(0.8,0.06,0.9,0x2e3a1e,x,1.21,z,g);
+ return{g,tur,barrel,x:0,z:0,dir:0,hp:3,stun:0,fireT:3,dead:false,kx:0,kz:0};}
+function bossHeliMesh(){const g=new THREE.Group();scene.add(g);g.visible=false;const B=0x2f4f9e,W=0xf2f2f2;
+ box3(1.6,1.4,3,B,0,0,0,g);box3(1.62,0.3,3.02,W,0,-0.25,0,g);box3(1.4,0.8,0.9,0x9fd3ef,0,0.15,1.3,g);box3(0.4,0.4,3,B,0,0.25,-2.8,g);box3(0.1,1,0.7,W,0.25,0.6,-4.1,g);
+ for(const x of[-0.7,0.7])box3(0.12,0.12,2.6,0x2a2a2e,x,-1.05,0,g);
+ const rot=new THREE.Group();rot.position.y=0.9;g.add(rot);box3(7,0.08,0.35,0x1e1e1e,0,0,0,rot);box3(0.35,0.08,7,0x1e1e1e,0,0,0,rot);
+ const red=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.2,0.3),new THREE.MeshBasicMaterial({color:0xff2020}));red.position.set(-0.4,0.8,0.6);g.add(red);
+ const blue=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.2,0.3),new THREE.MeshBasicMaterial({color:0x2050ff}));blue.position.set(0.4,0.8,0.6);g.add(blue);
+ return{g,rot,red,blue,x:0,z:0,y:12,a:0,dive:0,diveT:5,dead:false,fall:0,vy:0};}
+const shellMat=new THREE.MeshBasicMaterial({color:0xff3a2a,transparent:true,opacity:0.6,depthWrite:false});
+function bossReset(){boss.on=false;boss.won=false;boss.kills=0;boss.hitT=0;if(boss.tank)boss.tank.g.visible=false;for(const h of boss.helis)h.g.visible=false;
+ for(const sh of boss.shells){scene.remove(sh.mark);scene.remove(sh.ball);}boss.shells.length=0;}
+function bossStart(){if(!boss.tank){boss.tank=bossTankMesh();boss.helis=[bossHeliMesh(),bossHeliMesh()];}
+ const T=boss.tank,a=Math.random()*6.283;Object.assign(T,{x:Math.max(-40,Math.min(40,P.x+Math.cos(a)*30)),z:Math.max(-40,Math.min(40,P.z+Math.sin(a)*30)),hp:3,stun:0,fireT:4,dead:false,kx:0,kz:0});T.g.visible=true;
+ boss.helis.forEach((h,n)=>{Object.assign(h,{a:n*Math.PI,y:16,dive:0,diveT:6+n*3.5,dead:false,fall:0,vy:0});h.x=P.x+Math.cos(h.a)*40;h.z=P.z+Math.sin(h.a)*40;h.g.visible=true;h.g.rotation.set(0,0,0);});
+ boss.on=true;boss.kills=0;destroyedBy['Boss']=0;timeLeft+=30;sirenSound();shake=Math.max(shake,0.8);
+ toast('BOSS! Czołg i 2 śmigłowce · +30 s');popup('CZOŁG: 3 SZARŻE!',P.x,4,P.z,'red');}
+function bossHitPlayer(msg){if(invulnT>0||hitCd>0||scatterT>0)return;hitCd=1.3;slowT=1.5;combo=0;hitsTaken++;
+ if(hitsTaken>=3)scatterBoar();else{toast(msg+' '+hitsTaken+'/3');noise(0.3,800,0.25,'bandpass');haptic(90);}}
+function bossKill(name,x,z){boss.kills++;destroyedBy['Boss']=boss.kills;score+=name==='CZOŁG'?5000:2500;popup(name+' ZNISZCZONY! +'+(name==='CZOŁG'?5000:2500),x,4,z,'red');thump();haptic(220);shake=Math.max(shake,1.4);hitStop=0.08;
+ if(boss.kills>=3){boss.won=true;toast('WARSZAWA ZDOBYTA! Koniec kampanii');}}
+function bossDebris(x,y,z,cols,n,sp){for(let k=0;k<n;k++)spawnRaw(x+(Math.random()-0.5)*3,y+Math.random()*1.5,z+(Math.random()-0.5)*3,cols[k%cols.length],k%5?METAL:GLASS,(Math.random()-0.5)*sp,3+Math.random()*sp*0.8,(Math.random()-0.5)*sp);}
+function updBoss(dt){if(mapId!=='warszawa'||state!=='play')return;
+ if(!boss.on){const m=MISSIONS[mi];if(m&&m.boss&&!boss.won)bossStart();return;}
+ const sc=Math.max(1,P.scale*0.55),R=1.6*sc+0.8*P.scale;boss.hitT=Math.max(0,boss.hitT-dt);
+ // czołg
+ const T=boss.tank;if(!T.dead){T.g.scale.setScalar(sc);const dx=P.x-T.x,dz=P.z-T.z,d=Math.hypot(dx,dz)||1;
+  if(T.stun>0){T.stun-=dt;T.x+=T.kx*dt;T.z+=T.kz*dt;T.kx*=Math.exp(-dt*3);T.kz*=Math.exp(-dt*3);T.g.rotation.z=Math.sin(clock*20)*0.06*T.stun;}
+  else{let a=Math.atan2(dx,dz)-T.dir;while(a>Math.PI)a-=6.283;while(a<-Math.PI)a+=6.283;T.dir+=a*Math.min(1,dt*1.2);const v=d>9?4+P.level*0.3:1.2;T.x+=Math.sin(T.dir)*v*dt;T.z+=Math.cos(T.dir)*v*dt;T.g.rotation.z=0;
+   T.fireT-=dt;if(T.fireT<=0&&d<40){T.fireT=3.2;const tx=P.x+Math.sin(P.dir)*P.spd*0.8,tz=P.z+Math.cos(P.dir)*P.spd*0.8;
+    const mark=new THREE.Mesh(new THREE.RingGeometry(1.4*sc,2*sc,24),shellMat);mark.rotation.x=-Math.PI/2;mark.position.set(tx,0.08,tz);scene.add(mark);
+    const ball=new THREE.Mesh(new THREE.SphereGeometry(0.3*sc,8,6),new THREE.MeshBasicMaterial({color:0x2a2a22}));scene.add(ball);
+    boss.shells.push({x0:T.x,z0:T.z,x:tx,z:tz,t:0,T:1.3,mark,ball});noise(0.25,140,0.5,'lowpass');thump();shake=Math.max(shake,0.35);}}
+  T.x=Math.max(-46,Math.min(46,T.x));T.z=Math.max(-46,Math.min(46,T.z));T.g.position.set(T.x,0,T.z);T.g.rotation.y=T.dir;
+  let ta=Math.atan2(dx,dz)-T.dir;T.tur.rotation.y=ta;
+  netRemote=true;query(T.x+Math.sin(T.dir)*2.4*sc,T.z+Math.cos(T.dir)*2.4*sc,1.9*sc,i=>{if(vy[i]<2.2*sc)breakV(i,Math.sin(T.dir)*5,2+Math.random()*3,Math.cos(T.dir)*5,false);});netRemote=false;
+  if(d<R&&boss.hitT<=0&&scatterT<=0){
+   if(P.dash>0||mode==='tornado'){T.hp--;boss.hitT=0.9;T.stun=1.6;T.kx=-dx/d*12;T.kz=-dz/d*12;P.spd*=0.4;invulnT=Math.max(invulnT,0.8);
+    bossDebris(T.x,1.2*sc,T.z,[0x4a5a32,0x343f24,0x1e1e1e],24,8);thump();haptic(160);shake=Math.max(shake,1);
+    if(T.hp<=0){T.dead=true;T.g.visible=false;queueBoom(T.x,1,T.z,5,13,0.05,true);bossDebris(T.x,1,T.z,[0x4a5a32,0x343f24,0x1e1e1e,0x2a2a22],140,14);bossKill('CZOŁG',T.x,T.z);}
+    else popup('CZOŁG '+(3-T.hp)+'/3!',T.x,3.5,T.z,'gold');}
+   else{P.x-=dx/d*1.5;P.z-=dz/d*1.5;P.spd*=0.2;bossHitPlayer('Czołg cię rozjechał! Użyj szarży');}}}
+ // pociski
+ for(let n=boss.shells.length-1;n>=0;n--){const sh=boss.shells[n];sh.t+=dt;const k=Math.min(1,sh.t/sh.T);
+  sh.ball.position.set(sh.x0+(sh.x-sh.x0)*k,2+Math.sin(k*Math.PI)*9,sh.z0+(sh.z-sh.z0)*k);sh.mark.material.opacity=0.35+0.4*Math.abs(Math.sin(clock*12));
+  if(k>=1){queueBoom(sh.x,0.5,sh.z,2.6,8,0,true);dustBurst(sh.x,0.4,sh.z,BRICK,14,2.5,true);if(Math.hypot(P.x-sh.x,P.z-sh.z)<2.2+P.scale*0.5)bossHitPlayer('Trafił cię pocisk!');
+   scene.remove(sh.mark);scene.remove(sh.ball);sh.mark.geometry.dispose();sh.ball.geometry.dispose();boss.shells.splice(n,1);}}
+ // śmigłowce
+ const blink=Math.sin(clock*18)>0;
+ for(const h of boss.helis){if(!h.g.visible)continue;h.g.scale.setScalar(sc);h.rot.rotation.y+=dt*28;h.red.visible=blink;h.blue.visible=!blink;
+  if(h.dead){h.vy-=20*dt;h.y+=h.vy*dt;h.g.rotation.y+=dt*9;h.g.rotation.z=0.5;h.g.position.set(h.x,h.y,h.z);
+   if(h.y<0.8){h.g.visible=false;queueBoom(h.x,0.8,h.z,4.5,12,0,true);bossDebris(h.x,0.8,h.z,[0x2f4f9e,0xf2f2f2,0x9fd3ef,0x1e1e1e],90,12);}continue;}
+  h.a+=dt*0.45;h.diveT-=dt;let tx=P.x+Math.cos(h.a)*16,tz=P.z+Math.sin(h.a)*16,ty=11+3*Math.sin(clock+h.a);
+  if(h.diveT<=0&&h.dive<=0){h.dive=3.2;h.diveT=7+Math.random()*3;toast('Śmigłowiec nurkuje! Szarża!');}
+  if(h.dive>0){h.dive-=dt;tx=P.x;tz=P.z;ty=h.dive>0.8?1.6*sc:8;}
+  const sp=h.dive>0?5:2.5;h.x+=(tx-h.x)*Math.min(1,dt*sp*0.4);h.z+=(tz-h.z)*Math.min(1,dt*sp*0.4);h.y+=(ty-h.y)*Math.min(1,dt*1.8);
+  h.g.position.set(h.x,h.y,h.z);h.g.rotation.y=Math.atan2(P.x-h.x,P.z-h.z);h.g.rotation.x=h.dive>0?0.25:0.08;
+  const d=Math.hypot(P.x-h.x,P.z-h.z);
+  if(h.y<3.2*sc&&d<R+0.6&&boss.hitT<=0&&scatterT<=0){
+   if(P.dash>0||mode==='tornado'){h.dead=true;h.vy=4;boss.hitT=0.6;bossDebris(h.x,h.y,h.z,[0x2f4f9e,0xf2f2f2,0x9fd3ef],30,9);bossKill('ŚMIGŁOWIEC',h.x,h.z);}
+   else{h.dive=0;bossHitPlayer('Śmigłowiec cię trącił! Szarżą go zestrzelisz');}}}
+}
 function updMetro(dt){if(mapId!=='warszawa'||state!=='play')return;const M=metro;
  if(M.dead>0){M.dead-=dt;M.g.visible=false;if(M.dead<=0){M.on=true;M.x=-70;M.dir=1;M.wait=2;}return;}
  if(M.wait>0){M.wait-=dt;M.g.visible=false;return;}M.g.visible=true;M.x+=M.dir*15*dt;M.g.position.set(M.x,0,M.Z);M.g.rotation.y=M.dir>0?0:Math.PI;
@@ -2589,7 +2669,8 @@ const MISSIONS_WAW=[
  {t:'Przewróć wieżę kontroli lotów',name:'Wieża kontroli lotów',need:1,lvl:4},
  {t:'Rozwal Zamek Królewski',name:'Zamek Królewski',need:1,lvl:4},
  {t:'Rozwal Stadion Narodowy',name:'Stadion Narodowy',need:1,lvl:5},
- {t:'FINAŁ: przewróć Pałac Kultury i Nauki',name:'Pałac Kultury',need:1,lvl:6}
+ {t:'Przewróć Pałac Kultury i Nauki',name:'Pałac Kultury',need:1,lvl:6},
+ {t:'BOSS: czołg (3 szarże) i 2 śmigłowce',name:'Boss',boss:true,need:3,lvl:6}
 ];
 const MISSIONS_KRK=[
  {t:'Rozwal 4 stoiska z obwarzankami',name:'Obwarzanki',need:4,lvl:1},
@@ -2634,16 +2715,16 @@ const MISSIONS_PORT=[
 ];
 // Kolejność kampanii: 1 Zakopane → 2 Nad morzem → 3 Port Gdańsk. Miasteczko to rozdział dodatkowy.
 const TORNADO_MAPS=['zakopane','morze','port','poznan','krakow','warszawa'];
-const MAPS={zakopane:{name:'Zakopane',m:()=>MISSIONS_ZAK,need:null,story:'Rozdział 1. Dzik schodzi z Tatr i odkrywa, że Zakopane jest zbudowane z klocków. Krupówki, Gubałówka i na koniec Wielka Krokiew.'},
+const MAPS={zakopane:{name:'Zakopane',m:()=>MISSIONS_ZAK,need:null,story:'Rozdział 1. Dzik wyrusza na poszukiwanie Napoju Mocy. Najpierw Zakopane: Krupówki, Gubałówka i na koniec Wielka Krokiew.'},
  morze:{name:'Kołobrzeg',m:()=>MISSIONS_SEA,need:['zakopane',2],story:'Rozdział 2. Wakacje w Kołobrzegu nad Bałtykiem: parawany, molo, statek Pirat i wielka latarnia morska na finał.'},
- warszawa:{name:'Warszawa',m:()=>MISSIONS_WAW,need:['krakow',2],story:'Rozdział 6, finał kampanii. Wieczorna Warszawa w neonach: metro, które pędzi przez miasto, lotnisko Okęcie z samolotami, Stadion Narodowy, Zamek Królewski, Kolumna Zygmunta i na koniec Pałac Kultury i Nauki.'},
+ warszawa:{name:'Warszawa',m:()=>MISSIONS_WAW,need:['krakow',2],story:'Rozdział 6, finał kampanii. Wieczorna Warszawa w neonach: metro, które pędzi przez miasto, lotnisko Okęcie z samolotami, Stadion Narodowy, Zamek Królewski, Kolumna Zygmunta i na koniec Pałac Kultury i Nauki. Na końcu czeka czołg, dwa śmigłowce i Napój Mocy.'},
  krakow:{name:'Kraków',m:()=>MISSIONS_KRK,need:['poznan',2],story:'Rozdział 5. Wieczór w Krakowie: Rynek z Sukiennicami, dorożki, obwarzanki, Barbakan i Wawel. Nad Wisłą czeka Smok Wawelski, który zieje ogniem, a na finał Kościół Mariacki.'},
  poznan:{name:'Poznań nocą',m:()=>MISSIONS_POZ,need:['port',2],story:'Rozdział 4. Zimowa noc w Poznaniu: Betlejem Poznańskie na placu Wolności i Starym Rynku. Diabelski młyn, kramy, koksowniki i Ratusz z koziołkami. Każde rozwalone światło gaśnie.'},
  port:{name:'Port Gdańsk',m:()=>MISSIONS_PORT,need:['morze',2],story:'Rozdział 3. Dzik trafia do portu w Gdańsku: kontenery, beczki z paliwem i dźwigi stoczni. Tu wszystko wybucha!'},
  miasto:{name:'DEMOLKA · Miasteczko',m:()=>[],need:null,demolka:true,story:'Tryb DEMOLKA: 70 sekund i całe miasteczko do rozwalenia. Bez misji, rośniesz szybciej, a stacja paliw, butle z gazem, fajerwerki i auta wybuchają. ★ za 35%, ★★ za 55%, ★★★ za 75% zniszczeń.'}};
 let MISSIONS=MISSIONS_TOWN;
 let mi=0,mDone=0;const tgtV=new THREE.Vector3();
-function missionProg(m){return Math.min(m.need,m.scare?scared:m.chain?chainMax:(destroyedBy[m.name]||0));}
+function missionProg(m){return Math.min(m.need,m.boss?boss.kills:m.scare?scared:m.chain?chainMax:(destroyedBy[m.name]||0));}
 // Za misję +6 s (wcześniej 12, przez co w Miasteczku zostawało ponad minutę). Po finale runda kończy się sama po 4,5 s,
 // a pozostały czas zamienia się na premię: +1% wyniku za każdą sekundę (maks. +60%) plus 500 zł za sekundę.
 const MISSION_TIME=6;let finishT=0,timeBonus=0;
@@ -2670,6 +2751,7 @@ function updMissions(){
 function missionTarget(){
  if(mi>=MISSIONS.length)return null;const m=MISSIONS[mi];let best=null,bd=1e9;
  if(m.name==='Metro'&&metro.g.visible)return[metro.x,2,metro.Z];
+ if(m.boss&&boss.on){let b=null,bd=1e9;const cand=[];if(boss.tank&&!boss.tank.dead)cand.push([boss.tank.x,2,boss.tank.z]);for(const h of boss.helis)if(!h.dead&&h.g.visible)cand.push([h.x,Math.min(h.y,4),h.z]);for(const c of cand){const d=Math.hypot(c[0]-P.x,c[2]-P.z);if(d<bd){bd=d;b=c;}}return b;}
  if(m.chain){for(const o of objs){if(!o.explode||o.exploded)continue;const d=Math.hypot(o.cx-P.x,o.cz-P.z);if(d<bd){bd=d;best=[o.cx,2,o.cz];}}return best;}
  if(m.scare){for(const p of ppl){if(p.scaredT>0)continue;const d=Math.hypot(p.x-P.x,p.z-P.z);if(d<bd){bd=d;best=[p.x,1.2,p.z];}}return best;}
  for(const o of objs){if(o.name!==m.name||o.done||o.broken>=o.total)continue;const d=Math.hypot(o.cx-P.x,o.cz-P.z);if(d<bd){bd=d;best=[o.cx,2,o.cz];}}
@@ -3456,7 +3538,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1210004020';
+const BUILD='1210005224';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -3640,7 +3722,7 @@ function startGame(m){
  if(mapId==='poznan'){P.x=P.px=0;P.z=P.pz=6;}
  if(mapId==='krakow'){P.x=P.px=0;P.z=P.pz=6;}
  if(mapId==='warszawa'){P.x=P.px=0;P.z=P.pz=-8;}
- cracking.length=0;metro.x=-70;metro.dir=1;metro.wait=3;metro.dead=0;metro.on=true;score=0;combo=0;comboT=0;maxCombo=0;destroyed=0;timeLeft=mapId==='miasto'?70:GAME_T+5*roundUpgrades.time;xpBoost=mapId==='miasto'?3.2:1;demoTotal=Math.max(1,objs.reduce((a,o)=>a+o.total,0));
+ cracking.length=0;bossReset();metro.x=-70;metro.dir=1;metro.wait=3;metro.dead=0;metro.on=true;score=0;combo=0;comboT=0;maxCombo=0;destroyed=0;timeLeft=mapId==='miasto'?70:GAME_T+5*roundUpgrades.time;xpBoost=mapId==='miasto'?3.2:1;demoTotal=Math.max(1,objs.reduce((a,o)=>a+o.total,0));
  state='play';$('menu').classList.add('hide');$('end').classList.add('hide');$('hud').classList.remove('hide');$('act').classList.remove('hide');$('mini').classList.remove('hide');$('zoom').classList.remove('hide');$('rotL').classList.remove('hide');$('rotR').classList.remove('hide');camYaw=camYawT=0;
  $('act').textContent=m==='dzik'?'Szarża':'Wir';$('act').classList.toggle('dzik',m==='dzik');
  resetMissions();resetChase();
@@ -3651,7 +3733,7 @@ function startGame(m){
 function endGame(){
  if(state!=='play')return;
  state='end';stopInput();syncAudio();syncGameplay();
- hideRoundUi();
+ hideRoundUi();if(boss.won&&mapId==='warszawa')setTimeout(()=>showStory('outro'),700);
  const ranks=mode==='dzik'?['Prosiaczek','Dzik z lasu','Postrach osiedla','Burmistrz rozwałki','Legenda powiatu']:['Wietrzyk','Wichura','Trąba','Huragan','Kataklizm'];
  $('rank').textContent=ranks[Math.min(4,Math.floor(Math.log2(1+score/1500)))];
  const roundScore=Math.round(score);
@@ -3901,11 +3983,27 @@ function tutDone(){try{localStorage.setItem('rozwalka_tut','1');}catch(e){}start
 $('tutNext').onclick=()=>{if(tutI<TUT.length-1){tutI++;tutShow();}else tutDone();};$('tutSkip').onclick=tutDone;
 function playWithTut(m){if(tutSeen()){startGame(m);return;}tutMode=m;tutI=0;tutShow();showMenu('tutMenu','tutTitle');}
 var selChar='dzik';
+// Krótka historia: intro przed pierwszą grą w Zakopanem, outro po pokonaniu bossa w Warszawie.
+const STORY={intro:{img:'ui/intro.png',pages:[
+ ['Dzik z Gubałówki','Pod Gubałówką żył sobie mały dzik. Ryjem nie przesunął nawet szyszki, a inne dziki się z niego śmiały.'],
+ ['Legenda o Napoju Mocy','Stary baca opowiedział mu legendę: gdzieś w Polsce ukryty jest Napój Mocy. Kto go wypije, staje się najsilniejszym dzikiem na świecie.'],
+ ['Wyprawa!','Dzik rusza w Polskę: Zakopane, Kołobrzeg, Gdańsk, Poznań, Kraków i Warszawa. Po drodze rozwala wszystko, co stanie mu na drodze. Im więcej rozwalisz, tym bardziej rośniesz. Ruszamy!']]},
+ outro:{img:'ui/outro.png',pages:[
+ ['Warszawa zdobyta!','Pałac Kultury leży, czołg rozbity, śmigłowce w kawałkach. W gruzach coś błyszczy: złota butelka z napisem NAPÓJ MOCY.'],
+ ['Napój Mocy','Dzik wypija go jednym łykiem. Rośnie, świeci i ryczy tak, że trzęsie się cała Warszawa. Teraz jest najsilniejszym dzikiem w Polsce.'],
+ ['Koniec kampanii','Wraca do lasu pod Gubałówką. Nikt już się z niego nie śmieje. Dzięki za grę! Czekają jeszcze Tornado, Demolka i Online.']]}};
+let storyK=null,storyI=0,storyCb=null;
+function storyShow(){const S=STORY[storyK],pg=S.pages[storyI];$('storyStep').textContent=(storyI+1)+'/'+S.pages.length;$('storyTitle').textContent=pg[0];$('storyText').textContent=pg[1];$('storyNext').textContent=storyI<S.pages.length-1?'Dalej':(storyK==='intro'?'Zaczynamy!':'Zamknij');}
+function showStory(k,cb){storyK=k;storyI=0;storyCb=cb||null;const im=$('storyImg');im.style.display='';im.src=STORY[k].img;storyShow();$('story').classList.remove('hide');try{$('storyTitle').focus({preventScroll:true});}catch(e){}}
+function closeStory(){$('story').classList.add('hide');try{localStorage.setItem('rozwalka_'+storyK,'1');}catch(e){}const cb=storyCb;storyCb=null;if(cb)cb();}
+$('storyNext').onclick=()=>{if(storyI<STORY[storyK].pages.length-1){storyI++;storyShow();}else closeStory();};
+$('storySkip').onclick=closeStory;
+function storySeen(k){try{return localStorage.getItem('rozwalka_'+k)==='1';}catch(e){return true;}}
 function renderStart(){if(selChar==='tornado'&&!tornadoUnlocked())selChar='dzik';for(const[id,b]of[['dzik','pDzik'],['tornado','pTor']]){$(b).classList.toggle('sel',selChar===id);$(b).setAttribute('aria-pressed',String(selChar===id));}
  $('startSub').textContent=(selChar==='tornado'?'Tornado':'Dzik')+' · '+(mapId==='miasto'?'Demolka':MAPS[mapId].name);}
 $('pDzik').onclick=()=>{selChar='dzik';renderStart();};
 $('pTor').onclick=()=>{if(!tornadoUnlocked()){const st=loadStars();toast('Tornado: 3★ na wszystkich mapach ('+TORNADO_MAPS.map(id=>MAPS[id].name+' '+(st[id]||0)+'★').join(', ')+')');return;}selChar='tornado';renderStart();};
-$('startBtn').onclick=()=>{if(selChar==='tornado'&&tornadoUnlocked())startGame('tornado');else playWithTut('dzik');};
+$('startBtn').onclick=()=>{if(selChar==='tornado'&&tornadoUnlocked())startGame('tornado');else if(mapId==='zakopane'&&!storySeen('intro'))showStory('intro',()=>playWithTut('dzik'));else playWithTut('dzik');};
 renderTornado();
 $('again').onclick=()=>{if(NET.on){netLeave();showMenu('onlineMenu','onlineTitle');return;}restartRound();};
 $('toMenu').onclick=()=>{if(NET.on)netLeave();if(!adPending)showMenu('mainMenu','menuTitle');};
@@ -3960,7 +4058,7 @@ function frame(now){requestAnimationFrame(frame);
  processDirty();
  updChunks(dt);
  if(statDirty){stat.instanceMatrix.needsUpdate=true;statDirty=false;}
- updLife(dt);updBooms(dt);if(state==='play')updMissions();updDebris(dt);updCracks(dt);updDragon(dt);updMetro(dt);updNight(dt);updateDust(dt);updChase(dt);updModels(dt);chaseVisual();updNet(dt);updCamera(realDt);updArrow();if(state==='play')updMini(realDt);{const f=cine>0;$('film').classList.toggle('hide',!f);if(f){$('mission').style.visibility=$('arrow').style.visibility='hidden';}else if($('mission').style.visibility){$('mission').style.visibility=$('arrow').style.visibility='';}}if(state==='play')updHud();
+ updLife(dt);updBooms(dt);if(state==='play')updMissions();updDebris(dt);updCracks(dt);updDragon(dt);updMetro(dt);updBoss(dt);updNight(dt);updateDust(dt);updChase(dt);updModels(dt);chaseVisual();updNet(dt);updCamera(realDt);updArrow();if(state==='play')updMini(realDt);{const f=cine>0;$('film').classList.toggle('hide',!f);if(f){$('mission').style.visibility=$('arrow').style.visibility='hidden';}else if($('mission').style.visibility){$('mission').style.visibility=$('arrow').style.visibility='';}}if(state==='play')updHud();
  if(state==='menu')updateMenuEffects(now);
  else{if(menuLast!==null)updateMenuEffects(now);render();}}
 requestAnimationFrame(frame);

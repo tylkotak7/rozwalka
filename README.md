@@ -232,3 +232,5 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 - Rozwalone metro rozsypuje się na klocki w kształcie wagonów (z małym wybuchem), zamiast znikać.
 - Kamera: nowy poziom oddalenia 4x (domyślny przy starcie), mgła odsunięta dużo dalej na wszystkich mapach.
 - Wybór mapy mieści się na jednym ekranie (mapy po 3 w rzędzie, Demolka i Online obok siebie). Dzik/Tornado się tylko zaznacza, gra rusza dużym przyciskiem START (z podpisem postać · mapa).
+- Finał Warszawy: po Pałacu Kultury ostatnia misja BOSS (+30 s). Czołg jedzie przez miasto, miażdży klocki i strzela pociskami (czerwony krąg = miejsce wybuchu); trzeba go trafić szarżą 3 razy. Dwa policyjne śmigłowce krążą nad dzikiem i co kilka sekund nurkują nisko: jedna szarża w nurkującego = zestrzelony. Wygrana kończy kampanię.
+- Historia: intro przed pierwszą grą w Zakopanem (dzik rusza w Polskę po Napój Mocy) i outro po pokonaniu bossa. Obrazki: ui/intro.png i ui/outro.png (jeśli ich nie ma, karta pokazuje sam tekst).
