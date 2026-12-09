@@ -206,3 +206,4 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 - Przy pierwszym uruchomieniu gra pyta „Jak nazywa się twój dzik?” (nick, min. 2 znaki), potem zmiana w Rekordach.
 - Rundy Tornadem nie liczą się do rekordów map ani do top 5 online (tylko dzik).
 - Mapa nad morzem nazywa się teraz Kołobrzeg. Latarnia jest szersza i wyższa (promień 6, 74 klocki wysokości, biało-czerwone pasy, galeria) i stoi na ceglanym forcie.
+- Wybór mapy: kampania u góry, pod paskiem „Inne tryby” wyraźne kafle DEMOLKA (czerwony, 70 s · bez misji) i ONLINE (niebieski).

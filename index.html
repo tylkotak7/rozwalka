@@ -266,6 +266,14 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #end .coin-reward{margin:4px 0;font-size:14px}
 #end .btn{min-height:48px;margin-top:6px}
 #end .end-links{margin-top:6px}
+/* Inne tryby wyraźnie oddzielone od kampanii */
+.maps-sep{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin:10px 0 2px;font:400 13px Bungee,Rubik,sans-serif;color:#ffd35a;letter-spacing:.06em}
+.maps-sep::before,.maps-sep::after{content:"";flex:1;height:6px;background:var(--hz);border-radius:2px}
+.map.mode-tile{background:#2a1512!important;border:3px solid #ff5a1f!important;opacity:1;color:#ff8a3d;box-shadow:inset 0 0 0 2px #000!important}
+.map.mode-tile>span:first-child{font:400 20px Bungee,Rubik,sans-serif;letter-spacing:.04em}
+.map.mode-tile .st{font:700 11px Rubik,sans-serif;color:#f6e7c8}
+#mapTown.on{outline:3px solid #ffd35a;outline-offset:-7px}
+#mapOnline.mode-tile{background:#0f2230!important;border-color:#3aa8e0!important;color:#7fd6ff}
 </style>
 </head>
 <body>
@@ -321,8 +329,9 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
       <button id="mapPort" class="map" type="button" aria-pressed="false">Port Gdańsk</button>
       <button id="mapPoz" class="map" type="button" aria-pressed="false">Poznań nocą</button>
       <button id="mapKrk" class="map" type="button" aria-pressed="false">Kraków</button>
-      <button id="mapTown" class="map" type="button" aria-pressed="false">Miasteczko</button>
-      <button id="mapOnline" class="map" type="button">ONLINE<span class="st">pojedynek na żywo · DEMOLKA</span></button>
+      <div class="maps-sep" aria-hidden="true">Inne tryby</div>
+      <button id="mapTown" class="map mode-tile" type="button" aria-pressed="false">Miasteczko</button>
+      <button id="mapOnline" class="map mode-tile" type="button"><span>ONLINE</span><span class="st">pojedynek na żywo z drugim graczem</span></button>
     </div>
     <p id="mapStory" class="map-story"></p>
     <div class="pick">
@@ -3392,7 +3401,7 @@ function renderMaps(){const st=loadStars();
  for(const[id,btn]of Object.entries(MAP_BTN)){const b=$(btn),ok=mapUnlocked(id),n=MAPS[id].need;
   b.classList.toggle('locked',!ok);b.classList.toggle('on',id===mapId);b.setAttribute('aria-pressed',String(id===mapId));
   b.innerHTML='';const t=document.createElement('span');t.textContent=MAPS[id].name;const s2=document.createElement('span');s2.className='st';
-  s2.textContent=ok?starStr(st[id]||0):'2★ na: '+MAPS[n[0]].name;b.append(t,s2);}
+  s2.textContent=id==='miasto'?'70 s · bez misji · rozwal wszystko '+starStr(st[id]||0):(ok?starStr(st[id]||0):'2★ na: '+MAPS[n[0]].name);if(id==='miasto')t.textContent='DEMOLKA';b.append(t,s2);}
  $('mapStory').textContent=MAPS[mapId].story;if(typeof renderTornado==='function')renderTornado();}
 function pickMap(id){if(!mapUnlocked(id)){const n=MAPS[id].need;toast('Zdobądź '+n[1]+'★ na mapie '+MAPS[n[0]].name);return;}mapId=id;renderMaps();}
 function roundStars(){if(mapId==='miasto'){const pc=demoPct();return (pc>=35?1:0)+(pc>=55?1:0)+(pc>=75?1:0);}const last=MISSIONS[MISSIONS.length-1];return (mDone>=3?1:0)+(mDone>=6?1:0)+((destroyedBy[last.name]||0)>=last.need?1:0);}
