@@ -104,3 +104,8 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 ## Czas rundy
 - Miasteczko startuje z 80 s (Zakopane i morze ze 100 s), ulepszenie Czas dalej dodaje +5 s na poziom.
 - Za misję +6 s (wcześniej +12 s). Po wykonaniu wszystkich misji runda kończy się sama po 4,5 s, a pozostały czas zamienia się na premię 50 zł za sekundę (widać ją na ekranie końca rundy).
+
+## Obrót kamery, okolice map, tornado do odblokowania (Claude)
+- Kamera obraca się przyciskami ⟲ ⟳ (płynnie o 45°), przeciąganiem drugim palcem w trakcie jazdy albo klawiszami Q/E. Joystick i klawisze są liczone względem kamery (`camYaw`), a minimapa obraca się razem z widokiem.
+- Okolice map (`decorRing`): niezniszczalne tło z domów i drzew za żywopłotem/granicą (Miasteczko: przedmieścia, Zakopane: las świerkowy i chaty, Nad morzem: miasteczko i las, morze na północy); drogi ciągną się dalej. Przy krawędzi gracz łagodnie zwalnia, a komunikat mówi, żeby wracał.
+- Tornado odblokowuje się dopiero za 3★ na wszystkich trzech mapach (z `?odblokuj` od razu).
