@@ -2980,6 +2980,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
+const BUILD='1209234626';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -3443,6 +3444,9 @@ sdkReady.then(connectCrazyGames);
 await sdkWindow;
 loadStep(100,'Gotowe!');
 $('loading').classList.add('hide');
+// Samoaktualizacja: jeśli na serwerze jest nowsza wersja niż ta z pamięci telefonu, przeładuj z nowym adresem (omija pamięć podręczną).
+fetch(location.pathname+'?sprawdz='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='([^']+)'/);
+ if(m&&m[1]!==BUILD){const q=new URLSearchParams(location.search);if(q.get('v')===m[1])return;q.set('v',m[1]);location.replace(location.pathname+'?'+q.toString()+location.hash);}}).catch(()=>{});
 {let has='';try{has=localStorage.getItem('rozwalka_nick')||'';}catch(e){}if(has.trim())showMenu();else showMenu('nickMenu','nickTitle');}
 
 let last=performance.now();
