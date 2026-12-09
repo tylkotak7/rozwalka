@@ -102,7 +102,18 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #upgradeShop::backdrop{background:rgba(14,24,30,.66)}
 .shop-header{display:flex;flex:none;align-items:center;justify-content:space-between;gap:8px;text-align:left}
 .shop-balance{flex:none;padding:7px 9px;border-radius:9px;background:#ffe19b;color:#713711;font-size:13px;font-weight:800}
-.shop-list{display:grid;gap:8px;margin:12px 0 0;padding:0 3px 4px 0;min-height:0;max-height:480px;overflow:auto;touch-action:pan-y;overscroll-behavior:contain}
+.shop-sections{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:none;margin-top:12px}
+.shop-sections .btn{min-height:42px;margin:0;padding:6px;font-size:14px;box-shadow:none}
+.shop-sections .btn[aria-pressed="true"]{outline:2px solid var(--gold);outline-offset:-2px;color:var(--gold)}
+.shop-list{display:grid;gap:8px;margin:10px 0 0;padding:0 3px 4px 0;min-height:0;max-height:430px;overflow:auto;touch-action:pan-y;overscroll-behavior:contain}
+.coat-card{display:grid;grid-template-columns:clamp(70px,24vw,110px) minmax(0,1fr);align-items:center;gap:9px}
+.coat-preview{aspect-ratio:16/11;border-radius:7px;background-color:#262321;background-image:url(ui/boar-coats.webp);background-repeat:no-repeat;background-size:400% 100%}
+[data-coat="snow"] .coat-preview{background-position:33.333% center}
+[data-coat="copper"] .coat-preview{background-position:66.667% center}
+[data-coat="night"] .coat-preview{background-position:100% center}
+.coat-card h3{margin-bottom:3px;font-size:15px;line-height:1.15}
+.coat-card .upgrade-buy{flex-wrap:wrap}
+.coat-card .upgrade-buy .btn{font-size:13px}
 .upgrade-card{background:#f1e4c8;border-radius:12px;padding:10px;text-align:left}
 .upgrade-head,.upgrade-buy{display:flex;align-items:center;justify-content:space-between;gap:7px}
 .upgrade-head h3{font-size:16px;line-height:1.13}
@@ -420,10 +431,15 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 
 <dialog id="upgradeShop" class="card screen-card" aria-labelledby="shopTitle">
   <div class="shop-header">
-    <h2 id="shopTitle">Ulepszenia</h2>
+    <h2 id="shopTitle">Sklep</h2>
     <div class="shop-balance">Monety <strong id="shopCoins">0</strong></div>
   </div>
+  <div class="shop-sections" role="group" aria-label="Dział sklepu">
+    <button class="btn alt" type="button" id="shopUpgradesTab" aria-pressed="true" aria-controls="shopList">Ulepszenia</button>
+    <button class="btn alt" type="button" id="shopCoatsTab" aria-pressed="false" aria-controls="coatList">Kolory dzika</button>
+  </div>
   <div id="shopList" class="shop-list" tabindex="0" role="region" aria-label="Lista ulepszeń"></div>
+  <div id="coatList" class="shop-list hide" tabindex="0" role="region" aria-label="Kolory dzika"></div>
   <p id="shopStatus" role="status"></p>
   <form method="dialog"><button class="btn alt" id="closeShop" autofocus>Zamknij</button></form>
 </dialog>
@@ -432,6 +448,15 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
     <div class="upgrade-head"><h3></h3><span class="upgrade-level"></span></div>
     <p class="upgrade-effect"></p>
     <div class="upgrade-buy"><span class="upgrade-cost"></span><button class="btn" type="button">Kup</button></div>
+  </article>
+</template>
+<template id="coatCard">
+  <article class="upgrade-card coat-card">
+    <div class="coat-preview" aria-hidden="true"></div>
+    <div>
+      <h3></h3>
+      <div class="upgrade-buy"><span class="upgrade-cost"></span><button class="btn" type="button">Kup</button></div>
+    </div>
   </article>
 </template>
 
@@ -1038,9 +1063,9 @@ const MAXV=64000;
 const PLASTER=0,GLASS=1,BRICK=2,WOOD=3,METAL=4,LEAVES=5,SNOW=6,SAND=7,LIGHT=8,WATER=9;
 const materials=[
  {mass:1.0,fragments:2,extra:true,size:0.62,spread:0.22,bounce:0.19,drag:0.67,dust:0xd9c4a4,noise:630,volume:0.24,duration:0.12,filter:'bandpass'},
- {mass:0.5,fragments:4,extra:true,size:0.26,spread:0.62,bounce:0.45,drag:0.8,dust:0xdff4fa,noise:4200,volume:0.21,duration:0.09,filter:'highpass',ring:2900},
- {mass:1.8,fragments:2,size:0.76,spread:0.16,bounce:0.13,drag:0.62,dust:0xc08567,noise:270,volume:0.35,duration:0.22,filter:'lowpass'},
- {mass:0.8,fragments:3,size:0.54,spread:0.30,bounce:0.32,drag:0.72,dust:0xcaa16e,noise:1700,volume:0.34,duration:0.075,filter:'bandpass'},
+ {mass:0.5,fragments:4,extra:true,size:0.26,spread:0.62,bounce:0.45,drag:0.8,dust:0xdff4fa,noise:5400,volume:0.2,duration:0.075,filter:'highpass',ring:3100},
+ {mass:1.8,fragments:2,size:0.76,spread:0.16,bounce:0.13,drag:0.62,dust:0xc08567,noise:220,volume:0.38,duration:0.21,filter:'lowpass',ring:115},
+ {mass:0.8,fragments:3,size:0.54,spread:0.30,bounce:0.32,drag:0.72,dust:0xcaa16e,noise:1400,volume:0.37,duration:0.065,filter:'bandpass'},
  {mass:1.4,fragments:1,size:0.87,spread:0.11,bounce:0.52,drag:0.83,dust:0x9ca5ad,noise:1800,volume:0.23,duration:0.15,filter:'bandpass',ring:980},
  {mass:0.4,fragments:4,extra:true,size:0.40,spread:0.35,bounce:0.06,drag:0.48,dust:0x8aac57,noise:950,volume:0.15,duration:0.19,filter:'highpass'},
  {mass:0.45,fragments:3,extra:true,size:0.42,spread:0.5,bounce:0.04,drag:0.35,dust:0xffffff,noise:520,volume:0.2,duration:0.16,filter:'lowpass'},
@@ -1888,9 +1913,18 @@ function dustAttribute(name,size){
 }
 const dustPosition=dustAttribute('position',3),dustTint=dustAttribute('tint',3);
 const dustExtent=dustAttribute('extent',1),dustOpacity=dustAttribute('opacity',1);
+const dustShape=dustAttribute('shape',1);
 const dustVelocity=new Float32Array(DUST_MAX*3),dustLife=new Float32Array(DUST_MAX);
 const dustDuration=new Float32Array(DUST_MAX),dustSize=new Float32Array(DUST_MAX);
 const dustColor=new THREE.Color();
+const dustProfiles=[
+ {speed:1,lift:1,life:1,size:1,growth:1.6,alpha:0.43,fadeIn:15},
+ {speed:1.7,lift:1.45,life:0.62,size:1.02,growth:-0.48,alpha:0.97,fadeIn:40,tint:0xd7f6ff,glow:1.26},
+ {speed:1.38,lift:1.18,life:0.83,size:0.89,growth:0.13,alpha:0.76,fadeIn:21,tint:0xeac288},
+ {speed:0.88,lift:0.63,life:1.22,size:1.33,growth:1.95,alpha:0.53,fadeIn:18,tint:0xc68968},
+ {speed:1.8,lift:1.8,life:0.56,size:0.86,growth:-0.66,alpha:0.93,fadeIn:40,tint:0xffb54c,glow:1.38}
+];
+const dustProfileByMaterial={[GLASS]:1,[LIGHT]:1,[WOOD]:2,[BRICK]:3,[METAL]:4};
 const dust=new THREE.Points(dustGeometry,new THREE.ShaderMaterial({
  uniforms:{pointScale:{value:1}},
  vertexShader:`
@@ -1898,20 +1932,35 @@ const dust=new THREE.Points(dustGeometry,new THREE.ShaderMaterial({
   attribute vec3 tint;
   attribute float extent;
   attribute float opacity;
+  attribute float shape;
   varying vec4 particle;
+  varying float particleShape;
   void main(){
    vec4 viewPosition=modelViewMatrix*vec4(position,1.0);
    gl_Position=projectionMatrix*viewPosition;
    gl_PointSize=clamp(pointScale*extent/max(1.0,-viewPosition.z),1.0,56.0);
    particle=vec4(tint,opacity);
+   particleShape=shape;
   }
  `,
  fragmentShader:`
   varying vec4 particle;
+  varying float particleShape;
   void main(){
    if(particle.a<=0.0)discard;
-   vec2 offset=abs(gl_PointCoord-vec2(0.5));
+   vec2 point=gl_PointCoord-vec2(0.5),offset=abs(point);
    float edge=1.0-smoothstep(0.24,0.5,max(offset.x,offset.y));
+   float kind=abs(particleShape);
+   if(kind==1.0){
+    float center=1.0-smoothstep(0.10,0.23,offset.x+offset.y);
+    float rays=(1.0-smoothstep(0.028,0.084,min(offset.x,offset.y)))
+               *(1.0-smoothstep(0.17,0.48,max(offset.x,offset.y)));
+    edge=max(center,rays*0.93);
+   }else if(kind==2.0||kind==4.0){
+    float slope=sign(particleShape)*0.63;
+    vec2 fiber=abs(vec2(0.78*point.x+slope*point.y,0.78*point.y-slope*point.x));
+    edge=(1.0-smoothstep(0.23,0.46,fiber.x))*(1.0-smoothstep(0.065,0.16,fiber.y));
+   }
    gl_FragColor=vec4(particle.rgb,particle.a*edge);
    #include <tonemapping_fragment>
    #include <colorspace_fragment>
@@ -1927,18 +1976,20 @@ function clearDust(){
  dustGeometry.setDrawRange(0,0);
 }
 function dustBurst(x,y,z,material,count,radius,cloud=false){
- dustColor.setHex(materials[material].dust);
+ const kind=cloud?0:(dustProfileByMaterial[material]||0),profile=dustProfiles[kind];
+ dustColor.setHex(profile.tint??materials[material].dust).multiplyScalar(profile.glow??1);
  for(let n=0;n<count;n++){
   const i=dustHead,k=i*3;
   dustHead=(dustHead+1)%DUST_MAX;dustUsed=Math.max(dustUsed,i+1);
   const angle=fxRandom()*Math.PI*2;
   const dx=Math.cos(angle),dz=Math.sin(angle),distance=fxRandom()*radius;
-  const speed=(cloud?4:2)*(0.35+fxRandom());
+  const speed=(cloud?4:2)*(0.35+fxRandom())*profile.speed;
   dustPosition.setXYZ(i,x+dx*distance,y+fxRandom()*radius*0.24,z+dz*distance);
-  dustVelocity[k]=dx*speed;dustVelocity[k+1]=0.5+fxRandom()*(cloud?2.8:1.55);dustVelocity[k+2]=dz*speed;
+  dustVelocity[k]=dx*speed;dustVelocity[k+1]=(0.5+fxRandom()*(cloud?2.8:1.55))*profile.lift;dustVelocity[k+2]=dz*speed;
   dustTint.setXYZ(i,dustColor.r,dustColor.g,dustColor.b);
-  dustDuration[i]=dustLife[i]=(cloud?0.8:0.25)+fxRandom()*(cloud?0.68:0.36);
-  dustSize[i]=(cloud?0.52:0.17)+fxRandom()*(cloud?0.62:0.21);
+  dustShape.array[i]=i%2===0?kind:-kind;
+  dustDuration[i]=dustLife[i]=((cloud?0.8:0.25)+fxRandom()*(cloud?0.68:0.36))*profile.life;
+  dustSize[i]=((cloud?0.52:0.17)+fxRandom()*(cloud?0.62:0.21))*profile.size;
  }
  dustChanged=true;
 }
@@ -1962,10 +2013,11 @@ function updateDust(dt){
   dustLife[i]=Math.max(0,dustLife[i]-dt);
   if(dustLife[i]===0){dustOpacity.array[i]=0;continue;}
   const k=i*3, remaining=dustLife[i]/dustDuration[i];
+  const profile=dustProfiles[Math.abs(dustShape.array[i])];
   positions[k]+=dustVelocity[k]*dt;positions[k+1]+=dustVelocity[k+1]*dt;positions[k+2]+=dustVelocity[k+2]*dt;
   dustVelocity[k]*=drag;dustVelocity[k+1]*=drag;dustVelocity[k+2]*=drag;
-  dustExtent.array[i]=dustSize[i]*(1+1.6*(1-remaining));
-  dustOpacity.array[i]=0.43*remaining*Math.min(1,(1-remaining)*15);
+  dustExtent.array[i]=dustSize[i]*(1+profile.growth*(1-remaining));
+  dustOpacity.array[i]=profile.alpha*remaining*Math.min(1,(1-remaining)*profile.fadeIn);
   active=true;
  }
  dust.visible=active;
@@ -1973,7 +2025,7 @@ function updateDust(dt){
  dustGeometry.setDrawRange(0,dustUsed);
  dust.material.uniforms.pointScale.value=innerHeight*pixelRatio*camera.projectionMatrix.elements[5]*0.5;
  dustPosition.needsUpdate=dustExtent.needsUpdate=dustOpacity.needsUpdate=true;
- if(dustChanged){dustTint.needsUpdate=true;dustChanged=false;}
+ if(dustChanged){dustTint.needsUpdate=dustShape.needsUpdate=true;dustChanged=false;}
 }
 
 let AC=null,audioOut=null,noiseBuf=null,wind=null,sfxBudget=0,sdkMuted=false;
@@ -2042,8 +2094,8 @@ function materialSound(id){
  const pitch=0.86+fxRandom()*0.28;
  noise(material.volume,material.noise*pitch,material.duration,material.filter);
  if(material.ring)ring(material.ring*pitch,0.11,material.duration);
- if(id===GLASS||id===LIGHT){ring(3600*pitch,0.06,0.18);ring(4700*pitch,0.04,0.25);}
- if(id===WOOD&&fxRandom()<0.5)noise(0.22,2600*pitch,0.04,'highpass');
+ if(id===GLASS||id===LIGHT){ring(3850*pitch,0.07,0.15);ring(4900*pitch,0.04,0.18);}
+ if(id===WOOD&&fxRandom()<0.5)noise(0.24,3000*pitch,0.036,'highpass');
 }
 function thump(){if(!AC||!canHear())return;try{const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.frequency.setValueAtTime(110,t);o.frequency.exponentialRampToValueAtTime(35,t+0.5);g.gain.setValueAtTime(0.6,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.6);o.connect(g).connect(sfxBus||audioOut);o.start(t);o.stop(t+0.65);}catch(e){}noise(0.5,300,0.7,'lowpass');}
 function windStart(){if(!AC||wind)return;try{const s=AC.createBufferSource();s.buffer=noiseBuf;s.loop=true;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=400;const g=AC.createGain();g.gain.value=0.08;s.connect(f).connect(g).connect(sfxBus||audioOut);s.start();wind={s,f,g};}catch(e){}}
@@ -2058,6 +2110,28 @@ boarHead.position.set(0,0.86,0.45);
 // Model dzika z małych klocków. Oś +Z wskazuje przód dzika.
 const BV=0.1;
 const BC={darkFur:0x3b2119,fur:0x75432f,snout:0xb87750,nose:0xd4867f,mane:0x281916,tusk:0xfff0d7,red:0xcf3032,hoof:0x151315};
+const defaultCoat='brown',coatPrice=18000;
+const boarCoats=[
+ {id:defaultCoat,name:'Brązowy',colors:[BC.darkFur,BC.fur,BC.snout,BC.mane]},
+ {id:'snow',name:'Śnieżny',colors:[0x65768a,0xc0ccda,0xe6dccf,0x596275]},
+ {id:'copper',name:'Miedziany',colors:[0x693522,0xc16a38,0xe4a463,0x483025]},
+ {id:'night',name:'Nocny',colors:[0x282743,0x534b78,0x8c779b,0x1d1b32]}
+];
+const recolorSlots=new Map(boarCoats[0].colors.map((hex,i)=>[hex,i]));
+const recolorMeshes=[];
+let activeBoarCoat=defaultCoat;
+function applyBoarCoat(id){
+ if(id===activeBoarCoat)return;
+ const colors=boarCoats.find(coat=>coat.id===id).colors.map(hex=>new THREE.Color(hex));
+ for(const {attribute,vertices} of recolorMeshes){
+  for(let i=0;i<vertices.length;i+=3){
+   const index=vertices[i],tint=colors[vertices[i+1]],shade=vertices[i+2];
+   attribute.setXYZ(index,tint.r*shade,tint.g*shade,tint.b*shade);
+  }
+  attribute.needsUpdate=true;
+ }
+ activeBoarCoat=id;
+}
 // Wspólna tekstura spoin daje kontur wokseli na płaskiej powierzchni.
 const seamSize=32,seamPixels=new Uint8Array(seamSize*seamSize*4);
 for(let y=0;y<seamSize;y++)for(let x=0;x<seamSize;x++){
@@ -2083,7 +2157,12 @@ function setBoarVoxel(cells,x,y,z,tint,shade=1,pupil=false){
  cells.set(boarKey(x,y,z),{x,y,z,tint,shade,pupil});
 }
 function voxMesh(cells,yOffset=0,details=[]){
- const position=[],normal=[],color=[],uv=[],indices=[],tint=new THREE.Color();
+ const position=[],normal=[],color=[],uv=[],indices=[],recolor=[],tint=new THREE.Color();
+ function putColor(hex,shade,faceShade){
+  const slot=recolorSlots.get(hex);
+  if(slot!==undefined)recolor.push(color.length/3,slot,shade*faceShade);
+  color.push(tint.r*faceShade,tint.g*faceShade,tint.b*faceShade);
+ }
  for(const {x,y,z,tint:hex,shade,pupil} of cells.values()){
   tint.setHex(hex).multiplyScalar(shade);
   for(const [n,u,v] of boarFaces){
@@ -2095,7 +2174,7 @@ function voxMesh(cells,yOffset=0,details=[]){
      BV*(y+(n[1]+a*u[1]+b*v[1])*0.5)+yOffset,
      BV*(z+(n[2]+a*u[2]+b*v[2])*0.5)
     );
-    normal.push(...n);color.push(tint.r*faceShade,tint.g*faceShade,tint.b*faceShade);
+    normal.push(...n);putColor(hex,shade,faceShade);
     uv.push((a+1)*0.5,(b+1)*0.5);
    }
    indices.push(start,start+1,start+2,start,start+2,start+3);
@@ -2118,7 +2197,7 @@ function voxMesh(cells,yOffset=0,details=[]){
     const x=(n[0]+a*u[0]+b*v[0])*hx,y=(n[1]+a*u[1]+b*v[1])*hy;
     position.push(cx+x*c-y*s,cy+x*s+y*c+yOffset,cz+(n[2]+a*u[2]+b*v[2])*hz);
     normal.push(n[0]*c-n[1]*s,n[0]*s+n[1]*c,n[2]);
-    color.push(tint.r*faceShade,tint.g*faceShade,tint.b*faceShade);uv.push((a+1)*0.5,(b+1)*0.5);
+    putColor(tone,shade,faceShade);uv.push((a+1)*0.5,(b+1)*0.5);
    }
    indices.push(start,start+1,start+2,start,start+2,start+3);
   }
@@ -2126,7 +2205,9 @@ function voxMesh(cells,yOffset=0,details=[]){
  const geometry=new THREE.BufferGeometry();
  geometry.setAttribute('position',new THREE.Float32BufferAttribute(position,3));
  geometry.setAttribute('normal',new THREE.Float32BufferAttribute(normal,3));
- geometry.setAttribute('color',new THREE.Float32BufferAttribute(color,3));
+ const colorAttribute=new THREE.Float32BufferAttribute(color,3);
+ geometry.setAttribute('color',colorAttribute);
+ recolorMeshes.push({attribute:colorAttribute,vertices:new Float32Array(recolor)});
  geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
  geometry.setIndex(indices);
  const mesh=new THREE.Mesh(geometry,boarMaterial);
@@ -3087,8 +3168,9 @@ const upgrades=[
  {id:'range',name:'Zasięg rozwałki',price:30,effect:'+5% promienia zniszczeń za poziom.'},
  {id:'combo',name:'Magnes combo',price:15,effect:'+0,3 s na podtrzymanie combo za poziom.'}
 ];
-let wallet={coins:0,levels:Object.fromEntries(upgrades.map(({id})=>[id,0]))};
+let wallet={coins:0,levels:Object.fromEntries(upgrades.map(({id})=>[id,0])),ownedCoats:[],boarCoat:defaultCoat};
 let walletStorage=true,purchasePending=false;
+const ownsCoat=id=>id===defaultCoat||wallet.ownedCoats.includes(id);
 
 function readWallet(){
  if(!walletStorage)return;
@@ -3098,6 +3180,10 @@ function readWallet(){
   const saved=JSON.parse(raw);
   wallet.coins=recordNumber(saved?.coins);
   for(const {id} of upgrades)wallet.levels[id]=Math.min(MAX_UPGRADE,recordNumber(saved?.levels?.[id]));
+  wallet.ownedCoats=Array.isArray(saved?.ownedCoats)
+   ?boarCoats.slice(1).map(coat=>coat.id).filter(id=>saved.ownedCoats.includes(id))
+   :[];
+  wallet.boarCoat=ownsCoat(saved?.boarCoat)?saved.boarCoat:defaultCoat;
  }catch(e){}
 }
 async function updateWallet(change){
@@ -3117,6 +3203,8 @@ async function updateWallet(change){
 }
 
 const shopDialog=$('upgradeShop'),shopStatus=$('shopStatus');
+const shopList=$('shopList'),coatList=$('coatList');
+const shopUpgradesTab=$('shopUpgradesTab'),shopCoatsTab=$('shopCoatsTab');
 const priceFor=(item,level)=>item.price*(level+1);
 const shopCards=upgrades.map(item=>{
  const card=$('upgradeCard').content.firstElementChild.cloneNode(true);
@@ -3126,18 +3214,35 @@ const shopCards=upgrades.map(item=>{
  const buy=card.querySelector('button');
  buy.setAttribute('aria-label','Kup ulepszenie: '+item.name);
  buy.onclick=()=>buyUpgrade(item,buy);
- $('shopList').append(card);
+ shopList.append(card);
  return {item,levelLabel:card.querySelector('.upgrade-level'),cost:card.querySelector('.upgrade-cost'),buy};
+});
+const coatCards=boarCoats.map(coat=>{
+ const card=$('coatCard').content.firstElementChild.cloneNode(true);
+ card.dataset.coat=coat.id;
+ card.querySelector('h3').textContent=coat.name;
+ const choose=card.querySelector('button');
+ choose.onclick=()=>chooseCoat(coat,choose);
+ coatList.append(card);
+ return {coat,choose,cost:card.querySelector('.upgrade-cost')};
 });
 function renderShop(){
  $('shopCoins').textContent=fmt(wallet.coins);
- $('closeShop').disabled=purchasePending;
+ $('closeShop').disabled=shopUpgradesTab.disabled=shopCoatsTab.disabled=purchasePending;
  for(const {item,levelLabel,cost,buy} of shopCards){
   const level=wallet.levels[item.id],price=priceFor(item,level);
   const locked=item.available===false,full=level>=MAX_UPGRADE;
   levelLabel.textContent='Poziom '+level+'/'+MAX_UPGRADE;
   cost.textContent=locked?'W przygotowaniu':full?'Maksymalny poziom':'Cena: '+fmt(price);
   buy.disabled=locked||full||wallet.coins<price||purchasePending;
+ }
+ for(const {coat,choose,cost} of coatCards){
+  const owned=ownsCoat(coat.id),equipped=wallet.boarCoat===coat.id;
+  const action=equipped?'Założony':owned?'Załóż':'Kup';
+  choose.textContent=action;
+  choose.setAttribute('aria-label',action+' · '+coat.name);
+  choose.disabled=equipped||purchasePending||(!owned&&wallet.coins<coatPrice);
+  cost.textContent=coat.id===defaultCoat?'Kolor startowy':owned?'Kupiony':fmt(coatPrice)+' monet';
  }
 }
 async function buyUpgrade(item,button){
@@ -3156,12 +3261,43 @@ async function buyUpgrade(item,button){
  shopStatus.textContent=bought?item.name+' · poziom '+wallet.levels[item.id]:'Zakup niedostępny. Sprawdź saldo i poziom.';
  (button.disabled?$('closeShop'):button).focus({preventScroll:true});
 }
+async function chooseCoat(coat,button){
+ if(!shopDialog.open||purchasePending)return;
+ purchasePending=true;
+ renderShop();
+ let bought=false;
+ const changed=await updateWallet(()=>{
+  if(wallet.boarCoat===coat.id)return false;
+  if(!ownsCoat(coat.id)){
+   if(wallet.coins<coatPrice)return false;
+   wallet.coins-=coatPrice;
+   wallet.ownedCoats.push(coat.id);
+   bought=true;
+  }
+  wallet.boarCoat=coat.id;
+  return true;
+ });
+ purchasePending=false;
+ applyBoarCoat(wallet.boarCoat);
+ renderShop();
+ shopStatus.textContent=changed?(bought?'Kupiono i założono: ':'Założono: ')+coat.name:'Wybór niedostępny. Sprawdź saldo.';
+ (button.disabled?$('closeShop'):button).focus({preventScroll:true});
+}
+function showShopSection(coats){
+ shopUpgradesTab.setAttribute('aria-pressed',String(!coats));
+ shopCoatsTab.setAttribute('aria-pressed',String(coats));
+ shopList.classList.toggle('hide',coats);
+ coatList.classList.toggle('hide',!coats);
+ shopStatus.textContent='';
+}
+shopUpgradesTab.onclick=()=>showShopSection(false);
+shopCoatsTab.onclick=()=>showShopSection(true);
 function openShop(){
  if(adPending||shopDialog.open||(state!=='menu'&&state!=='end'))return;
  readWallet();
  renderShop();
- shopStatus.textContent='';
- $('shopList').scrollTop=0;
+ showShopSection(false);
+ shopList.scrollTop=coatList.scrollTop=0;
  shopDialog.showModal();
 }
 shopDialog.addEventListener('cancel',e=>{if(purchasePending)e.preventDefault();});
@@ -3430,6 +3566,7 @@ function hideRoundUi(){
 function startGame(m){
  activateAudio();stopInput();
  readWallet();
+ applyBoarCoat(wallet.boarCoat);
  roundUpgrades={...wallet.levels};
  upgradeRange=1+0.05*roundUpgrades.range;
  mode=m;MISSIONS=MAPS[mapId].m();applyMapLook();netGenWorld();buildStatic();clearDebris();clearDust();collapseQ.length=0;chunks.length=0;dirtyObjs.clear();resetBooms();resetLife();xp=0;playT=0;cine=0;
