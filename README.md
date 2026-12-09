@@ -230,3 +230,4 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 - Warszawa, średnie cele (poz. 2–3): wiaty przystankowe, budki z zapiekankami, stacje Veturilo, słupy ogłoszeniowe, tramwaj, autobus (wybucha). Dwie nowe misje: budki z zapiekankami i tramwaj (14 misji).
 - Stadion Narodowy wali się sektorami trybun (18 sektorów): osuwa się tylko ta część, która straciła podparcie, reszta stoi. Murawa jest teraz na ziemi, nie z klocków.
 - Rozwalone metro rozsypuje się na klocki w kształcie wagonów (z małym wybuchem), zamiast znikać.
+- Kamera: nowy poziom oddalenia 4x (domyślny przy starcie), mgła odsunięta dużo dalej na wszystkich mapach.
