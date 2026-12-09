@@ -248,6 +248,17 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 .rec-sub{font-size:18px!important;margin-top:14px}
 .map-records td,.map-records th{font-size:13px}.map-records small{display:block;font-size:11px;color:#bfb3a0;font-weight:500}
 #recNick{text-transform:none;letter-spacing:0;text-align:left}
+/* Zwarty ekran końca rundy: wszystko na jednym ekranie telefonu */
+#end .screen-card{padding-block:14px}
+#end #rank{font-size:clamp(22px,6.4vw,28px);margin:2px 0 6px;line-height:1.05}
+#end .round-score{margin:0;padding:8px 10px}#end .round-score dd{font-size:clamp(26px,8vw,36px)}
+#end .stars-line{margin:6px 0 2px;font-size:13px;line-height:1.3}#end .stars-line small{display:block;font-size:12px}
+#end #eTop{margin:2px 0;font-size:12px}
+#end .record-badge{margin:4px auto 0;padding:3px 10px;font-size:13px}
+#end .round-stats{margin:8px 0 4px;gap:6px}#end .round-stats div{padding:6px 4px}#end .round-stats dt{font-size:12px}#end .round-stats dd{font-size:clamp(14px,4.2vw,18px);margin-top:2px}
+#end .coin-reward{margin:4px 0;font-size:14px}
+#end .btn{min-height:48px;margin-top:6px}
+#end .end-links{margin-top:6px}
 </style>
 </head>
 <body>
@@ -352,9 +363,9 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
     <p id="eTop" class="small"></p>
     <p class="record-badge hide" id="newRecord">Nowy rekord!</p>
     <dl class="round-stats">
-      <div><dt>Rekord mapy</dt><dd id="eRecord">0 zł</dd></div>
+      <div><dt>Rekord</dt><dd id="eRecord">0 zł</dd></div>
       <div><dt id="eMissionsLab">Misje</dt><dd id="eMissions">0</dd></div>
-      <div><dt>Najdłuższe combo</dt><dd id="eCombo">x0</dd></div>
+      <div><dt>Combo</dt><dd id="eCombo">x0</dd></div>
     </dl>
     <p class="coin-reward">Monety za rundę <strong id="eCoins">+0</strong></p>
     <button class="btn" id="again" type="button">Jeszcze raz</button>
@@ -2736,7 +2747,7 @@ let topCache=null;
 async function fetchTop(){try{const tr=await netTransport();topCache=(await tr.get('top'))||{};}catch(e){topCache=topCache||{};}return topCache;}
 async function submitTop(id,sc){const el=$('eTop');el.textContent='';if(sc<=0)return;try{const tr=await netTransport();
   const cur=await tr.tx('top/'+id,c=>(!c||sc>c.score)?{score:sc,nick:myNick(),at:Date.now()}:undefined);
-  const t=cur||{};if(t.score===sc&&t.nick===myNick())el.textContent='NOWY TOP ONLINE na tej mapie! '+fmt(sc)+' zł';else if(t.score)el.textContent='Top online: '+fmt(t.score)+' zł ('+t.nick+')';
+  const t=cur||{};if(t.score===sc&&t.nick===myNick())el.textContent='NOWY TOP ONLINE!';else if(t.score)el.textContent='Top online '+fmt(t.score)+' zł · '+t.nick;
  }catch(e){}}
 async function renderMapRecords(){const b=loadMapBest(),tb=$('mapRecords');try{$('recNick').value=localStorage.getItem('rozwalka_nick')||'';}catch(e){}
  const draw=t=>{tb.innerHTML='';for(const[id,name]of REC_MAPS){const tr=document.createElement('tr');const th=document.createElement('th');th.scope='row';th.textContent=name;
@@ -2900,7 +2911,7 @@ function endGame(){
   if(got>before){st[mapId]=got;saveStars(st);}
   const el=$('eStars');el.textContent=starStr(got);const sm=document.createElement('small');
   const opened=lockedBefore.filter(id=>mapUnlocked(id));
-  sm.textContent=(timeBonus?'Premia za czas: +'+fmt(timeBonus)+' zł (+1% wyniku za każdą sekundę). ':'')+(opened.length?'Nowa mapa odblokowana: '+MAPS[opened[0]].name+'!':(got>before?'Nowy rekord gwiazdek na mapie '+MAPS[mapId].name:'Najlepiej: '+starStr(Math.max(got,before))+(mapId==='miasto'?' (zniszczono '+demoPct()+'%; 35% = ★, 55% = ★★, 75% = ★★★)':' (3 misje = ★, 6 misji = ★★, finał = ★★★)')));
+  sm.textContent=(timeBonus?'Premia za czas +'+fmt(timeBonus)+' zł · ':'')+(opened.length?'Odblokowana: '+MAPS[opened[0]].name+'!':(got>before?'Nowy rekord gwiazdek!':'Najlepiej '+starStr(Math.max(got,before))+(mapId==='miasto'?' · zniszczono '+demoPct()+'%':'')));
   el.append(sm);renderMaps();}
  $('eCombo').textContent='x'+fmt(maxCombo);
  $('newRecord').classList.toggle('hide',!newScore);

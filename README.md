@@ -194,3 +194,4 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 - Duża konstrukcja (ponad 150 klocków), która ma się przewrócić, najpierw przez ok. 1,3 s pęka: ciemne rysy biegną od podstawy w górę, odpadają kawałki tynku, unosi się pył, trzeszczy i drży kamera (`startCrack`, `updCracks`). Potem obiekt jest sprawdzany ponownie i dopiero wtedy się wali, więc można uciec albo jeszcze go dobić.
 - Muzyka generowana na żywo (WebAudio, bez plików): osobny motyw dla każdej mapy (Zakopane góralskie moll, morze pogodne dur, port ostry, Poznań świąteczny z dzwonkami, DEMOLKA szybka punkowa). W pościgu tempo rośnie o 12% i dochodzi werbel. Przełącznik „Muzyka” w ustawieniach.
 - Głośność: muzyka 0,5, efekty przez wspólną szynę sfxBus na 0,45 (muzyka wyraźnie głośniej niż efekty).
+- Ekran końca rundy zwarty: mniejsze nagłówki i kafelki, krótsze teksty (premia, gwiazdki, top online w jednej linijce), wszystko mieści się na ekranie telefonu bez przewijania.
