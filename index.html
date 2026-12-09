@@ -317,7 +317,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
     <h2 id="characterTitle" tabindex="-1">Kampania: wybierz mapę</h2>
     <div class="maps" role="group" aria-label="Mapa">
       <button id="mapZak" class="map on" type="button" aria-pressed="true">Zakopane</button>
-      <button id="mapSea" class="map" type="button" aria-pressed="false">Nad morzem</button>
+      <button id="mapSea" class="map" type="button" aria-pressed="false">Kołobrzeg</button>
       <button id="mapPort" class="map" type="button" aria-pressed="false">Port Gdańsk</button>
       <button id="mapPoz" class="map" type="button" aria-pressed="false">Poznań nocą</button>
       <button id="mapKrk" class="map" type="button" aria-pressed="false">Kraków</button>
@@ -827,7 +827,7 @@ plane(0.25,12,25.6,-14,0xd63c3c,0.011);plane(0.25,12,36.4,-14,0xd63c3c,0.011);
   const c=new THREE.Mesh(new THREE.ConeGeometry(r*0.36,h*0.36,6),cap);c.position.set(x,h-2-h*0.18+0.4,z);c.rotation.y=m.rotation.y;groundZak.add(c);}}
 const jumpPad=new THREE.Mesh(new THREE.RingGeometry(1.1,1.8,24),new THREE.MeshBasicMaterial({color:0xffd35a,transparent:true,opacity:0.85}));
 jumpPad.rotation.x=-Math.PI/2;jumpPad.position.set(37.5,0.03,-40);groundZak.add(jumpPad);
-// ===== Nad morzem: plaża, morze, deptak =====
+// ===== Kołobrzeg (mapa nad morzem): plaża, morze, deptak =====
 const groundSea=new THREE.Group();scene.add(groundSea);groundSea.visible=false;groundTarget=groundSea;
 plane(260,260,0,40,0x8cc063,0,'grass');
 plane(110,17,0,-11.5,0xf0dca0,0.006,'sand');
@@ -1099,10 +1099,13 @@ function statek(x0,z0){const o=obj('Statek Pirat',4,6,0.35);
 function hotel(x0,z0){const w=28,d=16,h=26,o=obj('Grand Hotel',5,3,0.3);
  box(o,x0,z0,w,h,d,(i,j,k)=>{if(j===h-1)return paint(0x8d8d8d,BRICK);if(j===0)return paint(0xc9c2b2,BRICK);const e=(i===0||i===w-1)?k:i;if(j%3===1&&e%3!==0)return paint(0x8fc6e6,GLASS);if(j%3===0&&(k===d-1||k===0))return paint(0x2f6fa8,METAL);return paint(0xf6f2ea,PLASTER);},true);
  for(let i=10;i<18;i++)for(let j=h;j<h+3;j++)put(o,x0,z0,i,j,d-1,paint(j===h+1?0xd63c3c:0x2f6fa8,METAL));}
-function latarniaMorska(cx,cz){const o=obj('Latarnia morska',6,5,0.3);o.toppleAt=0.55;o.finale=true;const R=4,H=56,x0=cx,z0=cz;
- for(let j=0;j<H;j++){const r=j<46?R-(j/46)*1.2:2.6;for(let i=-5;i<=5;i++)for(let k=-5;k<=5;k++){const d=Math.hypot(i,k);if(d<=r+0.5&&(d>=r-1.05||j===0||j===H-1||j===45)){
-  let c=Math.floor(j/7)%2?paint(0xd63c3c,BRICK):paint(0xffffff,BRICK);if(j>=46&&j<52)c=paint(0xfff1b0,GLASS);if(j>=52)c=paint(0x9e2a22,METAL);put(o,x0,z0,i,j,k,c);}}}
- for(let i=-1;i<=1;i++)for(let k=-1;k<=1;k++)put(o,x0,z0,i,H,k,paint(0x9e2a22,METAL));}
+// Latarnia w Kołobrzegu: szeroka, wysoka wieża w biało-czerwone pasy na ceglanym forcie.
+function latarniaMorska(cx,cz){const o=obj('Latarnia morska',6,5,0.3);o.toppleAt=0.55;o.finale=true;const R=6,H=74,x0=cx,z0=cz,FB=8,FH=7;
+ for(let j=0;j<FH;j++)for(let i=-FB;i<=FB;i++)for(let k=-FB;k<=FB;k++){const d=Math.max(Math.abs(i),Math.abs(k));if(d>FB)continue;if(d<FB-1&&j>0&&j<FH-1)continue;if(j===FH-1&&d===FB&&(i+k)%2)continue;put(o,x0,z0,i,j,k,paint(j===0?0x7a6a5a:(j%2?0x9a3c28:0xa4442e),BRICK));}
+ for(let j=FH;j<H;j++){const r=j<62?R-((j-FH)/(62-FH))*1.6:3.4;for(let i=-R-1;i<=R+1;i++)for(let k=-R-1;k<=R+1;k++){const d=Math.hypot(i,k);if(d<=r+0.5&&(d>=r-1.05||j===FH||j===H-1||j===61)){
+  let c=Math.floor((j-FH)/8)%2?paint(0xd63c3c,BRICK):paint(0xffffff,BRICK);if(j>=62&&j<69)c=paint(0xfff1b0,GLASS);if(j>=69)c=paint(0x9e2a22,METAL);put(o,x0,z0,i,j,k,c);}}}
+ for(let i=-5;i<=5;i++)for(let k=-5;k<=5;k++){const d=Math.hypot(i,k);if(d<=5.4&&d>=4)put(o,x0,z0,i,61,k,paint(0x2a2a30,METAL));}
+ for(let l=0;l<3;l++){const r=2-l;for(let i=-r;i<=r;i++)for(let k=-r;k<=r;k++)put(o,x0,z0,i,H+l,k,paint(0x9e2a22,METAL));}}
 function pensjonatMorze(x0,z0){const w=14,d=10,h=12,o=obj('Pensjonat',4,4,0.35),c=pick([0xf7e3b5,0xcfe8e0,0xf6d0c8,0xdfe6f5]);
  box(o,x0,z0,w,h,d,(i,j,k)=>{if(j===h-1)return paint(0xb5452f,BRICK);if(j===0)return paint(0xa9a49a,BRICK);const e=(i===0||i===w-1)?k:i;
   if(j%3===1&&e%3!==0)return paint(0x8fc6e6,GLASS);if(j%3===0&&k===d-1)return paint(0xffffff,METAL);return paint(c,PLASTER);},true);}
@@ -2177,7 +2180,7 @@ const MISSIONS_SEA=[
  {t:'Zawal molo',name:'Molo',need:1,lvl:4},
  {t:'Przewróć diabelski młyn w lunaparku',name:'Diabelski młyn',need:1,lvl:5},
  {t:'Rozwal Grand Hotel',name:'Grand Hotel',need:1,lvl:5},
- {t:'FINAŁ: przewróć latarnię morską',name:'Latarnia morska',need:1,lvl:6}
+ {t:'FINAŁ: przewróć latarnię w Kołobrzegu',name:'Latarnia morska',need:1,lvl:6}
 ];
 const MISSIONS_KRK=[
  {t:'Rozwal 4 stoiska z obwarzankami',name:'Obwarzanki',need:4,lvl:1},
@@ -2223,7 +2226,7 @@ const MISSIONS_PORT=[
 // Kolejność kampanii: 1 Zakopane → 2 Nad morzem → 3 Port Gdańsk. Miasteczko to rozdział dodatkowy.
 const TORNADO_MAPS=['zakopane','morze','port','poznan','krakow'];
 const MAPS={zakopane:{name:'Zakopane',m:()=>MISSIONS_ZAK,need:null,story:'Rozdział 1. Dzik schodzi z Tatr i odkrywa, że Zakopane jest zbudowane z klocków. Krupówki, Gubałówka i na koniec Wielka Krokiew.'},
- morze:{name:'Nad morzem',m:()=>MISSIONS_SEA,need:['zakopane',2],story:'Rozdział 2. Wakacje nad Bałtykiem: parawany, molo, statek Pirat i latarnia morska na finał.'},
+ morze:{name:'Kołobrzeg',m:()=>MISSIONS_SEA,need:['zakopane',2],story:'Rozdział 2. Wakacje w Kołobrzegu nad Bałtykiem: parawany, molo, statek Pirat i wielka latarnia morska na finał.'},
  krakow:{name:'Kraków',m:()=>MISSIONS_KRK,need:['poznan',2],story:'Rozdział 5. Wieczór w Krakowie: Rynek z Sukiennicami, dorożki, obwarzanki, Barbakan i Wawel. Nad Wisłą czeka Smok Wawelski, który zieje ogniem, a na finał Kościół Mariacki.'},
  poznan:{name:'Poznań nocą',m:()=>MISSIONS_POZ,need:['port',2],story:'Rozdział 4. Zimowa noc w Poznaniu: Betlejem Poznańskie na placu Wolności i Starym Rynku. Diabelski młyn, kramy, koksowniki i Ratusz z koziołkami. Każde rozwalone światło gaśnie.'},
  port:{name:'Port Gdańsk',m:()=>MISSIONS_PORT,need:['morze',2],story:'Rozdział 3. Dzik trafia do portu w Gdańsku: kontenery, beczki z paliwem i dźwigi stoczni. Tu wszystko wybucha!'},
@@ -2742,7 +2745,7 @@ const miniBgPoz=document.createElement('canvas');miniBgPoz.width=miniBgPoz.heigh
 const miniBgSea=document.createElement('canvas');miniBgSea.width=miniBgSea.height=MS;
 {const g=miniBgSea.getContext('2d');g.fillStyle='#7fae55';g.fillRect(0,0,MS,MS);g.fillStyle='#2e86c1';g.fillRect(0,0,MS,mpx(-20));
  g.fillStyle='#f0dca0';g.fillRect(0,mpx(-20),MS,16.5*mk);g.fillStyle='#5d5d59';g.fillRect(0,mpx(-3),MS,6*mk);
- g.fillStyle='#ffffff';g.font='bold 11px Rubik,sans-serif';g.fillText('Bałtyk',mpx(-40),mpx(-36));}
+ g.fillStyle='#ffffff';g.font='bold 11px Rubik,sans-serif';g.fillText('Bałtyk',mpx(-40),mpx(-36));g.fillText('Kołobrzeg',mpx(-44),mpx(44));}
 let miniT=0;
 function updMini(dt){
  miniT-=dt;if(miniT>0)return;miniT=0.12;mH=mapId==='miasto'?82:48;mk=MS/(2*mH);
@@ -2995,7 +2998,7 @@ async function netTransport(){if(NET.tr)return NET.tr;
  NET.uid=NET.tr.uid;return NET.tr;}
 const netStatus=t=>{$('netStatus').textContent=t;};
 // ===== Rekordy na mapach: twój (lokalnie) i top online (Firebase: top/{mapa}) =====
-const REC_MAPS=[['zakopane','Zakopane'],['morze','Nad morzem'],['port','Port Gdańsk'],['poznan','Poznań nocą'],['krakow','Kraków'],['miasto','DEMOLKA']];
+const REC_MAPS=[['zakopane','Zakopane'],['morze','Kołobrzeg'],['port','Port Gdańsk'],['poznan','Poznań nocą'],['krakow','Kraków'],['miasto','DEMOLKA']];
 function loadMapBest(){try{return JSON.parse(localStorage.getItem('rozwalka_mapy')||'{}');}catch(e){return {};}}
 function saveMapBest(id,sc){const b=loadMapBest();if(sc>(b[id]||0)){b[id]=sc;try{localStorage.setItem('rozwalka_mapy',JSON.stringify(b));}catch(e){}}return Math.max(sc,b[id]||0);}
 function myNick(){let n='';try{n=localStorage.getItem('rozwalka_nick')||'';}catch(e){}return n.trim()||'Anonim';}

@@ -205,3 +205,4 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 - Top 5 online na każdą mapę (Firebase `scores/{mapa}/{id}`: wynik, nick, czas; zapis tylko gdy wynik wchodzi do piątki, odczyt `orderByChild('score').limitToLast(5)`). W Rekordach zakładki map, lista 1–5 z podświetleniem twoich wyników i „Twój rekord”. Ekran końca: „NOWY TOP 1 ONLINE!” albo „Jesteś N. w top 5 online!”.
 - Przy pierwszym uruchomieniu gra pyta „Jak nazywa się twój dzik?” (nick, min. 2 znaki), potem zmiana w Rekordach.
 - Rundy Tornadem nie liczą się do rekordów map ani do top 5 online (tylko dzik).
+- Mapa nad morzem nazywa się teraz Kołobrzeg. Latarnia jest szersza i wyższa (promień 6, 74 klocki wysokości, biało-czerwone pasy, galeria) i stoi na ceglanym forcie.
