@@ -84,3 +84,8 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 - Po „Graj” wybierasz mapę: Miasteczko albo Zakopane (link z `#zakopane` od razu zaznacza Zakopane).
 - Zakopane to układ mapy i mechaniki z wersji Claude (Krupówki, Gubałówka z kolejką, Wielka Krokiew ze skokiem dzika i rozbiegiem walącym się odcinkami, śnieg, Tatry, 10 misji) połączone z chatami góralskimi z wersji Codexa (`chata`).
 - Pliki porównawcze `zakopane-claude.html` i `zakopane-codex.html` usunięto; są w historii repo.
+
+## Efekt domina i kopce gruzu (Claude)
+- `occ` to globalna mapa zajętych komórek (wszystkie obiekty). Spadające bryły (`updChunks`) sprawdzają, czy wchodzą w klocki innych obiektów, i miażdżą je (`domino`): pierwsze trafienie obiektu daje „DOMINO! +300” i combo, a trafiony obiekt może stracić podparcie i runąć dalej. Wieżowiec przesunięty na (-38,-27), żeby przewrócony na wschód trafiał w blok.
+- Szybkie odłamki wybijają szyby i liście oraz, przy dużej prędkości, inne klocki; wolne odbijają się od ścian zamiast przez nie przenikać.
+- Zatrzymane odłamki przechodzą do trwałej siatki gruzu (`rubble`, do 14 000 klocków) i podnoszą wysokość kopca (`hmap`), więc gruz się piętrzy i nie znika. Dzik rozkopuje kopce, a tornado podrywa gruz z powrotem w powietrze (`wakeRubble`).
