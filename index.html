@@ -51,13 +51,44 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 .pick button span{display:block;font:500 12px Rubik,sans-serif;margin-top:4px;opacity:.95}
 #pDzik{background:#7a4a22;box-shadow:0 5px 0 #4a2a10}#pTor{background:#5d7080;box-shadow:0 5px 0 #34424e}
 .btn{background:#d6452e;box-shadow:0 5px 0 #8a2414;width:100%;margin-top:10px}.btn.alt{background:#5d7080;box-shadow:0 5px 0 #34424e}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
-.stats div{background:#f1e4c8;border-radius:12px;padding:8px}.stats b{display:block;font-size:22px;font-weight:800;color:#d6452e}
 .small{font-size:12px;opacity:.7}
-.menu-head{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center}
-.menu-head h1{grid-column:2;font-size:clamp(28px,9vw,44px)}
+.menu-screen{
+  background:linear-gradient(180deg,rgba(23,25,30,.55) 0%,rgba(23,25,30,.06) 45%,rgba(23,25,30,.74) 100%);
+  padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+}
+.menu-home{
+  width:min(660px,100%);min-height:min(700px,100%);padding-block:clamp(12px,6vh,52px);
+  display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:32px;text-align:center;
+}
+.game-logo{
+  font-size:clamp(2.6rem,13.7vw,7.5rem);font-weight:800;line-height:1;letter-spacing:-.06em;
+  text-transform:uppercase;color:#fff4db;text-shadow:0 .06em #9b281b,0 .12em #5d1b14,0 .16em .18em #1d1714;
+}
+.menu-actions{width:min(360px,100%);display:grid;gap:12px}
+.menu-actions .btn{margin:0}
+.menu-actions .play-btn{font-size:25px;min-height:60px;background:#d6452e}
+.menu-secondary{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.menu-secondary .btn{display:flex;align-items:center;justify-content:center;gap:6px;padding-inline:5px;font-size:16px;background:#3e515d;box-shadow:0 4px #202f37}
+.settings-gear{font:20px/1 system-ui,sans-serif}
+.screen-card{max-height:100%;overflow:auto;touch-action:pan-y}
+.screen-card h2{color:#a82e1c;font-size:clamp(26px,7vw,34px);line-height:1.08;overflow-wrap:anywhere}
+.screen-card .pick button:focus-visible{outline:3px solid #197948;outline-offset:3px}
+.screen-card h2:focus,.game-logo:focus{outline:none}
+.record-table{width:100%;margin:16px 0 8px;border-collapse:collapse;table-layout:fixed;font-size:clamp(13px,3.8vw,16px)}
+.record-table th,.record-table td{padding:10px 4px;border-bottom:1px solid #ead8b9}
+.record-table thead th{color:#fff;border-radius:8px 8px 0 0;background:#7a4a22}
+.record-table thead th:last-child{background:#5d7080}
+.record-table thead td{width:38%}
+.record-table th[scope="row"]{text-align:left;font-weight:500}
+.record-table tbody td{font-weight:800;overflow-wrap:anywhere}
+.round-score{margin:14px 0;padding:12px;background:#f1e4c8;border-radius:14px}
+.round-score dt,.round-stats dt{font-size:14px}
+.round-score dd{font-size:clamp(32px,9vw,48px);font-weight:800;color:#a82e1c;overflow-wrap:anywhere}
+.round-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0;text-align:center}
+.round-stats div{padding:8px 3px;border-radius:10px;background:#f1e4c8}
+.round-stats dd{margin-top:4px;font-size:clamp(15px,4.7vw,21px);font-weight:800;overflow-wrap:anywhere}
+.card .record-badge{margin:10px auto 0;padding:5px 12px;width:fit-content;border-radius:20px;background:#ffe19b;color:#713711;font-weight:800}
 .icon-button{width:44px;height:44px;border:0;border-radius:12px;display:grid;place-items:center;cursor:pointer}
-#menuSettings{background:#f1e4c8;color:#3a2a1a;font:25px system-ui,sans-serif}
 #pause{background:rgba(30,40,44,.78);color:#fff;pointer-events:auto}
 #pause span{display:block;width:14px;height:16px;border-inline:5px solid currentColor}
 .icon-button:focus-visible,.btn:focus-visible,.setting input:focus-visible,.setting select:focus-visible{outline:3px solid #197948;outline-offset:3px}
@@ -100,35 +131,54 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 <div id="mission" class="hide"><span id="mText"></span><span id="mProg"></span></div>
 <div id="arrow" class="hide"></div>
 
-<div id="menu" class="panel hide">
-  <div class="card">
-    <div class="menu-head">
-      <h1>Rozwałka</h1>
-      <button class="icon-button" id="menuSettings" aria-label="Ustawienia" type="button"><span aria-hidden="true">⚙︎</span></button>
+<div id="menu" class="panel menu-screen hide">
+  <section id="mainMenu" class="menu-home" aria-labelledby="menuTitle">
+    <h1 id="menuTitle" class="game-logo" tabindex="-1">Rozwałka</h1>
+    <div class="menu-actions">
+      <button class="btn play-btn" id="showCharacters" type="button">Graj</button>
+      <div class="menu-secondary">
+        <button class="btn alt" id="showRecords" type="button">Rekordy</button>
+        <button class="btn alt" id="menuSettings" type="button"><span class="settings-gear" aria-hidden="true">⚙︎</span> Ustawienia</button>
+      </div>
     </div>
-    <p>Miasteczko z klocków czeka. Rozwalaj małe rzeczy, rośnij i zrównaj z ziemią nawet bloki.</p>
+  </section>
+  <section id="characterMenu" class="card screen-card hide" aria-labelledby="characterTitle">
+    <h2 id="characterTitle" tabindex="-1">Wybierz postać</h2>
     <div class="pick">
-      <button id="pDzik">Dzik<span>taranuje i szarżuje</span></button>
-      <button id="pTor">Tornado<span>wciąga wszystko</span></button>
+      <button id="pDzik" type="button">Dzik<span>taranuje i szarżuje</span></button>
+      <button id="pTor" type="button">Tornado<span>wciąga wszystko</span></button>
     </div>
     <p class="small">Przeciągnij palcem w dowolnym miejscu, żeby się ruszać. Na komputerze: WASD, spacja i Esc (pauza).</p>
-    <p class="small" id="best"></p>
-  </div>
+    <button class="btn alt" id="backFromCharacters" type="button">Wróć do menu</button>
+  </section>
+  <section id="recordsMenu" class="card screen-card hide" aria-labelledby="recordsTitle">
+    <h2 id="recordsTitle" tabindex="-1">Rekordy</h2>
+    <table class="record-table" aria-labelledby="recordsTitle">
+      <thead><tr><td></td><th scope="col">Dzik</th><th scope="col">Tornado</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Najlepszy wynik</th><td id="recordScoreDzik">0 zł</td><td id="recordScoreTornado">0 zł</td></tr>
+        <tr><th scope="row">Najwięcej misji</th><td id="recordMissionsDzik">0</td><td id="recordMissionsTornado">0</td></tr>
+        <tr><th scope="row">Najdłuższe combo</th><td id="recordComboDzik">x0</td><td id="recordComboTornado">x0</td></tr>
+      </tbody>
+    </table>
+    <button class="btn alt" id="backFromRecords" type="button">Wróć do menu</button>
+  </section>
 </div>
 
 <div id="end" class="panel hide">
-  <div class="card">
-    <h1 id="rank">Koniec!</h1>
-    <div class="stats">
-      <div>Szkody<b id="eScore">0</b></div>
-      <div>Obiekty<b id="eObj">0</b></div>
-      <div>Max combo<b id="eCombo">0</b></div>
-      <div>Poziom<b id="eLvl">1</b></div>
-    </div>
-    <button class="btn" id="again">Jeszcze raz</button>
-    <button class="btn alt" id="toMenu">Zmień postać</button>
+  <section class="card screen-card" aria-labelledby="rank">
+    <h2 id="rank" tabindex="-1">Koniec rundy</h2>
+    <dl class="round-score"><dt>Wynik</dt><dd id="eScore">0 zł</dd></dl>
+    <p class="record-badge hide" id="newRecord">Nowy rekord!</p>
+    <dl class="round-stats">
+      <div><dt>Rekord</dt><dd id="eRecord">0 zł</dd></div>
+      <div><dt>Misje</dt><dd id="eMissions">0</dd></div>
+      <div><dt>Najdłuższe combo</dt><dd id="eCombo">x0</dd></div>
+    </dl>
+    <button class="btn" id="again" type="button">Jeszcze raz</button>
+    <button class="btn alt" id="toMenu" type="button">Menu główne</button>
     <p class="small hide" id="adStatus" role="status"></p>
-  </div>
+  </section>
 </div>
 
 <dialog id="settings" class="card" aria-labelledby="settingsTitle">
@@ -1016,6 +1066,53 @@ function updCamera(dt){
 }
 
 const fmt=n=>Math.round(n).toLocaleString('pl-PL');
+const recordModes={
+ dzik:{score:0,missions:0,combo:0},
+ tornado:{score:0,missions:0,combo:0}
+};
+const recordsKey=character=>'rozwalka_records_'+character;
+const recordNumber=value=>Number.isSafeInteger(value)&&value>=0?value:0;
+function readRecords(character){
+ const best=recordModes[character];
+ try{
+  const legacy=Number(localStorage.getItem('rozwalka_best_'+character));
+  best.score=Math.max(best.score,recordNumber(legacy));
+  const saved=JSON.parse(localStorage.getItem(recordsKey(character)));
+  if(saved){
+   for(const metric of ['score','missions','combo']){
+    best[metric]=Math.max(best[metric],recordNumber(saved[metric]));
+   }
+  }
+ }catch(e){}
+ return best;
+}
+function saveRoundRecords(roundScore){
+ const best=readRecords(mode);
+ const newScore=roundScore>best.score;
+ best.score=Math.max(best.score,roundScore);
+ best.missions=Math.max(best.missions,mDone);
+ best.combo=Math.max(best.combo,maxCombo);
+ try{localStorage.setItem(recordsKey(mode),JSON.stringify(best));}catch(e){}
+ return {best,newScore};
+}
+function renderRecords(){
+ for(const [character,suffix] of [['dzik','Dzik'],['tornado','Tornado']]){
+  const best=readRecords(character);
+  $('recordScore'+suffix).textContent=fmt(best.score)+' zł';
+  $('recordMissions'+suffix).textContent=fmt(best.missions);
+  $('recordCombo'+suffix).textContent='x'+fmt(best.combo);
+ }
+}
+function showMenu(view='mainMenu',focusId){
+ state='menu';
+ $('end').classList.add('hide');
+ const menu=$('menu');
+ for(const screen of menu.children)screen.classList.toggle('hide',screen.id!==view);
+ if(view==='recordsMenu')renderRecords();
+ menu.classList.remove('hide');
+ if(focusId)$(focusId).focus({preventScroll:true});
+}
+
 function updHud(){
  $('score').textContent=fmt(score)+' zł';$('combo').textContent=combo>1?'x'+combo:'';
  const s=Math.max(0,Math.ceil(timeLeft));$('timer').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
@@ -1128,14 +1225,24 @@ function endGame(){
  for(const id of ['hud','act','mission','arrow'])$(id).classList.add('hide');
  const ranks=mode==='dzik'?['Prosiaczek','Dzik z lasu','Postrach osiedla','Burmistrz rozwałki','Legenda powiatu']:['Wietrzyk','Wichura','Trąba','Huragan','Kataklizm'];
  $('rank').textContent=ranks[Math.min(4,Math.floor(Math.log2(1+score/1500)))];
- $('eScore').textContent=fmt(score);$('eObj').textContent=destroyed;$('eCombo').textContent='x'+maxCombo;$('eLvl').textContent=P.level;
- try{const k='rozwalka_best_'+mode,b=+localStorage.getItem(k)||0;if(score>b)localStorage.setItem(k,Math.round(score));}catch(e){}
+ const roundScore=Math.round(score);
+ const {best,newScore}=saveRoundRecords(roundScore);
+ $('eScore').textContent=fmt(roundScore)+' zł';
+ $('eRecord').textContent=fmt(best.score)+' zł';
+ $('eMissions').textContent=mDone+'/'+MISSIONS.length;
+ $('eCombo').textContent='x'+fmt(maxCombo);
+ $('newRecord').classList.toggle('hide',!newScore);
  $('end').classList.remove('hide');
+ $('rank').focus({preventScroll:true});
 }
-function showBest(){try{const a=+localStorage.getItem('rozwalka_best_dzik')||0,b=+localStorage.getItem('rozwalka_best_tornado')||0;$('best').textContent=(a||b)?'Rekordy: dzik '+fmt(a)+' zł, tornado '+fmt(b)+' zł':'';}catch(e){}}
 
+$('showCharacters').onclick=()=>showMenu('characterMenu','characterTitle');
+$('showRecords').onclick=()=>showMenu('recordsMenu','recordsTitle');
+$('backFromCharacters').onclick=()=>showMenu('mainMenu','showCharacters');
+$('backFromRecords').onclick=()=>showMenu('mainMenu','showRecords');
 $('pDzik').onclick=()=>startGame('dzik');$('pTor').onclick=()=>startGame('tornado');
-$('again').onclick=restartRound;$('toMenu').onclick=()=>{if(adPending)return;state='menu';$('end').classList.add('hide');$('menu').classList.remove('hide');showBest();};
+$('again').onclick=restartRound;
+$('toMenu').onclick=()=>{if(!adPending)showMenu('mainMenu','menuTitle');};
 function action(){if(state!=='play'||P.cd>0)return;P.dash=1.2;P.cd=3.5;noise(0.45,mode==='dzik'?180:500,0.5,'lowpass');shake=Math.max(shake,0.25);}
 $('act').addEventListener('pointerdown',e=>{e.stopPropagation();action();});
 addEventListener('keydown',e=>{
@@ -1158,14 +1265,14 @@ const jend=e=>{if(e.pointerId===jid)stopPointer();};
 addEventListener('pointerup',jend);addEventListener('pointercancel',jend);
 addEventListener('blur',stopInput);
 
-genWorld();buildStatic();showBest();resetLife();
+genWorld();buildStatic();resetLife();
 updLife(0);updModels(0);updCamera(0);render();
 loadStep(95,'Kończę przygotowania…');
 sdkReady.then(connectCrazyGames);
 await sdkWindow;
 loadStep(100,'Gotowe!');
 $('loading').classList.add('hide');
-$('menu').classList.remove('hide');
+showMenu();
 
 let last=performance.now();
 function frame(now){requestAnimationFrame(frame);
