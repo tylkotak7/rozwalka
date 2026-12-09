@@ -79,3 +79,8 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 - Minimapa w lewym dolnym rogu (`updMini`, odświeżana co 0,12 s): budynki do rozwalenia (jasne), za duże na teraz (czerwone), zniszczone (wyblakłe), cel misji (pulsujący żółty), auta i strzałka gracza. Dotknięcie powiększa ją albo zmniejsza.
 - Przycisk nad szarżą przełącza oddalenie kamery 1x / 2x / 3x (`ZOOMS`, zapis w localStorage).
 - Przewracanie wieżowca to ujęcie filmowe: czarne pasy, kamera z boku linii upadku, zwolnione tempo (`cine`, `slowMotion`). Panel misji i strzałka chowają się na ten czas.
+
+## Zakopane w głównej grze
+- Po „Graj” wybierasz mapę: Miasteczko albo Zakopane (link z `#zakopane` od razu zaznacza Zakopane).
+- Zakopane to układ mapy i mechaniki z wersji Claude (Krupówki, Gubałówka z kolejką, Wielka Krokiew ze skokiem dzika i rozbiegiem walącym się odcinkami, śnieg, Tatry, 10 misji) połączone z chatami góralskimi z wersji Codexa (`chata`).
+- Pliki porównawcze `zakopane-claude.html` i `zakopane-codex.html` usunięto; są w historii repo.
