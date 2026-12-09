@@ -1250,16 +1250,59 @@ function wiezaRatownika(x0,z0){const o=obj('Wieża ratownika',3,6,0.35);
  for(const[i,k]of[[0,0],[3,0],[0,3],[3,3]])for(let j=0;j<6;j++)put(o,x0,z0,i,j,k,paint(0xffffff,WOOD));
  for(let i=0;i<4;i++)for(let k=0;k<4;k++){put(o,x0,z0,i,6,k,paint(0x8a5a32,WOOD));const e=i===0||i===3||k===0||k===3;for(let j=7;j<9;j++)if(e)put(o,x0,z0,i,j,k,(j===8&&k===3&&(i===1||i===2))?paint(0xcfe9f6,GLASS):paint(i%2?0xe23b2b:0xffffff,WOOD));put(o,x0,z0,i,9,k,paint(0xe23b2b,WOOD));}
  for(let j=9;j<12;j++)put(o,x0,z0,0,j+1,0,paint(0x777777,METAL));put(o,x0,z0,1,12,0,paint(0xe23b2b,PLASTER));}
-function molo(){const o=obj('Molo',4,4,0.2);const x0=-2,z0=-46;
- for(let k=0;k<54;k++)for(let i=0;i<8;i++){put(o,x0,z0,i,3,k,paint(i%2?0xa87849:0x98633b,WOOD));if(i===0||i===7)put(o,x0,z0,i,4,k,paint(0xf6f2ea,WOOD));}
- for(let k=1;k<54;k+=6)for(const i of[0,7])for(let j=0;j<3;j++)put(o,x0,z0,i,j,k,paint(0x5a3a1e,WOOD));
- for(const[i,k]of[[0,0],[7,0],[0,5],[7,5]])for(let j=5;j<8;j++)put(o,x0,z0,i,j,k,paint(0xffffff,WOOD));
- for(let i=0;i<8;i++)for(let k=0;k<6;k++)put(o,x0,z0,i,8,k,paint(k%2?0x2f6fa8:0xffffff,WOOD));}
+function molo(){const o=obj('Molo',4,4,0.2),x0=-5,z0=-46,rows=66;
+ for(let k=0;k<rows;k++){
+  const end=k<14,left=end?0:4,right=end?19:15;
+  for(let i=left;i<=right;i++){
+   put(o,x0,z0,i,3,k,paint(k%3===0?0xad7b4a:0xbf935e,WOOD));
+   const edge=i===left||i===right||k===0||(k===13&&(i<4||i>15));
+   if(edge&&k<rows-6)put(o,x0,z0,i,4,k,paint(0xf6f2ea,WOOD));
+   if(k%6===1&&(i===left+1||i===right-1)){
+    for(let j=0;j<3;j++)put(o,x0,z0,i,j,k,paint(j===0?0x5e625e:0x64462f,j===0?BRICK:WOOD));
+   }
+  }
+ }
+ for(const start of[1,13]){
+  for(const i of[start,start+5])for(const k of[2,10])for(let j=4;j<9;j++)put(o,x0,z0,i,j,k,paint(0xf6f2ea,WOOD));
+  for(let i=start;i<=start+5;i++)for(let k=1;k<=11;k++)put(o,x0,z0,i,9,k,paint(k%2?0x2f6fa8:0xffffff,WOOD));
+ }
+}
 function statek(x0,z0){const o=obj('Statek Pirat',4,6,0.35);
- for(let i=0;i<20;i++){const taper=i<3?3-i:i>15?i-15:0;for(let k=taper;k<8-taper;k++){for(let j=0;j<4;j++){const e=k===taper||k===7-taper||i===0||i===19||j===0;if(e)put(o,x0,z0,i,j,k,paint(j===3?0xd6a560:0x6b3e1e,WOOD));}put(o,x0,z0,i,3,k,paint(0xc89a5a,WOOD));}}
- for(let j=4;j<16;j++)put(o,x0,z0,10,j,4,paint(0x5a3a1e,WOOD));for(let j=4;j<12;j++)put(o,x0,z0,5,j,4,paint(0x5a3a1e,WOOD));
- for(let i=7;i<14;i++)for(let j=8;j<15;j++)if(i!==10)put(o,x0,z0,i,j,4,paint(0x2a2a2a,PLASTER));for(let i=3;i<8;i++)for(let j=6;j<11;j++)if(i!==5)put(o,x0,z0,i,j,4,paint(0xf6f2ea,PLASTER));
- for(let i=8;i<13;i++)put(o,x0,z0,i,15,4,paint(0xe23b2b,PLASTER));}
+ const length=38,width=13,deck=6,center=6;
+ for(let i=0;i<length;i++){
+  const inset=Math.max(0,3-Math.floor(i/2),i-(length-6));
+  const far=width-1-inset;
+  for(let k=inset;k<=far;k++){
+   put(o,x0,z0,i,0,k,paint(0x633822,WOOD));
+   put(o,x0,z0,i,deck,k,paint(k%2?0xc99c62:0xb98a52,WOOD));
+   if(k!==inset&&k!==far&&i!==0&&i!==length-1)continue;
+   for(let j=1;j<deck;j++){
+    const port=(k===inset||k===far)&&j===4&&i>7&&i<32&&i%5===0;
+    put(o,x0,z0,i,j,k,paint(port?0x382a23:j===5?0xd6a560:j===2?0x842d2c:0x6b3e28,WOOD));
+   }
+   put(o,x0,z0,i,deck+1,k,paint(0x8e572f,WOOD));
+  }
+ }
+ for(let i=2;i<=8;i++)for(let k=3;k<=9;k++)for(let j=7;j<=11;j++){
+  if(i===2||i===8||k===3||k===9||j===11)
+   put(o,x0,z0,i,j,k,paint(j===9&&k%2?0xd2a45b:j===11?0x5d3229:0x925c37,WOOD));
+ }
+ for(const {mast,top,half,sailBottom} of[
+  {mast:14,top:25,half:4,sailBottom:14},
+  {mast:26,top:31,half:5,sailBottom:16}
+ ]){
+  for(let j=deck+1;j<=top;j++)put(o,x0,z0,mast,j,center,paint(0x553623,WOOD));
+  for(let j=sailBottom;j<top;j++){
+   const span=j===sailBottom||j===top-1?half-1:half;
+   for(let i=mast-span;i<=mast+span;i++){
+    if(i===mast)continue;
+    const emblem=mast===26&&Math.abs(i-mast)<=2&&j>=21&&j<=24;
+    put(o,x0,z0,i,j,center,paint(emblem?0xf6ebd0:mast===26?0x28272f:0xf0dfbb,PLASTER));
+   }
+  }
+  for(let i=mast+1;i<=mast+4;i++)put(o,x0,z0,i,top,center,paint(0xd63c3c,PLASTER));
+ }
+}
 function hotel(x0,z0){const w=28,d=16,h=26,o=obj('Grand Hotel',5,3,0.3);
  box(o,x0,z0,w,h,d,(i,j,k)=>{if(j===h-1)return paint(0x8d8d8d,BRICK);if(j===0)return paint(0xc9c2b2,BRICK);const e=(i===0||i===w-1)?k:i;if(j%3===1&&e%3!==0)return paint(0x8fc6e6,GLASS);if(j%3===0&&(k===d-1||k===0))return paint(0x2f6fa8,METAL);return paint(0xf6f2ea,PLASTER);},true);
  for(let i=10;i<18;i++)for(let j=h;j<h+3;j++)put(o,x0,z0,i,j,d-1,paint(j===h+1?0xd63c3c:0x2f6fa8,METAL));}
@@ -1656,9 +1699,9 @@ function buildPort(){
  car(-26,36,false);car(40,12,true);car(10,6,false);
 }
 function buildSea(){
- molo();statek(6,-41);latarniaMorska(38,-23);hotel(-38,7);
+ molo();statek(6,-43);latarniaMorska(38,-23);hotel(-38,7);
  wiezaRatownika(-22,-17);wiezaRatownika(20,-17);
- const used=[];const free=(x,z,r)=>!(Math.abs(x)<4.5&&z<-3)&&!(Math.abs(x+21)<4&&z<-12)&&!(Math.abs(x-21)<4&&z<-12)&&!(x>32&&z<-17)&&used.every(([a,b])=>Math.hypot(a-x,b-z)>r);
+ const used=[];const free=(x,z,r)=>Math.abs(x)>3+r/2&&!(Math.abs(x+21)<4&&z<-12)&&!(Math.abs(x-21)<4&&z<-12)&&!(x>32&&z<-17)&&used.every(([a,b])=>Math.hypot(a-x,b-z)>r);
  const place=(n,r,fn)=>{let t=0;while(n>0&&t<400){t++;const x=-44+Math.random()*88,z=-18.5+Math.random()*9.5;if(!free(x,z,r))continue;used.push([x,z]);fn(x,z);n--;}};
  place(14,3.6,(x,z)=>parawan(x,z,Math.random()<0.6));place(2,6,(x,z)=>barPlazowy(x-2,z-1.2));place(6,2.8,(x,z)=>koszPlazowy(x,z));place(10,2.6,(x,z)=>lezak(x,z));place(7,3,(x,z)=>parasol(x,z));place(6,3,(x,z)=>zamekPiasek(x,z));
  const bud=[['Budka z goframi',0xe2a23b,1],['Budka z rybą',0x3c78d6,1],['Budka z lodami',0xe76fa3,1]];
@@ -3394,7 +3437,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1210002852';
+const BUILD='1210003123';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
