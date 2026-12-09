@@ -133,3 +133,9 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 - Nowe obiekty na obrzeżach (`buildTownOuter`): stacja paliw z dystrybutorami, sklepem i zbiornikiem LPG, garaże, hurtownia, kamienice, stoiska z fajerwerkami, szkoła (blok), domy z butlami gazowymi, cysterna, wiejska gazownia i druga stodoła.
 - Wybuchają: butle gazowe, dystrybutory, zbiornik LPG, fajerwerki, beczki, cysterna, gazownia i rozbite auta. Działa ten sam system reakcji łańcuchowych co w Porcie.
 - W DEMOLCE wieżowiec wali się bez zwolnionego tempa i bez filmowej kamery.
+
+## Materiały pękają po swojemu (Claude)
+
+- Szkło pryska drobnymi, płaskimi odpryskami (część błyszczy), ma wysoki brzęk, a większość okruchów znika po upadku zamiast leżeć w kopcu.
+- Drewno łamie się w podłużne drzazgi, które wirują i kładą się płasko, z suchym trzaskiem.
+- Cegła i tynk osiadają: przy zawaleniu większej bryły wychodzi szeroka chmura pyłu i niski pomruk, a kopce gruzu z nich są wyższe (`SHAPE`, `shapeScale`, `toRubble`).

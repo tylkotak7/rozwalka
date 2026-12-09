@@ -651,7 +651,7 @@ const MAXV=46000;
 const PLASTER=0,GLASS=1,BRICK=2,WOOD=3,METAL=4,LEAVES=5,SNOW=6,SAND=7;
 const materials=[
  {mass:1.0,fragments:2,extra:true,size:0.62,spread:0.22,bounce:0.19,drag:0.67,dust:0xd9c4a4,noise:630,volume:0.24,duration:0.12,filter:'bandpass'},
- {mass:0.5,fragments:3,extra:true,size:0.31,spread:0.46,bounce:0.40,drag:0.79,dust:0xbce7ed,noise:3800,volume:0.19,duration:0.10,filter:'highpass',ring:2700},
+ {mass:0.5,fragments:4,extra:true,size:0.26,spread:0.62,bounce:0.45,drag:0.8,dust:0xdff4fa,noise:4200,volume:0.21,duration:0.09,filter:'highpass',ring:2900},
  {mass:1.8,fragments:2,size:0.76,spread:0.16,bounce:0.13,drag:0.62,dust:0xc08567,noise:270,volume:0.35,duration:0.22,filter:'lowpass'},
  {mass:0.8,fragments:3,size:0.54,spread:0.30,bounce:0.32,drag:0.72,dust:0xcaa16e,noise:1700,volume:0.34,duration:0.075,filter:'bandpass'},
  {mass:1.4,fragments:1,size:0.87,spread:0.11,bounce:0.52,drag:0.83,dust:0x9ca5ad,noise:1800,volume:0.23,duration:0.15,filter:'bandpass',ring:980},
@@ -660,6 +660,9 @@ const materials=[
  {mass:0.6,fragments:3,extra:true,size:0.4,spread:0.45,bounce:0.03,drag:0.4,dust:0xe8d49a,noise:420,volume:0.18,duration:0.18,filter:'lowpass'}
 ];
 const paint=(color,material)=>color|(material<<24);
+// Kształt odłamka wg materiału: szkło = płaskie odpryski, drewno = podłużne drzazgi, reszta = kostki.
+const SHAPE=[[1,1,1],[1.1,0.25,0.8],[1,1,1],[0.5,0.42,1.6],[1,0.7,1],[1,1,1],[1,1,1],[1,1,1]];
+function shapeScale(m,sz){const q=SHAPE[m];dum.scale.set(q[0]*sz,q[1]*sz,q[2]*sz);}
 const vx=new Float32Array(MAXV),vy=new Float32Array(MAXV),vz=new Float32Array(MAXV);
 const vcol=new Uint32Array(MAXV),vobj=new Int32Array(MAXV),vmat=new Uint8Array(MAXV),alive=new Uint8Array(MAXV);
 let NV=0;const objs=[];const grid=new Map(),cols=new Map(),cellMap=new Map();
@@ -1089,9 +1092,9 @@ const rgrid=new Map(),hmap=new Map(),hkey=(x,z)=>(Math.floor(x/S)+1000)*4000+(Ma
 function toRubble(i){
  if(rN>=RB)return;const r=rN++;rbx[r]=dpx[i];rby[r]=dpy[i];rbz[r]=dpz[i];rbs[r]=dsize[i];rbm[r]=dmat[i];rba[r]=1;
  deb.getColorAt(i,tc);rbc[r]=tc.getHex();rubble.setColorAt(r,tc);
- dum.position.set(dpx[i],dpy[i],dpz[i]);dum.rotation.set(drx[i],dry[i],0);dum.scale.setScalar(dsize[i]);dum.updateMatrix();rubble.setMatrixAt(r,dum.matrix);
+ dum.position.set(dpx[i],dpy[i],dpz[i]);dum.rotation.set(drx[i],dry[i],0);shapeScale(dmat[i],dsize[i]);dum.updateMatrix();rubble.setMatrixAt(r,dum.matrix);
  rubble.count=rN;rubbleDirty=true;rubble.instanceColor.needsUpdate=true;
- const hk=hkey(dpx[i],dpz[i]);hmap.set(hk,Math.min(4,(hmap.get(hk)||0)+dsize[i]*S*0.8));
+ const hk=hkey(dpx[i],dpz[i]),heavy=dmat[i]===BRICK||dmat[i]===PLASTER;hmap.set(hk,Math.min(heavy?5:4,(hmap.get(hk)||0)+dsize[i]*S*(heavy?1.05:0.8)));
  const g=ck(Math.floor(dpx[i]),Math.floor(dpz[i]));let a=rgrid.get(g);if(!a)rgrid.set(g,a=[]);a.push(r);
  dsize[i]=0;
 }
@@ -1103,6 +1106,7 @@ function wakeRubble(r,ax,ay,az){
 function queryRubble(x,z,rad,cb){const x0=Math.floor(x-rad),x1=Math.floor(x+rad),z0=Math.floor(z-rad),z1=Math.floor(z+rad);
  for(let cx=x0;cx<=x1;cx++)for(let cz=z0;cz<=z1;cz++){const a=rgrid.get(ck(cx,cz));if(!a)continue;for(let n=0;n<a.length;n++){const r=a[n];if(!rba[r])continue;const dx=rbx[r]-x,dz=rbz[r]-z;if(dx*dx+dz*dz<=rad*rad)cb(r);}}}
 function clearDebris(){deb.count=0;dHead=0;rN=0;rubble.count=0;rgrid.clear();hmap.clear();}
+const glint=new THREE.Color(),WHITE=new THREE.Color(0xffffff);
 function spawn(i,ax,ay,az,limit=99){
  const material=materials[vmat[i]];
  const count=Math.min(limit,material.fragments+(material.extra&&fxRandom()<0.5?1:0));
@@ -1121,7 +1125,8 @@ function spawn(i,ax,ay,az,limit=99){
   dsize[d]=material.size*(0.78+fxRandom()*0.39);dmat[d]=vmat[i];dkick[d]=clock;
   drx[d]=dry[d]=0;
   dwx[d]=(fxRandom()-0.5)*spin;dwy[d]=(fxRandom()-0.5)*spin;dsl[d]=0;
-  deb.setColorAt(d,tc);
+  if(vmat[i]===WOOD){dwx[d]+=(fxRandom()-0.5)*9;dwy[d]+=(fxRandom()-0.5)*9;}
+  if(vmat[i]===GLASS&&fxRandom()<0.45){glint.copy(tc).lerp(WHITE,0.55);deb.setColorAt(d,glint);}else deb.setColorAt(d,tc);
  }
  deb.instanceColor.needsUpdate=true;
 }
@@ -1266,6 +1271,8 @@ function materialSound(id){
  const pitch=0.86+fxRandom()*0.28;
  noise(material.volume,material.noise*pitch,material.duration,material.filter);
  if(material.ring)ring(material.ring*pitch,0.11,material.duration);
+ if(id===GLASS){ring(3600*pitch,0.06,0.18);ring(4700*pitch,0.04,0.25);}
+ if(id===WOOD&&fxRandom()<0.5)noise(0.22,2600*pitch,0.04,'highpass');
 }
 function thump(){if(!AC||!canHear())return;try{const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.frequency.setValueAtTime(110,t);o.frequency.exponentialRampToValueAtTime(35,t+0.5);g.gain.setValueAtTime(0.6,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.6);o.connect(g).connect(audioOut);o.start(t);o.stop(t+0.65);}catch(e){}noise(0.5,300,0.7,'lowpass');}
 function windStart(){if(!AC||wind)return;try{const s=AC.createBufferSource();s.buffer=noiseBuf;s.loop=true;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=400;const g=AC.createGain();g.gain.value=0.08;s.connect(f).connect(g).connect(audioOut);s.start();wind={s,f,g};}catch(e){}}
@@ -1681,6 +1688,7 @@ function shatter(c,n){
  const mat=vmat[c.ids[0]];
  dustBurst(ix,0.25,iz,mat,Math.min(90,8+Math.round(size/8)),Math.min(6,0.6+Math.sqrt(size)*0.13),true);
  materialSound(mat);
+ if((mat===BRICK||mat===PLASTER)&&size>40){dustBurst(ix,0.1,iz,mat,Math.min(70,10+Math.round(size/12)),Math.min(9,1.4+Math.sqrt(size)*0.22),true);noise(Math.min(0.45,0.15+size/3000),140,0.9,'lowpass');}
  if(big){thump();haptic(150);shake=Math.max(shake,1.25);}else{shake=Math.max(shake,0.32);haptic(35);}
 }
 // Duża bryła nie pęka naraz: przy każdym kontakcie z ziemią odpada tylko jej dolna część, a reszta dalej się wali.
@@ -1790,8 +1798,8 @@ function updDebris(dt){
      else{dpx[i]-=dvx[i]*dt;dpy[i]-=dvy[i]*dt;dpz[i]-=dvz[i]*dt;dvx[i]*=-0.3;dvz[i]*=-0.3;dvy[i]*=-0.2;}}}}
    const ground=GY*dsize[i]+(hmap.get(hkey(dpx[i],dpz[i]))||0);
    if(dpy[i]<ground){const material=materials[dmat[i]];dpy[i]=ground;if(dvy[i]<0)dvy[i]=-dvy[i]*material.bounce;dvx[i]*=material.drag;dvz[i]*=material.drag;dwx[i]*=0.6;dwy[i]*=0.6;
-   if(Math.abs(dvy[i])<1&&dvx[i]*dvx[i]+dvz[i]*dvz[i]<0.3){dsl[i]=1;dvx[i]=dvy[i]=dvz[i]=0;drx[i]=Math.round(drx[i]/1.5708)*1.5708;toRubble(i);}}
-   dum.position.set(dpx[i],dpy[i],dpz[i]);dum.rotation.set(drx[i],dry[i],0);dum.scale.setScalar(dsize[i]);dum.updateMatrix();deb.setMatrixAt(i,dum.matrix);any=true;}
+   if(Math.abs(dvy[i])<1&&dvx[i]*dvx[i]+dvz[i]*dvz[i]<0.3){dsl[i]=1;dvx[i]=dvy[i]=dvz[i]=0;if(dmat[i]===GLASS&&fxRandom()<0.75){dsize[i]=0;deb.setMatrixAt(i,ZERO);any=true;continue;}drx[i]=dmat[i]===WOOD?0:Math.round(drx[i]/1.5708)*1.5708;toRubble(i);}}
+   dum.position.set(dpx[i],dpy[i],dpz[i]);dum.rotation.set(drx[i],dry[i],0);shapeScale(dmat[i],dsize[i]);dum.updateMatrix();deb.setMatrixAt(i,dum.matrix);any=true;}
  if(any)deb.instanceMatrix.needsUpdate=true;
  if(rubbleDirty){rubble.instanceMatrix.needsUpdate=true;rubbleDirty=false;}
 }
