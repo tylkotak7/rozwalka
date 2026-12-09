@@ -106,9 +106,14 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 .shop-sections .btn{min-height:42px;margin:0;padding:6px;font-size:14px;box-shadow:none}
 .shop-sections .btn[aria-pressed="true"]{outline:2px solid var(--gold);outline-offset:-2px;color:var(--gold)}
 .shop-list{display:grid;gap:8px;margin:10px 0 0;padding:0 3px 4px 0;min-height:0;max-height:430px;overflow:auto;touch-action:pan-y;overscroll-behavior:contain}
-.coat-palette{display:flex;gap:2px;flex:none}
-.coat-palette i{width:12px;height:13px;border:1px solid #fff4d782;border-radius:2px}
-.coat-default .btn{font-size:13px}
+.coat-card{display:grid;grid-template-columns:clamp(70px,24vw,110px) minmax(0,1fr);align-items:center;gap:9px}
+.coat-preview{aspect-ratio:16/11;border-radius:7px;background-color:#262321;background-image:url(ui/boar-coats.webp);background-repeat:no-repeat;background-size:400% 100%}
+[data-coat="snow"] .coat-preview{background-position:33.333% center}
+[data-coat="copper"] .coat-preview{background-position:66.667% center}
+[data-coat="night"] .coat-preview{background-position:100% center}
+.coat-card h3{margin-bottom:3px;font-size:15px;line-height:1.15}
+.coat-card .upgrade-buy{flex-wrap:wrap}
+.coat-card .upgrade-buy .btn{font-size:13px}
 .upgrade-card{background:#f1e4c8;border-radius:12px;padding:10px;text-align:left}
 .upgrade-head,.upgrade-buy{display:flex;align-items:center;justify-content:space-between;gap:7px}
 .upgrade-head h3{font-size:16px;line-height:1.13}
@@ -443,6 +448,15 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
     <div class="upgrade-head"><h3></h3><span class="upgrade-level"></span></div>
     <p class="upgrade-effect"></p>
     <div class="upgrade-buy"><span class="upgrade-cost"></span><button class="btn" type="button">Kup</button></div>
+  </article>
+</template>
+<template id="coatCard">
+  <article class="upgrade-card coat-card">
+    <div class="coat-preview" aria-hidden="true"></div>
+    <div>
+      <h3></h3>
+      <div class="upgrade-buy"><span class="upgrade-cost"></span><button class="btn" type="button">Kup</button></div>
+    </div>
   </article>
 </template>
 
@@ -3156,21 +3170,11 @@ const shopCards=upgrades.map(item=>{
  return {item,levelLabel:card.querySelector('.upgrade-level'),cost:card.querySelector('.upgrade-cost'),buy};
 });
 const coatCards=boarCoats.map(coat=>{
- const card=$('upgradeCard').content.firstElementChild.cloneNode(true);
+ const card=$('coatCard').content.firstElementChild.cloneNode(true);
  card.dataset.coat=coat.id;
  card.querySelector('h3').textContent=coat.name;
- card.querySelector('.upgrade-effect').remove();
- const palette=card.querySelector('.upgrade-level');
- palette.classList.add('coat-palette');
- palette.setAttribute('aria-hidden','true');
- for(const hex of coat.colors){
-  const swatch=document.createElement('i');
-  swatch.style.backgroundColor='#'+hex.toString(16).padStart(6,'0');
-  palette.append(swatch);
- }
  const choose=card.querySelector('button');
  choose.onclick=()=>chooseCoat(coat,choose);
- if(coat.id===defaultCoat)card.classList.add('coat-default');
  coatList.append(card);
  return {coat,choose,cost:card.querySelector('.upgrade-cost')};
 });
@@ -3342,7 +3346,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1210000924';
+const BUILD='1210002409';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
