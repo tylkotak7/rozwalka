@@ -488,7 +488,7 @@ async function bootGame(){
 
 const S=0.5, GY=S*0.46, GAME_T=100;
 const TH=[0,500,1500,2900,5000,8000];
-const UNLOCK_WAW={2:'samochody, wejścia do metra i Syrenka',3:'samoloty, Kolumna Zygmunta i pociąg metra',4:'Zamek Królewski, terminal i wieża kontroli lotów',5:'Stadion Narodowy i wieżowce',6:'PAŁAC KULTURY! Podetnij go z dwóch stron'};
+const UNLOCK_WAW={2:'samochody, wiaty, budki z zapiekankami, Veturilo, wejścia do metra i Syrenka',3:'tramwaj, autobus, samoloty, Kolumna Zygmunta i pociąg metra',4:'Zamek Królewski, terminal i wieża kontroli lotów',5:'Stadion Narodowy i wieżowce',6:'PAŁAC KULTURY! Podetnij go z dwóch stron'};
 const UNLOCK_KRK={2:'dorożki i pomnik Mickiewicza',3:'Barbakan i kamienice',4:'Sukiennice, wieża ratuszowa i Brama Floriańska',5:'Wawel i Smok Wawelski',6:'KOŚCIÓŁ MARIACKI! Podetnij go z dwóch stron'};
 const UNLOCK_POZ={2:'pociąg Mikołaja i karuzela wenecka',3:'szopka i kamienice',4:'choinka miejska i domki budnicze',5:'diabelski młyn',6:'RATUSZ! Podetnij go z dwóch stron'};
 const UNLOCK_PORT={2:'cysterny, wagony i holownik',3:'spichlerze, magazyny i Żuraw',4:'zbiorniki paliwa i dźwigi portowe',5:'kontenerowiec',6:'DŹWIG STOCZNIOWY! Podetnij nogi z dwóch stron'};
@@ -1528,7 +1528,30 @@ function updMetro(dt){if(mapId!=='warszawa'||state!=='play')return;const M=metro
    for(let n=0;n<70;n++)spawnRaw(M.x+(Math.random()-0.5)*18,0.4+Math.random()*2,M.Z+(Math.random()-0.5)*2,pick([0xd8dce4,0x2f4f9e,0xf0c040,0x6ab0e0]),n%4?METAL:GLASS,(Math.random()-0.5)*10,3+Math.random()*6,(Math.random()-0.5)*10);}
   else{P.z+=Math.sign(dz||1)*2.4;P.spd*=0.3;slowT=Math.max(slowT,1.2);shake=Math.max(shake,0.7);if(blockMsgT<=0){toast('Uważaj na metro! Szarżą od poz. 3 je rozwalisz');blockMsgT=2;}}}
  if(Math.random()<dt*6)noise(0.12,200,0.3,'lowpass');}
+function wiataPrzystankowa(x0,z0){const o=obj('Wiata przystankowa',2,8,0.4);
+ for(let i=0;i<8;i++)for(let j=0;j<6;j++)for(let k=0;k<3;k++){const roof=j===5,back=k===0,side=i===0||i===7;if(!roof&&!back&&!side)continue;if(!roof&&back&&j===0&&i>0&&i<7)continue;
+  put(o,x0,z0,i,j,k,roof?paint(0xd8202e,METAL):(back&&j>=2&&j<=4&&i>=2&&i<=5)?paint(0xfff0c8,LIGHT):(i===0||i===7||j===0)?paint(0x3a3f45,METAL):paint(0x9fd0e8,GLASS));}
+ for(let i=1;i<7;i++)put(o,x0,z0,i,1,1,paint(0x8a5a32,WOOD));}
+function budkaZapiekanki(x0,z0){const o=obj('Budka z zapiekankami',2,8,0.4);
+ box(o,x0,z0,7,5,5,(i,j,k)=>{if(j===4)return paint(0xffd24a,PLASTER);if(k===4&&j===2&&i>0&&i<6)return paint(0xfff0b0,LIGHT);if(k===4&&j===1)return paint(0x8a5a32,WOOD);return paint((i+j)%2?0xf2f2f2:0xd8202e,PLASTER);},false);
+ for(let i=1;i<6;i++)put(o,x0,z0,i,5,2,paint(i%2?0xff5a3a:0xffd24a,LIGHT));nightLight(o,x0+1.75,3,z0+2.5,0xffc070,false);}
+function stacjaVeturilo(x0,z0){const o=obj('Stacja Veturilo',2,10,0.4);
+ for(let i=0;i<12;i++){put(o,x0,z0,i,0,0,paint(0x3a3f45,METAL));if(i===0)for(let j=1;j<5;j++)put(o,x0,z0,0,j,0,paint(j===4?0xd8202e:0x2f4f9e,j===4?LIGHT:METAL));
+  else if(i%3===1)for(let k=1;k<4;k++){put(o,x0,z0,i,0,k,paint(0x1e1e1e,METAL));put(o,x0,z0,i,1,k,paint(k===2?0xd8202e:0xf2f2f2,METAL));}else put(o,x0,z0,i,1,0,paint(0x6b7480,METAL));}}
+function slupOgloszeniowy(x0,z0){const o=obj('Słup ogłoszeniowy',2,10,0.4);
+ for(let j=0;j<9;j++)for(let i=0;i<3;i++)for(let k=0;k<3;k++){if(i===1&&k===1&&j<8)continue;put(o,x0,z0,i,j,k,j===8?paint(0x2f5a4a,METAL):j===0?paint(0x3a3f45,METAL):paint(pick([0xffd24a,0xff5a3a,0x3ad8ff,0xf2f2f2,0xa85aff]),PLASTER));}}
+function tramwaj(x0,z0){const o=obj('Tramwaj',3,6,0.35);
+ for(let i=0;i<28;i++)for(let j=0;j<6;j++)for(let k=0;k<5;k++){const sh=i>0&&i<27&&k>0&&k<4&&j>0&&j<5;if(sh)continue;if(j===0&&i%9>1&&i%9<7)continue;
+  const win=j>=2&&j<=3&&(k===0||k===4)&&i%4!==0;put(o,x0,z0,i,j,k,win?paint(0x2a3550,GLASS):paint(j>=4?0xd8202e:j===1?0x2a2a2e:0xf0c040,METAL));}
+ for(let i=6;i<9;i++)put(o,x0,z0,i,6,2,paint(0x3a3f45,METAL));}
+function autobus(x0,z0){const o=obj('Autobus',3,6,0.35);o.explode={r:3.5,p:10,at:0.12};
+ for(let i=0;i<24;i++)for(let j=0;j<6;j++)for(let k=0;k<5;k++){const sh=i>0&&i<23&&k>0&&k<4&&j>0&&j<5;if(sh)continue;if(j===0&&!((i>=2&&i<=4)||(i>=17&&i<=19)))continue;
+  const win=(j===3||j===4)&&(k===0||k===4||i===0)&&i%3!==2;put(o,x0,z0,i,j,k,j===0?paint(0x1e1e1e,METAL):i===0&&j===2&&k>0&&k<4?paint(0xffa040,LIGHT):win?paint(0x2a3550,GLASS):paint(j>=5?0xf2f2f2:j<=1?0xf0c040:0xd8202e,METAL));}
+}
 function buildWarszawa(){
+ wiataPrzystankowa(-8,-7.5);wiataPrzystankowa(6,-7.5);budkaZapiekanki(40,-16);budkaZapiekanki(8,24);
+ stacjaVeturilo(4,20);stacjaVeturilo(36,-30);slupOgloszeniowy(2,-14);slupOgloszeniowy(-34,10.5);slupOgloszeniowy(38,8);
+ tramwaj(18,-15);autobus(-24,-14);
  // Centrum: Pałac Kultury, wieżowce, metro, neony, kioski
  palacKultury(0,-30);wiezowiecWaw(22,-44,60,'Wieżowiec');wiezowiecWaw(32,-40,48,'Wieżowiec');wiezowiecWaw(-36,-44,40,'Wieżowiec');
  wejscieMetra(-16,-8.5);wejscieMetra(14,-8.5);wejscieMetra(-6,12);
@@ -2407,7 +2430,9 @@ const MISSIONS_WAW=[
  {t:'Przestrasz 12 przechodniów',scare:true,need:12,lvl:1},
  {t:'Rozwal 3 neony',name:'Neon',need:3,lvl:1},
  {t:'Rozwal 3 wózki bagażowe na Okęciu',name:'Wózek bagażowy',need:3,lvl:1},
+ {t:'Rozwal 2 budki z zapiekankami',name:'Budka z zapiekankami',need:2,lvl:2},
  {t:'Rozwal 2 wejścia do metra',name:'Wejście do metra',need:2,lvl:2},
+ {t:'Rozwal tramwaj',name:'Tramwaj',need:1,lvl:3},
  {t:'Rozwal pociąg metra (szarżą od poziomu 3)',name:'Metro',need:1,lvl:3},
  {t:'Przewróć Kolumnę Zygmunta',name:'Kolumna Zygmunta',need:1,lvl:3},
  {t:'Wysadź 2 samoloty',name:'Samolot',need:2,lvl:3},
@@ -3210,7 +3235,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1210000316';
+const BUILD='1210002520';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;

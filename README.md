@@ -224,3 +224,4 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 - Stadion Narodowy (biało-czerwony, poziom 5).
 - Metro: pociąg przejeżdża torem przez miasto i taranuje wszystko (bez punktów dla gracza), odpycha dzika; szarżą od poz. 3 (albo od poz. 5 samym dzikiem) rozwalasz go za +2000 i wraca po 14 s.
 - 12 misji, ostatnia: przewróć Pałac Kultury. Mapa jest też dostępna w Tornado.
+- Warszawa, średnie cele (poz. 2–3): wiaty przystankowe, budki z zapiekankami, stacje Veturilo, słupy ogłoszeniowe, tramwaj, autobus (wybucha). Dwie nowe misje: budki z zapiekankami i tramwaj (14 misji).
