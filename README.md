@@ -109,7 +109,7 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 
 ## Czas rundy
 - Zakopane, morze i Port startują ze 100 s, ulepszenie Czas dodaje +5 s na poziom.
-- Za misję +6 s (wcześniej +12 s). Po wykonaniu wszystkich misji runda kończy się sama po 4,5 s, a pozostały czas zamienia się na premię 50 zł za sekundę (widać ją na ekranie końca rundy).
+- Za misję +6 s (wcześniej +12 s). Po wykonaniu wszystkich misji runda kończy się sama po 4,5 s, a pozostały czas zamienia się na premię (+1% wyniku za każdą sekundę, maks. +60%, plus 500 zł/s; wcześniej 50 zł za sekundę (widać ją na ekranie końca rundy).
 
 ## Obrót kamery, okolice map, tornado do odblokowania (Claude)
 - Kamera obraca się przyciskami ⟲ ⟳ (płynnie o 45°), przeciąganiem drugim palcem w trakcie jazdy albo klawiszami Q/E. Joystick i klawisze są liczone względem kamery (`camYaw`), a minimapa obraca się razem z widokiem.
