@@ -244,3 +244,4 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 - Historia: intro przed pierwszą grą w Zakopanem (dzik rusza w Polskę po Napój Mocy) i outro po pokonaniu bossa. Obrazki: ui/intro.png i ui/outro.png (jeśli ich nie ma, karta pokazuje sam tekst).
 - Demolka: wybór mapy Miasteczko (70 s) albo Demolka XL (1,5× większe miasto, 100 s, osobne rekordy i top 5 „mega”).
 - Przechodnie są różni: dzieci i dorośli, różna tusza, kolory skóry i ubrań, fryzury, czapki, kaszkiety, czapki zimowe, kapelusze górali, plecaki, torby, szaliki; stroje zależą od mapy (zima, plaża, miasto, port). Chodząc, przebierają nogami.
+- Potrącanie przechodniów: dzik w szarży (albo od poziomu 5 samym biegiem) wybija przechodnia w powietrze — fikołek, leży chwilę, wstaje i ucieka (+25, combo). Co czwarty rozsypuje się na klocki w kolorach ubrania i po 3 s składa się gdzie indziej (+50). Bez krwi, kreskówkowo.

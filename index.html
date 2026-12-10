@@ -2769,7 +2769,7 @@ for(let n=0;n<6;n++){const L=LANES[n%4];traffic.push({lane:L,t:-46+n*15+Math.ran
 function resetLife(){
  ZONES=mapId==='zakopane'?ZONES_ZAK:mapId==='morze'?ZONES_SEA:mapId==='port'?ZONES_PORT:mapId==='poznan'?ZONES_POZ:mapId==='krakow'?ZONES_KRK:mapId==='warszawa'?ZONES_WAW:ZONES_TOWN;
  traffic.forEach((c,n)=>{c.lane=!isDemo()?LANES[2+(n%2)]:LANES[n%4];c.t=-46+n*15+Math.random()*6;});
- dressPeople();for(const p of ppl){const[a,b]=rz();p.x=a;p.z=b;const[c,d]=rz();p.tx=c;p.tz=d;p.flee=0;p.scaredT=0;}
+ dressPeople();for(const p of ppl){p.air=p.down=p.gone=0;p.y=0;p.tilt=0;const[a,b]=rz();p.x=a;p.z=b;const[c,d]=rz();p.tx=c;p.tz=d;p.flee=0;p.scaredT=0;}
  for(const b of birds){const z=mapId==='port'?pick([ZONES[0],ZONES[0],ZONES[4]]):mapId==='morze'?pick([ZONES[0],ZONES[0],ZONES[4]]):mapId==='zakopane'?pick([ZONES[0],ZONES[3],ZONES[4]]):pick([ZONES[4],ZONES[5],[-40,40,-44,-32]]);b.x=z[0]+Math.random()*(z[1]-z[0]);b.z=z[2]+Math.random()*(z[3]-z[2]);b.y=0.1;b.st=0;b.vx=b.vy=b.vz=0;}
  for(const c of traffic){c.dead=0;c.mesh.visible=true;c.cur=c.sp;}
  scared=0;for(const k in destroyedBy)delete destroyedBy[k];
@@ -2828,8 +2828,9 @@ function spawnRaw(x,y,z,color,mid,ax,ay,az){const material=materials[mid],d=dHea
  dpx[d]=x;dpy[d]=y;dpz[d]=z;dvx[d]=ax;dvy[d]=ay;dvz[d]=az;dsize[d]=material.size*(0.8+fxRandom()*0.35);dmat[d]=mid;drx[d]=dry[d]=0;
  dwx[d]=(fxRandom()-0.5)*14;dwy[d]=(fxRandom()-0.5)*14;dsl[d]=0;deb.setColorAt(d,tc.setHex(color));deb.instanceColor.needsUpdate=true;}
 const PZ=new THREE.Vector3();
-function pplPart(n,k,p,lx,ly,lz,sx,sy,sz,rx){const c=Math.cos(p.yaw),s=Math.sin(p.yaw);
- dum.rotation.set(rx||0,p.yaw,0,'YXZ');dum.position.set(p.x+lx*c+lz*s,ly,p.z-lx*s+lz*c);dum.scale.set(sx,sy,sz);dum.updateMatrix();pplMesh.setMatrixAt(n*PK+k,dum.matrix);}
+function pplPart(n,k,p,lx,ly,lz,sx,sy,sz,rx){const c=Math.cos(p.yaw),s=Math.sin(p.yaw),t=p.tilt||0;
+ if(t){const C=0.5*p.h,yy=ly-C,ct=Math.cos(t),st=Math.sin(t);ly=C+yy*ct-lz*st;lz=yy*st+lz*ct;}
+ dum.rotation.set((rx||0)+t,p.yaw,0,'YXZ');dum.position.set(p.x+lx*c+lz*s,ly+(p.y||0),p.z-lx*s+lz*c);dum.scale.set(sx,sy,sz);dum.updateMatrix();pplMesh.setMatrixAt(n*PK+k,dum.matrix);}
 function pplPose(n,p,bob,spd){const h=p.h,w=p.w,L=0.44*h,sw=Math.sin(p.ph)*0.55*Math.min(1,spd/1.2),hip=L+bob;
  for(const[k,side,a]of[[0,-1,sw],[1,1,-sw]])pplPart(n,k,p,side*0.09*w,hip-Math.cos(a)*L/2,Math.sin(a)*L/2,0.15*w,L,0.18,a);
  const tH=0.46*h*(p.top===6?1.05:1),tY=hip+tH/2;pplPart(n,2,p,0,tY,0,0.42*w,tH,0.26*w);
@@ -2852,6 +2853,18 @@ function updLife(dt){
  const play=state==='play',fearR=play?2.2+P.scale*1.6+(mode==='tornado'?2:0):-1;
  for(let n=0;n<PN;n++){const p=ppl[n];let mvx=0,mvz=0;
   const dx=p.x-P.x,dz=p.z-P.z,d=Math.hypot(dx,dz);
+  if(p.gone>0){p.gone-=dt;if(p.gone<=0){const[a,b]=rz();p.x=a;p.z=b;p.y=0;p.tilt=0;p.flee=2;dustBurst(p.x,0.4,p.z,PLASTER,6,0.6,true);}else{for(let k=0;k<PK;k++)pplPart(n,k,p,0,-9,0,0.01,0.01,0.01);continue;}}
+  if(p.air>0||p.down>0){
+   if(p.air>0){p.air-=dt;p.vy-=22*dt;p.x+=p.vx*dt;p.z+=p.vz*dt;p.y=Math.max(0,(p.y||0)+p.vy*dt);p.tilt=(p.tilt||0)+dt*11;
+    if(p.y<=0&&p.vy<0){p.air=0;p.y=0;p.down=0.9;p.tilt=-Math.PI/2;dustBurst(p.x,0.2,p.z,PLASTER,5,0.5,true);}}
+   else{p.down-=dt;p.tilt=-Math.PI/2*Math.min(1,p.down/0.35);if(p.down<=0){p.tilt=0;p.flee=2.5;if(aaaT<=0){popup(pick(['Auć!','Mój kręgosłup!','Dzik!!','Ratunku!']),p.x,2,p.z);aaaT=0.6;}}}
+   {const B=isDemo()?77*DX():47;p.x=Math.max(-B,Math.min(B,p.x));p.z=Math.max(-B,Math.min(B,p.z));}
+   pplPose(n,p,0,0);continue;}
+  if(play&&mode==='dzik'&&(P.dash>0||P.level>=5&&P.spd>2)&&d<0.7+P.scale*0.55&&scatterT<=0){const l=d||1;combo++;comboT=2.5;if(combo>maxCombo)maxCombo=combo;scared++;
+   if(Math.random()<0.25){p.gone=3;const cc=new THREE.Color();for(let k=0;k<PK;k++){pplMesh.getColorAt(n*PK+k,cc);const hx=cc.getHex();for(let q=0;q<3;q++)spawnRaw(p.x+(Math.random()-0.5)*0.4,0.3+k*0.18*p.h,p.z+(Math.random()-0.5)*0.4,hx,PLASTER,dx/l*4+(Math.random()-0.5)*4,3+Math.random()*4,dz/l*4+(Math.random()-0.5)*4);}
+    score+=50;popup('ROZSYPAŁ SIĘ! +50',p.x,2.2,p.z,'gold');ring(1200,0.05,0.12);haptic(40);}
+   else{p.air=2;p.vy=6+Math.random()*2;p.vx=dx/l*6+Math.sin(P.dir)*3;p.vz=dz/l*6+Math.cos(P.dir)*3;p.y=0.05;p.tilt=0;p.yaw=Math.atan2(-p.vx,-p.vz);score+=25;popup('FIKOŁEK! +25',p.x,2.2,p.z);ring(700,0.05,0.1);haptic(30);}
+   continue;}
   if(d<fearR){p.flee=2.2;if(p.scaredT<=0){scared++;p.scaredT=6;score+=5;if(aaaT<=0){popup(pick(['Aaa!','Ratunku!','Dzik!','Uciekać!']),p.x,2,p.z);aaaT=0.7;}}}
   p.scaredT-=dt;
   if(p.flee>0){p.flee-=dt;const l=d||1;mvx=dx/l*5.2;mvz=dz/l*5.2;}
@@ -3846,7 +3859,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1210020021';
+const BUILD='1210020659';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
