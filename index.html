@@ -3860,7 +3860,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1210022130';
+const BUILD='1210023056';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -4081,7 +4081,7 @@ function startGame(m,free=false){
 function endGame(){
  if(state!=='play')return;
  $('reportMap').textContent='Raport z rozwałki · '+(isDemo()?MAPS[mapId].name.replace('DEMOLKA · ',''):MAPS[mapId].name);
- $('showRoute').classList.toggle('hide',mode!=='dzik'||routeCount<2);if(mode==='dzik'&&routeCount>=2)drawRoute($('endRoute'));
+ $('showRoute').classList.toggle('hide',mode!=='dzik'||routeCount<2);if(mode==='dzik'&&routeCount>=2){drawRoute($('endRoute'),2);setTimeout(()=>animateRoute($('endRoute')),350);}
  state='end';stopInput();syncAudio();syncGameplay();
  hideRoundUi();if(!roundFree&&boss.won&&mapId==='warszawa')setTimeout(()=>{if(state==='end')showStory('outro');},700);
  const ranks=mode==='dzik'?['Prosiaczek','Dzik z lasu','Postrach osiedla','Burmistrz rozwałki','Legenda powiatu']:['Wietrzyk','Wichura','Trąba','Huragan','Kataklizm'];
@@ -4111,23 +4111,27 @@ function endGame(){
  $('end').classList.remove('hide');
  $('rank').focus({preventScroll:true});
 }
-function drawRoute(canvas){const g=canvas.getContext('2d'),size=canvas.width;
+// Trasa rysuje się w przyspieszeniu (3 s), z kropką dzika na czele.
+function drawRoute(canvas,upto=routeCount){const g=canvas.getContext('2d'),size=canvas.width;
  const backgrounds={miasto:miniBg,mega:miniBgMega,zakopane:miniBgZak,morze:miniBgSea,port:miniBgPort,poznan:miniBgPoz,krakow:miniBgKrk,warszawa:miniBgWaw};
- const half=isDemo()?82*DX():48,screen=n=>(n+half)*size/(2*half);
+ const half=isDemo()?82*DX():48,screen=n=>(n+half)*size/(2*half),n=Math.max(1,Math.min(routeCount,Math.floor(upto)));
  g.drawImage(backgrounds[mapId],0,0,size,size);
  g.fillStyle='#24293365';
  for(const o of objs)g.fillRect(screen(o.x0),screen(o.z0),screen(o.x1)-screen(o.x0),screen(o.z1)-screen(o.z0));
  g.beginPath();
- for(let i=0;i<routeCount;i++){
+ for(let i=0;i<n;i++){
   const x=screen(routeX[i]),z=screen(routeZ[i]);
-  if(routeGap[i])g.moveTo(x,z);else g.lineTo(x,z);
+  if(routeGap[i]||i===0)g.moveTo(x,z);else g.lineTo(x,z);
  }
  g.lineWidth=5;g.lineJoin=g.lineCap='round';g.strokeStyle='#28212b';g.stroke();
  g.lineWidth=2.5;g.strokeStyle='#ffcc4e';g.stroke();
- for(const [i,tint] of [[0,'#7ded8a'],[routeCount-1,'#ffffff']]){
-  g.beginPath();g.arc(screen(routeX[i]),screen(routeZ[i]),5,0,Math.PI*2);g.fillStyle=tint;g.fill();g.stroke();
- }}
-$('showRoute').onclick=()=>{drawRoute($('routeCanvas'));$('routeDialog').showModal();};
+ const ends=n>=routeCount?[[0,'#7ded8a',5],[routeCount-1,'#ffffff',5]]:[[0,'#7ded8a',5],[n-1,'#ff6a3a',6]];
+ for(const [i,tint,r] of ends){g.beginPath();g.arc(screen(routeX[i]),screen(routeZ[i]),r,0,Math.PI*2);g.fillStyle=tint;g.fill();g.stroke();}}
+const routeAnims=new Map();
+function animateRoute(canvas,dur=3){cancelAnimationFrame(routeAnims.get(canvas)||0);const t0=performance.now();
+ const step=now=>{const k=Math.min(1,(now-t0)/(dur*1000)),e=k<1?k*(2-k):1;drawRoute(canvas,2+e*(routeCount-2));if(k<1)routeAnims.set(canvas,requestAnimationFrame(step));};
+ routeAnims.set(canvas,requestAnimationFrame(step));}
+$('showRoute').onclick=()=>{drawRoute($('routeCanvas'),2);$('routeDialog').showModal();animateRoute($('routeCanvas'));};
 
 // Współrzędne liczone na grafice menu w skali 471 × 836, niezależnie od ekranu.
 const menuCanvas=$('menuEffects'),menuContext=menuCanvas.getContext('2d');
