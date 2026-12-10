@@ -859,6 +859,7 @@ function measureQuality(elapsed){
  }else fastWindows=0;
 }
 function render(){
+ renderPoznanNeons();
  if(quality>0&&(groundSea.visible||groundPort.visible||groundKrk.visible)){
   waterTime.value=reducedMotion.matches?0:clock;
  }
@@ -1857,6 +1858,112 @@ function buildPoznan(){
  {const cells=new Set();for(let i=0;i<NV;i++)cells.add(Math.floor(vx[i]/S)+','+Math.floor(vz[i]/S));
   placeGifts(26,-13,4.2,7,12,cells);placeGifts(-14,27,3,6,5,cells);placeGifts(-28,-32,4,9,5,cells);placeGifts(-12,-22,3.8,6,4,cells);placeGifts(0,16,1,10,6,cells);}
 }
+// Neony jarmarku są przypięte do sześciu istniejących lampek na froncie każdego kramu.
+// Szyld i kałuża czytają ten sam stan. Kałuża nie wymaga drugiego renderu sceny.
+const poznanNeons=[];
+function resetPoznanNeons(){
+ for(const n of poznanNeons){scene.remove(n.sign,n.puddle);n.sign.material.dispose();n.puddle.material.dispose();}
+ poznanNeons.length=0;
+ if(mapId!=='poznan')return;
+ poznanNeonArt.forEach(({x,z,texture,tint},index)=>{
+  const anchors=[];
+  for(let col=0;col<6;col++){
+   const ix=Math.floor((x+(col+0.5)*S)/S),iz=Math.floor((z+4.5*S)/S);
+   const id=occ.get(occKey(ix,4,iz));
+   if(id!==undefined&&vmat[id]===LIGHT)anchors.push(id);
+  }
+  if(anchors.length!==6)return;
+  const levels=new Float32Array(6).fill(1),offAt=new Float32Array(6).fill(-1);
+  const uniforms={...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
+   letters:{value:texture},tint:{value:tint},levels:{value:levels},time:{value:0}};
+  const make=wet=>new THREE.Mesh(neonQuad,new THREE.ShaderMaterial({
+   uniforms:{...uniforms,wet:{value:wet}},vertexShader:neonVertex,fragmentShader:neonFragment,
+   transparent:true,depthWrite:false,fog:true
+  }));
+  const sign=make(0),puddle=make(1);
+  sign.position.set(x+1.5,2.24,z+2.505);sign.scale.set(3.0,0.56,1);
+  puddle.rotation.x=-Math.PI/2;puddle.position.set(x+1.5,0.023,z+4.4);
+  puddle.scale.set(4.5,3.55,1);
+  scene.add(sign,puddle);
+  poznanNeons.push({sign,puddle,anchors,levels,offAt,time:uniforms.time,index});
+ });
+}
+function renderPoznanNeons(){
+ for(const n of poznanNeons){
+  n.sign.visible=mapId==='poznan';
+  n.puddle.visible=n.sign.visible&&quality>0;
+  if(!n.sign.visible)continue;
+  const still=reducedMotion.matches;
+  n.time.value=still?0:clock+n.index*2.7;
+  for(let i=0;i<6;i++){
+   if(alive[n.anchors[i]]){n.levels[i]=1;continue;}
+   if(n.offAt[i]<0)n.offAt[i]=clock;
+   const elapsed=clock-n.offAt[i];
+   n.levels[i]=!still&&elapsed<0.24?(1-elapsed/0.24)*(0.55+0.45*Math.cos(82*elapsed)):0;
+  }
+ }
+}
+const neonQuad=new THREE.PlaneGeometry(1,1);
+const neonVertex=`
+ varying vec2 neonUv;
+ #include <fog_pars_vertex>
+ void main(){
+  neonUv=uv;
+  vec4 mvPosition=modelViewMatrix*vec4(position,1.0);
+  gl_Position=projectionMatrix*mvPosition;
+  #include <fog_vertex>
+ }
+`;
+const neonFragment=`
+ uniform sampler2D letters;
+ uniform vec3 tint;
+ uniform float levels[6];
+ uniform float time;
+ uniform float wet;
+ varying vec2 neonUv;
+ #include <fog_pars_fragment>
+ void main(){
+  vec2 uv=neonUv;
+  float opacity;
+  vec3 color;
+  if(wet>0.5){
+   vec2 p=uv*2.0-1.0;
+   float edge=dot(p,p*vec2(1.05,1.25))+.055*sin(18.0*p.x+7.0*p.y)+.043*cos(p.y*27.0);
+   float pool=1.0-smoothstep(.70,1.0,edge);
+   float ripple=sin(floor(uv.y*46.0)*.62+time*1.35);
+   uv=vec2(.5+p.x*.72+ripple*.019,1.0-uv.y);
+   int col=int(clamp(floor(uv.x*6.0),0.0,5.0));
+   float stroke=texture2D(letters,uv).a*levels[col];
+   float smear=exp(-p.x*p.x*3.2)*exp(-abs(p.y)*2.1)*levels[col];
+   float reflection=(stroke*.56+smear*.51)*(.76+.24*ripple);
+   color=mix(vec3(.028,.039,.068),tint*1.25,clamp(reflection,0.0,1.0));
+   opacity=pool*(.73+.22*reflection);
+  }else{
+   int col=int(clamp(floor(uv.x*6.0),0.0,5.0));
+   float stroke=texture2D(letters,uv).a;
+   vec3 backing=mix(vec3(.016,.022,.035),tint*.19,stroke);
+   color=mix(backing,tint*1.85+vec3(.11),smoothstep(.16,.88,stroke)*levels[col]);
+   opacity=levels[col];
+  }
+  if(opacity<.012)discard;
+  gl_FragColor=vec4(color,opacity);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  #include <fog_fragment>
+ }
+`;
+const poznanNeonArt=[
+ [-44,7.5,'GRZANIEC',0xff428e],[-23,7.5,'GORĄCE',0xffb837],[18.2,8,'PIERNIKI',0x45f0d2],[32,8,'JARMARK',0x8e7bff]
+].map(([x,z,label,color])=>{
+ const canvas=document.createElement('canvas');canvas.width=192;canvas.height=48;
+ const ctx=canvas.getContext('2d');
+ ctx.font='900 34px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.fillStyle='#fff';ctx.shadowColor='#fff';ctx.shadowBlur=6;
+ ctx.fillText(label,96,26,178);
+ const texture=new THREE.CanvasTexture(canvas);
+ texture.generateMipmaps=false;texture.minFilter=THREE.LinearFilter;
+ return {x,z,texture,tint:new THREE.Color(color)};
+});
 // Pula 6 dynamicznych świateł i padający śnieg (tylko na nocnej mapie).
 const nightPool=[];for(let n=0;n<6;n++){const L=new THREE.PointLight(0xffc080,0,16,1.6);L.visible=false;scene.add(L);nightPool.push(L);}
 let nightT=0;const nightPick=[];
@@ -3860,7 +3967,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1210023707';
+const BUILD='1211-neony-poznan';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -4060,7 +4167,7 @@ function startGame(m,free=false){
  roundUpgrades={...wallet.levels};
  upgradeRange=1+0.05*roundUpgrades.range;
  roundFree=free;heroBest=-1;heroBaseline=0;heroSampleAt=0;roundHero.classList.add('hide');
- mode=m;MISSIONS=free?[]:MAPS[mapId].m();applyMapLook();netGenWorld();buildStatic();resetBoarGroundFx();resetRoofSnow();clearDebris();clearDust();collapseQ.length=0;chunks.length=0;dirtyObjs.clear();resetBooms();resetLife();xp=0;playT=0;cine=0;
+ mode=m;MISSIONS=free?[]:MAPS[mapId].m();applyMapLook();netGenWorld();buildStatic();resetPoznanNeons();resetBoarGroundFx();resetRoofSnow();clearDebris();clearDust();collapseQ.length=0;chunks.length=0;dirtyObjs.clear();resetBooms();resetLife();xp=0;playT=0;cine=0;
  shake=shakePhase=hitStop=slowMotion=0;
  Object.assign(P,{x:0,z:10,px:0,pz:10,dir:Math.PI,spd:0,level:1,scale:1,dash:0,cd:0,y:0,jump:null});jumpCd=0;
  if(mapId==='zakopane'){P.x=P.px=0;P.z=P.pz=42;}
