@@ -21,7 +21,6 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #routeDialog{margin:auto;border:3px solid #f2b705;border-radius:14px;background:#26272c;padding:14px;width:min(400px,calc(100% - 24px))}
 #routeDialog::backdrop{background:#000a}
 #routeCanvas{position:static;width:min(100%,52vh);height:auto;margin:10px auto;border:1px solid #fff4;border-radius:10px}
-#end .route-link{min-height:36px;margin:6px 0;font-size:13px}
 .hide{display:none!important}
 #hud{position:fixed;top:0;left:0;right:0;padding:max(10px,env(safe-area-inset-top)) 12px 8px;display:grid;grid-template-columns:1fr auto 1fr;align-items:start;gap:8px;pointer-events:none;text-shadow:0 2px 0 rgba(0,0,0,.35)}
 .lab{font-size:12px;font-weight:500;opacity:.9}
@@ -320,6 +319,10 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #story{z-index:60;background:rgba(10,10,16,.78)}
 .story-card img{display:block;width:100%;max-height:36vh;object-fit:cover;object-position:center 35%;border-radius:10px;border:3px solid #f2b705;margin:0 0 8px}
 .story-card .tut-text{font-size:15px;line-height:1.45;min-height:88px}
+#showRoute{display:block;position:relative;margin:4px auto 6px;padding:0;border:3px solid #f2b705;border-radius:12px;background:#1a1b20;cursor:pointer;overflow:hidden;line-height:0}
+#showRoute.hide{display:none}
+#endRoute{display:block;position:static;width:min(46vw,24vh);height:auto}
+#showRoute span{position:absolute;left:0;right:0;bottom:0;line-height:1.4;font:700 11px Rubik,sans-serif;color:#fff;background:#000a;padding:1px 0}
 </style>
 </head>
 <body>
@@ -456,11 +459,11 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
       <div><dt>Combo</dt><dd id="eCombo">x0</dd></div>
     </dl>
     <p class="coin-reward">Monety za rundę <strong id="eCoins">+0</strong></p>
-    <button class="btn alt route-link hide" id="showRoute" type="button">Zobacz trasę dzika</button>
-    <button class="btn" id="again" type="button">Jeszcze raz</button>
+    <button class="route-link hide" id="showRoute" type="button" aria-label="Trasa dzika, dotknij, żeby powiększyć"><canvas id="endRoute" width="300" height="300"></canvas><span>Trasa dzika</span></button>
     <div class="end-links">
-      <button class="btn upgrade-entry" id="showUpgradesEnd" type="button">Ulepszenia</button>
+      <button class="btn" id="again" type="button">Jeszcze raz</button>
       <button class="btn alt" id="toMenu" type="button">Menu główne</button>
+      <button class="btn upgrade-entry hide" id="showUpgradesEnd" type="button">Ulepszenia</button>
     </div>
     <p class="small hide" id="adStatus" role="status"></p>
   </section>
@@ -3705,7 +3708,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1210010423';
+const BUILD='1210011448';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -3899,7 +3902,7 @@ function startGame(m){
 }
 function endGame(){
  if(state!=='play')return;
- $('showRoute').classList.toggle('hide',mode!=='dzik'||routeCount<2);
+ $('showRoute').classList.toggle('hide',mode!=='dzik'||routeCount<2);if(mode==='dzik'&&routeCount>=2)drawRoute($('endRoute'));
  state='end';stopInput();syncAudio();syncGameplay();
  hideRoundUi();if(boss.won&&mapId==='warszawa')setTimeout(()=>showStory('outro'),700);
  const ranks=mode==='dzik'?['Prosiaczek','Dzik z lasu','Postrach osiedla','Burmistrz rozwałki','Legenda powiatu']:['Wietrzyk','Wichura','Trąba','Huragan','Kataklizm'];
@@ -3926,8 +3929,7 @@ function endGame(){
  $('end').classList.remove('hide');
  $('rank').focus({preventScroll:true});
 }
-$('showRoute').onclick=()=>{
- const canvas=$('routeCanvas'),g=canvas.getContext('2d'),size=canvas.width;
+function drawRoute(canvas){const g=canvas.getContext('2d'),size=canvas.width;
  const backgrounds={miasto:miniBg,zakopane:miniBgZak,morze:miniBgSea,port:miniBgPort,poznan:miniBgPoz,krakow:miniBgKrk,warszawa:miniBgWaw};
  const half=mapId==='miasto'?82:48,screen=n=>(n+half)*size/(2*half);
  g.drawImage(backgrounds[mapId],0,0,size,size);
@@ -3942,9 +3944,8 @@ $('showRoute').onclick=()=>{
  g.lineWidth=2.5;g.strokeStyle='#ffcc4e';g.stroke();
  for(const [i,tint] of [[0,'#7ded8a'],[routeCount-1,'#ffffff']]){
   g.beginPath();g.arc(screen(routeX[i]),screen(routeZ[i]),5,0,Math.PI*2);g.fillStyle=tint;g.fill();g.stroke();
- }
- $('routeDialog').showModal();
-};
+ }}
+$('showRoute').onclick=()=>{drawRoute($('routeCanvas'));$('routeDialog').showModal();};
 
 // Współrzędne liczone na grafice menu w skali 471 × 836, niezależnie od ekranu.
 const menuCanvas=$('menuEffects'),menuContext=menuCanvas.getContext('2d');
