@@ -911,14 +911,16 @@ const groundTextures={
    rect('#bed6b0',x,y,1,3);rect('#fcf595',x-1,y,3);rect('#fff8d8',x,y-1);
   }
  }),
- snow:makeGroundTexture(33,'#f9fcff',(rect,roll)=>{
-  for(let i=0;i<74;i++){
-   const x=roll(),y=roll();
-   rect('#eaf3ff',x,y,4+roll(5),2);rect('#e0ebfc',x+2,y+2,3+roll(3));
+ snow:makeGroundTexture(33,'#f6fbff',(rect,roll)=>{
+  const frost=['#edf5ff','#e5effb','#dbe8f6','#ffffff'];
+  for(let i=0;i<42;i++){
+   const x=roll(),y=roll(),w=3+roll(7),tone=frost[roll(frost.length)];
+   rect(tone,x,y,w);rect(tone,x-1,y+1,w+1,2);rect(tone,x+1,y+3,w-2);
   }
-  for(let i=0;i<13;i++){
+  for(let i=0;i<250;i++)rect(frost[roll(frost.length)],roll(),roll());
+  for(let i=0;i<15;i++){
    const x=roll(),y=roll();
-   rect('#dceaff',x-1,y,3);rect('#dceaff',x,y-1,1,3);rect('#ffffff',x,y);
+   rect('#d3e2f2',x,y,2);rect('#ffffff',x+1,y-1,2);rect('#fcffff',x+1,y-2);
   }
  }),
  sand:makeGroundTexture(57,'#faf6ee',(rect,roll)=>{
@@ -1860,13 +1862,13 @@ function buildPoznan(){
   placeGifts(26,-13,4.2,7,12,cells);placeGifts(-14,27,3,6,5,cells);placeGifts(-28,-32,4,9,5,cells);placeGifts(-12,-22,3.8,6,4,cells);placeGifts(0,16,1,10,6,cells);}
 }
 // Neony jarmarku są przypięte do sześciu istniejących lampek na froncie każdego kramu.
-// Szyld i kałuża czytają ten sam stan. Kałuża nie wymaga drugiego renderu sceny.
+// Szyld i światło punktowe czytają stan tych samych segmentów.
 const poznanNeons=[];
 function resetPoznanNeons(){
- for(const n of poznanNeons){scene.remove(n.sign,n.puddle);n.sign.material.dispose();n.puddle.material.dispose();}
+ for(const n of poznanNeons){scene.remove(n.sign);n.sign.material.dispose();}
  poznanNeons.length=0;
  if(mapId!=='poznan')return;
- poznanNeonArt.forEach(({x,z,texture,tint},index)=>{
+ poznanNeonArt.forEach(({x,z,texture,tint})=>{
   const anchors=[];
   for(let col=0;col<6;col++){
    const ix=Math.floor((x+(col+0.5)*S)/S),iz=Math.floor((z+4.5*S)/S);
@@ -1876,27 +1878,22 @@ function resetPoznanNeons(){
   if(anchors.length!==6)return;
   const levels=new Float32Array(6).fill(1),offAt=new Float32Array(6).fill(-1);
   const uniforms={...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
-   letters:{value:texture},tint:{value:tint},levels:{value:levels},time:{value:0}};
-  const make=wet=>new THREE.Mesh(neonQuad,new THREE.ShaderMaterial({
-   uniforms:{...uniforms,wet:{value:wet}},vertexShader:neonVertex,fragmentShader:neonFragment,
+   letters:{value:texture},tint:{value:tint},levels:{value:levels}};
+  const sign=new THREE.Mesh(neonQuad,new THREE.ShaderMaterial({
+   uniforms,vertexShader:neonVertex,fragmentShader:neonFragment,
    transparent:true,depthWrite:false,fog:true
   }));
-  const sign=make(0),puddle=make(1);
   sign.position.set(x+1.5,2.24,z+2.505);sign.scale.set(3.0,0.56,1);
-  puddle.rotation.x=-Math.PI/2;puddle.position.set(x+1.5,0.023,z+4.4);
-  puddle.scale.set(4.5,3.55,1);
-  scene.add(sign,puddle);
+  scene.add(sign);
   const source={x:sign.position.x,y:1.95,z:sign.position.z+1.05,color:tint,energy:1};
-  poznanNeons.push({sign,puddle,anchors,levels,offAt,time:uniforms.time,index,source});
+  poznanNeons.push({sign,anchors,levels,offAt,source});
  });
 }
 function renderPoznanNeons(){
  for(const n of poznanNeons){
   n.sign.visible=mapId==='poznan';
-  n.puddle.visible=n.sign.visible&&quality>0;
   if(!n.sign.visible)continue;
   const still=reducedMotion.matches;
-  n.time.value=still?0:clock+n.index*2.7;
   let energy=0;
   for(let i=0;i<6;i++){
    if(alive[n.anchors[i]]){n.levels[i]=1;energy++;continue;}
@@ -1923,34 +1920,15 @@ const neonFragment=`
  uniform sampler2D letters;
  uniform vec3 tint;
  uniform float levels[6];
- uniform float time;
- uniform float wet;
  varying vec2 neonUv;
  #include <fog_pars_fragment>
  void main(){
-  vec2 uv=neonUv;
-  float opacity;
-  vec3 color;
-  if(wet>0.5){
-   vec2 p=uv*2.0-1.0;
-   float edge=dot(p,p*vec2(1.05,1.25))+.055*sin(18.0*p.x+7.0*p.y)+.043*cos(p.y*27.0);
-   float pool=1.0-smoothstep(.70,1.0,edge);
-   float ripple=sin(floor(uv.y*46.0)*.62+time*1.35);
-   uv=vec2(.5+p.x*.72+ripple*.019,1.0-uv.y);
-   int col=int(clamp(floor(uv.x*6.0),0.0,5.0));
-   float stroke=texture2D(letters,uv).a*levels[col];
-   float smear=exp(-p.x*p.x*3.2)*exp(-abs(p.y)*2.1)*levels[col];
-   float reflection=(stroke*.56+smear*.51)*(.76+.24*ripple);
-   color=mix(vec3(.028,.039,.068),tint*1.25,clamp(reflection,0.0,1.0));
-   opacity=pool*(.73+.22*reflection);
-  }else{
-   int col=int(clamp(floor(uv.x*6.0),0.0,5.0));
-   float stroke=texture2D(letters,uv).a;
-   vec3 backing=mix(vec3(.016,.022,.035),tint*.19,stroke);
-   color=mix(backing,tint*1.85+vec3(.11),smoothstep(.16,.88,stroke)*levels[col]);
-   opacity=levels[col];
-  }
+  int col=int(clamp(floor(neonUv.x*6.0),0.0,5.0));
+  float opacity=levels[col];
   if(opacity<.012)discard;
+  float stroke=texture2D(letters,neonUv).a;
+  vec3 backing=mix(vec3(.016,.022,.035),tint*.19,stroke);
+  vec3 color=mix(backing,tint*1.85+vec3(.11),smoothstep(.16,.88,stroke)*opacity);
   gl_FragColor=vec4(color,opacity);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -2314,9 +2292,10 @@ const dustProfiles=[
  {speed:1.7,lift:1.45,life:0.62,size:1.02,growth:-0.48,alpha:0.97,fadeIn:40,tint:0xd7f6ff,glow:1.26},
  {speed:1.38,lift:1.18,life:0.83,size:0.89,growth:0.13,alpha:0.76,fadeIn:21,tint:0xeac288},
  {speed:0.88,lift:0.63,life:1.22,size:1.33,growth:1.95,alpha:0.53,fadeIn:18,tint:0xc68968},
- {speed:1.8,lift:1.8,life:0.56,size:0.86,growth:-0.66,alpha:0.93,fadeIn:40,tint:0xffb54c,glow:1.38}
+ {speed:1.8,lift:1.8,life:0.56,size:0.86,growth:-0.66,alpha:0.93,fadeIn:40,tint:0xffb54c,glow:1.38},
+ {speed:1.18,lift:1.25,life:1.08,size:0.51,growth:-0.16,alpha:0.94,fadeIn:48,tint:0xe1efff,glow:1.15}
 ];
-const dustProfileByMaterial={[GLASS]:1,[LIGHT]:1,[WOOD]:2,[BRICK]:3,[METAL]:4};
+const dustProfileByMaterial={[GLASS]:1,[LIGHT]:1,[WOOD]:2,[BRICK]:3,[METAL]:4,[SNOW]:5};
 const dust=new THREE.Points(dustGeometry,new THREE.ShaderMaterial({
  uniforms:{pointScale:{value:1}},
  vertexShader:`
@@ -2348,6 +2327,8 @@ const dust=new THREE.Points(dustGeometry,new THREE.ShaderMaterial({
     float rays=(1.0-smoothstep(0.028,0.084,min(offset.x,offset.y)))
                *(1.0-smoothstep(0.17,0.48,max(offset.x,offset.y)));
     edge=max(center,rays*0.93);
+   }else if(kind==5.0){
+    edge=1.0-step(0.44,max(offset.x,offset.y));
    }else if(kind==2.0||kind==4.0){
     float slope=sign(particleShape)*0.63;
     vec2 fiber=abs(vec2(0.78*point.x+slope*point.y,0.78*point.y-slope*point.x));
@@ -2408,6 +2389,10 @@ function updateDust(dt){
   const profile=dustProfiles[Math.abs(dustShape.array[i])];
   positions[k]+=dustVelocity[k]*dt;positions[k+1]+=dustVelocity[k+1]*dt;positions[k+2]+=dustVelocity[k+2]*dt;
   dustVelocity[k]*=drag;dustVelocity[k+1]*=drag;dustVelocity[k+2]*=drag;
+  if(profile===dustProfiles[5]){
+   dustVelocity[k+1]-=5.8*dt;
+   if(positions[k+1]<0.025){dustLife[i]=0;dustOpacity.array[i]=0;continue;}
+  }
   dustExtent.array[i]=dustSize[i]*(1+profile.growth*(1-remaining));
   dustOpacity.array[i]=profile.alpha*remaining*Math.min(1,(1-remaining)*profile.fadeIn);
   active=true;
@@ -2728,9 +2713,13 @@ const groundTraces=Object.fromEntries(['snow','sand','stone'].map(kind=>{
  const tile=document.createElement('canvas');tile.width=tile.height=32;
  const g=tile.getContext('2d');
  if(kind==='snow'){
-  g.fillStyle='#849ab6c9';g.fillRect(6,7,8,19);g.fillRect(18,9,8,19);
-  g.clearRect(9,7,2,9);g.clearRect(21,9,2,9);
-  g.fillStyle='#ecf7f5a8';g.fillRect(6,23,8,3);g.fillRect(18,25,8,3);
+  for(const [x,y] of [[5,5],[18,10]]){
+   g.fillStyle='#edfbffcf';g.fillRect(x-1,y+3,10,14);g.fillRect(x+1,y+16,6,3);
+   g.fillStyle='#92abc5d9';g.fillRect(x,y+3,8,12);g.fillRect(x+1,y+1,6,14);
+   g.clearRect(x+3,y+1,2,9);
+   g.fillStyle='#748eacbb';g.fillRect(x+1,y+6,2,7);g.fillRect(x+5,y+6,2,7);
+   g.fillStyle='#e3f3ffb0';g.fillRect(x-3,y+7,2,2);g.fillRect(x+9,y+12,2,2);
+  }
  }else if(kind==='sand'){
   g.fillStyle='#937751b0';g.fillRect(5,2,5,28);g.fillRect(21,3,5,26);
   g.fillStyle='#f9dfa88e';g.fillRect(10,4,3,23);g.fillRect(26,5,2,22);
@@ -2747,9 +2736,9 @@ const groundTraces=Object.fromEntries(['snow','sand','stone'].map(kind=>{
  return [kind,{mesh,head:0}];
 }));
 const routeX=new Float32Array(4096),routeZ=new Float32Array(4096),routeGap=new Uint8Array(4096);
-let routeCount=0,traceX=0,traceZ=0,traceReady=false,roundSurfaces=[];
+let routeCount=0,traceX=0,traceZ=0,traceReady=false,roundSurfaces=[],snowSwirlIn=0;
 function resetBoarGroundFx(){
- routeCount=0;traceReady=false;
+ routeCount=0;traceReady=false;snowSwirlIn=0;
  Object.assign(boarFx,{hard:0,impactReady:0,slip:0,wet:null,shakeOff:0,dripIn:0,dir:null});
  roundSurfaces=surfacePlanes.filter(({mesh})=>mesh.parent?.visible);
  for(const track of Object.values(groundTraces)){track.head=0;track.mesh.count=0;}
@@ -2782,6 +2771,10 @@ function trackBoar(surface,driving,slip){
   track.mesh.setMatrixAt(track.head,tracePose.matrix);
   track.mesh.count=Math.max(track.mesh.count,track.head+1);track.mesh.instanceMatrix.needsUpdate=true;
   track.head=(track.head+1)%traceLimit;
+  if(surface.kind==='snow'&&P.spd>0.65&&!reducedMotion.matches){
+   const count=quality===0?2:P.dash>0?10:5;
+   boarDust(x-dx*0.35,surface.y+0.07,z-dz*0.35,SNOW,count,0.4*scale);
+  }
  }
  traceX=x;traceZ=z;
 }
@@ -2789,6 +2782,25 @@ function boarDust(x,y,z,material,count,radius,cloud=false){
  const worldFxSeed=fxSeed;fxSeed=boarFx.dustSeed;
  dustBurst(x,y,z,material,count,radius,cloud);
  boarFx.dustSeed=fxSeed;fxSeed=worldFxSeed;
+}
+
+function swirlSnow(dt){
+ if(quality===0||reducedMotion.matches||(mapId!=='poznan'&&mapId!=='zakopane'))return;
+ snowSwirlIn-=dt;
+ if(snowSwirlIn>0)return;
+ snowSwirlIn=P.dash>0?0.065:0.13;
+ const angle=clock*17,radius=(P.dash>0?1.38:0.93)*P.scale;
+ const dx=Math.cos(angle),dz=Math.sin(angle);
+ const x=P.x+dx*radius,z=P.z+dz*radius,surface=surfaceAt(x,z);
+ if(surface?.kind!=='snow')return;
+ const first=dustHead,count=P.dash>0?8:4;
+ boarDust(x,surface.y+0.09,z,SNOW,count,0.27*P.scale);
+ for(let n=0;n<count;n++){
+  const k=((first+n)%DUST_MAX)*3;
+  dustVelocity[k]+=-dx*1.8-dz*3.1;
+  dustVelocity[k+1]+=2.7;
+  dustVelocity[k+2]+=-dz*1.8+dx*3.1;
+ }
 }
 
 const roofSnow=new THREE.InstancedMesh(new THREE.BoxGeometry(S*0.95,0.22,S*0.95),
@@ -3641,10 +3653,10 @@ function updModels(dt){
   });
   boarFx.dustIn=Math.max(0,boarFx.dustIn-dt);
   const charging=P.dash>0&&boarFx.crouch===0;
-  if(moving&&boarFx.dustIn===0&&(!boarFx.moving||charging)){
+  if(moving&&surface?.kind!=='snow'&&boarFx.dustIn===0&&(!boarFx.moving||charging)){
    const fx=Math.sin(P.dir),fz=Math.cos(P.dir),side=0.3*P.scale;
    const x=P.x-fx*0.49*P.scale,z=P.z-fz*0.49*P.scale;
-   const material=wet?WATER:surface?.kind==='snow'?SNOW:surface?.kind==='sand'?SAND:PLASTER;
+   const material=wet?WATER:surface?.kind==='sand'?SAND:PLASTER;
    const count=charging&&quality>0?4:2;
    // Osobny stan losowań pyłu. Kolejne odłamki zachowują swój ciąg losowań.
    boarDust(x+fz*side,0.07,z-fx*side,material,count,0.22*P.scale);
@@ -3653,7 +3665,7 @@ function updModels(dt){
   }
   boarFx.moving=moving;
  }
- if(tv){const H=3+P.scale*2.6;cone.scale.set(P.scale,H,P.scale);cone.position.y=H/2;tor.position.set(P.x,0,P.z);cone.rotation.y+=dt*4;
+ if(tv){swirlSnow(dt);const H=3+P.scale*2.6;cone.scale.set(P.scale,H,P.scale);cone.position.y=H/2;tor.position.set(P.x,0,P.z);cone.rotation.y+=dt*4;
   for(let i=0;i<TC;i++){const t=tH[i];tA[i]+=dt*(5+(1-t)*7)*tS[i];const rad=(0.15+t*t*1.15+t*0.25)*P.scale+(t<0.08?0.6*P.scale:0),wob=Math.sin(clock*2+t*5)*0.35*t*P.scale;
    dum.position.set(P.x+Math.cos(tA[i])*rad+wob,t*H,P.z+Math.sin(tA[i])*rad);dum.rotation.set(tA[i],tA[i]*0.7,0);dum.scale.setScalar((0.7+t*0.9)*Math.min(1.6,P.scale*0.8));dum.updateMatrix();tcm.setMatrixAt(i,dum.matrix);}
   tcm.instanceMatrix.needsUpdate=true;
@@ -4006,7 +4018,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1211-swiatlo-poznan';
+const BUILD='1211-snieg-piksele';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;

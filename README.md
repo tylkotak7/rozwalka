@@ -248,8 +248,12 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 
 ## Neony na poznańskim jarmarku
 
-Cztery kramy mają kolorowe szyldy, które odbijają się w kałużach na średniej i wysokiej jakości. Uszkodzona część neonu mruga i gaśnie razem z odpowiadającym jej fragmentem odbicia. Przy ograniczonym ruchu efekt gaśnie od razu, a tafla jest nieruchoma. Na niskiej jakości widać same napisy.
+Cztery kramy mają kolorowe szyldy. Uszkodzona część neonu mruga i gaśnie, a odpowiadające jej światło przygasa. Przy ograniczonym ruchu segment gaśnie od razu.
 
 ### Oświetlenie nocne Poznania
 
 Chłodne światło nieba i cieplejsze latarnie oraz koksowniki wydobywają kolor ulic. Na średniej i wysokiej jakości szyldy oświetlają bruk, kramy i postać kolorowymi światłami punktowymi Three.js. Ich moc podąża za stanem segmentów neonu. Światła wybierają się z dotychczasowej puli sześciu i dostają zasięg dopasowany do źródła.
+
+### Pikselowy śnieg
+
+Śnieg w Zakopanem i na zaspach Poznania ma pikselową fakturę, wyraźniejsze odciski racic i drobne kwadratowe drobiny. Dzik wyrzuca śnieg podczas biegu, a tornado podrywa go na średniej i wysokiej jakości. Ślad i cząsteczki korzystają z istniejących pul.
