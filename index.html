@@ -2735,11 +2735,27 @@ const ZONES_SEA=[[-44,44,-19,-6],[-46,46,-4,-3],[-46,46,3,4],[-44,44,8,44],[-3,3
 const ZONES_ZAK=[[-4,4,4,46],[-46,46,3,4],[-46,46,-4,-3],[-40,-24,-26,-18],[22,42,-20,-8],[-26,-14,10,44],[12,24,10,30]];
 let ZONES=null;const ZONES_TOWN=[[-4,-3,-77,77],[3,4,-77,77],[-77,77,-4,-3],[-77,77,3,4],[5,19,5,17],[25,47,-28,-9],[14,24,-10,-4],[-44,44,20,44],[-44,-30,5,14]];
 const rz=()=>{const z=pick(ZONES);return[z[0]+Math.random()*(z[1]-z[0]),z[2]+Math.random()*(z[3]-z[2])];};
-const PN=30,ppl=[],pplMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshLambertMaterial(),PN*3);
+const PN=30,PK=6,ppl=[],pplMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshLambertMaterial(),PN*PK);
 pplMesh.castShadow=true;pplMesh.frustumCulled=false;pplMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(pplMesh);
 const SHIRTS=[0xe23b2b,0x3c78d6,0xf0c040,0x4aa05a,0xe76fa3,0xffffff,0x8c5ac8,0xff8c3a];
-for(let n=0;n<PN;n++){ppl.push({x:0,z:0,tx:0,tz:0,yaw:0,flee:0,scaredT:0,ph:Math.random()*6,sp:1+Math.random()*0.6});
- pplMesh.setColorAt(n*3,tc.setHex(pick([0x2d3a55,0x444444,0x5a4a3a])));pplMesh.setColorAt(n*3+1,tc.setHex(pick(SHIRTS)));pplMesh.setColorAt(n*3+2,tc.setHex(pick([0xf1c7a0,0xd9a77c,0x8d5a3b])));}
+// Przechodnie: każdy inny (wzrost, tusza, ubranie, fryzura albo czapka, plecak/torba), a stroje zależą od mapy.
+for(let n=0;n<PN;n++)ppl.push({x:0,z:0,tx:0,tz:0,yaw:0,flee:0,scaredT:0,ph:Math.random()*6,sp:1+Math.random()*0.6,h:1,w:1,top:0,extra:0});
+const SKINS=[0xf1c7a0,0xe8b48a,0xd9a77c,0xb07a52,0x8d5a3b,0x5e3a24],HAIRS=[0x2a1a10,0x5a3a1e,0x8a5a2a,0xd8b060,0x1a1a1a,0xb8b8b8,0xa8402a];
+const PANTS=[0x2d3a55,0x444444,0x5a4a3a,0x3a5a8a,0x6a6a6a,0x2a2a2a,0x8a7a5a];
+function dressPeople(){const winter=mapId==='zakopane'||mapId==='poznan',beach=mapId==='morze',city=mapId==='warszawa'||mapId==='krakow';
+ ppl.forEach((p,n)=>{const kid=Math.random()<0.18;p.h=kid?0.68+Math.random()*0.1:0.9+Math.random()*0.28;p.w=kid?0.85:0.88+Math.random()*0.4;p.sp=(kid?1.3:1)*(0.85+Math.random()*0.7);
+  let shirt=pick(SHIRTS),pants=pick(PANTS),hair=pick(HAIRS),skin=pick(SKINS),top=pick([0,0,1,1,2,3,4]),extra=pick([0,0,0,1,2,3]);
+  if(winter){shirt=pick([0xc8102e,0x2f4f9e,0x3a6a3a,0x5a3a2a,0xe8e0d0,0x6a2a6a]);top=pick([3,3,5,5,1]);extra=pick([0,4,4,1]);}
+  if(mapId==='zakopane'&&Math.random()<0.3){shirt=0xf2ece0;top=6;pants=0xf2ece0;}
+  if(beach){shirt=Math.random()<0.4?skin:pick([0xff5a3a,0x3ad8ff,0xffd24a,0x5aff8a,0xff8ad8]);pants=pick([0x3a8ad8,0xff5a3a,0x2a2a2a,0xffd24a]);top=pick([0,1,2,2,7]);extra=pick([0,0,5]);}
+  if(city&&Math.random()<0.35){shirt=pick([0x2a2a30,0x3a3f50,0x4a3a2a]);pants=0x22242a;extra=pick([2,2,0]);}
+  if(mapId==='port'&&Math.random()<0.4){shirt=0xff8c1a;top=2;}
+  p.top=top;p.extra=extra;
+  const set=(k,c)=>pplMesh.setColorAt(n*PK+k,tc.setHex(c));
+  set(0,pants);set(1,pants);set(2,shirt);set(3,skin);
+  set(4,top===2?pick([0xc8102e,0x2f6fa8,0xf0c040,0x2a2a2a]):top===3||top===5?pick([0xc8102e,0xf2f2f2,0x3c78d6,0xf0c040,0x8c5ac8]):top===6?0x2a1a10:top===7?0xf0dca0:hair);
+  set(5,extra===1?pick([0x3c78d6,0xc8102e,0x4aa05a,0xf0c040]):extra===2?pick([0x5a3a1e,0x2a2a2a,0x8a2a3a]):extra===3?pick([0xf2f2f2,0xd8c8a0]):extra===4?pick([0xc8102e,0xf2f2f2,0x2f6fa8,0xf0c040]):0xff5a8a);});
+ if(pplMesh.instanceColor)pplMesh.instanceColor.needsUpdate=true;}
 const BN=16,birds=[],birdMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshLambertMaterial({color:0x8a8f98}),BN);
 birdMesh.frustumCulled=false;birdMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(birdMesh);
 for(let n=0;n<BN;n++)birds.push({x:0,y:0.1,z:0,vx:0,vy:0,vz:0,st:0,t:0,yaw:0});
@@ -2753,7 +2769,7 @@ for(let n=0;n<6;n++){const L=LANES[n%4];traffic.push({lane:L,t:-46+n*15+Math.ran
 function resetLife(){
  ZONES=mapId==='zakopane'?ZONES_ZAK:mapId==='morze'?ZONES_SEA:mapId==='port'?ZONES_PORT:mapId==='poznan'?ZONES_POZ:mapId==='krakow'?ZONES_KRK:mapId==='warszawa'?ZONES_WAW:ZONES_TOWN;
  traffic.forEach((c,n)=>{c.lane=!isDemo()?LANES[2+(n%2)]:LANES[n%4];c.t=-46+n*15+Math.random()*6;});
- for(const p of ppl){const[a,b]=rz();p.x=a;p.z=b;const[c,d]=rz();p.tx=c;p.tz=d;p.flee=0;p.scaredT=0;}
+ dressPeople();for(const p of ppl){const[a,b]=rz();p.x=a;p.z=b;const[c,d]=rz();p.tx=c;p.tz=d;p.flee=0;p.scaredT=0;}
  for(const b of birds){const z=mapId==='port'?pick([ZONES[0],ZONES[0],ZONES[4]]):mapId==='morze'?pick([ZONES[0],ZONES[0],ZONES[4]]):mapId==='zakopane'?pick([ZONES[0],ZONES[3],ZONES[4]]):pick([ZONES[4],ZONES[5],[-40,40,-44,-32]]);b.x=z[0]+Math.random()*(z[1]-z[0]);b.z=z[2]+Math.random()*(z[3]-z[2]);b.y=0.1;b.st=0;b.vx=b.vy=b.vz=0;}
  for(const c of traffic){c.dead=0;c.mesh.visible=true;c.cur=c.sp;}
  scared=0;for(const k in destroyedBy)delete destroyedBy[k];
@@ -2811,6 +2827,27 @@ function splash(x,z,n,pow){for(let k=0;k<n&&splashBudget>0;k++){splashBudget--;c
 function spawnRaw(x,y,z,color,mid,ax,ay,az){const material=materials[mid],d=dHead;dHead=(dHead+1)%DN;deb.count=Math.max(deb.count,d+1);
  dpx[d]=x;dpy[d]=y;dpz[d]=z;dvx[d]=ax;dvy[d]=ay;dvz[d]=az;dsize[d]=material.size*(0.8+fxRandom()*0.35);dmat[d]=mid;drx[d]=dry[d]=0;
  dwx[d]=(fxRandom()-0.5)*14;dwy[d]=(fxRandom()-0.5)*14;dsl[d]=0;deb.setColorAt(d,tc.setHex(color));deb.instanceColor.needsUpdate=true;}
+const PZ=new THREE.Vector3();
+function pplPart(n,k,p,lx,ly,lz,sx,sy,sz,rx){const c=Math.cos(p.yaw),s=Math.sin(p.yaw);
+ dum.rotation.set(rx||0,p.yaw,0,'YXZ');dum.position.set(p.x+lx*c+lz*s,ly,p.z-lx*s+lz*c);dum.scale.set(sx,sy,sz);dum.updateMatrix();pplMesh.setMatrixAt(n*PK+k,dum.matrix);}
+function pplPose(n,p,bob,spd){const h=p.h,w=p.w,L=0.44*h,sw=Math.sin(p.ph)*0.55*Math.min(1,spd/1.2),hip=L+bob;
+ for(const[k,side,a]of[[0,-1,sw],[1,1,-sw]])pplPart(n,k,p,side*0.09*w,hip-Math.cos(a)*L/2,Math.sin(a)*L/2,0.15*w,L,0.18,a);
+ const tH=0.46*h*(p.top===6?1.05:1),tY=hip+tH/2;pplPart(n,2,p,0,tY,0,0.42*w,tH,0.26*w);
+ const hs=0.28+0.03*h,hY=hip+tH+hs/2;pplPart(n,3,p,0,hY,0,hs,hs,hs);
+ const t=p.top;if(t===0)pplPart(n,4,p,0,hY+hs*0.42,-0.02,hs*1.04,hs*0.26,hs*1.04);
+ else if(t===1)pplPart(n,4,p,0,hY+0.02,-hs*0.18,hs*1.08,hs*1.05,hs*0.8);
+ else if(t===2)pplPart(n,4,p,0,hY+hs*0.5,0.04,hs*1.1,hs*0.22,hs*1.35);
+ else if(t===3||t===5)pplPart(n,4,p,0,hY+hs*0.55,0,hs*1.08,hs*(t===5?0.5:0.36),hs*1.08);
+ else if(t===6)pplPart(n,4,p,0,hY+hs*0.55,0,hs*1.6,hs*0.25,hs*1.6);
+ else if(t===7)pplPart(n,4,p,0,hY+hs*0.55,0,hs*1.9,hs*0.12,hs*1.9);
+ else pplPart(n,4,p,0,hY+hs*0.5,0,hs*1.02,hs*0.08,hs*1.02);
+ const e=p.extra;if(e===1)pplPart(n,5,p,0,tY+0.02,-0.18*w,0.32*w,tH*0.7,0.14);
+ else if(e===2)pplPart(n,5,p,0.25*w,hip+0.04,0,0.08,0.2,0.26);
+ else if(e===3)pplPart(n,5,p,0,hip-0.06,0,0.46*w,0.16,0.3*w);
+ else if(e===4)pplPart(n,5,p,0,hip+tH-0.02,0.02,0.44*w,0.1,0.3*w);
+ else if(e===5)pplPart(n,5,p,0.3*w,hip+tH*0.5,0,0.06,0.55,0.06);
+ else pplPart(n,5,p,0,-5,0,0.01,0.01,0.01);
+ dum.rotation.order='XYZ';}
 function updLife(dt){
  const play=state==='play',fearR=play?2.2+P.scale*1.6+(mode==='tornado'?2:0):-1;
  for(let n=0;n<PN;n++){const p=ppl[n];let mvx=0,mvz=0;
@@ -2822,10 +2859,7 @@ function updLife(dt){
   {const B=isDemo()?77*DX():47;p.x=Math.max(-B,Math.min(B,p.x+mvx*dt));p.z=Math.max(-B,Math.min(B,p.z+mvz*dt));}
   const spd=Math.hypot(mvx,mvz);if(spd>0.1)p.yaw=Math.atan2(mvx,mvz);p.ph+=dt*spd*3;
   const bob=Math.abs(Math.sin(p.ph))*0.08*Math.min(1,spd);
-  dum.rotation.set(0,p.yaw,0);
-  dum.position.set(p.x,0.22+bob,p.z);dum.scale.set(0.32,0.44+Math.sin(p.ph)*0.04,0.2);dum.updateMatrix();pplMesh.setMatrixAt(n*3,dum.matrix);
-  dum.position.set(p.x,0.66+bob,p.z);dum.scale.set(0.42,0.46,0.26);dum.updateMatrix();pplMesh.setMatrixAt(n*3+1,dum.matrix);
-  dum.position.set(p.x,1.06+bob,p.z);dum.scale.set(0.3,0.3,0.3);dum.updateMatrix();pplMesh.setMatrixAt(n*3+2,dum.matrix);}
+  pplPose(n,p,bob,spd);}
  pplMesh.instanceMatrix.needsUpdate=true;aaaT-=dt;
  for(let n=0;n<BN;n++){const b=birds[n];const dx=b.x-P.x,dz=b.z-P.z,d=Math.hypot(dx,dz)||1;
   if(b.st===0){if(d<fearR+1){b.st=1;b.t=0;b.vx=dx/d*5;b.vz=dz/d*5;b.vy=5;b.yaw=Math.atan2(b.vx,b.vz);}}
@@ -3812,7 +3846,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1210015511';
+const BUILD='1210020021';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;

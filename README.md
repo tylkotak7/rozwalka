@@ -242,3 +242,5 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 - Wybór mapy mieści się na jednym ekranie (mapy po 3 w rzędzie, Demolka i Online obok siebie). Dzik/Tornado się tylko zaznacza, gra rusza dużym przyciskiem START (z podpisem postać · mapa).
 - Finał Warszawy: po Pałacu Kultury ostatnia misja BOSS (+30 s). Czołg jedzie przez miasto, miażdży klocki i strzela pociskami (czerwony krąg = miejsce wybuchu); trzeba go trafić szarżą 3 razy. Dwa policyjne śmigłowce krążą nad dzikiem i co kilka sekund nurkują nisko: jedna szarża w nurkującego = zestrzelony. Wygrana kończy kampanię.
 - Historia: intro przed pierwszą grą w Zakopanem (dzik rusza w Polskę po Napój Mocy) i outro po pokonaniu bossa. Obrazki: ui/intro.png i ui/outro.png (jeśli ich nie ma, karta pokazuje sam tekst).
+- Demolka: wybór mapy Miasteczko (70 s) albo Demolka XL (1,5× większe miasto, 100 s, osobne rekordy i top 5 „mega”).
+- Przechodnie są różni: dzieci i dorośli, różna tusza, kolory skóry i ubrań, fryzury, czapki, kaszkiety, czapki zimowe, kapelusze górali, plecaki, torby, szaliki; stroje zależą od mapy (zima, plaża, miasto, port). Chodząc, przebierają nogami.
