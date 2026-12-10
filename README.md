@@ -49,7 +49,11 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 
 ## Menu, rekordy i koniec rundy
 
-- Menu na placu rozbiórki oferuje „Graj”, „Ulepszenia”, „Rekordy” i „Ustawienia”. Przycisk „Graj” pulsuje i co kilka sekund drży. Po naciśnięciu pęknięcia rozświetlają się na 160 ms, po czym otwiera się wybór mapy i postaci. Z logo odpadają klocki, w tle unosi się pył, a kula wyburzeniowa się kołysze.
+- „Kontynuuj kampanię” uruchamia najdalszy odblokowany rozdział. Główne menu ma też bezpośrednie wejścia do Demolki, trybu swobodnego i garażu. Tryb swobodny pozwala jeździć po odblokowanych mapach bez zegara i misji. Runda swobodna nie zapisuje rekordów, monet ani gwiazdek.
+- Pocztówki sześciu map łączą kadry z silnika gry, charakterystyczne miejsca, gwiazdki i lokalne rekordy. Dotknięcie miniatury koloru w garażu pokazuje większy render dzika od przodu i z boku. Kupowanie i zakładanie koloru odbywa się osobnym przyciskiem.
+- Raport po rundzie pokazuje szkody, misje, maksymalne combo i kadr z wybranego momentu rozwałki. Gra porównuje skoki wyniku, combo i ujęcia filmowe, zapisując tylko jeden kadr w pamięci. Przycisk „Następna mapa” prowadzi do kolejnego odblokowanego rozdziału.
+
+- Z logo w menu odpadają klocki, w tle unosi się pył, a kula wyburzeniowa się kołysze.
 - Animacje menu korzystają z płótna 2D i stałej puli drobin. Wyłączają się na niskiej jakości oraz przy systemowym ustawieniu ograniczonego ruchu.
 - „Rekordy” pokazują osobno dla obu postaci najlepszy wynik w złotówkach, najwięcej misji ukończonych w jednej rundzie i najdłuższe combo. Gra zapisuje te wartości lokalnie i uwzględnia wcześniejsze rekordy w złotówkach. Jeśli przeglądarka blokuje zapis, rekordy z bieżącej sesji są dostępne do odświeżenia lub zamknięcia strony.
 - Podsumowanie rundy wyświetla wynik, rekord wybranej postaci, ukończone misje i najdłuższe combo. Poprawienie najlepszego wyniku w złotówkach pokazuje „Nowy rekord!”.
