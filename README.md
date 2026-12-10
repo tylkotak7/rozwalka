@@ -20,6 +20,10 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 
 ## Efekty rozwałki
 
+- Dzik przechyla się i ślizga wizualnie przy ostrym skręcie na bruku. Po wyjściu z wody otrzepuje się z kropli, a mocne trafienie w cegłę, tynk lub metal daje mocniejsze zaparcie się. Animacje pozostawiają sterowanie bez zmian.
+- Przez rundę na śniegu zostają ślady racic, na piasku bruzdy, a na bruku drobne smugi pyłu. Po rundzie opcja „Zobacz trasę dzika” otwiera mapę przejazdu. Ślady i trasa resetują się przy starcie kolejnej rundy.
+- Pierwsza szarża w każdą góralską chatę strąca czapę śniegu i wznieca chmurę przy okapie. Efekt sam w sobie nie uszkadza budynku i nie dolicza punktów.
+
 - Szkło, tynk, cegła, drewno, metal i liście różnią się liczbą, wielkością i odbiciem odłamków. Każdy materiał ma własny syntetyczny dźwięk Web Audio. Szyba rozpada się na 3–4 drobne kawałki.
 - Uderzenia wzbijają pył w kolorze materiału, a zawalenie budynku tworzy dużą chmurę przy ziemi. Pył i odłamki korzystają z pul o stałym rozmiarze.
 - Przy generowaniu świata sąsiednie klocki przyciemniają wnęki. Cieplejsze słońce i lekkie rozmycie krawędzi kadru dają efekt makiety. Gdy spada płynność, gra kolejno wyłącza rozmycie i cienie oraz obniża rozdzielczość renderowania. Stabilna płynność pozwala przywrócić wyższą jakość.
