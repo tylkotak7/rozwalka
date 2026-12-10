@@ -346,6 +346,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #end .end-visuals .round-hero{flex:1;min-width:0;width:auto;max-height:none;height:min(36vw,17vh);aspect-ratio:auto;margin:0}
 #end .end-visuals #showRoute{margin:0;flex:none}
 #end .end-visuals #endRoute{width:min(36vw,17vh)}
+#mainMenu #homeOnline{color:#8fdcff}
+#mainMenu #menuSettings{grid-column:1/-1}
 </style>
 </head>
 <body>
@@ -389,6 +391,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
       <div class="home-links">
         <button class="btn alt" id="showCharacters" type="button">Mapy kampanii</button>
         <button class="btn alt" id="quickDemolition" type="button">Demolka</button>
+        <button class="btn alt" id="homeOnline" type="button">Graj online</button>
         <button class="btn alt" id="showFreeMode" type="button">Tryb swobodny</button>
         <button class="btn upgrade-entry" id="showUpgrades" type="button">Garaż</button>
         <button class="btn alt" id="showRecords" type="button">Rekordy</button>
@@ -3763,7 +3766,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1210013320';
+const BUILD='1210013535';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -3855,8 +3858,10 @@ function updNet(dt){if(!NET.on)return;
  const g=NET.ghost;g.visible=true;NET.gx+=(o.x-NET.gx)*Math.min(1,dt*10);NET.gz+=(o.z-NET.gz)*Math.min(1,dt*10);g.position.set(NET.gx,0,NET.gz);g.rotation.y=o.d||0;g.scale.setScalar(o.s||1);
  const v=new THREE.Vector3(NET.gx,2.2*(o.s||1)+0.6,NET.gz).project(camera);NET.tag.style.display=v.z>1?'none':'';NET.tag.style.left=((v.x+1)/2*innerWidth)+'px';NET.tag.style.top=((1-v.y)/2*innerHeight)+'px';
  NET.tag.textContent=(o.nick||'Przeciwnik')+' · '+fmt(o.sc||0)+' zł';}
-$('mapOnline').onclick=()=>showMenu('onlineMenu','onlineTitle');
-$('backFromOnline').onclick=()=>{netLeave();showMenu('characterMenu','characterTitle');};
+let onlineFrom='characterMenu';
+$('mapOnline').onclick=()=>{onlineFrom='characterMenu';showMenu('onlineMenu','onlineTitle');};
+$('homeOnline').onclick=()=>{onlineFrom='mainMenu';showMenu('onlineMenu','onlineTitle');};
+$('backFromOnline').onclick=()=>{netLeave();if(onlineFrom==='mainMenu')showMenu('mainMenu','homeOnline');else showMenu('characterMenu','characterTitle');};
 $('netCreate').onclick=()=>netCreate();$('netJoin').onclick=()=>netJoin();
 $('netShare').onclick=async()=>{const url=location.origin+location.pathname+'?pokoj='+NET.code;try{if(navigator.share)await navigator.share({title:'Rozwałka: pojedynek',text:'Wchodź na pojedynek w Rozwałce! Kod: '+NET.code,url});else{await navigator.clipboard.writeText(url);netStatus('Link skopiowany: '+url);}}catch(e){}};
 {const m=location.search.match(/[?&]pokoj=([A-Za-z]{4})/);if(m){setTimeout(()=>{showMenu('onlineMenu','onlineTitle');$('netCode').value=m[1].toUpperCase();},400);}}
