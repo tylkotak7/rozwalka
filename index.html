@@ -662,7 +662,7 @@ const skyColors={
  morze:{horizon:0xc4e8f8,zenith:0x3584d4,sun:0xfff4d6,hemi:0xbcdbff,ground:0xd9c995,light:0xfff0d4,hemiI:1.3,sunI:2.9,dir:[0.45,0.95,0.5],exp:1.0},
  warszawa:{horizon:0x8a5a9a,zenith:0x101838,sun:0xffb070,hemi:0x8a98d8,ground:0x4a4a58,light:0xffa868,hemiI:1.35,sunI:1.6,dir:[0.85,0.38,0.3],exp:1.2,night:0.6},
  krakow:{horizon:0xffae86,zenith:0x4d5f9e,sun:0xffd6a6,hemi:0xb8acd8,ground:0x8a7a6a,light:0xffb878,hemiI:1.35,sunI:2.8,dir:[0.75,0.5,0.42],exp:1.05},
- poznan:{horizon:0x1c2448,zenith:0x05081a,sun:0x9fb8f0,hemi:0x4a5c94,ground:0x2a2c3a,light:0x9cb4ec,hemiI:1.45,sunI:1.3,dir:[-0.45,0.8,0.35],exp:1.3,night:1},
+ poznan:{horizon:0x1c2448,zenith:0x05081a,sun:0x9fb8f0,hemi:0x6e8ac8,ground:0x30374f,light:0xafc8ff,hemiI:1.35,sunI:0.83,dir:[-0.54,0.64,0.39],exp:1.22,night:1},
  port:{horizon:0xffad74,zenith:0x47699a,sun:0xffcf8a,hemi:0x8ea7cc,ground:0x7d7466,light:0xffa45c,hemiI:1.35,sunI:3.2,dir:[0.8,0.7,0.35],exp:1.08}
 };
 const sunDir=new THREE.Vector3(0.72,0.5,0.48).normalize();
@@ -860,6 +860,7 @@ function measureQuality(elapsed){
 }
 function render(){
  renderPoznanNeons();
+ renderNightLights();
  if(quality>0&&(groundSea.visible||groundPort.visible||groundKrk.visible)){
   waterTime.value=reducedMotion.matches?0:clock;
  }
@@ -1885,7 +1886,8 @@ function resetPoznanNeons(){
   puddle.rotation.x=-Math.PI/2;puddle.position.set(x+1.5,0.023,z+4.4);
   puddle.scale.set(4.5,3.55,1);
   scene.add(sign,puddle);
-  poznanNeons.push({sign,puddle,anchors,levels,offAt,time:uniforms.time,index});
+  const source={x:sign.position.x,y:1.95,z:sign.position.z+1.05,color:tint,energy:1};
+  poznanNeons.push({sign,puddle,anchors,levels,offAt,time:uniforms.time,index,source});
  });
 }
 function renderPoznanNeons(){
@@ -1895,12 +1897,15 @@ function renderPoznanNeons(){
   if(!n.sign.visible)continue;
   const still=reducedMotion.matches;
   n.time.value=still?0:clock+n.index*2.7;
+  let energy=0;
   for(let i=0;i<6;i++){
-   if(alive[n.anchors[i]]){n.levels[i]=1;continue;}
+   if(alive[n.anchors[i]]){n.levels[i]=1;energy++;continue;}
    if(n.offAt[i]<0)n.offAt[i]=clock;
    const elapsed=clock-n.offAt[i];
    n.levels[i]=!still&&elapsed<0.24?(1-elapsed/0.24)*(0.55+0.45*Math.cos(82*elapsed)):0;
+   energy+=n.levels[i];
   }
+  n.source.energy=energy/6;
  }
 }
 const neonQuad=new THREE.PlaneGeometry(1,1);
@@ -1966,12 +1971,46 @@ const poznanNeonArt=[
 });
 // Pula 6 dynamicznych świateł i padający śnieg (tylko na nocnej mapie).
 const nightPool=[];for(let n=0;n<6;n++){const L=new THREE.PointLight(0xffc080,0,16,1.6);L.visible=false;scene.add(L);nightPool.push(L);}
-let nightT=0;const nightPick=[];
-function updNight(dt){if(mapId!=='poznan'&&mapId!=='warszawa')return;nightT-=dt;
- if(nightT<=0){nightT=0.2;nightPick.length=0;const cx=camLook.x,cz=camLook.z;
-  const live=nightSrc.filter(s=>!s.o.exploded&&s.o.broken<s.o.total*0.45);live.sort((a,b)=>Math.hypot(a.x-cx,a.z-cz)-Math.hypot(b.x-cx,b.z-cz));
-  for(let n=0;n<nightPool.length;n++){const s2=live[n],L=nightPool[n];if(!s2){L.intensity=0;continue;}nightPick[n]=s2;L.position.set(s2.x,s2.y,s2.z);L.color.setHex(s2.color);}}
- for(let n=0;n<nightPool.length;n++){const s2=nightPick[n],L=nightPool[n];if(!s2){L.intensity=0;continue;}s2.ph+=dt*(s2.fire?14:2);L.intensity=s2.fire?15+Math.sin(s2.ph)*4+Math.sin(s2.ph*2.7)*3:16;}
+let nightT=0;const nightPick=[],nightCandidates=[];
+function renderNightLights(){
+ const poznan=mapId==='poznan';
+ if(!poznan&&mapId!=='warszawa')return;
+ for(let i=0;i<nightPool.length;i++){
+  const source=nightPick[i],light=nightPool[i];
+  if(!source){light.intensity=0;continue;}
+  light.position.set(source.x,source.y,source.z);
+  if(source.energy!==undefined){
+   light.color.copy(source.color);
+   light.distance=8;light.decay=2;
+   light.intensity=quality>0?25*source.energy:0;
+  }else{
+   light.color.setHex(source.color);
+   light.distance=poznan?(source.fire?9:15):16;light.decay=1.6;
+   const flicker=source.fire&&!reducedMotion.matches?Math.sin(source.ph)*4+Math.sin(source.ph*2.7)*3:0;
+   light.intensity=poznan?(source.fire?20+flicker:18):source.fire?15+flicker:16;
+  }
+ }
+}
+function updNight(dt){
+ const poznan=mapId==='poznan';
+ if(!poznan&&mapId!=='warszawa')return;
+ nightT-=dt;
+ if(nightT<=0){
+  nightT=0.2;nightPick.length=0;nightCandidates.length=0;
+  const cx=camLook.x,cz=camLook.z;
+  for(const s of nightSrc){
+   if(s.o.exploded||s.o.broken>=s.o.total*0.45)continue;
+   s.distanceSq=(s.x-cx)**2+(s.z-cz)**2;nightCandidates.push(s);
+  }
+  if(poznan&&quality>0)for(const {source} of poznanNeons){
+   const d=(source.x-cx)**2+(source.z-cz)**2;
+   if(source.energy<=0||d>15**2)continue;
+   source.distanceSq=d*.6;nightCandidates.push(source);
+  }
+  nightCandidates.sort((a,b)=>a.distanceSq-b.distanceSq);
+  for(let i=0;i<Math.min(nightPool.length,nightCandidates.length);i++)nightPick.push(nightCandidates[i]);
+ }
+ for(const s of nightPick)if(s.energy===undefined)s.ph+=dt*(s.fire?14:2);
  if(mapId!=='poznan')return;const a=snowFx.geometry.attributes.position.array;for(let i=0;i<a.length;i+=3){a[i+1]-=dt*(1.4+(i%7)*0.12);a[i]+=Math.sin(clock+i)*dt*0.3;if(a[i+1]<0){a[i+1]=22;a[i]=camLook.x+(Math.random()*2-1)*28;a[i+2]=camLook.z+(Math.random()*2-1)*28;}}
  snowFx.geometry.attributes.position.needsUpdate=true;}
 const snowFx=(()=>{const N=700,g=new THREE.BufferGeometry(),a=new Float32Array(N*3);for(let i=0;i<N;i++){a[i*3]=(Math.random()*2-1)*28;a[i*3+1]=Math.random()*22;a[i*3+2]=(Math.random()*2-1)*28;}
@@ -3967,7 +4006,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1211-neony-poznan';
+const BUILD='1211-swiatlo-poznan';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -4167,7 +4206,7 @@ function startGame(m,free=false){
  roundUpgrades={...wallet.levels};
  upgradeRange=1+0.05*roundUpgrades.range;
  roundFree=free;heroBest=-1;heroBaseline=0;heroSampleAt=0;roundHero.classList.add('hide');
- mode=m;MISSIONS=free?[]:MAPS[mapId].m();applyMapLook();netGenWorld();buildStatic();resetPoznanNeons();resetBoarGroundFx();resetRoofSnow();clearDebris();clearDust();collapseQ.length=0;chunks.length=0;dirtyObjs.clear();resetBooms();resetLife();xp=0;playT=0;cine=0;
+ mode=m;MISSIONS=free?[]:MAPS[mapId].m();applyMapLook();netGenWorld();buildStatic();resetPoznanNeons();nightT=0;nightPick.length=0;resetBoarGroundFx();resetRoofSnow();clearDebris();clearDust();collapseQ.length=0;chunks.length=0;dirtyObjs.clear();resetBooms();resetLife();xp=0;playT=0;cine=0;
  shake=shakePhase=hitStop=slowMotion=0;
  Object.assign(P,{x:0,z:10,px:0,pz:10,dir:Math.PI,spd:0,level:1,scale:1,dash:0,cd:0,y:0,jump:null});jumpCd=0;
  if(mapId==='zakopane'){P.x=P.px=0;P.z=P.pz=42;}
