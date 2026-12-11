@@ -257,20 +257,27 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #lvltrack{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
 #lvldetail{display:flex;justify-content:space-between;align-items:center;color:#f8e4c1;font:700 9px/1 Rubik,sans-serif;letter-spacing:.045em;text-transform:uppercase}
 #lvlpct{font-variant-numeric:tabular-nums;color:#ffd35a}
-#lvlbar{flex:none;height:10px;min-height:10px;border-radius:6px;border:1px solid #a17d48;background:#272019;box-shadow:inset 0 1px 3px #0009}
-#lvlfill{position:relative;border-radius:5px;background:linear-gradient(90deg,#e78120,#ffc439 72%,#fff0a6);box-shadow:0 0 8px #ffad3d70;transition:width .15s linear}
+#lvlbar{flex:none;height:7px;min-height:7px;border-radius:6px;border:1px solid #a17d48;background:#272019;box-shadow:inset 0 1px 3px #0009}
+#lvlfill{position:relative;border-radius:5px;background:linear-gradient(90deg,#e78120,#ffc439 72%,#fff0a6);box-shadow:0 0 8px #ffad3d70;transition:width .28s linear}
 #lvlfill::after{content:"";position:absolute;inset:0 2px auto;height:1px;background:#fffad580}
 #lvlwrap.max #lvlfill{background:linear-gradient(90deg,#ffd35a,#fff3bc)}
 /* Sterowanie kamerą przy radarze. Powiększenie radaru przesuwa cały rząd. */
+#gain{position:absolute;left:12px;top:calc(max(10px,env(safe-area-inset-top)) + 79px);padding:2px 8px;background:#19191bec;border-radius:5px;color:#ffdc76;font:800 13px Rubik,sans-serif}
+#hud #combo{text-shadow:1px 2px 2px #000,0 0 8px currentColor;transition:color .18s}
 #cameraTools{position:fixed;right:max(10px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 101px);display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}
 #cameraTools #mini{position:static;pointer-events:auto}
-#cameraControls{display:flex;gap:4px;pointer-events:none}
+#mini.hide~#camToggle,#cameraControls:not(.open){display:none}
+#camToggle{pointer-events:auto;width:42px;height:42px;border:1px solid #ba9961;border-radius:11px;background:#1e1e20ed;color:#ffe4a3;display:grid;place-items:center;padding:0}
+#camToggle[aria-expanded=true]{background:#704719}
+#cameraControls{position:absolute;bottom:1px;right:49px;display:flex;gap:4px;pointer-events:none}
 #cameraControls button{position:static;pointer-events:auto;width:40px;height:40px;padding:0;margin:0;border:1px solid #c3a16e;border-radius:9px;
  background:linear-gradient(#3d3933f2,#211e1cfa);box-shadow:0 2px 4px #0007;color:#fff0cd;font:800 19px Rubik,sans-serif;text-shadow:0 1px 2px #000;touch-action:manipulation}
 #cameraControls #zoom{width:48px;font:400 12px Bungee,Rubik,sans-serif}
 #cameraControls button:active{transform:scale(.92);background:#58482f}
 #mission{top:calc(max(10px,env(safe-area-inset-top)) + 101px)}
 #cameraTools:has(#mini:not(.hide))~#toast{top:calc(max(10px,env(safe-area-inset-top)) + 247px)}
+#cameraTools:has(#mini.big:not(.hide))~#mission{max-width:calc(100% - min(50vw,190px) - 32px)}
+#cameraTools #mini.big{max-width:50vw;max-height:50vw}
 #cameraTools:has(#mini.big:not(.hide))~#toast{top:calc(max(10px,env(safe-area-inset-top)) + 330px)}
 @media(max-height:500px) and (orientation:landscape){
  #cameraTools{top:calc(max(10px,env(safe-area-inset-top)) + 94px)}
@@ -647,6 +654,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 
 <div id="hud" class="hide">
   <div><div class="lab">Szkody</div><div class="big" id="score">0 zł</div></div>
+  <div id="gain" hidden></div>
   <div class="big" id="combo"></div>
   <div id="roundRight">
     <div id="time"><div class="lab">Czas</div><div class="big" id="timer">1:40</div></div>
@@ -663,7 +671,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 <button id="act" class="hide">Szarża</button>
 <div id="cameraTools">
   <button id="mini" class="hide" type="button" aria-label="Minimapa, dotknij aby powiększyć"><canvas id="miniC" width="200" height="200"></canvas></button>
-  <div id="cameraControls" role="group" aria-label="Sterowanie kamerą">
+  <button id="camToggle" aria-label="Kamera" aria-controls="cameraControls" aria-expanded="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 7h5l2-3h6l2 3h5v13H2Z"/><circle cx="12" cy="13" r="4"/></svg></button>
+  <div id="cameraControls"  role="group" aria-label="Sterowanie kamerą">
     <button id="rotL" class="hide" type="button" aria-label="Obróć kamerę w lewo">⟲</button>
     <button id="zoom" class="hide" type="button" aria-label="Zmień przybliżenie kamery">1x</button>
     <button id="rotR" class="hide" type="button" aria-label="Obróć kamerę w prawo">⟳</button>
@@ -4141,7 +4150,7 @@ function scoreVoxel(i,w=1){
  if(mine){xp+=w*xpMul*xpBoost;if(o.broken===1){combo++;if(combo>maxCombo)maxCombo=combo;}comboT=2.5;
  const g=o.val*(1+Math.min(combo,20)*0.15);score+=g;o.earned+=g;}
  if(o.explode&&!o.exploded&&o.broken>=Math.max(1,o.total*o.explode.at)){o.exploded=true;queueBoom(o.cx,o.cy||1,o.cz,o.explode.r,o.explode.p,0.12+Math.random()*0.22);}
- if(!o.done&&o.broken>=o.total*Math.min(0.5,o.collapseAt+0.15)){o.done=true;destroyed++;destroyedBy[o.name]=(destroyedBy[o.name]||0)+1;if(mine)popup('+'+Math.round(o.earned)+' '+o.name,vx[i],vy[i]+1.5,vz[i],'gold');}
+ if(!o.done&&o.broken>=o.total*Math.min(0.5,o.collapseAt+0.15)){o.done=true;destroyed++;destroyedBy[o.name]=(destroyedBy[o.name]||0)+1;if(mine)gainPoints(o.earned);}
 }
 let netRemote=false;
 function breakV(i,ax,ay,az,direct=false){if(!alive[i])return;alive[i]=0;
@@ -4739,6 +4748,15 @@ function renderWeather(){
 const camPos=new THREE.Vector3(0,30,40),camLook=new THREE.Vector3(),camTarget=new THREE.Vector3();
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 // ===== Minimapa i przybliżenie kamery =====
+let camTimeout;
+function toggleCamera(open){
+ clearTimeout(camTimeout);
+ $('cameraControls').classList.toggle('open',open);
+ $('camToggle').setAttribute('aria-expanded',String(open));
+ if(open)camTimeout=setTimeout(()=>toggleCamera(false),4000);
+}
+$('camToggle').onclick=()=>toggleCamera(!$('cameraControls').classList.contains('open'));
+$('cameraControls').addEventListener('pointerdown',()=>toggleCamera(true),true);
 const ZOOMS=[1,1.45,1.95,2.5],ZL=['1x','2x','3x','4x','Auto'],AUTO=4;
 let zoomI=AUTO;
 const zoomPrefs={dzik:AUTO,tornado:3};
@@ -4825,6 +4843,18 @@ const miniBgFrance=document.createElement('canvas');miniBgFrance.width=miniBgFra
 }
 
 mH=48;mk=MS/96;
+// Piktogramy w stałym rozmiarze, pionowo niezależnie od obrotu mapy.
+const landmarks=new Map();
+for(const [names,d] of [
+ ['Wielka Piramida|Piramida Luwru','M0 -9L10 7H-10ZM0 -9L3 7'],
+ ['Wieża Eiffla|Wieża ratuszowa','M0 -10L2 0L8 9H4Q0 1 -4 9H-8L-2 0ZM-4 0H4'],
+ ['Statek Pirat|Kontenerowiec|Holownik','M-10 2H10L6 8H-6ZM0 2V-10L7 -2H0'],
+ ['Latarnia morska|Pałac Kultury|Wieżowiec','M-7 8H7V0H4V-6H-4V0H-7ZM0 -6V-10'],
+ ['Wielka Krokiew','M-9 -9Q-5 5 9 5M-8 9H9M-6 -3V9'],
+ ['Choinka miejska|Choinka','M0 -10L-6 -1H-3L-9 6H9L3 -1H6ZM0 6V10'],
+ ['Wawel|Zamek Królewski|Barbakan|Ratusz|Luwr|Łuk Triumfalny','M-9 8V-8H-5V-3H5V-8H9V8H3V2H-3V8Z'],
+ ['Złoty Dzik|Stadion Narodowy|Diabelski młyn|Smok Wawelski','M0 -10L3 -3L10 -3L5 2L6 9L0 5L-6 9L-5 2L-10 -3L-3 -3Z']
+])for(const name of names.split('|'))landmarks.set(name,new Path2D(d));
 let miniT=0;
 function updMini(dt){
  miniT-=dt;if(miniT>0)return;miniT=0.12;mH=isDemo()?82*DX():worldHalf();mk=MS/(2*mH);
@@ -4843,6 +4873,15 @@ function updMini(dt){
   else mctx.fillStyle=o.done?'rgba(240,230,210,.45)':'#f3efe6';
   mctx.fillRect(mpx(o.x0),mpx(o.z0),Math.max(2,(o.x1-o.x0)*mk),Math.max(2,(o.z1-o.z0)*mk));
   if(target){mctx.strokeStyle='#ffd35a';mctx.lineWidth=2/RZ;mctx.strokeRect(mpx(o.x0)-2,mpx(o.z0)-2,(o.x1-o.x0)*mk+4,(o.z1-o.z0)*mk+4);}
+ }
+ for(const o of objs){
+  const icon=landmarks.get(o.name);
+  if(!icon||o.done)continue;
+  const dist=Math.hypot(o.cx-P.x,o.cz-P.z)*mk*RZ;
+  if(dist<25||dist>MS/2-14)continue;
+  mctx.save();mctx.translate(mpx(o.cx),mpx(o.cz));mctx.rotate(-camYaw);mctx.scale(1/RZ,1/RZ);
+  mctx.fillStyle='#13202e';mctx.beginPath();mctx.arc(0,0,14,0,7);mctx.fill();
+  mctx.strokeStyle='#a5edff';mctx.lineWidth=2;mctx.lineJoin='round';mctx.stroke(icon);mctx.restore();
  }
  if(m?.eiffel&&eiffelTower)for(const leg of eiffelTower.eiffel.legs){
   mctx.fillStyle=leg.cut?'#63d884':'#ffcc52';mctx.strokeStyle='#29221a';mctx.lineWidth=2/RZ;
@@ -5459,7 +5498,16 @@ function showMenu(view='mainMenu',focusId){
  if(focusId)$(focusId).focus({preventScroll:true});
 }
 
+let gainTotal=0,gainCount=0,gainUntil=0;
+function gainPoints(value){
+ if(clock>=gainUntil)gainTotal=gainCount=0;
+ gainTotal+=value;gainCount++;gainUntil=clock+1.05;
+ $('gain').hidden=false;
+ $('gain').textContent='+'+fmt(gainTotal)+' zł'+(gainCount>1?' · ×'+gainCount:'');
+}
 function updHud(){
+ if(clock>=gainUntil&&!$('gain').hidden)$('gain').hidden=true;
+ $('combo').style.color=combo>=100?'#ff85ef':combo>=50?'#ff6957':combo>=25?'#ff9b40':combo>=10?'#ffdf67':'#82edff';
  {const st=fmt(score)+' zł',el=$('score');if(el.textContent!==st){el.textContent=st;el.style.fontSize=st.length>11?'13px':st.length>9?'15px':'';}}$('combo').textContent=combo>1?'x'+combo:'';
  const s=Math.max(0,Math.ceil(timeLeft));$('timer').textContent=roundFree?'∞':Math.floor(s/60)+':'+String(s%60).padStart(2,'0');$('time').classList.toggle('low',!roundFree&&s<=10);
  const lim=roundLevelLimit(),maxLevel=P.level>=lim,thresholds=roundThresholds(),lo=thresholds[P.level-1],hi=thresholds[P.level];
@@ -5508,7 +5556,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1211223901';
+const BUILD='1211225501';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -5728,6 +5776,7 @@ function startGame(m,free=false){
  const fromMenu=state==='menu'||state==='end';
  state='play';$('menu').classList.add('hide');$('end').classList.add('hide');$('hud').classList.remove('hide');$('act').classList.remove('hide');$('mini').classList.remove('hide');$('zoom').classList.remove('hide');$('rotL').classList.remove('hide');$('rotR').classList.remove('hide');camYaw=camYawT=mapId==='francja'?Math.PI:0;
  $('act').textContent=m==='dzik'?'Szarża':'Wir';$('act').classList.toggle('dzik',m==='dzik');
+ toggleCamera(false);gainUntil=0;$('gain').hidden=true;
  zoomI=zoomPrefs[m];showZoom();
  Object.assign(follow,{speed:0,dash:0,contact:0,kick:0,age:1,ready:0});
  if(m==='dzik')followPlayer(0,true);
