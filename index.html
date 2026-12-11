@@ -435,7 +435,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
     <h2 id="demoTitle" tabindex="-1">Demolka: wybierz mapę</h2>
     <div class="demo-pick">
       <button class="map mode-tile" id="demoSmall" type="button"><span>MIASTECZKO</span><span class="st" id="demoSmallSt">70 s</span></button>
-      <button class="map mode-tile" id="demoBig" type="button"><span>DEMOLKA XL</span><span class="st" id="demoBigSt">100 s · 1,5× większe miasto</span></button>
+      <button class="map mode-tile" id="demoBig" type="button"><span>DEMOLKA XL</span><span class="st" id="demoBigSt">120 s · 1,5× większe miasto</span></button>
     </div>
     <button class="btn alt" id="backFromDemo" type="button">Wróć</button>
   </section>
@@ -663,7 +663,7 @@ async function bootGame(){
  loadStep(65,'Buduję miasteczko…');
  await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
 
-const S=0.5, GY=S*0.46, GAME_T=100;
+const S=0.5, GY=S*0.46, GAME_T=100, DEMO_XL_T=120;
 const TH=[0,500,1500,2900,5000,8000];
 const TORNADO_SCALE_MAX=1.8,TORNADO_TH=[0,3000];
 const UNLOCK_WAW={2:'samochody, wiaty, budki z zapiekankami, Veturilo, wejścia do metra i Syrenka',3:'tramwaj, autobus, samoloty, Kolumna Zygmunta i pociąg metra',4:'Zamek Królewski, terminal i wieża kontroli lotów',5:'Stadion Narodowy i wieżowce',6:'PAŁAC KULTURY! Podetnij go z dwóch stron'};
@@ -3657,7 +3657,7 @@ const MAPS={zakopane:{name:'Zakopane',m:()=>MISSIONS_ZAK,need:null,story:'Rozdzi
  port:{name:'Port Gdańsk',m:()=>MISSIONS_PORT,need:['morze',2],story:'Rozdział 3. Dzik trafia do portu w Gdańsku: kontenery, beczki z paliwem i dźwigi stoczni. Tu wszystko wybucha!'},
  egipt:{name:'Egipt',m:()=>MISSIONS_EGYPT,need:['warszawa',3],story:'Rozdział II · Dzik wyrusza w świat. Od bazaru z daktylami, przez Sfinksa, do Złotego Dzika w Wielkiej Piramidzie.'},
  francja:{name:'Paryż',m:()=>MISSIONS_FRANCE,need:['egipt',2],story:'Rozdział II · Francja. Od bagietek i kawiarni przez Łuk Triumfalny i Luwr, aż do czterech podpór Wieży Eiffla.'},
- mega:{name:'DEMOLKA XL · Miasto',m:()=>[],need:null,demolka:true,story:'DEMOLKA XL: półtora raza większe miasto, 100 sekund. Fabryki, osiedla bloków, zbiorniki paliwa i dwa wieżowce na obrzeżach.'},
+ mega:{name:'DEMOLKA XL · Miasto',m:()=>[],need:null,demolka:true,story:`DEMOLKA XL: półtora raza większe miasto, ${DEMO_XL_T} sekund. Fabryki, osiedla bloków, zbiorniki paliwa i dwa wieżowce na obrzeżach.`},
  miasto:{name:'DEMOLKA · Miasteczko',m:()=>[],need:null,demolka:true,story:'Tryb DEMOLKA: 70 sekund i całe miasteczko do rozwalenia. Bez misji, rośniesz szybciej, a stacja paliw, butle z gazem, fajerwerki i auta wybuchają. ★ za 35%, ★★ za 55%, ★★★ za 75% zniszczeń.'}};
 let MISSIONS=MISSIONS_TOWN;
 let mi=0,mDone=0;const tgtV=new THREE.Vector3();
@@ -5015,7 +5015,7 @@ function startGame(m,free=false){
  if(mapId==='krakow'){P.x=P.px=0;P.z=P.pz=6;}
  if(mapId==='warszawa'){P.x=P.px=0;P.z=P.pz=-8;}
  if(mapId==='egipt'||mapId==='francja'){P.x=P.px=0;P.z=P.pz=40;}
- cracking.length=0;bossReset();metro.x=-70;metro.dir=1;metro.wait=3;metro.dead=0;metro.on=true;score=0;combo=0;comboT=0;maxCombo=0;destroyed=0;timeLeft=mapId==='mega'?100:mapId==='miasto'?70:GAME_T+5*roundUpgrades.time;xpBoost=isDemo()?3.2:mapId==='egipt'||mapId==='francja'?3.4:1;demoTotal=Math.max(1,objs.reduce((a,o)=>a+o.total,0));
+ cracking.length=0;bossReset();metro.x=-70;metro.dir=1;metro.wait=3;metro.dead=0;metro.on=true;score=0;combo=0;comboT=0;maxCombo=0;destroyed=0;timeLeft=mapId==='mega'?DEMO_XL_T:mapId==='miasto'?70:GAME_T+5*roundUpgrades.time;xpBoost=isDemo()?3.2:mapId==='egipt'||mapId==='francja'?3.4:1;demoTotal=Math.max(1,objs.reduce((a,o)=>a+o.total,0));
  const fromMenu=state==='menu'||state==='end';
  state='play';$('menu').classList.add('hide');$('end').classList.add('hide');$('hud').classList.remove('hide');$('act').classList.remove('hide');$('mini').classList.remove('hide');$('zoom').classList.remove('hide');$('rotL').classList.remove('hide');$('rotR').classList.remove('hide');camYaw=camYawT=0;
  $('act').textContent=m==='dzik'?'Szarża':'Wir';$('act').classList.toggle('dzik',m==='dzik');
@@ -5024,7 +5024,7 @@ function startGame(m,free=false){
  $('mission').classList.toggle('hide',roundFree);
  updHud();
  syncAudio();syncGameplay();
- toast(roundFree?'Tryb swobodny · bez limitu czasu':mapId==='francja'?'Paryż! Zacznij od bagietek na targu':mapId==='egipt'?'Egipt! Zacznij od dzbanów na bazarze':mapId==='warszawa'?'Warszawa! Uważaj na metro':mapId==='krakow'?'Kraków! Uważaj na smoka nad Wisłą':mapId==='poznan'?'Betlejem Poznańskie! Rozwalaj kramy i gaś światła':mapId==='mega'?'DEMOLKA XL! 100 sekund, całe miasto do rozwalenia!':mapId==='miasto'?'DEMOLKA! 70 sekund, rozwal wszystko!':mapId==='port'?'Port! Beczki z paliwem wybuchają, uważaj na reakcje łańcuchowe':mapId==='morze'?(m==='dzik'?'Plaża! Zacznij od parawanów':'Plaża! Porwij parawany i leżaki'):mapId==='zakopane'?(m==='dzik'?'Krupówki! Zacznij od oscypków':'Krupówki! Zacznij od bałwanów i straganów'):(m==='dzik'?'Taranuj stragany i płoty!':'Zacznij od drzew i straganów!'));
+ toast(roundFree?'Tryb swobodny · bez limitu czasu':mapId==='francja'?'Paryż! Zacznij od bagietek na targu':mapId==='egipt'?'Egipt! Zacznij od dzbanów na bazarze':mapId==='warszawa'?'Warszawa! Uważaj na metro':mapId==='krakow'?'Kraków! Uważaj na smoka nad Wisłą':mapId==='poznan'?'Betlejem Poznańskie! Rozwalaj kramy i gaś światła':mapId==='mega'?`DEMOLKA XL! ${DEMO_XL_T} sekund, całe miasto do rozwalenia!`:mapId==='miasto'?'DEMOLKA! 70 sekund, rozwal wszystko!':mapId==='port'?'Port! Beczki z paliwem wybuchają, uważaj na reakcje łańcuchowe':mapId==='morze'?(m==='dzik'?'Plaża! Zacznij od parawanów':'Plaża! Porwij parawany i leżaki'):mapId==='zakopane'?(m==='dzik'?'Krupówki! Zacznij od oscypków':'Krupówki! Zacznij od bałwanów i straganów'):(m==='dzik'?'Taranuj stragany i płoty!':'Zacznij od drzew i straganów!'));
 }
 function endGame(){
  if(state!=='play')return;
@@ -5345,7 +5345,7 @@ function startChosen(){
 $('startBtn').onclick=startChosen;
 $('continueCampaign').onclick=()=>{freeSelect=false;mapId=campaignTarget();startChosen();};
 let demoFrom='mainMenu';
-function openDemo(from){demoFrom=from;const st=loadStars();$('demoSmallSt').textContent='70 s · '+starStr(st.miasto||0);$('demoBigSt').textContent='100 s · 1,5× większe · '+starStr(st.mega||0);showMenu('demoMenu','demoTitle');}
+function openDemo(from){demoFrom=from;const st=loadStars();$('demoSmallSt').textContent='70 s · '+starStr(st.miasto||0);$('demoBigSt').textContent=`${DEMO_XL_T} s · 1,5× większe · ${starStr(st.mega||0)}`;showMenu('demoMenu','demoTitle');}
 $('quickDemolition').onclick=()=>openDemo('mainMenu');
 $('demoSmall').onclick=()=>{freeSelect=false;mapId='miasto';startChosen();};
 $('demoBig').onclick=()=>{freeSelect=false;mapId='mega';startChosen();};
