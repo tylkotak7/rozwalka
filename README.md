@@ -293,3 +293,6 @@ Podglądy globusa i garażu czyszczą przezroczyste płótno przy każdej klatce
 - Wielka Piramida ma połączone schodkowe warstwy; po utracie podparcia fragmenty osuwają się sektorami i kruszą. Dziesięć misji kończy się zniszczeniem dwukrotnie większego Złotego Dzika, stojącego na placu obok piramidy. Dziewiąta misja dotyczy samej piramidy.
 - Wieża Eiffla jest dwukrotnie wyższa i szersza (66 jednostek wysokości), przewraca się po podcięciu trzech dowolnych podpór i ma szersze ujęcie filmowe.
 - Globus: osobna powierzchnia oceanu zmienia kształt podczas obrotu, ma połysk, bezwładność i tłumienie fal; rozciągnięte krople przypominają ciecz. Nadal ograniczona pula 48 kropli i obsługa ograniczonego ruchu.
+
+### Czytelniejsze menu
+Menu główne ma jeden wybór postaci, duży przycisk kampanii, wejście do map oraz podmenu „Inne tryby” (Demolka, swobodny, online). Garaż, rekordy i ustawienia znajdują się w dolnym rzędzie. Globus prowadzi bezpośrednio do dwóch regionów: Polska lub Świat. Świat pokazuje wszystkie zagraniczne mapy w jednym miejscu, również zablokowane; gwiazdki i warunki odblokowania są widoczne na większych kartach. Po wybraniu mapy dolny panel pokazuje jej rekord i liczbę misji oraz przycisk „Graj”. Wybór postaci i postęp kampanii pozostają zapisane osobno, bez zmian zasad gry.
