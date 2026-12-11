@@ -662,7 +662,7 @@ async function bootGame(){
 
 const S=0.5, GY=S*0.46, GAME_T=100;
 const TH=[0,500,1500,2900,5000,8000];
-const TORNADO_SCALE_MAX=1.8;
+const TORNADO_SCALE_MAX=1.8,TORNADO_TH=[0,3000];
 const UNLOCK_WAW={2:'samochody, wiaty, budki z zapiekankami, Veturilo, wejścia do metra i Syrenka',3:'tramwaj, autobus, samoloty, Kolumna Zygmunta i pociąg metra',4:'Zamek Królewski, terminal i wieża kontroli lotów',5:'Stadion Narodowy i wieżowce',6:'PAŁAC KULTURY! Podetnij go z dwóch stron'};
 const UNLOCK_KRK={2:'dorożki i pomnik Mickiewicza',3:'Barbakan i kamienice',4:'Sukiennice, wieża ratuszowa i Brama Floriańska',5:'Wawel i Smok Wawelski',6:'KOŚCIÓŁ MARIACKI! Podetnij go z dwóch stron'};
 const UNLOCK_POZ={2:'pociąg Mikołaja i karuzela wenecka',3:'szopka i kamienice',4:'choinka miejska i domki budnicze',5:'diabelski młyn',6:'RATUSZ! Podetnij go z dwóch stron'};
@@ -3495,9 +3495,10 @@ function processDirty(){
 
 // Rozmiar zależy tylko od rozwalonych klocków (xp), a nie od wyniku: combo i misje nabijają rekord, nie wzrost.
 let xp=0,playT=0,cine=0,cineX=0,cineZ=0,cineDX=0,cineDZ=1,cineSide=1;
-const roundLevelLimit=()=>mode==='tornado'?2:6;
+const roundThresholds=()=>mode==='tornado'?TORNADO_TH:TH;
+const roundLevelLimit=()=>roundThresholds().length;
 const destructionLevel=()=>mode==='tornado'?P.level*2:P.level;
-function growthTarget(){if(mode==='tornado')return 1+(TORNADO_SCALE_MAX-1)*Math.min(1,Math.max(0,xp/TH[1]));if(P.level>=6)return 3.5+Math.min(0.6,(xp-TH[5])/5000);const lo=TH[P.level-1],hi=TH[P.level],f=Math.max(0,Math.min(1,(xp-lo)/(hi-lo)));return 1+(P.level-1+f)*0.5;}
+function growthTarget(){if(mode==='tornado')return 1+(TORNADO_SCALE_MAX-1)*Math.min(1,Math.max(0,xp/TORNADO_TH[1]));if(P.level>=6)return 3.5+Math.min(0.6,(xp-TH[5])/5000);const lo=TH[P.level-1],hi=TH[P.level],f=Math.max(0,Math.min(1,(xp-lo)/(hi-lo)));return 1+(P.level-1+f)*0.5;}
 function levelUp(){if(P.level>=roundLevelLimit())return;P.level++;haptic(60);if(mode==='tornado'){toast('Poziom 2 · maksymalny wir!');noise(0.4,1200,0.4,'highpass');return;}console.info('[Rozwałka] poziom '+P.level+' po '+Math.round(playT)+' s gry, xp '+xp);toast('Poziom '+P.level+'! Łatwiej: '+(mapId==='zakopane'?UNLOCK_ZAK:mapId==='morze'?UNLOCK_SEA:mapId==='port'?UNLOCK_PORT:mapId==='poznan'?UNLOCK_POZ:mapId==='krakow'?UNLOCK_KRK:mapId==='warszawa'?UNLOCK_WAW:UNLOCK)[P.level]);noise(0.4,1200,0.4,'highpass');}
 
 // ===== Skok dzika z Wielkiej Krokwi =====
@@ -4265,7 +4266,7 @@ function showMenu(view='mainMenu',focusId){
 function updHud(){
  {const st=fmt(score)+' zł',el=$('score');if(el.textContent!==st){el.textContent=st;el.style.fontSize=st.length>11?'13px':st.length>9?'15px':'';}}$('combo').textContent=combo>1?'x'+combo:'';
  const s=Math.max(0,Math.ceil(timeLeft));$('timer').textContent=roundFree?'∞':Math.floor(s/60)+':'+String(s%60).padStart(2,'0');$('time').classList.toggle('low',!roundFree&&s<=10);
- $('lvltxt').textContent=mode==='tornado'?'Poziom '+P.level+'/2':'Poziom '+P.level;const lo=TH[P.level-1],hi=TH[P.level];$('lvlfill').style.width=(P.level>=roundLevelLimit()?100:Math.max(0,Math.min(100,(xp-lo)/(hi-lo)*100)))+'%';
+ $('lvltxt').textContent=mode==='tornado'?'Poziom '+P.level+'/2':'Poziom '+P.level;const thresholds=roundThresholds(),lo=thresholds[P.level-1],hi=thresholds[P.level];$('lvlfill').style.width=(P.level>=roundLevelLimit()?100:Math.max(0,Math.min(100,(xp-lo)/(hi-lo)*100)))+'%';
  const a=$('act');a.classList.toggle('cd',P.cd>0);
 }
 
@@ -4303,7 +4304,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1211-tornado-kampania';
+const BUILD='1211-tornado-3000';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -4908,7 +4909,7 @@ function frame(now){requestAnimationFrame(frame);
  else if(slowMotion>0)dt*=1-0.65*Math.min(1,slowMotion/0.14);
  slowMotion=Math.max(0,slowMotion-Math.min(elapsed,0.25));clock+=dt;
  // Uderzenia dalej ustawiają 2,5 s. Magnes daje dodatkowy czas przed wyzerowaniem combo.
- if(state==='play'){if(!roundFree)timeLeft-=roundDt;comboT-=roundDt;if(comboT<=-0.3*roundUpgrades.combo)combo=0;updPlayer(dt);playT+=roundDt;cine=Math.max(0,cine-realDt);while(P.level<roundLevelLimit()&&xp>=TH[P.level])levelUp();if(!roundFree&&finishT>0){finishT-=realDt;if(finishT<=0&&state==='play'){{const sec=Math.max(0,Math.round(timeLeft));timeBonus=Math.round(score*Math.min(0.6,sec*0.01))+sec*500;}score+=timeBonus;timeLeft=0;}}if(!roundFree&&timeLeft<=0)endGame();}
+ if(state==='play'){if(!roundFree)timeLeft-=roundDt;comboT-=roundDt;if(comboT<=-0.3*roundUpgrades.combo)combo=0;updPlayer(dt);playT+=roundDt;cine=Math.max(0,cine-realDt);while(P.level<roundLevelLimit()&&xp>=roundThresholds()[P.level])levelUp();if(!roundFree&&finishT>0){finishT-=realDt;if(finishT<=0&&state==='play'){{const sec=Math.max(0,Math.round(timeLeft));timeBonus=Math.round(score*Math.min(0.6,sec*0.01))+sec*500;}score+=timeBonus;timeLeft=0;}}if(!roundFree&&timeLeft<=0)endGame();}
  for(let n=collapseQ.length-1;n>=0;n--){const q=collapseQ[n];if(q[1]<=clock){const i=q[0];collapseQ.splice(n,1);if(alive[i])breakV(i,(Math.random()-0.5)*2,-0.5-Math.random(),(Math.random()-0.5)*2);}}
  processDirty();
  updChunks(dt);
