@@ -962,6 +962,7 @@ function fitVoxelShadows(){
  sun.shadow.normalBias=quality===3?0.025:0.035;
 }
 function render(){
+ renderWeather();
  fitVoxelShadows();
  renderPoznanNeons();
  renderNightLights();
@@ -4309,6 +4310,101 @@ function updModels(dt){
   if(wind){wind.f.frequency.value=350+P.level*90;wind.g.gain.value=0.06+P.level*0.025;}}
 }
 
+// Pogoda zmienia widoczność i światło. Jedna pula punktów animowana po stronie GPU.
+const weatherLooks={
+ zakopane:{fog:0xc2d4e7,sky:0xc9d7e3,zenith:0x839ebd,particle:0xf4faff,near:17,far:39,dim:.73},
+ egipt:{fog:0xc9985f,sky:0xe3b57c,zenith:0xc49558,particle:0xf2cf96,near:16,far:33,dim:.64}
+};
+const weatherGeometry=new THREE.BufferGeometry(),WEATHER_COUNT=1600;
+{
+ const points=new Float32Array(WEATHER_COUNT*3);
+ let seed=0x78e2bf3;
+ for(let i=0;i<points.length;i++){
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0;points[i]=seed/4294967296;
+ }
+ weatherGeometry.setAttribute('position',new THREE.BufferAttribute(points,3));
+ weatherGeometry.setDrawRange(0,0);
+}
+const weatherUniforms={
+ strength:{value:0},time:{value:0},sand:{value:0},pointScale:{value:1},
+ center:{value:new THREE.Vector2()},tint:{value:new THREE.Color()}
+};
+const weatherPoints=new THREE.Points(weatherGeometry,new THREE.ShaderMaterial({
+ uniforms:weatherUniforms,
+ vertexShader:`
+  uniform float strength,time,sand,pointScale;
+  uniform vec2 center;
+  varying float alpha;
+  void main(){
+   vec3 seed=position;
+   float speed=mix(8.0,18.0,sand)*(0.45+strength*.65);
+   float span=mix(78.0,36.0,step(.48,fract(seed.y*137.91)));
+   vec3 p=vec3(fract(seed.x+time*speed/span)*span-span*.5,
+               fract(seed.y-time*mix(.09,.025,sand)*(0.7+seed.z))*26.0,
+               fract(seed.z+time*speed*.26/span)*span-span*.5);
+   p.x+=sin(seed.y*33.0+time*2.0)*1.1;
+   p.y+=sand*sin(seed.z*29.0+time*2.5)*1.5;
+   p.xz+=center;
+   vec4 view=modelViewMatrix*vec4(p,1.0);
+   float depth=-view.z;
+   gl_Position=projectionMatrix*view;
+   float size=mix(.23,.31,sand)*(.52+.95*seed.y);
+   gl_PointSize=clamp(pointScale*size/max(1.0,depth),1.0,10.0);
+   float fade=smoothstep(2.0,8.0,depth)*(1.0-smoothstep(46.0,75.0,depth));
+   alpha=strength*fade*mix(.83,.55,sand)*(.65+.35*seed.x);
+  }
+ `,
+ fragmentShader:`
+  uniform vec3 tint;
+  uniform float sand;
+  varying float alpha;
+  void main(){
+   vec2 p=abs(gl_PointCoord-.5);
+   float edge=1.0-step(.47,max(p.x,p.y*mix(1.0,1.7,sand)));
+   if(alpha<.01||edge==0.0)discard;
+   gl_FragColor=vec4(tint,alpha*edge);
+   #include <tonemapping_fragment>
+   #include <colorspace_fragment>
+  }
+ `,
+ transparent:true,depthWrite:false
+}));
+weatherPoints.frustumCulled=false;weatherPoints.visible=false;scene.add(weatherPoints);
+const weatherBase={map:null,near:0,far:0};
+const weatherColor=new THREE.Color();
+let weatherStrength=0;
+function resetWeather(){
+ weatherBase.map=mapId;weatherBase.near=scene.fog.near;weatherBase.far=scene.fog.far;
+ weatherStrength=0;weatherPoints.visible=false;weatherGeometry.setDrawRange(0,0);
+}
+function renderWeather(){
+ const w=weatherLooks[mapId];
+ if(!w||weatherBase.map!==mapId){weatherPoints.visible=false;return;}
+ // Każda fala stopniowo narasta, utrzymuje się przez chwilę i zanika.
+ const phase=playT%52;
+ const strength=state==='menu'?0:THREE.MathUtils.smoothstep(phase,11,19)*(1-THREE.MathUtils.smoothstep(phase,30,42));
+ if(strength===0&&weatherStrength===0)return;
+ weatherStrength=strength;
+ const base=skyColors[mapId],distance=camera.position.distanceTo(camLook);
+ scene.fog.color.setHex(base.horizon).lerp(weatherColor.setHex(w.fog),strength);
+ scene.fog.near=THREE.MathUtils.lerp(weatherBase.near,Math.max(7,distance-w.near),strength);
+ scene.fog.far=THREE.MathUtils.lerp(weatherBase.far,distance+w.far,strength);
+ skyUniforms.horizon.value.setHex(base.horizon).lerp(weatherColor.setHex(w.sky),strength);
+ skyUniforms.zenith.value.setHex(base.zenith).lerp(weatherColor.setHex(w.zenith),strength*.85);
+ scene.background.copy(skyUniforms.horizon.value);
+ sun.intensity=base.sunI*THREE.MathUtils.lerp(1,w.dim,strength);
+ weatherPoints.visible=strength>.015&&!reducedMotion.matches;
+ if(!weatherPoints.visible)return;
+ weatherUniforms.strength.value=strength;
+ weatherUniforms.time.value=playT;
+ weatherUniforms.sand.value=mapId==='egipt'?1:0;
+ weatherUniforms.pointScale.value=innerHeight*pixelRatio*camera.projectionMatrix.elements[5]*.5;
+ weatherUniforms.center.value.set(camLook.x,camLook.z);
+ weatherUniforms.tint.value.setHex(w.particle);
+ const count=[320,520,1000,WEATHER_COUNT][quality];
+ weatherGeometry.setDrawRange(0,count);
+}
+
 const camPos=new THREE.Vector3(0,30,40),camLook=new THREE.Vector3(),camTarget=new THREE.Vector3();
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 // ===== Minimapa i przybliżenie kamery =====
@@ -5116,7 +5212,7 @@ function startGame(m,free=false){
  upgradeRange=1+0.05*roundUpgrades.range;
  roundFree=free;heroBest=-1;heroBaseline=0;heroSampleAt=0;roundHero.classList.add('hide');
  mode=m;selChar=m;MISSIONS=free?[]:MAPS[mapId].m();
- if(m==='tornado')MISSIONS=MISSIONS.map(mission=>({...mission,t:mission.name==='Metro'?'Porwij pociąg metra':mission.boss?'BOSS: czołg (3 trafienia) i 2 śmigłowce':mission.t}));applyMapLook();netGenWorld();buildStatic();resetPoznanNeons();nightT=0;nightPick.length=0;resetBoarGroundFx();resetRoofSnow();clearDebris();clearDust();collapseQ.length=0;chunks.length=0;dirtyObjs.clear();resetBooms();resetLife();xp=0;playT=0;cine=0;
+ if(m==='tornado')MISSIONS=MISSIONS.map(mission=>({...mission,t:mission.name==='Metro'?'Porwij pociąg metra':mission.boss?'BOSS: czołg (3 trafienia) i 2 śmigłowce':mission.t}));applyMapLook();resetWeather();netGenWorld();buildStatic();resetPoznanNeons();nightT=0;nightPick.length=0;resetBoarGroundFx();resetRoofSnow();clearDebris();clearDust();collapseQ.length=0;chunks.length=0;dirtyObjs.clear();resetBooms();resetLife();xp=0;playT=0;cine=0;
  shake=shakePhase=hitStop=slowMotion=0;
  Object.assign(P,{x:0,z:10,px:0,pz:10,dir:Math.PI,spd:0,level:1,scale:1,dash:0,cd:0,y:0,jump:null});jumpCd=0;
  if(mapId==='zakopane'){P.x=P.px=0;P.z=P.pz=42;}
