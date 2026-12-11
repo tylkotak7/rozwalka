@@ -857,6 +857,7 @@ let qualityGlow=0,nightOn=false;function applyGlow(){voxelGlow.value=nightOn?Mat
 const texturedGround=[];
 const waterSurfaces=[];
 const waterTime={value:0};
+let meadow=null,meadowReady=false;
 let voxelSurfaceMaterial=null;
 function applyTextureQuality(){
  for(const {material,texture} of texturedGround){
@@ -910,6 +911,16 @@ function measureQuality(elapsed){
 function render(){
  renderPoznanNeons();
  renderNightLights();
+ if(quality>=2&&!meadowReady&&roundSurfaces.length)buildMeadow();
+ if(meadow){
+  meadow.visible=quality>=2;
+  if(meadow.visible){
+   const motion=!reducedMotion.matches;
+   grassTime.value=motion?clock:0;
+   grassActor.value.set(P.x,P.z,mode==='tornado'?2.4*P.scale:1.15*P.scale,
+    motion&&!(P.y>0.6)?(mode==='tornado'?2:1):0);
+  }
+ }
  if(quality>0&&(groundSea.visible||groundPort.visible||groundKrk.visible||groundFrance.visible)){
   waterTime.value=reducedMotion.matches?0:clock;
  }
@@ -949,15 +960,21 @@ function makeGroundTexture(seed,base,paint){
  return texture;
 }
 const groundTextures={
- grass:makeGroundTexture(12,'#f3f8f2',(rect,roll)=>{
-  const greens=['#d5e7cc','#c9debb','#e1efda','#eff8e6'];
-  for(let i=0;i<94;i++){
-   const x=roll(),y=roll(),c=greens[roll(greens.length)];
-   rect(c,x,y,3+roll(3));rect(c,x+1,y-1,2+roll(2));rect(c,x+2,y-2);
+ grass:makeGroundTexture(12,'#eff5df',(rect,roll)=>{
+  // Szersze łaty darni, na nich drobne źdźbła i pojedyncze kwiaty.
+  const greens=['#dceacb','#cedfba','#e3edcc','#f5f3d9'];
+  for(let i=0;i<32;i++){
+   const x=roll(),y=roll(),w=4+roll(7),c=greens[roll(greens.length)];
+   rect(c,x+2,y,w-2,2);rect(c,x,y+2,w,2);rect(c,x+1,y+4,w-2);
   }
-  for(let i=0;i<5;i++){
+  for(let i=0;i<55;i++){
    const x=roll(),y=roll();
-   rect('#bed6b0',x,y,1,3);rect('#fcf595',x-1,y,3);rect('#fff8d8',x,y-1);
+   rect('#c4d9ac',x,y,3);rect('#d6e5bb',x+2,y-1,2);
+   rect('#f6f7d9',x+3,y-2);
+  }
+  for(let i=0;i<3;i++){
+   const x=roll(),y=roll();
+   rect('#bbd2a7',x,y,1,3);rect('#fff9dc',x-1,y,3);rect('#f9dc89',x,y-1);
   }
  }),
  snow:makeGroundTexture(33,'#f6fbff',(rect,roll)=>{
@@ -992,7 +1009,7 @@ const groundTextures={
   for(let i=0;i<560;i++)rect(grit[roll(grit.length)],roll(),roll(),1+roll(2));
  })
 };
-const surfacePlanes=[];
+const surfacePlanes=[],plainGroundCovers=[];
 function makeGroundPlane(w,d,x,z,c,y,kind){
  const geometry=new THREE.PlaneGeometry(w,d);
  const texture=groundTextures[kind];
@@ -1007,6 +1024,7 @@ function makeGroundPlane(w,d,x,z,c,y,kind){
  const mesh=new THREE.Mesh(geometry,material);
  mesh.rotation.x=-Math.PI/2;mesh.position.set(x,y,z);mesh.receiveShadow=true;
  if(kind)surfacePlanes.push({mesh,kind,x,z,w:w/2,d:d/2,y});
+ else plainGroundCovers.push({mesh,x,z,w:w/2,d:d/2,y});
  return mesh;
 }
 const groundTown=new THREE.Group(),groundZak=new THREE.Group();scene.add(groundTown,groundZak);groundZak.visible=false;let groundTarget=groundTown;
@@ -3122,6 +3140,9 @@ const routeX=new Float32Array(4096),routeZ=new Float32Array(4096),routeGap=new U
 let routeCount=0,traceX=0,traceZ=0,traceReady=false,roundSurfaces=[],snowSwirlIn=0;
 function resetBoarGroundFx(){
  routeCount=0;traceReady=false;snowSwirlIn=0;
+ if(meadow){scene.remove(meadow);meadow.geometry.dispose();meadow.material.dispose();meadow.dispose();meadow=null;}
+ meadowReady=false;
+ routeCount=0;traceReady=false;
  Object.assign(boarFx,{hard:0,impactReady:0,slip:0,wet:null,shakeOff:0,dripIn:0,dir:null});
  roundSurfaces=surfacePlanes.filter(({mesh})=>mesh.parent?.visible);
  for(const track of Object.values(groundTraces)){track.head=0;track.mesh.count=0;}
@@ -3131,6 +3152,67 @@ function surfaceAt(x,z){
  for(const s of roundSurfaces)
   if((!best||s.y>=best.y)&&Math.abs(x-s.x)<=s.w&&Math.abs(z-s.z)<=s.d)best=s;
  return best;
+}
+// Jedna siatka instancjonowana. Wierzchołki przy ziemi są nieruchome.
+const grassTime={value:0},grassActor={value:new THREE.Vector4()};
+function buildMeadow(){
+ meadowReady=true;
+ if(!roundSurfaces.some(s=>s.kind==='grass'))return;
+ const covers=plainGroundCovers.filter(s=>s.mesh.parent?.visible);
+ const extent=isDemo()?79*DX():48;
+ const step=Math.max(2.15,extent/31),cells=Math.ceil(2*extent/step);
+ let seed=21771;
+ function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}
+ const geometry=new THREE.BufferGeometry(),vertices=[],colors=[],indices=[];
+ // Trzy tępo zakończone, zagięte źdźbła. Odcień rozjaśnia się ku końcówce.
+ for(const [x,z,height,angle] of [[-0.09,0,0.31,2.4],[0.06,0.03,0.42,0.72],[0,-0.09,0.26,-1.1]]){
+  const first=vertices.length/3,dx=Math.cos(angle),dz=Math.sin(angle);
+  for(const [h,lean,width,tint] of [[0,0,.085,.60],[.58,.086,.086,.86],[1,.18,.042,1.08]]){
+   for(const side of [-1,1]){
+    vertices.push(x+dx*lean-side*dz*width,h*height,z+dz*lean+side*dx*width);
+    colors.push(tint*.94,tint,tint*.8);
+   }
+  }
+  for(const i of [0,2,1,1,2,3,2,4,3,3,4,5])indices.push(first+i);
+ }
+ geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+ geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+ geometry.setIndex(indices);geometry.computeVertexNormals();
+ const material=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
+ material.onBeforeCompile=shader=>{
+  shader.uniforms.grassTime=grassTime;shader.uniforms.grassActor=grassActor;
+  shader.vertexShader='uniform float grassTime;uniform vec4 grassActor;\n'+shader.vertexShader;
+  shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',`
+   #include <begin_vertex>
+   vec2 root=instanceMatrix[3].xz;
+   float wind=sin(dot(root,vec2(.31,.18))-grassTime*1.65)
+            +.35*sin(dot(root,vec2(.61,-.47))-grassTime*2.7);
+   vec2 away=root-grassActor.xy;
+   float dist=length(away);
+   float press=(1.-smoothstep(0.,max(.01,grassActor.z),dist))*min(1.,grassActor.w);
+   vec2 dir=away/max(.1,dist);
+   if(grassActor.w>1.5)dir=.4*dir+.85*vec2(-dir.y,dir.x);
+   float tip=position.y*position.y;
+   transformed.xz+=tip*(vec2(.63,.24)*wind+3.1*press*dir);
+   transformed.y*=1.-.65*press;
+  `);
+ };
+ meadow=new THREE.InstancedMesh(geometry,material,cells*cells);
+ const matrix=new THREE.Matrix4(),color=new THREE.Color();
+ let count=0;
+ for(let row=0;row<cells;row++)for(let col=0;col<cells;col++){
+  const x=-extent+(col+.15+.7*random())*step,z=-extent+(row+.15+.7*random())*step;
+  const s=surfaceAt(x,z);
+  if(s?.kind!=='grass'||inWater(x,z)||covers.some(p=>p.y>=s.y&&Math.abs(x-p.x)<p.w+.2&&Math.abs(z-p.z)<p.d+.2))continue;
+  const ix=Math.floor(x/S),iz=Math.floor(z/S);
+  if(occ.has(occKey(ix,0,iz))||occ.has(occKey(ix,1,iz)))continue;
+  const size=(.78+.65*random())*(mapId==='warszawa'?.55:1);
+  matrix.makeScale(size*(.8+.4*random()),size,size);matrix.setPosition(x,s.y+.012,z);
+  meadow.setMatrixAt(count,matrix);
+  color.copy(s.mesh.material.color).multiplyScalar(.69+.26*random());
+  meadow.setColorAt(count++,color);
+ }
+ meadow.count=count;meadow.receiveShadow=true;scene.add(meadow);
 }
 function trackBoar(surface,driving,slip){
  const {x,z,scale,dir}=P;

@@ -274,3 +274,5 @@ Chłodne światło nieba i cieplejsze latarnie oraz koksowniki wydobywają kolor
 ### Pikselowy śnieg
 
 Śnieg w Zakopanem i na zaspach Poznania ma pikselową fakturę, wyraźniejsze odciski racic i drobne kwadratowe drobiny. Dzik wyrzuca śnieg podczas biegu, a tornado podrywa go na średniej i wysokiej jakości. Ślad i cząsteczki korzystają z istniejących pul.
+## Trawa w grze
+Na trawnikach widać łaty darni, krótkie źdźbła i drobne kwiaty. Na średniej i wysokiej jakości przestrzenne kępki falują na wietrze, uginają się pod dzikiem i odchylają po łuku obok tornada. Na murawie stadionu trawa jest krótsza. Przy ograniczonym ruchu kępki pozostają nieruchome. Niska jakość zachowuje płaskie podłoże. Animację liczy GPU, a kępki całej mapy są rysowane jedną siatką instancjonowaną.
