@@ -245,3 +245,9 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 - Demolka: wybór mapy Miasteczko (70 s) albo Demolka XL (1,5× większe miasto, 100 s, osobne rekordy i top 5 „mega”).
 - Przechodnie są różni: dzieci i dorośli, różna tusza, kolory skóry i ubrań, fryzury, czapki, kaszkiety, czapki zimowe, kapelusze górali, plecaki, torby, szaliki; stroje zależą od mapy (zima, plaża, miasto, port). Chodząc, przebierają nogami.
 - Potrącanie przechodniów: dzik w szarży (albo od poziomu 5 samym biegiem) wybija przechodnia w powietrze — fikołek, leży chwilę, wstaje i ucieka (+25, combo). Co czwarty rozsypuje się na klocki w kolorach ubrania i po 3 s składa się gdzie indziej (+50). Bez krwi, kreskówkowo.
+
+## Faktury budynków i oświetlenie
+
+Na średniej i wysokiej jakości jedna tekstura atlasowa daje cegłom spoiny, drewnu słoje i deski, metalowi drobne żłobienia, tynkowi porowatość, a szybom pikselowe refleksy. Kolory obiektów nadal pochodzą z voxelowych materiałów. Atlas i typ materiału trafiają do istniejącej siatki instancjonowanej. Na niskiej jakości shader nie próbkuje atlasu.
+
+W świetle dziennym poprawiono balans ciepłego słońca i chłodnego nieba. Obszar mapy cieni dopasowuje się do odległości kamery: z bliska cienie mają większą gęstość pikseli, a z daleka obejmują większą część miasta.
