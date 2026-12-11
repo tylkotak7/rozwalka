@@ -714,8 +714,8 @@ const UNLOCK_PORT={2:'cysterny, wagony i holownik',3:'spichlerze, magazyny i Żu
 const UNLOCK_SEA={2:'budki, auta, karuzela',3:'wieża ratownika i domy',4:'molo i statek Pirat',5:'Grand Hotel i diabelski młyn',6:'LATARNIA MORSKA! Podetnij ją z dwóch stron'};
 const UNLOCK_ZAK={2:'choinka, budki i auta',3:'góralskie chaty i wagonik kolejki',4:'stacja kolejki, trybuny i pensjonaty',5:'wieża sędziowska',6:'WIELKA KROKIEW! Podetnij ją z dwóch stron'};
 const UNLOCK={6:'WIEŻOWIEC! Podetnij go z dwóch stron',2:'auta, karuzela, przystanki i krowy',3:'domy, stodoła i dmuchany zamek',4:'supermarket',5:'bloki i diabelski młyn!'};
-const UNLOCK_EGYPT={2:'palmy przy oazie',3:'paleniska przed piramidą',4:'obeliski i brama Sfinksa',5:'Sfinks',6:'ZŁOTY DZIK! Podetnij cokół w piramidzie'};
-const UNLOCK_FRANCE={2:'paryskie samochody',3:'kawiarnie i fontanna',4:'kamienice i Łuk Triumfalny',5:'Luwr i szklana piramida',6:'WIEŻA EIFFLA! Podetnij wszystkie cztery nogi'};
+const UNLOCK_EGYPT={2:'palmy przy oazie',3:'paleniska przed piramidą',4:'obeliski i brama Sfinksa',5:'Sfinks',6:'Wielka Piramida i ZŁOTY DZIK na placu przed nią'};
+const UNLOCK_FRANCE={2:'paryskie samochody',3:'kawiarnie i fontanna',4:'kamienice i Łuk Triumfalny',5:'Luwr i szklana piramida',6:'WIEŻA EIFFLA! Podetnij trzy z czterech nóg'};
 const UNLOCK_BY_MAP={zakopane:UNLOCK_ZAK,morze:UNLOCK_SEA,port:UNLOCK_PORT,poznan:UNLOCK_POZ,krakow:UNLOCK_KRK,warszawa:UNLOCK_WAW,egipt:UNLOCK_EGYPT,francja:UNLOCK_FRANCE,miasto:UNLOCK,mega:UNLOCK};
 const SETTINGS_KEY='rozwalka_settings';
 const qualityPresets={auto:3,low:0,medium:2,high:3};
@@ -1293,12 +1293,17 @@ const groundEgypt=new THREE.Group();groundEgypt.visible=false;scene.add(groundEg
 {
  const previous=groundTarget;groundTarget=groundEgypt;
  plane(300,300,0,0,0xe3b678,0,'sand');
- plane(9,53,0,-13,0xc49b70,0.006,'stone');
- plane(41,14,-3,25,0xeaca92,0.005,'sand');
+ plane(10,66,0,0,0xc49b70,0.006,'stone');
+ plane(124,6,0,12,0xc4a075,.005,'sand');
+ plane(63,30,0,37,0xeaca92,0.005,'sand');
+ plane(34,34,-16,-39,0xcfa46e,.005,'stone');
+ plane(21,23,15,-12,0xd9b47f,.006,'stone');
+ plane(25,20,43,0,0xa9b77b,.007,'grass');
+ plane(13,9,43,0,0x4e9c9d,.009,'water');
  groundTarget=previous;
  // Dalekie sylwetki piramid pozostają poza obszarem ruchu.
- const ranges=[[-53,-66,32,14],[42,-62,26,12],[72,-87,38,16],[-68,-99,48,20]];
- const dunes=[[-55,10,26,10],[55,19,32,12],[-63,39,42,18],[66,-10,38,15],[16,57,38,13]];
+ const ranges=[[-75,-83,32,14],[42,-82,26,12],[89,-87,38,16],[-98,-99,48,20]];
+ const dunes=[[-78,10,26,10],[78,19,32,12],[-82,39,42,18],[86,-10,38,15],[16,75,38,13]];
  const steps=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshLambertMaterial(),ranges.reduce((n,r)=>n+r[3],0)+dunes.length*7);
  const transform=new THREE.Matrix4(),color=new THREE.Color();let i=0;
  for(const [x,z,width,height] of ranges)for(let j=0;j<height;j++){
@@ -1315,21 +1320,22 @@ const groundFrance=new THREE.Group();groundFrance.visible=false;scene.add(ground
 {
  const previous=groundTarget;groundTarget=groundFrance;
  plane(260,260,0,0,0x8eaf75,0,'grass');
- plane(96,97,0,0,0xc5b79e,.003,'stone');
- plane(39,37,23,-23,0xb4c78f,.006,'grass');
- plane(6,44,22.5,-15,0xd7c5a4,.008,'stone');
- plane(96,8,0,10,0x665f5b,.009,'asphalt');
- plane(96,1,0,6,0xd1c1a5,.011,'stone');plane(96,1,0,14,0xd1c1a5,.011,'stone');
- for(let x=-45;x<48;x+=4)plane(1.6,.22,x,10,0xf1ead8,.014);
+ plane(124,124,0,0,0xc5b79e,.003,'stone');
+ plane(48,49,28,-32,0xb4c78f,.006,'grass');
+ plane(8,62,28,-22,0xd7c5a4,.008,'stone');
+ plane(124,8,0,10,0x665f5b,.009,'asphalt');
+ plane(124,1,0,6,0xd1c1a5,.011,'stone');plane(124,1,0,14,0xd1c1a5,.011,'stone');
+ for(let x=-60;x<62;x+=4)plane(1.6,.22,x,10,0xf1ead8,.014);
+ plane(36,19,-37,43,0x9aaf76,.006,'grass');plane(32,18,38,43,0x9aaf76,.006,'grass');
  plane(26,34,-31,-28,0xb2a691,.006,'stone');
- waterPlane({shore:-48,direction:-1,shallowWidth:6,shallow:0x729ba3,deep:0x325f75,bottomColor:0xb5a68e,bottomTexture:'stone',flow:[.38,.08],foamStrength:0});
- plane(300,180,0,-150,0xc7b99c,.12,'stone');
- plane(300,2,0,-61,0xaaa08a,.13,'stone');
- plane(7,16,-2,-54,0xa79a84,.16,'stone');
+ waterPlane({shore:-62,direction:-1,shallowWidth:6,shallow:0x729ba3,deep:0x325f75,bottomColor:0xb5a68e,bottomTexture:'stone',flow:[.38,.08],foamStrength:0});
+ plane(300,180,0,-165,0xc7b99c,.12,'stone');
+ plane(300,2,0,-76,0xaaa08a,.13,'stone');
+ plane(7,16,-2,-69,0xa79a84,.16,'stone');
  groundTarget=previous;
 }
-decorRing(groundFrance,{seed:91,houses:70,trees:150,treeH:5,minZ:-48,walls:[0xe2cbb1,0xe9d3b6,0xc7b8a4],roofs:[0x58636b,0x657786],leaves:[0x5d934e,0x4c8140],hedge:0x4c8042,tall:true});
-decorRing(groundFrance,{seed:93,houses:55,trees:35,treeH:5,maxZ:-64,walls:[0xe2cbb1,0xe9d3b6,0xc7b8a4],roofs:[0x58636b,0x657786],leaves:[0x5d934e,0x4c8140],hedge:0x4c8042,tall:true});
+decorRing(groundFrance,{r:14,seed:91,houses:70,trees:150,treeH:5,minZ:-62,walls:[0xe2cbb1,0xe9d3b6,0xc7b8a4],roofs:[0x58636b,0x657786],leaves:[0x5d934e,0x4c8140],hedge:0x4c8042,tall:true});
+decorRing(groundFrance,{r:14,seed:93,houses:55,trees:35,treeH:5,maxZ:-79,walls:[0xe2cbb1,0xe9d3b6,0xc7b8a4],roofs:[0x58636b,0x657786],leaves:[0x5d934e,0x4c8140],hedge:0x4c8042,tall:true});
 applyWaterQuality();
 function applyMapLook(){
  groundEgypt.visible=mapId==='egipt';groundFrance.visible=mapId==='francja';
@@ -1350,6 +1356,7 @@ const groundWaw=new THREE.Group();scene.add(groundWaw);groundWaw.visible=false;
 decorRing(groundWaw,{seed:61,houses:120,trees:60,treeH:5,walls:[0x4a4e5e,0x6a7080,0x5a6478,0x7a8090,0x3e4458],roofs:[0x2e3038,0x3a3a40],leaves:[0x2a4a3a,0x23402f],hedge:0x3a3e48,tall:true});
 const MAXV=150000;
 const isDemo=()=>mapId==='miasto'||mapId==='mega',DX=()=>mapId==='mega'?1.5:1;
+const abroad=()=>mapId==='egipt'||mapId==='francja',worldHalf=()=>isDemo()?79*DX():abroad()?62:48;
 const PLASTER=0,GLASS=1,BRICK=2,WOOD=3,METAL=4,LEAVES=5,SNOW=6,SAND=7,LIGHT=8,WATER=9;
 const materials=[
  {mass:1.0,fragments:2,extra:true,size:0.62,spread:0.22,bounce:0.19,drag:0.67,dust:0xd9c4a4,noise:630,volume:0.24,duration:0.12,filter:'bandpass'},
@@ -2194,7 +2201,7 @@ function buildSea(){
  for(const[x,z]of[[-30,30],[30,6]])bench(x,z);for(const[x,z]of[[4.2,8],[-5.2,8]])bin(x,z);
  car(-26,22,true);car(8,14,false);car(-16,12,false);
 }
-const EGYPT_PYRAMID={x:-14,z:-42,width:56,height:27};
+const EGYPT_PYRAMID={x:-32,z:-55,width:64,height:32};
 const EGYPT_MATERIAL=[0xdaa367,0xe3ae71,0xe9b77d,0xe6b883,0xd29b60];
 function egyptRock(i,j,k){
  const block=Math.floor((i+k+2*(j%2))/3);
@@ -2267,15 +2274,18 @@ function egyptSphinx(){
 }
 function egyptPyramid(){
  const {x,z,width,height}=EGYPT_PYRAMID;
- // Otwarty przekrój od południa pozwala kamerze zajrzeć do komnaty.
- const sides=Array.from({length:4},()=>obj('Mur piramidy',6,10,0.35));
+ const o=obj('Wielka Piramida',6,10,.30);
+ o.pyramid=true;
+ // Każdy kolejny schodek zachodzi na poprzedni; jedna konstrukcja, nie cztery cienkie ściany.
  for(let j=0;j<height;j++)for(let i=j;i<width-j;i++)for(let k=j;k<width-j;k++){
   const edge=Math.min(i-j,k-j,width-j-1-i,width-j-1-k);
-  if(edge>1||(i>=19&&i<37&&k>=37))continue;
-  const side=j>=16?0:k-j===edge?0:i-j===edge?1:width-j-1-i===edge?2:3;
-  put(sides[side],x,z,i,j,k,egyptRock(i,j,k));
+  if(edge>2)continue;
+  if(j<9&&i>=27&&i<37&&k>width-12)continue;
+  const c=j>=height-3?paint(0xffd17b,BRICK):egyptRock(i,j,k);
+  put(o,x,z,i,j,k,c);
  }
 }
+
 function egyptBrazier(x,z){
  const o=obj('Palenisko',3,6,0.3);
  for(let j=0;j<5;j++)for(let i=0;i<3;i++)for(let k=0;k<3;k++){
@@ -2285,7 +2295,8 @@ function egyptBrazier(x,z){
  }
 }
 function egyptGoldenBoar(){
- const o=obj('Złoty Dzik',6,14,0.30),x=-3,z=-27;
+ const o=obj('Złoty Dzik',6,14,0.30),x=10,z=-19;
+ o.goldBoar=true;
  o.finale=true;o.toppleAt=0.78;
  for(let j=0;j<17;j++)for(let i=0;i<12;i++)for(let k=0;k<17;k++){
   const base=j<3&&i>=1&&i<11&&k>=2&&k<12;
@@ -2293,13 +2304,31 @@ function egyptGoldenBoar(){
   const body=j>=7&&j<13&&i>=1&&i<11&&k>=1&&k<13;
   const head=j>=8&&j<15&&i>=2&&i<10&&k>=11&&k<15;
   const ears=j>=15&&(i===3||i===8)&&k>=11&&k<13;
+  const mane=j>=13&&j<15&&i>=5&&i<=6&&k>=2&&k<=11&&j<14+(k%3===0?1:0);
   const snout=j>=8&&j<11&&i>=4&&i<8&&k>=15;
   const tusks=(i===3||i===8)&&k>=14&&(j===8||j===9&&k>=15);
-  if(!(base||legs||body||head||ears||snout||tusks))continue;
+  if(!(base||legs||body||head||ears||snout||tusks||mane))continue;
   const eye=j===12&&k===14&&(i===3||i===8);
-  const color=base?0x9f6b39:tusks?0xfff0b5:eye?0x427b79:(i+j+k)%4===0?0xffdd6a:0xdfa426;
-  put(o,x,z,i,j,k,paint(color,base?BRICK:METAL));
+  const color=base?0x9f6b39:tusks?0xfff0b5:eye?0x427b79:(i+j+k)%4===0?0xffe599:0xf5b935;
+  for(let a=0;a<2;a++)for(let b=0;b<2;b++)for(let c=0;c<2;c++)put(o,x,z,2*i+a,2*j+b,2*k+c,paint(color,base?BRICK:METAL));
  }
+}
+function egyptHouse(x,z){
+ const o=obj('Dom z gliny',3,7,.34);
+ box(o,x,z,14,10,12,(i,j,k)=>{
+  if(k===11&&i>=5&&i<=8&&j<5)return null;
+  if(j>=4&&j<=6&&(i===2||i===11)&&(k===0||k===11))return paint(0x43656a,GLASS);
+  return paint(j===9?0xd5b184:j%3===0?0xb78658:0xe3c194,BRICK);
+ },true);
+ for(let i=0;i<14;i+=2){put(o,x,z,i,10,0,paint(0xc29368,BRICK));put(o,x,z,i,10,11,paint(0xc29368,BRICK));}
+}
+function egyptCamel(x,z){
+ const o=obj('Wielbłąd',2,9,.3),c=paint(0xb78a52,PLASTER),dark=paint(0x634a34,WOOD);
+ for(const i of [0,6])for(const k of [0,2])for(let j=0;j<4;j++)put(o,x,z,i,j,k,j===0?dark:c);
+ for(let i=0;i<7;i++)for(let j=4;j<7;j++)for(let k=0;k<3;k++)put(o,x,z,i,j,k,c);
+ for(const i of [1,2,4,5])for(let j=7;j<9;j++)for(let k=0;k<3;k++)put(o,x,z,i,j,k,c);
+ for(let j=7;j<11;j++)put(o,x,z,6,j,1,c);
+ for(let i=6;i<9;i++)for(let k=0;k<3;k++)put(o,x,z,i,11,k,c);
 }
 function buildEgypt(){
  const stalls=[0x239ca0,0x337f93,0xbf4f3a,0xffbb60];
@@ -2310,10 +2339,23 @@ function buildEgypt(){
  }
  for(const [x,z] of [[-20,45],[-12,45],[-4,45],[4,45],[19,45]])egyptCrate(x,z);
  for(const [x,z] of [[-16,38],[13,43],[25,36],[28,27],[21,20],[-22,16],[-26,11],[26,12],[-34,-3],[34,-8]].map(([x,z])=>x===21&&z===20?[25,22]:[x,z]))egyptPalm(x,z);
- for(const [x,z] of [[-13,8],[10,8],[-15,-4],[13,-4],[18,-18]])egyptObelisk(x,z);
+ for(const [x,z] of [[-13,8],[10,8],[-15,-4],[27,-4],[27,-18]])egyptObelisk(x,z);
  for(const [x,z] of [[-4.5,-19],[1.5,-19],[-6,-14],[4,-14]])egyptObelisk(x,z);
  for(const [x,z] of [[-4,-11],[2.5,-11],[-0.75,-15.5]])egyptBrazier(x,z);
  egyptGate(-29,4);egyptSphinx();egyptPyramid();egyptGoldenBoar();
+ // Boczne dzielnice: domy z suszonej cegły, bazar, oaza i stanowisko wykopalisk.
+ for(const x of [-57,-46,35,48])for(const z of [21,44]){
+  egyptHouse(x,z);egyptJar(x+1,z-3,0xa96742);egyptCrate(x+6,z-3);
+ }
+ for(const x of [-54,-43,34,46])for(const z of [32,53]){
+  egyptStall(x,z,stalls[(x+z+200)%4]);egyptJar(x+4,z+1,0xbd7546);
+ }
+ for(const [x,z] of [[33,-8],[52,-8],[34,8],[53,8],[42,9],[42,-10],[-49,-13],[-54,1],[-43,5],[-42,-32],[-49,-45],[35,-33],[48,-44]])egyptPalm(x,z);
+ for(const [x,z] of [[-53,-24],[-45,-23],[-54,-35],[35,-45],[43,-30],[51,-30]])egyptObelisk(x,z);
+ for(const [x,z] of [[-52,-4],[-42,-4],[-48,11],[35,11],[49,11],[-38,51],[38,51]]){egyptBrazier(x,z);bench(x+3,z);}
+ for(const [x,z] of [[-56,-12],[-44,-12],[36,-28],[47,-26],[52,-37]])egyptCamel(x,z);
+ for(const [x,z] of [[-55,15],[-44,17],[35,16],[52,18]])car(x,z,false);
+ for(const [x,z] of [[7,-21],[23,-21],[7,-5],[23,-5]])egyptBrazier(x,z);
 }
 
 // ===== Francja: Paryż, od targu do wieży Eiffla =====
@@ -2413,16 +2455,16 @@ function parisGlassPyramid(x,z){
  }
 }
 function parisEiffel(){
- const o=obj('Wieża Eiffla',6,12,.36),x=13,z=-36,mid=19;
+ const o=obj('Wieża Eiffla',6,12,.36),x=8,z=-54,mid=19;
  o.finale=true;o.eiffel={legs:[],cut:0,falling:false};eiffelTower=o;
  const cells=new Set();
  function add(i,j,k,color=FR_METAL,material=METAL){
   const key=(j*64+i)*64+k;if(cells.has(key))return;
-  cells.add(key);put(o,x,z,i,j,k,paint(color,material));
+  cells.add(key);for(let a=0;a<2;a++)for(let b=0;b<2;b++)for(let c=0;c<2;c++)put(o,x,z,i*2+a,j*2+b,k*2+c,paint(color,material));
  }
  const offset=j=>Math.round(15-9*j/22);
  for(const sx of [-1,1])for(const sz of [-1,1]){
-  const leg={ids:[],x:x+(mid+sx*15+.5)*S,z:z+(mid+sz*15+.5)*S,cut:false};
+  const leg={ids:[],x:x+(mid+sx*15+.5)*S*2,z:z+(mid+sz*15+.5)*S*2,cut:false};
   o.eiffel.legs.push(leg);
   for(let j=0;j<=22;j++){
    const off=offset(j),w=j<12?2:1;
@@ -2430,7 +2472,7 @@ function parisEiffel(){
     if(j>=3&&Math.abs(dx)<w&&Math.abs(dz)<w)continue;
     const index=NV;
     add(mid+sx*off+dx,j,mid+sz*off+dz,j<2?0xc8aa89:(j%4===0?0x94745b:FR_METAL),j<2?BRICK:METAL);
-    if(j===0&&NV>index)leg.ids.push(index);
+    if(j===0&&NV>index)for(const a of [0,1,4,5])leg.ids.push(index+a);
    }
   }
  }
@@ -2485,7 +2527,17 @@ function buildFrance(){
  for(const [x,z] of [[-17,40],[-7,40],[5,40],[17,40],[-17,14],[-7,14],[5,14],[17,14],[28,11],[36,0],[-8,-16],[-34,-3]])lamp(x,z);
  for(const [x,z] of [[-43,5],[-43,30],[-39,-18],[33,5],[39,19],[37,-14]])parisHouse(x,z);
  for(const [x,z] of [[-13,7],[6,7],[-21,5],[8,-8],[7,-20],[35,-4],[10,-40],[36,-40]])tree(x,z);
- parisFountain(-3,0);parisArc(-27,-4);parisLouvre(-43,-40);parisGlassPyramid(-31,-25);parisEiffel();
+ parisFountain(-3,0);parisArc(-27,-4);parisLouvre(-43,-48);parisGlassPyramid(-31,-33);parisEiffel();
+ for(const [x,z] of [[-58,19],[-58,31],[-58,44],[-46,48],[-31,48],[-18,48],[14,48],[26,48],[45,29],[52,43],[-58,-13],[-58,-30],[-58,-48]])parisHouse(x,z);
+ for(const [x,z] of [[-50,35],[-36,42],[34,39],[47,48],[-51,0]])parisCafe(x,z,0x357e84);
+ for(const [x,z] of [[-46,17],[-34,17],[-26,17],[38,17],[48,18],[49,23],[42,52],[-35,55],[-49,55]])parisTable(x,z);
+ for(const [x,z] of [[-54,5],[-35,5],[44,5],[53,5],[-54,15],[46,15],[55,15],[52,36],[-50,42],[-8,55],[9,55],[48,-8]]){lamp(x,z);bin(x+1,z+1);}
+ for(const [x,z] of [[-40,42],[-26,42],[28,44],[40,38],[49,-21],[50,-40],[-49,-5],[-15,-52],[-4,-52]]){tree(x,z);bench(x+2,z+2);}
+ for(const [x,z] of [[-49,13],[-36,13],[23,13],[36,13],[48,13],[-53,7],[42,7]])car(x,z,false);
+ // Mały park i dodatkowy plac z targiem kwiatowym, kioskami oraz karuzelą.
+ carousel(-42,56);parisFountain(41,47);
+ for(const [x,z] of [[-10,51],[0,51],[36,22],[50,29]]){parisBakery(x,z,0xb84338);parisBaguettes(x+4,z+1);}
+
 }
 
 function genWorld(){
@@ -3269,7 +3321,7 @@ function buildMeadow(){
  meadowReady=true;
  if(!roundSurfaces.some(s=>s.kind==='grass'))return;
  const covers=plainGroundCovers.filter(s=>s.mesh.parent?.visible);
- const extent=isDemo()?79*DX():48;
+ const extent=worldHalf();
  const step=Math.max(2.15,extent/31),cells=Math.ceil(2*extent/step);
  let seed=21771;
  function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}
@@ -3467,15 +3519,15 @@ const ZONES_POZ=[[-44,44,-5,-3.5],[-46,46,-4,-3],[-46,46,3,4],[-42,-8,11,26],[8,
 const ZONES_PORT=[[-46,46,-21,-5],[-46,46,-4,-3],[-46,46,3,4],[-46,-10,5,44],[-8,46,20,44]];
 const ZONES_SEA=[[-44,44,-19,-6],[-46,46,-4,-3],[-46,46,3,4],[-44,44,8,44],[-3,3,-24,-8]];
 const ZONES_ZAK=[[-4,4,4,46],[-46,46,3,4],[-46,46,-4,-3],[-40,-24,-26,-18],[22,42,-20,-8],[-26,-14,10,44],[12,24,10,30]];
-const ZONES_FRANCE=[[-25,24,21,23],[-25,24,36,40],[-24,23,15,17],[-32,-12,-15,-10],[-10,10,3,6],[12,34,-7,-3]];
-const ZONES_EGYPT=[[-22,23,16,19],[-21,22,32,35],[-26,-14,8,16],[13,26,23,27],[-23,-14,-12,-6],[13,27,8,14]];
+const ZONES_FRANCE=[[-45,45,21,23],[-40,45,36,40],[-50,50,15,17],[-32,-12,-15,-10],[-10,10,3,6],[12,45,-7,-3],[-45,45,55,58],[-54,-48,-50,0],[51,58,-50,-12]];
+const ZONES_EGYPT=[[-35,35,16,19],[-40,42,32,35],[-26,-14,8,16],[13,26,23,27],[-23,-14,-12,-6],[28,55,10,14],[-54,-40,38,43],[33,53,-15,-11],[-10,7,-10,8]];
 let ZONES=null;const ZONES_TOWN=[[-4,-3,-77,77],[3,4,-77,77],[-77,77,-4,-3],[-77,77,3,4],[5,19,5,17],[25,47,-28,-9],[14,24,-10,-4],[-44,44,20,44],[-44,-30,5,14]];
 const rz=()=>{const z=pick(ZONES);return[z[0]+Math.random()*(z[1]-z[0]),z[2]+Math.random()*(z[3]-z[2])];};
-const PN=30,PK=6,ppl=[],pplMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshLambertMaterial(),PN*PK);
+const PN=30,PK=6,ppl=[],peoplePool=[],pplMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshLambertMaterial(),48*PK);
 pplMesh.castShadow=true;pplMesh.frustumCulled=false;pplMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(pplMesh);
 const SHIRTS=[0xe23b2b,0x3c78d6,0xf0c040,0x4aa05a,0xe76fa3,0xffffff,0x8c5ac8,0xff8c3a];
 // Przechodnie: każdy inny (wzrost, tusza, ubranie, fryzura albo czapka, plecak/torba), a stroje zależą od mapy.
-for(let n=0;n<PN;n++)ppl.push({x:0,z:0,tx:0,tz:0,yaw:0,flee:0,scaredT:0,ph:Math.random()*6,sp:1+Math.random()*0.6,h:1,w:1,top:0,extra:0});
+for(let n=0;n<48;n++)peoplePool.push({x:0,z:0,tx:0,tz:0,yaw:0,flee:0,scaredT:0,ph:Math.random()*6,sp:1+Math.random()*0.6,h:1,w:1,top:0,extra:0});
 const SKINS=[0xf1c7a0,0xe8b48a,0xd9a77c,0xb07a52,0x8d5a3b,0x5e3a24],HAIRS=[0x2a1a10,0x5a3a1e,0x8a5a2a,0xd8b060,0x1a1a1a,0xb8b8b8,0xa8402a];
 const PANTS=[0x2d3a55,0x444444,0x5a4a3a,0x3a5a8a,0x6a6a6a,0x2a2a2a,0x8a7a5a];
 function dressPeople(){const winter=mapId==='zakopane'||mapId==='poznan',beach=mapId==='morze',city=mapId==='warszawa'||mapId==='krakow';
@@ -3485,6 +3537,8 @@ function dressPeople(){const winter=mapId==='zakopane'||mapId==='poznan',beach=m
   if(mapId==='zakopane'&&Math.random()<0.3){shirt=0xf2ece0;top=6;pants=0xf2ece0;}
   if(beach){shirt=Math.random()<0.4?skin:pick([0xff5a3a,0x3ad8ff,0xffd24a,0x5aff8a,0xff8ad8]);pants=pick([0x3a8ad8,0xff5a3a,0x2a2a2a,0xffd24a]);top=pick([0,1,2,2,7]);extra=pick([0,0,5]);}
   if(city&&Math.random()<0.35){shirt=pick([0x2a2a30,0x3a3f50,0x4a3a2a]);pants=0x22242a;extra=pick([2,2,0]);}
+  if(mapId==='egipt'){shirt=pick([0xf4e3c2,0xe1c69a,0x367e87,0xe0eff0]);top=pick([1,2,7,7]);extra=pick([0,1,2]);}
+  if(mapId==='francja'&&Math.random()<.5){shirt=pick([0xe8e2d6,0x344f75,0xbd5148]);top=pick([0,2,3]);extra=pick([0,2]);}
   if(mapId==='port'&&Math.random()<0.4){shirt=0xff8c1a;top=2;}
   p.top=top;p.extra=extra;
   const set=(k,c)=>pplMesh.setColorAt(n*PK+k,tc.setHex(c));
@@ -3503,11 +3557,12 @@ function carMesh(){const g=new THREE.Group(),col=pick([0xd63c3c,0x3c78d6,0xf0c04
  g.userData.col=col;scene.add(g);return g;}
 for(let n=0;n<6;n++){const L=LANES[n%4];traffic.push({lane:L,t:-46+n*15+Math.random()*6,sp:5+Math.random()*2.5,cur:0,mesh:carMesh(),dead:0});}
 function resetLife(){
+ ppl.length=0;ppl.push(...peoplePool.slice(0,abroad()?48:PN));pplMesh.count=ppl.length*PK;
  ZONES=mapId==='francja'?ZONES_FRANCE:mapId==='egipt'?ZONES_EGYPT:mapId==='zakopane'?ZONES_ZAK:mapId==='morze'?ZONES_SEA:mapId==='port'?ZONES_PORT:mapId==='poznan'?ZONES_POZ:mapId==='krakow'?ZONES_KRK:mapId==='warszawa'?ZONES_WAW:ZONES_TOWN;
- traffic.forEach((c,n)=>{c.lane=!isDemo()?LANES[2+(n%2)]:LANES[n%4];c.t=-46+n*15+Math.random()*6;});
+ traffic.forEach((c,n)=>{c.lane=abroad()?{ax:'x',c:(mapId==='francja'?10:12)+(n%2?1.4:-1.4),d:n%2?1:-1}:!isDemo()?LANES[2+(n%2)]:LANES[n%4];c.t=(abroad()?-60:-46)+n*(abroad()?20:15)+Math.random()*6;});
  dressPeople();for(const p of ppl){p.air=p.down=p.gone=0;p.y=0;p.tilt=0;const[a,b]=rz();p.x=a;p.z=b;const[c,d]=rz();p.tx=c;p.tz=d;p.flee=0;p.scaredT=0;}
  for(const b of birds){const z=mapId==='port'?pick([ZONES[0],ZONES[0],ZONES[4]]):mapId==='morze'?pick([ZONES[0],ZONES[0],ZONES[4]]):mapId==='zakopane'?pick([ZONES[0],ZONES[3],ZONES[4]]):pick([ZONES[4],ZONES[5],[-40,40,-44,-32]]);b.x=z[0]+Math.random()*(z[1]-z[0]);b.z=z[2]+Math.random()*(z[3]-z[2]);b.y=0.1;b.st=0;b.vx=b.vy=b.vz=0;}
- for(const c of traffic){c.dead=0;c.mesh.visible=mapId!=='egipt';c.cur=c.sp;}
+ for(const c of traffic){c.dead=0;c.mesh.visible=true;c.cur=c.sp;}
  scared=0;for(const k in destroyedBy)delete destroyedBy[k];
 }
 // ===== Wybuchy i reakcje łańcuchowe (tylko mapa Port Gdańsk) =====
@@ -3587,14 +3642,14 @@ function pplPose(n,p,bob,spd){const h=p.h,w=p.w,L=0.44*h,sw=Math.sin(p.ph)*0.55*
  dum.rotation.order='XYZ';}
 function updLife(dt){
  const play=state==='play',fearR=play?2.2+P.scale*1.6+(mode==='tornado'?2:0):-1;
- for(let n=0;n<PN;n++){const p=ppl[n];let mvx=0,mvz=0;
+ for(let n=0;n<ppl.length;n++){const p=ppl[n];let mvx=0,mvz=0;
   const dx=p.x-P.x,dz=p.z-P.z,d=Math.hypot(dx,dz);
   if(p.gone>0){p.gone-=dt;if(p.gone<=0){const[a,b]=rz();p.x=a;p.z=b;p.y=0;p.tilt=0;p.flee=2;dustBurst(p.x,0.4,p.z,PLASTER,6,0.6,true);}else{for(let k=0;k<PK;k++)pplPart(n,k,p,0,-9,0,0.01,0.01,0.01);continue;}}
   if(p.air>0||p.down>0){
    if(p.air>0){p.air-=dt;p.vy-=22*dt;p.x+=p.vx*dt;p.z+=p.vz*dt;p.y=Math.max(0,(p.y||0)+p.vy*dt);p.tilt=(p.tilt||0)+dt*11;
     if(p.y<=0&&p.vy<0){p.air=0;p.y=0;p.down=0.9;p.tilt=-Math.PI/2;dustBurst(p.x,0.2,p.z,PLASTER,5,0.5,true);}}
    else{p.down-=dt;p.tilt=-Math.PI/2*Math.min(1,p.down/0.35);if(p.down<=0){p.tilt=0;p.flee=2.5;if(aaaT<=0){popup(pick(['Auć!','Mój kręgosłup!','Dzik!!','Ratunku!']),p.x,2,p.z);aaaT=0.6;}}}
-   {const B=isDemo()?77*DX():47;p.x=Math.max(-B,Math.min(B,p.x));p.z=Math.max(-B,Math.min(B,p.z));}
+   {const B=isDemo()?77*DX():worldHalf()-1;p.x=Math.max(-B,Math.min(B,p.x));p.z=Math.max(-B,Math.min(B,p.z));}
    pplPose(n,p,0,0);continue;}
   if(play&&mode==='dzik'&&(P.dash>0||P.level>=5&&P.spd>2)&&d<0.7+P.scale*0.55&&scatterT<=0){const l=d||1;combo++;comboT=2.5;if(combo>maxCombo)maxCombo=combo;scared++;
    if(Math.random()<0.25){p.gone=3;const cc=new THREE.Color();for(let k=0;k<PK;k++){pplMesh.getColorAt(n*PK+k,cc);const hx=cc.getHex();for(let q=0;q<3;q++)spawnRaw(p.x+(Math.random()-0.5)*0.4,0.3+k*0.18*p.h,p.z+(Math.random()-0.5)*0.4,hx,PLASTER,dx/l*4+(Math.random()-0.5)*4,3+Math.random()*4,dz/l*4+(Math.random()-0.5)*4);}
@@ -3605,7 +3660,7 @@ function updLife(dt){
   p.scaredT-=dt;
   if(p.flee>0){p.flee-=dt;const l=d||1;mvx=dx/l*5.2;mvz=dz/l*5.2;}
   else{const ex=p.tx-p.x,ez=p.tz-p.z,l=Math.hypot(ex,ez);if(l<0.5){const[a,b]=rz();p.tx=a;p.tz=b;}else{mvx=ex/l*p.sp;mvz=ez/l*p.sp;}}
-  {const B=isDemo()?77*DX():47;p.x=Math.max(-B,Math.min(B,p.x+mvx*dt));p.z=Math.max(-B,Math.min(B,p.z+mvz*dt));}
+  {const B=isDemo()?77*DX():worldHalf()-1;p.x=Math.max(-B,Math.min(B,p.x+mvx*dt));p.z=Math.max(-B,Math.min(B,p.z+mvz*dt));}
   const spd=Math.hypot(mvx,mvz);if(spd>0.1)p.yaw=Math.atan2(mvx,mvz);p.ph+=dt*spd*3;
   const bob=Math.abs(Math.sin(p.ph))*0.08*Math.min(1,spd);
   pplPose(n,p,bob,spd);}
@@ -3618,14 +3673,14 @@ function updLife(dt){
   const flap=b.st?0.55+Math.abs(Math.sin(clock*22+n))*0.5:0.32;
   dum.rotation.set(0,b.yaw,0);dum.position.set(b.x,b.y+0.12+(b.st?0:Math.abs(Math.sin(clock*5+n))*0.03),b.z);dum.scale.set(flap,0.18,0.34);dum.updateMatrix();birdMesh.setMatrixAt(n,dum.matrix);}
  birdMesh.instanceMatrix.needsUpdate=true;
- if(mapId==='egipt')return;
  for(const c of traffic){const L=c.lane,m=c.mesh;
-  if(c.dead>0){c.dead-=dt;if(c.dead<=0){c.mesh.visible=true;c.t=-50;}continue;}
+  if(c.dead>0){c.dead-=dt;if(c.dead<=0){c.mesh.visible=true;c.t=abroad()?-62:-50;}continue;}
   let px=L.ax==='z'?L.c:c.t*L.d,pz=L.ax==='z'?c.t*L.d:L.c;
   const fwx=L.ax==='z'?0:L.d,fwz=L.ax==='z'?L.d:0;
   let want=c.sp;
   if(play){const rx=P.x-px,rz2=P.z-pz,ahead=rx*fwx+rz2*fwz,side=Math.abs(rx*fwz-rz2*fwx);if(ahead>0&&ahead<5+P.scale&&side<1.6+P.scale*0.4){want=0;if(c.cur>2&&Math.random()<dt*2)noise(0.18,520,0.25,'bandpass');}}
-  c.cur+=(want-c.cur)*Math.min(1,dt*3);c.t+=c.cur*dt;{const L=isDemo()?84*DX():50;if(c.t>L)c.t=-L;}
+  if(mapId==='egipt')want*=.72;
+  c.cur+=(want-c.cur)*Math.min(1,dt*3);c.t+=c.cur*dt;{const L=isDemo()?84*DX():worldHalf()+2;if(c.t>L)c.t=-L;}
   px=L.ax==='z'?L.c:c.t*L.d;pz=L.ax==='z'?c.t*L.d:L.c;
   m.position.set(px,0,pz);m.rotation.y=Math.atan2(fwx,fwz);
   if(!play)continue;
@@ -3739,13 +3794,13 @@ const MISSIONS_EGYPT=[
  {t:'Rozbij 5 dzbanów',name:'Dzban',need:5,lvl:1},
  {t:'Rozwal 3 skrzynie z pamiątkami',name:'Skrzynia z pamiątkami',need:3,lvl:1},
  {t:'Rozwal 4 kramy z daktylami',name:'Kram z daktylami',need:4,lvl:1},
- {t:'Rozwal 10 kramów łącznie',name:'Kram z daktylami',need:10,lvl:2},
  {t:'Rozwal 4 palmy na skraju oazy',name:'Palma',need:4,lvl:2},
+ {t:'Rozwal 3 paleniska',name:'Palenisko',need:3,lvl:3},
  {t:'Przewróć 2 obeliski',name:'Obelisk',need:2,lvl:4},
  {t:'Zburz bramę przed Sfinksem',name:'Brama Sfinksa',need:1,lvl:4},
  {t:'Rozwal Sfinksa',name:'Sfinks',need:1,lvl:5},
- {t:'Rozwal 3 paleniska przy wejściu do piramidy',name:'Palenisko',need:3,lvl:3},
- {t:'Podetnij cokół Złotego Dzika w piramidzie',name:'Złoty Dzik',need:1,lvl:6}
+ {t:'Rozwal Wielką Piramidę',name:'Wielka Piramida',need:1,lvl:6},
+ {t:'FINAŁ: zniszcz Złotego Dzika!',name:'Złoty Dzik',need:1,lvl:6}
 ];
 const MISSIONS_FRANCE=[
  {t:'Rozwal 5 koszy z bagietkami',name:'Kosz z bagietkami',need:5,lvl:1},
@@ -3757,7 +3812,7 @@ const MISSIONS_FRANCE=[
  {t:'Zburz Łuk Triumfalny',name:'Łuk Triumfalny',need:1,lvl:4},
  {t:'Rozbij szklaną piramidę Luwru',name:'Piramida Luwru',need:1,lvl:5},
  {t:'Rozwal Luwr',name:'Luwr',need:1,lvl:5},
- {t:'FINAŁ: podetnij 4 nogi Wieży Eiffla',name:'Wieża Eiffla',eiffel:true,need:4,lvl:6}
+ {t:'FINAŁ: podetnij 3 nogi Wieży Eiffla',name:'Wieża Eiffla',eiffel:true,need:3,lvl:6}
 ];
 const MAPS={zakopane:{name:'Zakopane',m:()=>MISSIONS_ZAK,need:null,story:'Rozdział 1. Dzik wyrusza na poszukiwanie Napoju Mocy. Najpierw Zakopane: Krupówki, Gubałówka i na koniec Wielka Krokiew.'},
  morze:{name:'Kołobrzeg',m:()=>MISSIONS_SEA,need:['zakopane',2],story:'Rozdział 2. Wakacje w Kołobrzegu nad Bałtykiem: parawany, molo, statek Pirat i wielka latarnia morska na finał.'},
@@ -3765,8 +3820,8 @@ const MAPS={zakopane:{name:'Zakopane',m:()=>MISSIONS_ZAK,need:null,story:'Rozdzi
  krakow:{name:'Kraków',m:()=>MISSIONS_KRK,need:['poznan',2],story:'Rozdział 5. Wieczór w Krakowie: Rynek z Sukiennicami, dorożki, obwarzanki, Barbakan i Wawel. Nad Wisłą czeka Smok Wawelski, który zieje ogniem, a na finał Kościół Mariacki.'},
  poznan:{name:'Poznań nocą',m:()=>MISSIONS_POZ,need:['port',2],story:'Rozdział 4. Zimowa noc w Poznaniu: Betlejem Poznańskie na placu Wolności i Starym Rynku. Diabelski młyn, kramy, koksowniki i Ratusz z koziołkami. Każde rozwalone światło gaśnie.'},
  port:{name:'Port Gdańsk',m:()=>MISSIONS_PORT,need:['morze',2],story:'Rozdział 3. Dzik trafia do portu w Gdańsku: kontenery, beczki z paliwem i dźwigi stoczni. Tu wszystko wybucha!'},
- egipt:{name:'Egipt',m:()=>MISSIONS_EGYPT,need:['warszawa',3],story:'Rozdział II · Dzik wyrusza w świat. Od bazaru z daktylami, przez Sfinksa, do Złotego Dzika w Wielkiej Piramidzie.'},
- francja:{name:'Paryż',m:()=>MISSIONS_FRANCE,need:['egipt',2],story:'Rozdział II · Francja. Od bagietek i kawiarni przez Łuk Triumfalny i Luwr, aż do czterech podpór Wieży Eiffla.'},
+ egipt:{name:'Egipt',m:()=>MISSIONS_EGYPT,need:['warszawa',3],story:'Rozdział II · Dzik wyrusza w świat. Od bazaru z daktylami, przez Sfinksa, do Złotego Dzika przed Wielką Piramidą.'},
+ francja:{name:'Paryż',m:()=>MISSIONS_FRANCE,need:['egipt',2],story:'Rozdział II · Francja. Od bagietek i kawiarni przez Łuk Triumfalny i Luwr, aż do trzech podpór Wieży Eiffla.'},
  mega:{name:'DEMOLKA XL · Miasto',m:()=>[],need:null,demolka:true,story:`DEMOLKA XL: półtora raza większe miasto, ${DEMO_XL_T} sekund. Fabryki, osiedla bloków, zbiorniki paliwa i dwa wieżowce na obrzeżach.`},
  miasto:{name:'DEMOLKA · Miasteczko',m:()=>[],need:null,demolka:true,story:'Tryb DEMOLKA: 70 sekund i całe miasteczko do rozwalenia. Bez misji, rośniesz szybciej, a stacja paliw, butle z gazem, fajerwerki i auta wybuchają. ★ za 35%, ★★ za 55%, ★★★ za 75% zniszczeń.'}};
 let MISSIONS=MISSIONS_TOWN;
@@ -3792,7 +3847,7 @@ function updMissions(){
   const bonus=150*(mi+1);score+=bonus;timeLeft+=MISSION_TIME;mDone++;mi++;
   toast('Misja wykonana! +'+bonus+' zł, +'+MISSION_TIME+' s');noise(0.3,1600,0.25,'highpass');ring(880,0.08,0.25);haptic(80);
   const el=$('mission');el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');
-  if(mi>=MISSIONS.length){score+=1500;finishT=m.eiffel?8:4.5;if(m.eiffel)timeLeft=Math.max(timeLeft,finishT+.2);toast('Wszystkie misje! +1500 zł');}
+  if(mi>=MISSIONS.length){score+=1500;finishT=m.eiffel||m.name==='Złoty Dzik'?8:4.5;if(m.eiffel||m.name==='Złoty Dzik')timeLeft=Math.max(timeLeft,finishT+.2);toast('Wszystkie misje! +1500 zł');}
  }
  showMission();
 }
@@ -3876,36 +3931,71 @@ function flood(seed,id,start,out){
    if(j!==undefined&&alive[j]&&visit[j]<start){visit[j]=id;out.push(j);}}}
 }
 // Każda podpora ma własny zestaw klocków przy ziemi.
-// Wieża pozostaje w jednej bryle aż do podcięcia wszystkich czterech.
+// Wieża pozostaje w jednej bryle aż do podcięcia trzech z czterech podpór.
 function checkEiffel(o){
  const e=o.eiffel;if(e.falling)return;
  for(const leg of e.legs){
+  if(e.cut>=3)break;
   if(leg.cut)continue;
   let remaining=0;for(const id of leg.ids)if(alive[id])remaining++;
   if(remaining<=leg.ids.length*.3){
    leg.cut=true;e.cut++;
    if(state==='play'){
-    popup('NOGA '+e.cut+'/4',leg.x,2.4,leg.z,'gold');
-    haptic(65);toast(e.cut===4?'Cztery nogi podcięte! Wieża się wali!':'Noga podcięta · '+e.cut+'/4');
+    popup('NOGA '+e.cut+'/3',leg.x,2.4,leg.z,'gold');
+    haptic(65);toast(e.cut===3?'Trzy nogi podcięte! Wieża się wali!':'Noga podcięta · '+e.cut+'/3');
    }
+   if(e.cut>=3)break;
   }
  }
- if(e.cut<4||o.cracking)return;
+ if(e.cut<3||o.cracking)return;
  const live=o.ids.filter(i=>alive[i]);
  if(!live.length){e.falling=true;o.collapsed=true;return;}
  let cx=0,cy=0,cz=0;
  for(const i of live){cx+=vx[i];cy+=vy[i];cz+=vz[i];}
  cx/=live.length;cy/=live.length;cz/=live.length;
- const ground=e.legs.flatMap(leg=>leg.ids);
- let sx=cx-o.hx*.6,sz=cz-o.hz*.6;
- if(Math.hypot(o.hx,o.hz)<.1)sz=cz-.6;
+ const ground=e.legs.filter(leg=>!leg.cut).flatMap(leg=>leg.ids.filter(i=>alive[i]));
+ const anchor=e.legs.find(leg=>!leg.cut);
+ const sx=anchor?.x??cx-o.hx*.6,sz=anchor?.z??cz-o.hz*.6;
  if(state==='play'&&!roundFree&&MISSIONS[mi]?.eiffel)timeLeft=Math.max(timeLeft,3.5);
  topple(o,live,cx,cy,cz,sx,sz,ground);
  if(o.cracking)return;
  e.falling=true;o.collapsed=true;
 }
+function checkPyramid(o){
+ const start=++visitId,live=o.ids.filter(i=>alive[i]);
+ const sectorOf=i=>Math.floor((Math.atan2(vz[i]-o.cz,vx[i]-o.cx)+Math.PI)*4/Math.PI)%8;
+ if(!o.pyramidBase){o.pyramidBase=new Array(8).fill(0);for(const i of o.ids)if(ciy[i]===0)o.pyramidBase[sectorOf(i)]++;}
+ const base=new Array(8).fill(0);for(const i of live)if(ciy[i]===0)base[sectorOf(i)]++;
+ for(const i of live)if(ciy[i]===0&&visit[i]<start)flood(i,++visitId,start,[]);
+ const parts=new Map();
+ for(const i of live){
+  if(ciy[i]===0)continue;
+  const band=Math.floor(ciy[i]/4),sector=sectorOf(i);
+  if(visit[i]>=start&&base[sector]>=o.pyramidBase[sector]*.56)continue;
+  const key=band*8+sector;if(!parts.has(key))parts.set(key,[]);parts.get(key).push(i);
+ }
+ for(const [key,ids] of parts){
+  const a=(key%8+.5)*Math.PI/4-Math.PI;
+  makeChunk(o,ids,'wait',{wait:.07+Math.floor(key/8)*.075,crumbly:true,vel:new THREE.Vector3(Math.cos(a)*.5,-.1,Math.sin(a)*.5),w:new THREE.Vector3(.12,0,-.12)});
+ }
+ if(parts.size){collapseEffects(o,o.cx,o.cz);creak(true);o.collapsed=true;}
+}
+function checkGoldBoar(o){
+ const live=o.ids.filter(i=>alive[i]),ground=live.filter(i=>ciy[i]===0);
+ if(!live.length||ground.length>o.ground0*.6)return false;
+ if(o.cracking)return true;
+ let cx=0,cy=0,cz=0,sx=0,sz=0;
+ for(const i of live){cx+=vx[i];cy+=vy[i];cz+=vz[i];}
+ for(const i of ground){sx+=vx[i];sz+=vz[i];}
+ cx/=live.length;cy/=live.length;cz/=live.length;
+ if(ground.length){sx/=ground.length;sz/=ground.length;}else{sx=cx-o.hx;sz=cz-o.hz;o.crackDone=true;}
+ topple(o,live,cx,cy,cz,sx,sz,ground);
+ return true;
+}
 function checkObject(o){
  if(o.eiffel){checkEiffel(o);return;}
+ if(o.pyramid){checkPyramid(o);return;}
+ if(o.goldBoar&&checkGoldBoar(o))return;
  const start=++visitId,live=[];
  for(const i of o.ids)if(alive[i])live.push(i);
  if(!live.length||!o.ground0)return;
@@ -4196,8 +4286,8 @@ function updPlayer(dt){
  const inSea=(mapId==='morze'&&P.z<-20)||(mapId==='port'&&P.z<-22),base=((mode==='dzik'?5.5:4.5)+destructionLevel()*0.7)*(1+0.06*((roundUpgrades&&roundUpgrades.speed)||0))*(inSea&&mode==='dzik'?0.62:1),target=mag*base*(P.dash>0?2.1:1)*(slowT>0?0.5:1);
  P.spd+=(target-P.spd)*Math.min(1,dt*6);
  if(mag>0.1){const want=Math.atan2(ix,iz);let d=want-P.dir;while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;P.dir+=d*Math.min(1,dt*(mode==='dzik'?8:14));}
- P.px=P.x;P.pz=P.z;P.x+=Math.sin(P.dir)*P.spd*dt;P.z+=Math.cos(P.dir)*P.spd*dt;{const e=Math.max(Math.abs(P.x),Math.abs(P.z)),lim=isDemo()?77*DX():45;if(e>lim){P.spd*=1-Math.min(0.5,(e-lim)*0.18*dt*10);if(blockMsgT<=0&&e>lim+2){toast(mapId==='warszawa'?'Dalej tylko korki, wracaj do centrum!':mapId==='krakow'?'Dalej tylko Planty, wracaj na Rynek!':mapId==='poznan'?'Dalej ciemne zaułki, wracaj na jarmark!':mapId==='morze'&&P.z<0?'Dalej tylko otwarte morze!':mapId==='zakopane'?'Dalej las i góry, wracaj na Krupówki!':'Dalej tylko spokojne przedmieścia, wracaj!');blockMsgT=3;}}}
- {const B=isDemo()?79*DX():48;P.x=Math.max(-B,Math.min(B,P.x));P.z=Math.max(-B,Math.min(B,P.z));}
+ P.px=P.x;P.pz=P.z;P.x+=Math.sin(P.dir)*P.spd*dt;P.z+=Math.cos(P.dir)*P.spd*dt;{const e=Math.max(Math.abs(P.x),Math.abs(P.z)),lim=isDemo()?77*DX():worldHalf()-3;if(e>lim){P.spd*=1-Math.min(0.5,(e-lim)*0.18*dt*10);if(blockMsgT<=0&&e>lim+2){toast(mapId==='warszawa'?'Dalej tylko korki, wracaj do centrum!':mapId==='krakow'?'Dalej tylko Planty, wracaj na Rynek!':mapId==='poznan'?'Dalej ciemne zaułki, wracaj na jarmark!':mapId==='morze'&&P.z<0?'Dalej tylko otwarte morze!':mapId==='zakopane'?'Dalej las i góry, wracaj na Krupówki!':'Dalej tylko spokojne przedmieścia, wracaj!');blockMsgT=3;}}}
+ {const B=worldHalf();P.x=Math.max(-B,Math.min(B,P.x));P.z=Math.max(-B,Math.min(B,P.z));}
  P.scale+=(growthTarget()-P.scale)*Math.min(1,dt*3);
  const fx=Math.sin(P.dir),fz=Math.cos(P.dir);
  if(mode==='dzik'){
@@ -4463,25 +4553,27 @@ const miniBgSea=document.createElement('canvas');miniBgSea.width=miniBgSea.heigh
 {const g=miniBgSea.getContext('2d');g.fillStyle='#7fae55';g.fillRect(0,0,MS,MS);g.fillStyle='#2e86c1';g.fillRect(0,0,MS,mpx(-20));
  g.fillStyle='#f0dca0';g.fillRect(0,mpx(-20),MS,16.5*mk);g.fillStyle='#5d5d59';g.fillRect(0,mpx(-3),MS,6*mk);
  g.fillStyle='#ffffff';g.font='bold 11px Rubik,sans-serif';g.fillText('Bałtyk',mpx(-40),mpx(-36));g.fillText('Kołobrzeg',mpx(-44),mpx(44));}
+mH=62;mk=MS/124;
 const miniBgEgypt=document.createElement('canvas');miniBgEgypt.width=miniBgEgypt.height=MS;
 {
  const g=miniBgEgypt.getContext('2d');g.fillStyle='#dfb57c';g.fillRect(0,0,MS,MS);
- g.fillStyle='#c6945d';g.fillRect(mpx(-14),mpx(-42),28*mk,28*mk);
+ g.fillStyle='#c6945d';g.fillRect(mpx(-32),mpx(-55),32*mk,32*mk);
  g.fillStyle='#e7c491';g.fillRect(mpx(-4.5),mpx(-25),9*mk,35*mk);
  g.fillStyle='#734b31';g.font='bold 11px Rubik,sans-serif';
- g.fillText('Piramida',mpx(-12),mpx(-36));g.fillText('Sfinks',mpx(-31),mpx(4));g.fillText('Bazar',mpx(-9),mpx(43));
+ g.fillText('Piramida',mpx(-30),mpx(-44));g.fillText('Złoty Dzik',mpx(8),mpx(-14));g.fillText('Sfinks',mpx(-31),mpx(4));g.fillText('Bazar',mpx(-9),mpx(43));
 }
 const miniBgFrance=document.createElement('canvas');miniBgFrance.width=miniBgFrance.height=MS;
 {
  const g=miniBgFrance.getContext('2d');g.fillStyle='#c5b79e';g.fillRect(0,0,MS,MS);
- g.fillStyle='#86a271';g.fillRect(mpx(3.5),mpx(-41.5),39*mk,37*mk);
- g.fillStyle='#426f83';g.fillRect(0,0,MS,mpx(-47)+3);
+ g.fillStyle='#86a271';g.fillRect(mpx(4),mpx(-57),48*mk,49*mk);
+ g.fillStyle='#426f83';g.fillRect(0,0,MS,mpx(-62)+3);
  g.fillStyle='#6c6662';g.fillRect(0,mpx(6),MS,8*mk);
- g.fillStyle='#644c3e';g.font='bold 11px Rubik,sans-serif';g.fillText('Luwr',mpx(-39),mpx(-26));g.fillText('Eiffel',mpx(14),mpx(-38));g.fillText('Bistro',mpx(-13),mpx(42));
+ g.fillStyle='#644c3e';g.font='bold 11px Rubik,sans-serif';g.fillText('Luwr',mpx(-39),mpx(-26));g.fillText('Eiffel',mpx(17),mpx(-40));g.fillText('Bistro',mpx(-13),mpx(42));
 }
+mH=48;mk=MS/96;
 let miniT=0;
 function updMini(dt){
- miniT-=dt;if(miniT>0)return;miniT=0.12;mH=isDemo()?82*DX():48;mk=MS/(2*mH);
+ miniT-=dt;if(miniT>0)return;miniT=0.12;mH=isDemo()?82*DX():worldHalf();mk=MS/(2*mH);
  const RZ=$('mini').classList.contains('big')?1.25:2.3;mctx.setTransform(1,0,0,1,0,0);mctx.fillStyle='#3a4a3a';mctx.fillRect(0,0,MS,MS);mctx.translate(MS/2,MS/2);mctx.scale(RZ,RZ);mctx.rotate(camYaw);mctx.translate(-mpx(P.x),-mpx(P.z));
  mctx.drawImage(mapId==='francja'?miniBgFrance:mapId==='egipt'?miniBgEgypt:mapId==='zakopane'?miniBgZak:mapId==='morze'?miniBgSea:mapId==='port'?miniBgPort:mapId==='poznan'?miniBgPoz:mapId==='krakow'?miniBgKrk:mapId==='warszawa'?miniBgWaw:mapId==='mega'?miniBgMega:miniBg,0,0);
  jumpPad.visible=mapId==='zakopane'&&mode==='dzik'&&jumpReady();jumpPad.material.opacity=0.5+0.45*Math.sin(clock*6);
@@ -4513,7 +4605,7 @@ function updMini(dt){
 }
 function updCamera(dt){
  if(state==='menu'){const a=clock*0.12;camPos.set(Math.sin(a)*42,30,Math.cos(a)*42);camLook.set(0,0,0);}
- else if(cine>0){const mx=cineX+cineDX*14,mz=cineZ+cineDZ*14,far=innerWidth<innerHeight?76:52;camPos.lerp(camTarget.set(mx-cineDZ*cineSide*far,32,mz+cineDX*cineSide*far),Math.min(1,dt*1.6));camLook.lerp(camTarget.set(mx,9,mz),Math.min(1,dt*2.2));}
+ else if(cine>0){const mx=cineX+cineDX*14,mz=cineZ+cineDZ*14,tall=mapId==='francja'&&eiffelTower?.eiffel.falling,far=tall?(innerWidth<innerHeight?113:92):(innerWidth<innerHeight?76:52);camPos.lerp(camTarget.set(mx-cineDZ*cineSide*far,tall?52:32,mz+cineDX*cineSide*far),Math.min(1,dt*1.6));camLook.lerp(camTarget.set(mx,tall?22:9,mz),Math.min(1,dt*2.2));}
  else{camYaw+=(camYawT-camYaw)*Math.min(1,dt*7);const dist=((mode==='dzik'?10:12.5)+P.scale*3.6)*ZOOMS[zoomI];const py=P.y||0,sy=Math.sin(camYaw),cy=Math.cos(camYaw);camPos.lerp(camTarget.set(P.x+sy*dist*0.78,dist*1.05+py,P.z+cy*dist*0.78),Math.min(1,dt*4));camLook.lerp(camTarget.set(P.x-sy,0.6+py,P.z-cy),Math.min(1,dt*6));}
  camera.position.copy(camPos);
  if(shake>0.015){
@@ -4715,31 +4807,52 @@ function makeGlobe3D(){
  for(let lon=-150;lon<=150;lon+=30){ctx.beginPath();ctx.moveTo(px(lon),0);ctx.lineTo(px(lon),256);ctx.stroke();}
  for(let lat=-60;lat<=60;lat+=30){ctx.beginPath();ctx.moveTo(0,py(lat));ctx.lineTo(512,py(lat));ctx.stroke();}
  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
- texture.magFilter=THREE.NearestFilter;texture.minFilter=THREE.LinearFilter;texture.generateMipmaps=false;
+ texture.magFilter=THREE.LinearFilter;texture.minFilter=THREE.LinearFilter;texture.generateMipmaps=false;
  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(34,1,.1,20);
  camera.position.set(0,0,4.55);camera.lookAt(0,0,0);
- const waves={time:{value:0},strength:{value:0},direction:{value:new THREE.Vector2(1,0)}};
+ const waves={time:{value:0},strength:{value:0},direction:{value:new THREE.Vector2(1,0)},slosh:{value:new THREE.Vector2()},velocity:new THREE.Vector2()};
  const earthMaterial=new THREE.MeshLambertMaterial({map:texture,flatShading:true});
- earthMaterial.onBeforeCompile=shader=>{
-  shader.uniforms.globeTime=waves.time;shader.uniforms.globeStrength=waves.strength;shader.uniforms.globeDirection=waves.direction;
-  shader.fragmentShader='uniform float globeTime,globeStrength; uniform vec2 globeDirection;\n'+shader.fragmentShader;
-  shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
-   #include <map_fragment>
-   // Jasne kontynenty i siatka geograficzna zachowują swój kolor.
-   float ocean=1.0-smoothstep(.055,.13,diffuseColor.r);
-   vec2 p=vMapUv*vec2(62.0,37.0);
-   float drift=dot(p,globeDirection)*.48+globeTime*5.5;
-   float wave=sin(p.y*1.12+sin(p.x*.72+globeTime*1.8)*1.3+drift);
-   float ripple=sin(p.x*.9+p.y*1.7-globeTime*3.5);
-   float crest=smoothstep(.66,.98,wave)*(.65+.35*ripple);
-   vec3 sea=diffuseColor.rgb*vec3(1.05,1.32,1.40)+vec3(.006,.028,.048);
-   sea+=vec3(.055,.22,.31)*crest*(.14+.7*globeStrength);
-   sea+=vec3(.025,.09,.13)*globeStrength*max(0.0,wave);
-   diffuseColor.rgb=mix(diffuseColor.rgb,sea,ocean);
-  `);
- };
- const globe=new THREE.Group(),earth=new THREE.Mesh(new THREE.SphereGeometry(1.12,48,32),earthMaterial);
+ const globe=new THREE.Group(),earth=new THREE.Mesh(new THREE.SphereGeometry(1.12,64,40),earthMaterial);
  globe.add(earth);scene.add(globe);
+ // Osobna cienka powierzchnia wody: geometria fali unosi się nad oceanem,
+ // a na lądzie wycinamy ją za pomocą tej samej mapy kontynentów.
+ const waterMat=new THREE.ShaderMaterial({
+ extensions:{derivatives:true},
+ uniforms:{mask:{value:texture},time:waves.time,strength:waves.strength,slosh:waves.slosh},
+ vertexShader:`
+ uniform sampler2D mask;uniform float strength,time;uniform vec2 slosh;
+ varying vec2 vUV;varying vec3 vN,vP;varying float vH;
+ void main(){
+  vUV=uv;vec3 n=normalize(position);vec3 vn=normalize(normalMatrix*n);
+  float sea=1.-smoothstep(.04,.12,texture2D(mask,uv).r);
+  float tilt=dot(vn.xy,slosh);
+  float longWave=sin(uv.y*32.+sin(uv.x*25.+time*2.)*1.6-time*5.+tilt*5.);
+  float shortWave=sin(uv.x*83.+uv.y*22.-time*7.);
+  vH=sea*(.015+strength*(.06+.075*tilt+.028*longWave+.007*shortWave));
+  vec3 pos=position+n*max(.005,vH);
+  vec4 view=modelViewMatrix*vec4(pos,1.);
+  vN=vn;vP=view.xyz;gl_Position=projectionMatrix*view;
+ }`,
+ fragmentShader:`
+ uniform sampler2D mask;uniform float strength,time;uniform vec2 slosh;
+ varying vec2 vUV;varying vec3 vN,vP;varying float vH;
+ void main(){
+  vec3 base=texture2D(mask,vUV).rgb;
+  float sea=1.-smoothstep(.04,.12,base.r);
+  if(sea<.5)discard;
+  vec3 surfaceNormal=normalize(cross(dFdx(vP),dFdy(vP)));
+  vec3 N=normalize(mix(vN,surfaceNormal,.55)+vec3(.06*sin(vUV.x*93.+time*5.),.08*sin(vUV.y*81.-time*4.),0.)*(.35+strength));
+  vec3 V=normalize(-vP),L=normalize(vec3(-.45,.65,.8));
+  float fres=pow(1.-max(0.,dot(N,V)),3.);
+  float shine=pow(max(0.,dot(N,normalize(L+V))),45.);
+  float foam=smoothstep(.10,.155,vH)*strength;
+  vec3 col=mix(vec3(.009,.055,.09),vec3(.025,.22,.31),.52*max(0.,dot(N,L))+.35*fres);
+  col+=base*.40+vec3(.65,.88,.96)*shine*.8+vec3(.24,.53,.62)*foam;
+  gl_FragColor=vec4(col,1.);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+ }`});
+ globe.add(new THREE.Mesh(new THREE.SphereGeometry(1.12,64,40),waterMat));
  scene.add(new THREE.HemisphereLight(0xc7edff,0x5c614b,2.1));
  const sun=new THREE.DirectionalLight(0xffe4bb,2.5);sun.position.set(-3,4,5);scene.add(sun);
  const pins=[];
@@ -4750,10 +4863,10 @@ function makeGlobe3D(){
   pin.position.copy(direction.multiplyScalar(1.19));pin.userData.country=id;
   globe.add(pin);pins.push(pin);
  }
- const drops=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),
-  new THREE.MeshPhongMaterial({color:0x50c9eb,emissive:0x12576d,emissiveIntensity:.45,shininess:65}),32);
+ const drops=new THREE.InstancedMesh(new THREE.SphereGeometry(1,8,6),
+  new THREE.MeshPhongMaterial({color:0x42bad7,emissive:0x12576d,emissiveIntensity:.22,specular:0xd9ffff,shininess:110}),48);
  drops.count=0;drops.frustumCulled=false;drops.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(drops);
- const pool=Array.from({length:32},()=>({life:0,age:0,x:0,y:0,z:0,vx:0,vy:0,vz:0,size:0}));
+ const pool=Array.from({length:48},()=>({life:0,age:0,x:0,y:0,z:0,vx:0,vy:0,vz:0,size:0}));
  return {scene,camera,globe,earth,pins,ray:new THREE.Raycaster(),pointer:new THREE.Vector2(),
   waves,drops,pool,mask:ctx.getImageData(0,0,512,256).data,dropNext:0};
 }
@@ -4764,12 +4877,12 @@ function globeIsVisible(){return state==='menu'&&!$('menu').classList.contains('
 function stopGlobeWater(){
  cancelAnimationFrame(globeFrame);globeFrame=0;
  if(!globe3d)return;
- globe3d.waves.strength.value=0;globe3d.waves.time.value=0;globe3d.drops.count=0;
+ globe3d.waves.strength.value=0;globe3d.waves.time.value=0;globe3d.waves.slosh.value.set(0,0);globe3d.waves.velocity.set(0,0);globe3d.drops.count=0;
  for(const d of globe3d.pool)d.life=0;
 }
 function spawnGlobeDrops(dx,dy){
  const {globe,pool,mask}=globe3d,side=dx>0?-1:1;
- const count=quality===0?1:Math.min(4,1+Math.floor(Math.hypot(dx,dy)/10));
+ const count=quality===0?2:Math.min(5,2+Math.floor(Math.hypot(dx,dy)/10));
  globeDropInverse.copy(globe.quaternion).invert();
  for(let n=0;n<count;n++){
   // Wypływ zaczyna się na oceanie przy krawędzi globusa, w przeciwną stronę do obrotu.
@@ -4787,7 +4900,7 @@ function spawnGlobeDrops(dx,dy){
   const d=pool[globe3d.dropNext];globe3d.dropNext=(globe3d.dropNext+1)%pool.length;
   Object.assign(d,{x:globeDropPosition.x,y:globeDropPosition.y,z:globeDropPosition.z,
    vx:side*(.52+globeRandom()*.7),vy:.38-dy*.011+globeRandom()*.54,vz:.1+globeRandom()*.3,
-   age:0,life:.5+globeRandom()*.33,size:.034+globeRandom()*.035});
+   age:0,life:.5+globeRandom()*.33,size:.028+globeRandom()*.052});
  }
 }
 function animateGlobeWater(now){
@@ -4797,25 +4910,26 @@ function animateGlobeWater(now){
  const dt=Math.min(.08,(now-globeLast)/1000);globeLast=now;
  const {waves,pool,drops}=globe3d;
  waves.time.value+=dt;
- waves.strength.value*=Math.exp(-3.2*dt);
+ waves.strength.value*=Math.exp(-2.5*dt);
+ const slosh=waves.slosh.value;waves.velocity.addScaledVector(slosh,-18*dt).multiplyScalar(Math.exp(-3.8*dt));slosh.addScaledVector(waves.velocity,dt);slosh.clampLength(0,1.3);
  let count=0;
  for(const d of pool){
   if(d.life<=0)continue;
   d.age+=dt;if(d.age>=d.life){d.life=0;continue;}
   d.vy-=3.5*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.z+=d.vz*dt;
   const size=d.size*Math.min(1,(d.life-d.age)*7);
-  globeDropPose.position.set(d.x,d.y,d.z);globeDropPose.scale.set(size*.85,size*1.2,size);
-  globeDropPose.rotation.z=-d.vx*.4;globeDropPose.updateMatrix();drops.setMatrixAt(count++,globeDropPose.matrix);
+  globeDropPose.position.set(d.x,d.y,d.z);const speed=Math.hypot(d.vx,d.vy);globeDropPose.scale.set(size*.75,size*(1.15+Math.min(2.6,speed)*.6),size*.75);
+  globeDropPose.rotation.z=-Math.atan2(d.vx,d.vy);globeDropPose.updateMatrix();drops.setMatrixAt(count++,globeDropPose.matrix);
  }
  drops.count=count;drops.instanceMatrix.needsUpdate=true;
- if(waves.strength.value<.012&&!count){waves.strength.value=0;redrawGlobe();return;}
+ if(waves.strength.value<.012&&!count&&waves.slosh.value.lengthSq()<.001){waves.strength.value=0;waves.slosh.value.set(0,0);waves.velocity.set(0,0);redrawGlobe();return;}
  redrawGlobe();globeFrame=requestAnimationFrame(animateGlobeWater);
 }
 function kickGlobeWater(dx,dy){
  if(reducedMotion.matches||menu3dFailed)return;
  const distance=Math.hypot(dx,dy),{waves}=globe3d;
  waves.strength.value=Math.min(1,waves.strength.value+distance*.05);
- waves.direction.value.set(dx,dy).normalize();
+ waves.direction.value.set(dx,dy).normalize();waves.velocity.addScaledVector(waves.direction.value,-Math.min(3,distance*.11));waves.velocity.clampLength(0,6);
  spawnGlobeDrops(dx,dy);
  if(!globeFrame){globeLast=performance.now();globeFrame=requestAnimationFrame(animateGlobeWater);}
 }
@@ -5103,7 +5217,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1211094440';
+const BUILD='1211103500';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -5366,7 +5480,7 @@ function endGame(){
 // Trasa rysuje się w przyspieszeniu (3 s), z kropką dzika na czele.
 function drawRoute(canvas,upto=routeCount){const g=canvas.getContext('2d'),size=canvas.width;
  const backgrounds={miasto:miniBg,mega:miniBgMega,zakopane:miniBgZak,morze:miniBgSea,port:miniBgPort,poznan:miniBgPoz,krakow:miniBgKrk,warszawa:miniBgWaw,egipt:miniBgEgypt,francja:miniBgFrance};
- const half=isDemo()?82*DX():48,screen=n=>(n+half)*size/(2*half),n=Math.max(1,Math.min(routeCount,Math.floor(upto)));
+ const half=isDemo()?82*DX():worldHalf(),screen=n=>(n+half)*size/(2*half),n=Math.max(1,Math.min(routeCount,Math.floor(upto)));
  g.drawImage(backgrounds[mapId],0,0,size,size);
  g.fillStyle='#24293365';
  for(const o of objs)g.fillRect(screen(o.x0),screen(o.z0),screen(o.x1)-screen(o.x0),screen(o.z1)-screen(o.z0));
