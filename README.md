@@ -249,3 +249,7 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 ## Rozdział II · Egipt
 
 Egipt otwiera się po zdobyciu trzech gwiazdek w Warszawie. To jedna runda z 10 misjami. Na bazarze są dzbany, skrzynie z pamiątkami i kramy z daktylami. Dalej czekają palmy, obeliski, brama Sfinksa i sam Sfinks. Przy piramidzie do rozbicia są paleniska, a w finale do podcięcia jest cokół Złotego Dzika. Do komnaty można wjechać od południa. Posąg i kolumny korzystają z istniejącej statyki i efektu domina. Karta Egiptu pokazuje kadr mapy. Egipt ma własną minimapę, motyw muzyczny i rekordy. Dotychczasowy warunek odblokowania Tornada nadal dotyczy sześciu polskich map.
+
+## Dynamiczna pogoda
+
+W Zakopanem nadciąga zamieć, a w Egipcie burza piaskowa. Przez kilka sekund wiatr narasta, na chwilę ogranicza widoczność i zmienia kolor nieba oraz jasność słońca, a potem słabnie. Fale powtarzają się w trakcie rundy, również w trybie swobodnym. Pogoda korzysta z jednej puli pikselowych cząstek animowanych przez GPU. Liczba punktów zależy od jakości (320–1600), przy ograniczonym ruchu zostaje tylko efekt atmosfery. Pauza zatrzymuje czas pogody, a kolejna runda zaczyna się od czystego nieba.
