@@ -263,3 +263,14 @@ Tornado osiąga maksymalnie poziom 2 po zdobyciu 3000 XP, z ograniczonym rozmiar
 ## Rozdział II · Francja (Paryż)
 
 Paryż jest drugim etapem światowej kampanii, odblokowanym po 2★ w Egipcie osobno dla dzika i tornada. Dziesięć misji prowadzi od francuskiego targu (bagietki, croissanty, stoliki bistro), przez kawiarnie, fontannę, Łuk Triumfalny i szklaną piramidę Luwru, po sam Luwr oraz Wieżę Eiffla. Każda z czterech nóg wieży ma osobną grupę klocków fundamentowych. Podcięcie co najmniej 70% podstawy zaznacza daną nogę jako zniszczoną. Wieża przewraca się dopiero po podcięciu wszystkich czterech podpór, z istniejącą kamerą filmową i rozpadem bryły. Radar i strzałka wskazują kolejną nogę. Paryż ma osobny wybór kraju na globusie, minimapę, motyw muzyczny i rekordy.
+## Neony na poznańskim jarmarku
+
+Cztery kramy mają kolorowe szyldy. Uszkodzona część neonu mruga i gaśnie, a odpowiadające jej światło przygasa. Przy ograniczonym ruchu segment gaśnie od razu.
+
+### Oświetlenie nocne Poznania
+
+Chłodne światło nieba i cieplejsze latarnie oraz koksowniki wydobywają kolor ulic. Na średniej i wysokiej jakości szyldy oświetlają bruk, kramy i postać kolorowymi światłami punktowymi Three.js. Ich moc podąża za stanem segmentów neonu. Światła wybierają się z dotychczasowej puli sześciu i dostają zasięg dopasowany do źródła.
+
+### Pikselowy śnieg
+
+Śnieg w Zakopanem i na zaspach Poznania ma pikselową fakturę, wyraźniejsze odciski racic i drobne kwadratowe drobiny. Dzik wyrzuca śnieg podczas biegu, a tornado podrywa go na średniej i wysokiej jakości. Ślad i cząsteczki korzystają z istniejących pul.
