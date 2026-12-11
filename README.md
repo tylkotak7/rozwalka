@@ -316,3 +316,8 @@ Siła impulsu zależy od prędkości przed zderzeniem i materiału. Drewno daje 
 Zniszczenia w odstępach do 1,05 s tworzą jedną sumę pod paskiem EXP. Licznik przy kwocie oznacza liczbę obiektów w serii. Combo zmienia kolor przy ×10, ×25, ×50 i ×100. Pasek EXP ma 7 px i płynne wypełnienie.
 
 Przycisk aparatu pod minimapą rozwija obrót i zoom. Panel zamyka się po czterech sekundach bezczynności. Niebieskie piktogramy oznaczają charakterystyczne obiekty w pobliżu, złoty punkt nadal wskazuje cel misji.
+
+## Zniszczenia i wnętrza
+Wybrane budynki z pustym środkiem mają wyposażone partery. Po przebiciu ściany widać meble, a w sklepach regały i ladę. Wyposażenie rozpada się po wtargnięciu gracza lub zniszczeniu budynku. To dekoracje w jednej siatce instancjonowanej, bez kolizji, punktów i EXP.
+
+Duża bryła przy pierwszym uderzeniu w ziemię wzbudza rozchodzący się pierścień pyłu. Efekt wykorzystuje pulę cząstek i skaluje się z jakością grafiki. W wodzie i przy ograniczeniu ruchu dodatkowa fala jest wyłączona.

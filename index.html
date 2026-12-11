@@ -1625,7 +1625,10 @@ const ck=(cx,cz)=>(cx+500)*1000+(cz+500);
 const colKey=i=>(Math.floor(vx[i]/S)+2000)*5000+(Math.floor(vz[i]/S)+2000);
 function obj(name,minLevel,val,collapseAt){const o={id:objs.length,name,minLevel,val,collapseAt,total:0,broken:0,earned:0,collapsed:false,done:false,ground0:0,hx:0,hz:1,ids:[]};objs.push(o);return o;}
 function put(o,x0,z0,i,j,k,c){if(NV>=MAXV||c==null)return;vx[NV]=x0+i*S+S/2;vy[NV]=j*S+S/2;vz[NV]=z0+k*S+S/2;vcol[NV]=c&0xffffff;vmat[NV]=c>>>24;vobj[NV]=o.id;alive[NV]=1;o.ids.push(NV);o.total++;NV++;}
-function box(o,x0,z0,w,h,d,cf,hollow){for(let i=0;i<w;i++)for(let j=0;j<h;j++)for(let k=0;k<d;k++){if(hollow&&i>0&&i<w-1&&k>0&&k<d-1&&j<h-1)continue;put(o,x0,z0,i,j,k,cf(i,j,k));}}
+function box(o,x0,z0,w,h,d,cf,hollow){
+ if(hollow&&w>=8&&d>=8&&h>=5&&/^(Wieżowiec|Chata góralska|Dom|Blok|Sklep|Pensjonat|Kamienica|Kamienica paryska|Dom z gliny|Magazyn|Kawiarnia|Apartamentowiec|Sklep na stacji|Sklep z pamiątkami)$/.test(o.name))
+  o.room={x:x0+w*S/2,z:z0+d*S/2,w:(w-2)*S,d:(d-2)*S};
+ for(let i=0;i<w;i++)for(let j=0;j<h;j++)for(let k=0;k<d;k++){if(hollow&&i>0&&i<w-1&&k>0&&k<d-1&&j<h-1)continue;put(o,x0,z0,i,j,k,cf(i,j,k));}}
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 
 function blok(x0,z0,w,d,h){const o=obj('Blok',5,3,0.3);box(o,x0,z0,w,h,d,(i,j,k)=>{if(j===h-1)return paint(0x8c857a,BRICK);if(j===0)return paint(0xb8ad98,BRICK);const e=(i===0||i===w-1)?k:i;if(j%3===1&&e%3===1)return paint(0x5e9ccf,GLASS);return Math.floor(j/3)%2?0xeadfc6:paint(0xe0d0ae,BRICK);},true);}
@@ -3002,7 +3005,75 @@ function bakeVoxelColors(){
  }
 }
 let stat=null,statDirty=false;
-function buildStatic(){if(stat){scene.remove(stat);stat.dispose();}
+// Wyposażenie parteru jest dekoracją, bez wpisów w siatce kolizji.
+const furnishings=new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshLambertMaterial(),2400);
+furnishings.count=0;furnishings.frustumCulled=false;furnishings.receiveShadow=true;
+scene.add(furnishings);
+const rooms=[],partPose=new THREE.Object3D(),partTint=new THREE.Color();
+function roomPose(p,t){
+ const a=p.id*2.4,k=Math.max(0,1-t*t);
+ partPose.position.set(p.x+Math.sin(a)*t*2.8,p.y*k+4*t*(1-t)*(1+p.id%3*.55),p.z+Math.cos(a)*t*2.8);
+ partPose.rotation.set(t*5,t*(a%6.283),t*3);
+ partPose.scale.set(p.w*k,p.h*k,p.d*k);partPose.updateMatrix();
+ furnishings.setMatrixAt(p.id,partPose.matrix);
+}
+function furnish(){
+ rooms.length=0;furnishings.count=0;
+ for(const o of objs){
+  if(!o.room||furnishings.count+18>2400)continue;
+  const {x,z,w,d}=o.room,parts=[];
+  function block(dx,y,dz,width,height,depth,color){
+   const p={id:furnishings.count++,x:x+dx,y:y+height/2,z:z+dz,w:width,h:height,d:depth};
+   parts.push(p);roomPose(p,0);furnishings.setColorAt(p.id,partTint.setHex(color));
+  }
+  const fabric=[0xbe553b,0x297979,0x4666a0][o.id%3];
+  block(0,0,0,w,.08,d,0xaf794c);
+  if(/Sklep|Magazyn|Kawiarnia/.test(o.name)){
+   for(let j=0;j<3;j++){
+    block(0,.1+j*.48,-.9,2.1,.09,.55,0x71472e);
+    for(let i=-1;i<=1;i++)block(i*.62,.19+j*.48,-.9,.45,.34,.4,[0xffba39,0xad4030,0x438997][i+1]);
+   }
+   block(0,.08,.72,2,.72,.56,0x704830);block(0,.8,.72,2.1,.1,.64,0xffdc98);
+  }else{
+   block(0,.08,.26,2.35,.04,1.66,0xecc78d);
+   block(0,.12,.26,2.12,.02,1.44,fabric);
+   block(0,.08,-.88,2.1,.42,.8,fabric);block(0,.5,-1.16,2.1,.55,.24,fabric);
+   for(const i of [-1,1]){
+    block(.94*i,.5,-.83,.24,.25,.82,fabric);block(.57*i,.5,-.94,.37,.37,.24,0xffdc96);
+    block(.45*i,.14,.27,.12,.4,.55,0x503121);
+   }
+   block(0,.54,.27,1.25,.12,.62,0xd19352);block(.26,.66,.28,.32,.06,.22,0xffedcc);
+   block(-1.16,.08,.98,.37,.42,.37,0xb14b30);block(-1.16,.5,.98,.48,.56,.48,0x548632);
+  }
+  rooms.push({o,x,z,parts,t:0});
+ }
+ furnishings.instanceMatrix.needsUpdate=true;
+ if(furnishings.instanceColor)furnishings.instanceColor.needsUpdate=true;
+}
+function updateRooms(dt){
+ let changed=false;
+ for(let j=rooms.length-1;j>=0;j--){
+  const r=rooms[j],o=r.o;
+  if(!r.t&&!o.collapsed&&!o.done&&(!o.broken||Math.hypot(P.x-r.x,P.z-r.z)>1.35*P.scale))continue;
+  r.t=Math.min(1,r.t+dt*1.35);
+  for(const p of r.parts)roomPose(p,r.t);
+  changed=true;
+  if(r.t>=1)rooms.splice(j,1);
+ }
+ if(changed)furnishings.instanceMatrix.needsUpdate=true;
+}
+function groundWave(x,z,size,mat){
+ if(reducedMotion.matches||inWater(x,z))return;
+ const count=18+quality*12,speed=Math.min(21,8+Math.sqrt(size)*.29);
+ for(let j=0;j<count;j++){
+  const a=(j+fxRandom()*.5)*Math.PI*2/count,dx=Math.sin(a),dz=Math.cos(a);
+  const i=dustHead,k=i*3,v=speed*(.85+.3*fxRandom());
+  dustBurst(x+dx,.14,z+dz,mat,1,.12,true);
+  dustVelocity[k]=dx*v;dustVelocity[k+1]=.35+fxRandom();dustVelocity[k+2]=dz*v;
+  dustSize[i]*=1.6;dustDuration[i]=dustLife[i]=.75+fxRandom()*.3;
+ }
+}
+function buildStatic(){furnish();if(stat){scene.remove(stat);stat.dispose();}
  lightVoxels();
  stat=new THREE.InstancedMesh(vGeo,vMat,NV);stat.castShadow=stat.receiveShadow=true;stat.frustumCulled=false;
  stat.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -4390,6 +4461,7 @@ function shatter(c,n){
  dustBurst(ix,0.25,iz,mat,Math.min(90,8+Math.round(size/8)),Math.min(6,0.6+Math.sqrt(size)*0.13),true);
  materialSound(mat);
  if((mat===BRICK||mat===PLASTER)&&size>40){dustBurst(ix,0.1,iz,mat,Math.min(70,10+Math.round(size/12)),Math.min(9,1.4+Math.sqrt(size)*0.22),true);noise(Math.min(0.45,0.15+size/3000),140,0.9,'lowpass');}
+ if(big&&!c.hit)groundWave(ix,iz,size,mat);
  if(big){thump();haptic(150);shake=Math.max(shake,1.25);}else{shake=Math.max(shake,0.32);haptic(35);}
 }
 // Duża bryła nie pęka naraz: przy każdym kontakcie z ziemią odpada tylko jej dolna część, a reszta dalej się wali.
@@ -4405,7 +4477,7 @@ function crumble(c,n){
  }
  statDirty=true;
  if(cnt){ix/=cnt;iz/=cnt;dustBurst(ix,0.3,iz,vmat[c.ids[0]],Math.min(40,6+Math.round(cnt/6)),Math.min(5,0.8+Math.sqrt(cnt)*0.2),true);materialSound(vmat[c.ids[0]]);}
- if(!c.hit){c.hit=true;thump();haptic(220);shake=Math.max(shake,1.5);if(c.ids.length>1500&&!isDemo())slowMotion=c.o.finale?3:0.9;}
+ if(!c.hit){groundWave(cnt?ix:c.pos.x,cnt?iz:c.pos.z,size,vmat[c.ids[0]]);c.hit=true;thump();haptic(220);shake=Math.max(shake,1.5);if(c.ids.length>1500&&!isDemo())slowMotion=c.o.finale?3:0.9;}
  const pick2=a=>Float32Array.from(keep,k=>a[k]);
  c.ids=keep.map(k=>c.ids[k]);c.lx=pick2(c.lx);c.ly=pick2(c.ly);c.lz=pick2(c.lz);c.wx=pick2(c.wx);c.wy=pick2(c.wy);c.wz=pick2(c.wz);
  c.vel.multiplyScalar(0.93);c.w.multiplyScalar(0.97);
@@ -5556,7 +5628,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1211225501';
+const BUILD='1211230801';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -6180,7 +6252,7 @@ function frame(now){requestAnimationFrame(frame);
  for(let n=collapseQ.length-1;n>=0;n--){const q=collapseQ[n];if(q[1]<=clock){const i=q[0];collapseQ.splice(n,1);if(alive[i])breakV(i,(Math.random()-0.5)*2,-0.5-Math.random(),(Math.random()-0.5)*2);}}
  processDirty();
  updChunks(dt);
- updRoofSnow(dt);
+ updRoofSnow(dt);updateRooms(dt);
  if(statDirty){stat.instanceMatrix.needsUpdate=true;statDirty=false;}
  updLife(dt);updBooms(dt);if(state==='play'&&!roundFree)updMissions();updDebris(dt);updCracks(dt);updDragon(dt);updMetro(dt);updBoss(dt);updNight(dt);updateDust(dt);updChase(dt);updModels(dt);chaseVisual();updNet(dt);updCamera(realDt);updArrow();if(state==='play')updMini(realDt);{const f=cine>0;$('film').classList.toggle('hide',!f);if(f){$('mission').style.visibility=$('arrow').style.visibility='hidden';}else if($('mission').style.visibility){$('mission').style.visibility=$('arrow').style.visibility='';}}if(state==='play')updHud();
  if(state==='menu')updateMenuEffects(now);
