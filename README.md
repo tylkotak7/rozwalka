@@ -287,3 +287,9 @@ W Zakopanem nadciąga zamieć, a w Egipcie burza piaskowa. Przez kilka sekund wi
 Komunikaty awansu dzika w Egipcie i Paryżu informują o obiektach dostępnych na danym poziomie, zgodnie z lokalnymi misjami.
 
 Podglądy globusa i garażu czyszczą przezroczyste płótno przy każdej klatce. Obrót globusa wzbudza fale na oceanach i wyrzuca małe krople, które opadają poza powierzchnią planety. Efekt wygasa po zakończeniu ruchu i szanuje ustawienie ograniczonego ruchu.
+
+### Większy Egipt i Paryż
+- Obszar gry na obu mapach: 124 × 124 jednostki zamiast 96 × 96, z dopasowanymi granicami, minimapą, trasą po rundzie, ruchem samochodów i 48 przechodniami. Nowe boczne dzielnice, domy z gliny, oaza, wielbłądy, kawiarnie, kamienice i parki.
+- Wielka Piramida ma połączone schodkowe warstwy; po utracie podparcia fragmenty osuwają się sektorami i kruszą. Dziesięć misji kończy się zniszczeniem dwukrotnie większego Złotego Dzika, stojącego na placu obok piramidy. Dziewiąta misja dotyczy samej piramidy.
+- Wieża Eiffla jest dwukrotnie wyższa i szersza (66 jednostek wysokości), przewraca się po podcięciu trzech dowolnych podpór i ma szersze ujęcie filmowe.
+- Globus: osobna powierzchnia oceanu zmienia kształt podczas obrotu, ma połysk, bezwładność i tłumienie fal; rozciągnięte krople przypominają ciecz. Nadal ograniczona pula 48 kropli i obsługa ograniczonego ruchu.
