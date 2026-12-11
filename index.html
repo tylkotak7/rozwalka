@@ -1508,11 +1508,11 @@ function buildZakopane(){
  for(const z of[12,30])bench(-1.2,z);
  for(const[x,z]of[[-2,44],[2.5,20],[-14,4.5],[13,5],[-40,-10],[22,-28],[-8,-40]])balwan(x,z);
  for(const z of[12,21,30,39])lamp(-4.3,z);for(const z of[16,25,34,43])lamp(4.3,z);
- for(const x of[-42,-34,-26,-18,-10,10,18,26,34,42]){lamp(x,4.3);lamp(x,-4.3);}
+ for(const x of[-42,-34,-26,-18,-10,10,18,26,34,42]){lamp(x,4.3);if(x!==34)lamp(x,-4.3);}
  for(const[x,z]of[[-34,6],[-44,16],[-44,30],[-36,44],[-16,44],[12,44],[30,44],[44,40],[44,20],[40,10],[-12,-10],[-6,-22],[-14,-34],[-44,-44],[-46,-8],[10,-12],[14,-30],[4,-44],[46,-46],[46,-8],[20,-44]])swierk(x,z);
  for(const[x,z]of[[-12,24],[13,14],[-30,46]])sanki(x,z);
  stacja(-34,-40);wagonik(-23.5,-27);for(const x of[-38,-33,-28])budka(x,-21);
- for(const x of[-40.5,-36,-31.5,-27])barierka(x,-26.6);luneta(-39,-25);luneta(-30,-25);
+ for(const x of[-40.5,-36,-31.5])barierka(x,-26.6);luneta(-39,-25);luneta(-30,-25);
  krokiew();trybuna(20,-14.5);trybuna(35,-14.5);trybuna(27.5,-8);wiezaSedziow(40,-27);
  car(-18,-14,true);car(12,-9,false);car(-34,10,false);
  // Więcej świerków: małe zagajniki w wolnych miejscach (bez drogi, Krupówek i skoczni)
@@ -2161,10 +2161,10 @@ const snowFx=(()=>{const N=700,g=new THREE.BufferGeometry(),a=new Float32Array(N
 function buildPort(){
  kontenerowiec(4,-38);holownik(-14,-30);dzwigPortowy(8,-22);dzwigPortowy(22,-22);
  for(const x of[-42,-33,-24])zbiornik(x,-12);
- for(const[x,z]of[[-38,-12.6],[-29,-12.6],[-20,-12.6],[-38,-6.5],[-46,-6],[-15,-6],[36,-4.5],[46,-17],[-8,-15],[3,-6]])beczka(x,z);
+ for(const[x,z]of[[-38,-16.5],[-29,-16.5],[-20,-16.5],[-38,-6.5],[-46,-6],[-15,-6],[36,-4.5],[46,-17],[-8,-15],[3,-6]])beczka(x,z);
  for(const x of[12,17,22,27,32,37,42])for(const z of[-16,-12.5,-9]){if(Math.random()<0.12)continue;kontener(x,z,1+Math.floor(Math.random()*Math.random()*3.2));}
  cysterna(-12,-9);cysterna(0,-13);cysterna(30,8);
- wozekWidlowy(9,-15);wozekWidlowy(25,-19);wozekWidlowy(40,-19.5);wozekWidlowy(-4,-19);
+ wozekWidlowy(9,-15);wozekWidlowy(31,-19.5);wozekWidlowy(40,-19.5);wozekWidlowy(-4,-19);
  spichlerz(-44,8);spichlerz(-38.5,8);spichlerz(-33,8);zuraw(-44,24);magazyn(-22,8);magazyn(-22,22);
  for(const x of[-8,-1,6,13])wagonTowarowy(x,16);
  biurowiec(2,24);dzwigStoczniowy(20,28);
@@ -2269,7 +2269,7 @@ function egyptPyramid(){
  for(let j=0;j<height;j++)for(let i=j;i<width-j;i++)for(let k=j;k<width-j;k++){
   const edge=Math.min(i-j,k-j,width-j-1-i,width-j-1-k);
   if(edge>1||(i>=19&&i<37&&k>=37))continue;
-  const side=k-j===edge?0:i-j===edge?1:width-j-1-i===edge?2:3;
+  const side=j>=16?0:k-j===edge?0:i-j===edge?1:width-j-1-i===edge?2:3;
   put(sides[side],x,z,i,j,k,egyptRock(i,j,k));
  }
 }
@@ -2305,11 +2305,11 @@ function buildEgypt(){
   egyptStall(x,z,stalls[(col+row)%stalls.length]);
   egyptJar(x+4,z+1,0xaf5939);egyptJar(x+4,z+3,0x367f7b);
  }
- for(const [x,z] of [[-11,39],[-5,37],[5,37],[11,39],[-18,34],[17,34]])egyptCrate(x,z);
- for(const [x,z] of [[-16,38],[13,43],[25,36],[28,27],[21,20],[-22,16],[-26,11],[26,12],[-34,-3],[34,-8]])egyptPalm(x,z);
+ for(const [x,z] of [[-20,45],[-12,45],[-4,45],[4,45],[19,45]])egyptCrate(x,z);
+ for(const [x,z] of [[-16,38],[13,43],[25,36],[28,27],[21,20],[-22,16],[-26,11],[26,12],[-34,-3],[34,-8]].map(([x,z])=>x===21&&z===20?[25,22]:[x,z]))egyptPalm(x,z);
  for(const [x,z] of [[-13,8],[10,8],[-15,-4],[13,-4],[18,-18]])egyptObelisk(x,z);
  for(const [x,z] of [[-4.5,-19],[1.5,-19],[-6,-14],[4,-14]])egyptObelisk(x,z);
- for(const x of [-4,2.5])for(const z of [-17,-11])egyptBrazier(x,z);
+ for(const [x,z] of [[-4,-11],[2.5,-11],[-0.75,-15.5]])egyptBrazier(x,z);
  egyptGate(-29,4);egyptSphinx();egyptPyramid();egyptGoldenBoar();
 }
 
@@ -2333,6 +2333,7 @@ function parisBaguettes(x,z){
 function parisTable(x,z){
  const o=obj('Stolik bistro',1,6,.35);
  for(let j=0;j<3;j++)put(o,x,z,2,j,2,paint(0x3b3734,METAL));
+ for(const [i,k] of [[1,2],[3,2],[2,1],[2,3]])put(o,x,z,i,0,k,paint(0x3b3734,METAL));
  for(let i=1;i<4;i++)for(let k=1;k<4;k++)put(o,x,z,i,3,k,paint((i+k)%2?0xd54033:0xf8e9d0,WOOD));
  for(const [i,k] of [[0,2],[4,2],[2,0],[2,4]]){
   put(o,x,z,i,0,k,paint(0x624d3d,WOOD));put(o,x,z,i,1,k,paint(0x45826b,WOOD));
@@ -2346,7 +2347,7 @@ function parisCafe(x,z,color){
   if(j===6&&k===d-1)return paint(color,WOOD);
   return paint(j===0?0xbfac93:FR_STONE,PLASTER);
  },true);
- for(let k=d;k<d+4;k++)for(let i=0;i<w;i++)put(o,x,z,i,6-Math.floor((k-d)/2),k,paint(i%4<2?color:0xfff2d7,WOOD));
+ for(let k=d;k<d+4;k++)for(let i=0;i<w;i++){const y=6-Math.floor((k-d)/2);put(o,x,z,i,y,k,paint(i%4<2?color:0xfff2d7,WOOD));if((k-d)%2===0&&k>d)put(o,x,z,i,y+1,k,paint(i%4<2?color:0xfff2d7,WOOD));}
 }
 function parisHouse(x,z){
  const o=obj('Kamienica paryska',4,7,.33);
@@ -2358,6 +2359,7 @@ function parisHouse(x,z){
  for(let l=0;l<4;l++)for(let i=l;i<13-l;i++)for(let k=l;k<9-l;k++){
   if(i!==l&&i!==12-l&&k!==l&&k!==8-l&&l!==3)continue;
   put(o,x,z,i,14+l,k,paint(0x4c5b68,METAL));
+  if(l>0)put(o,x,z,i,13+l,k,paint(0x4c5b68,METAL));
  }
 }
 function parisFountain(x,z){
@@ -2397,6 +2399,7 @@ function parisLouvre(x,z){
  for(const base of [0,18,36])for(let j=0;j<5;j++)for(let i=j;i<9-j;i++)for(let k=j;k<13-j;k++){
   if(i!==j&&i!==8-j&&k!==j&&k!==12-j&&j!==4)continue;
   put(o,x,z,base+i,18+j,k,paint(0x647782,METAL));
+  if(j>0)put(o,x,z,base+i,17+j,k,paint(0x647782,METAL));
  }
 }
 function parisGlassPyramid(x,z){
@@ -2475,10 +2478,10 @@ function buildFrance(){
   parisBakery(x,z,[0xb84338,0x36657f,0x3c826c][(row+col)%3]);parisBaguettes(x+4,z+.5);parisBaguettes(x+4,z+2.5);
  }
  for(const [x,z] of [[-15,17],[-10,17],[-4,17],[2,17],[9,17],[16,17],[23,17],[30,17]])parisTable(x,z);
- parisCafe(-39,20,0x315e75);parisCafe(27,29,0xb84338);parisCafe(-31,-7,0x3c826c);
+ parisCafe(-39,20,0x315e75);parisCafe(27,29,0xb84338);parisCafe(-46,-9,0x3c826c);
  for(const [x,z] of [[-17,40],[-7,40],[5,40],[17,40],[-17,14],[-7,14],[5,14],[17,14],[28,11],[36,0],[-8,-16],[-34,-3]])lamp(x,z);
  for(const [x,z] of [[-43,5],[-43,30],[-39,-18],[33,5],[39,19],[37,-14]])parisHouse(x,z);
- for(const [x,z] of [[-13,7],[6,7],[-18,2],[8,-8],[7,-20],[35,-4],[10,-40],[36,-40]])tree(x,z);
+ for(const [x,z] of [[-13,7],[6,7],[-21,5],[8,-8],[7,-20],[35,-4],[10,-40],[36,-40]])tree(x,z);
  parisFountain(-3,0);parisArc(-27,-4);parisLouvre(-43,-40);parisGlassPyramid(-31,-25);parisEiffel();
 }
 
