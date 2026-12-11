@@ -705,14 +705,14 @@ sun.shadow.bias=-0.0006;sun.shadow.normalBias=0.035;scene.add(sun,sun.target);
 const skyColors={
  francja:{horizon:0xf5cbb4,zenith:0x769bd2,sun:0xffe4ad,hemi:0xb6d1f3,ground:0xa79c80,light:0xffd3a0,hemiI:1.42,sunI:2.6,dir:[-.72,.62,.38],exp:1.0},
  egipt:{horizon:0xffc28c,zenith:0x6399d1,sun:0xffd697,hemi:0xb4cdf2,ground:0xb69662,light:0xffcd86,hemiI:1.28,sunI:2.9,dir:[-0.64,0.53,0.55],exp:0.97},
- mega:{horizon:0xffc58e,zenith:0x5b8ed2,sun:0xffe0aa,hemi:0xa8c4ea,ground:0x6f7c55,light:0xffc888,hemiI:1.25,sunI:3.0,dir:[0.62,0.85,0.45],exp:1.0},
- miasto:{horizon:0xffc58e,zenith:0x5b8ed2,sun:0xffe0aa,hemi:0xa8c4ea,ground:0x6f7c55,light:0xffc888,hemiI:1.25,sunI:3.0,dir:[0.62,0.85,0.45],exp:1.0},
- zakopane:{horizon:0xf6d4c4,zenith:0x5c8ed2,sun:0xffe6d2,hemi:0xb4cef2,ground:0xd4dfec,light:0xffd6b6,hemiI:1.3,sunI:2.6,dir:[-0.6,0.8,0.5],exp:0.95},
- morze:{horizon:0xc4e8f8,zenith:0x3584d4,sun:0xfff4d6,hemi:0xbcdbff,ground:0xd9c995,light:0xfff0d4,hemiI:1.3,sunI:2.9,dir:[0.45,0.95,0.5],exp:1.0},
+ mega:{horizon:0xffc58e,zenith:0x5b8ed2,sun:0xffe0aa,hemi:0xb1cdf4,ground:0x8a9569,light:0xffcb91,hemiI:1.36,sunI:2.75,dir:[0.62,0.85,0.45],exp:1.0},
+ miasto:{horizon:0xffc58e,zenith:0x5b8ed2,sun:0xffe0aa,hemi:0xb1cdf4,ground:0x8a9569,light:0xffcb91,hemiI:1.36,sunI:2.75,dir:[0.62,0.85,0.45],exp:1.0},
+ zakopane:{horizon:0xf6d4c4,zenith:0x5c8ed2,sun:0xffe6d2,hemi:0xb5cff9,ground:0xd4dfec,light:0xffdfbc,hemiI:1.4,sunI:2.6,dir:[-0.6,0.8,0.5],exp:0.95},
+ morze:{horizon:0xc4e8f8,zenith:0x3584d4,sun:0xfff4d6,hemi:0xbcdcff,ground:0xd9c995,light:0xffeccd,hemiI:1.42,sunI:2.7,dir:[0.45,0.95,0.5],exp:1.0},
  warszawa:{horizon:0x8a5a9a,zenith:0x101838,sun:0xffb070,hemi:0x8a98d8,ground:0x4a4a58,light:0xffa868,hemiI:1.35,sunI:1.6,dir:[0.85,0.38,0.3],exp:1.2,night:0.6},
- krakow:{horizon:0xffae86,zenith:0x4d5f9e,sun:0xffd6a6,hemi:0xb8acd8,ground:0x8a7a6a,light:0xffb878,hemiI:1.35,sunI:2.8,dir:[0.75,0.5,0.42],exp:1.05},
+ krakow:{horizon:0xffae86,zenith:0x4d5f9e,sun:0xffd6a6,hemi:0xaabdeb,ground:0x988678,light:0xffbd85,hemiI:1.42,sunI:2.6,dir:[0.75,0.5,0.42],exp:1.05},
  poznan:{horizon:0x1c2448,zenith:0x05081a,sun:0x9fb8f0,hemi:0x6e8ac8,ground:0x30374f,light:0xafc8ff,hemiI:1.35,sunI:0.83,dir:[-0.54,0.64,0.39],exp:1.22,night:1},
- port:{horizon:0xffad74,zenith:0x47699a,sun:0xffcf8a,hemi:0x8ea7cc,ground:0x7d7466,light:0xffa45c,hemiI:1.35,sunI:3.2,dir:[0.8,0.7,0.35],exp:1.08}
+ port:{horizon:0xffad74,zenith:0x47699a,sun:0xffcf8a,hemi:0xa9c1e8,ground:0x887d6b,light:0xffb36f,hemiI:1.43,sunI:2.95,dir:[0.8,0.7,0.35],exp:1.08}
 };
 const sunDir=new THREE.Vector3(0.72,0.5,0.48).normalize();
 const skyUniforms={
@@ -865,7 +865,7 @@ function applyTextureQuality(){
   if(material.map!==map){material.map=map;material.needsUpdate=true;}
  }
  if(voxelSurfaceMaterial){
-  const detail=quality===3;
+  const detail=quality>=2;
   if(detail!==Boolean(voxelSurfaceMaterial.defines?.VOXEL_SURFACE_DETAIL)){
    voxelSurfaceMaterial.defines=detail?{VOXEL_SURFACE_DETAIL:1}:{};
    voxelSurfaceMaterial.needsUpdate=true;
@@ -908,7 +908,20 @@ function measureQuality(elapsed){
   }
  }else fastWindows=0;
 }
+function fitVoxelShadows(){
+ if(quality===0)return;
+ // Na zbliżeniu mapa cienia obejmuje mniejszy obszar, przy oddaleniu cały kadr.
+ const distance=camera.position.distanceTo(camLook);
+ const extent=distance<28?24:distance<52?36:56;
+ const shadow=sun.shadow.camera;
+ if(shadow.right!==extent){
+  Object.assign(shadow,{left:-extent,right:extent,top:extent,bottom:-extent});
+  shadow.updateProjectionMatrix();
+ }
+ sun.shadow.normalBias=quality===3?0.025:0.035;
+}
 function render(){
+ fitVoxelShadows();
  renderPoznanNeons();
  renderNightLights();
  if(quality>=2&&!meadowReady&&roundSurfaces.length)buildMeadow();
@@ -2536,6 +2549,49 @@ function indexWorld(){
 const vGeo=new THREE.BoxGeometry(S,S,S),vMat=new THREE.MeshLambertMaterial();
 const voxelLight=new THREE.InstancedBufferAttribute(new Float32Array(MAXV),1).setUsage(THREE.DynamicDrawUsage);
 vGeo.setAttribute('lightAmount',voxelLight);
+// Jedna atlasowa tekstura. Odcienie są mnożone przez istniejący kolor klocka.
+function makeVoxelAtlas(){
+ const size=16,canvas=document.createElement('canvas');canvas.width=size;canvas.height=size*10;
+ const ctx=canvas.getContext('2d',{alpha:false});
+ let seed=0x32ba761;
+ const roll=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+ for(let material=0;material<10;material++){
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+   const noise=roll(),grain=roll();
+   let gray=233;
+   switch(material){
+    case PLASTER:
+     gray=229+noise*18-(grain<.065?32:0);break;
+    case BRICK:{
+     const row=Math.floor(y/5),column=(x+(row%2)*4)%8;
+     gray=y%5===0||column===0?173:y%5===4||column===7?210:241+noise*12;
+     break;
+    }
+    case WOOD:
+     gray=x%8===0?177:x%8===1?224:229+Math.sin(x*1.8+Math.floor(y/5)*.37)*12+noise*17;
+     if(grain<.05)gray-=22;
+     break;
+    case METAL:
+     gray=x%5===0?191:x%5===1?252:228+noise*10;
+     if(y===2||y===13)gray-=13;
+     break;
+    case LEAVES:gray=216+noise*30+(grain>.83?12:0);break;
+    case SNOW:gray=239+noise*16-(grain<.12?19:0);break;
+    case SAND:gray=229+noise*22-(grain<.17?14:0);break;
+    case GLASS:gray=245;break;
+    case LIGHT:gray=245;break;
+   }
+   const g=Math.round(Math.max(0,Math.min(255,gray)));
+   ctx.fillStyle='rgb('+g+','+g+','+g+')';ctx.fillRect(x,material*size+y,1,1);
+  }
+ }
+ const texture=new THREE.CanvasTexture(canvas);
+ texture.magFilter=texture.minFilter=THREE.NearestFilter;texture.generateMipmaps=false;
+ return texture;
+}
+const voxelAtlas=makeVoxelAtlas();
+const voxelSurfaceId=new THREE.InstancedBufferAttribute(new Uint8Array(MAXV),1).setUsage(THREE.DynamicDrawUsage);
+vGeo.setAttribute('surfaceId',voxelSurfaceId);
 // Światło okien i kloszy trafia wyłącznie do shadera. Kolor odłamków pozostaje kolorem materiału.
 vMat.onBeforeCompile=shader=>{
  shader.uniforms.voxelGlow=voxelGlow;
@@ -2544,16 +2600,20 @@ vMat.onBeforeCompile=shader=>{
  shader.fragmentShader='uniform float voxelGlow; varying float vLightAmount;\n'+shader.fragmentShader
   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*vLightAmount*voxelGlow;');
  if(vMat.defines?.VOXEL_SURFACE_DETAIL){
-  // Próbka 16 × 16 pikseli z asfaltu. Świecące klocki zachowują swój wygląd.
-  shader.uniforms.voxelDetailMap={value:groundTextures.asphalt};
-  shader.vertexShader='varying vec2 vVoxelDetailUv;\n'+shader.vertexShader
-   .replace('#include <uv_vertex>','#include <uv_vertex>\n vVoxelDetailUv=uv;');
-  shader.fragmentShader='uniform sampler2D voxelDetailMap; varying vec2 vVoxelDetailUv;\n'+shader.fragmentShader
+  shader.uniforms.voxelDetailMap={value:voxelAtlas};
+  shader.vertexShader='attribute float surfaceId; varying float vSurfaceId; varying vec2 vVoxelDetailUv;\n'+shader.vertexShader
+   .replace('#include <uv_vertex>','#include <uv_vertex>\n vVoxelDetailUv=uv; vSurfaceId=surfaceId;');
+  shader.fragmentShader='uniform sampler2D voxelDetailMap; varying float vSurfaceId; varying vec2 vVoxelDetailUv;\n'+shader.fragmentShader
    .replace('#include <lights_lambert_fragment>',`
-    if(vLightAmount==0.0){
-     vec2 cell=min(floor(vVoxelDetailUv*16.0),vec2(15.0));
-     float grain=texture2D(voxelDetailMap,(cell+0.5)/${GROUND_TEXTURE_SIZE}.0).r;
-     diffuseColor.rgb*=1.0+(grain-0.932)*0.25;
+    vec2 cell=min(floor(vVoxelDetailUv*16.0),vec2(15.0));
+    float tile=floor(vSurfaceId+0.5);
+    float grain=texture2D(voxelDetailMap,vec2((cell.x+0.5)/16.0,(159.5-tile*16.0-cell.y)/160.0)).r;
+    if(vLightAmount==0.0)diffuseColor.rgb*=grain*1.09;
+    if(tile==1.0){
+     // Pikselowe refleksy w szybach, zależne od powierzchni okna.
+     float stripe=step(0.0,cell.x-cell.y)*step(cell.x-cell.y,2.0);
+     float rim=step(14.0,cell.y)+step(cell.x,0.0);
+     totalEmissiveRadiance+=vec3(0.64,0.79,0.92)*(0.065*stripe+0.035*min(rim,1.0));
     }
     #include <lights_lambert_fragment>`);
  }
@@ -2561,6 +2621,8 @@ vMat.onBeforeCompile=shader=>{
 voxelSurfaceMaterial=vMat;applyTextureQuality();
 function lightVoxels(){
  const amounts=voxelLight.array;
+ voxelSurfaceId.array.set(vmat.subarray(0,NV));
+ voxelSurfaceId.clearUpdateRanges();voxelSurfaceId.addUpdateRange(0,NV);voxelSurfaceId.needsUpdate=true;
  amounts.fill(0,0,NV);
  for(let i=0;i<NV;i++){
   if(vmat[i]===LIGHT){amounts[i]=2.2;continue;}

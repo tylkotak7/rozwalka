@@ -276,3 +276,6 @@ Chłodne światło nieba i cieplejsze latarnie oraz koksowniki wydobywają kolor
 Śnieg w Zakopanem i na zaspach Poznania ma pikselową fakturę, wyraźniejsze odciski racic i drobne kwadratowe drobiny. Dzik wyrzuca śnieg podczas biegu, a tornado podrywa go na średniej i wysokiej jakości. Ślad i cząsteczki korzystają z istniejących pul.
 ## Trawa w grze
 Na trawnikach widać łaty darni, krótkie źdźbła i drobne kwiaty. Na średniej i wysokiej jakości przestrzenne kępki falują na wietrze, uginają się pod dzikiem i odchylają po łuku obok tornada. Na murawie stadionu trawa jest krótsza. Przy ograniczonym ruchu kępki pozostają nieruchome. Niska jakość zachowuje płaskie podłoże. Animację liczy GPU, a kępki całej mapy są rysowane jedną siatką instancjonowaną.
+## Faktury budynków i oświetlenie
+Na średniej i wysokiej jakości jedna tekstura atlasowa daje cegłom spoiny, drewnu słoje i deski, metalowi drobne żłobienia, tynkowi porowatość, a szybom pikselowe refleksy. Kolory obiektów nadal pochodzą z voxelowych materiałów. Atlas i typ materiału trafiają do istniejącej siatki instancjonowanej. Na niskiej jakości shader nie próbkuje atlasu.
+W świetle dziennym poprawiono balans ciepłego słońca i chłodnego nieba. Obszar mapy cieni dopasowuje się do odległości kamery: z bliska cienie mają większą gęstość pikseli, a z daleka obejmują większą część miasta.
