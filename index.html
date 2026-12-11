@@ -1943,6 +1943,10 @@ function egyptJar(x,z,tint){
   put(o,x,z,i,j,k,paint(j===2?0xe9a769:tint,BRICK));
  }
 }
+function egyptCrate(x,z){
+ const o=obj('Skrzynia z pamiątkami',1,5,0.28);
+ box(o,x,z,4,3,3,(i,j,k)=>paint(i===0||i===3||j===2?0xa36938:0x62402c,WOOD),false);
+}
 function egyptStall(x,z,tint){
  const o=obj('Kram z daktylami',1,7,0.30);
  for(let i=0;i<7;i++)for(let k=0;k<6;k++){
@@ -1970,6 +1974,15 @@ function egyptObelisk(x,z){
   const inset=j<2?0:j<12?1:2;
   for(let i=inset;i<6-inset;i++)for(let k=inset;k<6-inset;k++)
    put(o,x,z,i,j,k,j>=12?paint(0xeab047,METAL):egyptRock(i,j,k));
+ }
+}
+function egyptGate(x,z){
+ const o=obj('Brama Sfinksa',4,8,0.32);
+ o.toppleAt=0.7;
+ for(let j=0;j<12;j++)for(let i=0;i<16;i++)for(let k=0;k<4;k++){
+  if(j<8&&i>=4&&i<12)continue;
+  const band=j===9||j===10;
+  put(o,x,z,i,j,k,band?paint(i%4===0?0xcf9d51:0x3f777b,BRICK):egyptRock(i,j,k));
  }
 }
 function egyptSphinx(){
@@ -2029,11 +2042,12 @@ function buildEgypt(){
   egyptStall(x,z,stalls[(col+row)%stalls.length]);
   egyptJar(x+4,z+1,0xaf5939);egyptJar(x+4,z+3,0x367f7b);
  }
+ for(const [x,z] of [[-11,39],[-5,37],[5,37],[11,39],[-18,34],[17,34]])egyptCrate(x,z);
  for(const [x,z] of [[-16,38],[13,43],[25,36],[28,27],[21,20],[-22,16],[-26,11],[26,12],[-34,-3],[34,-8]])egyptPalm(x,z);
  for(const [x,z] of [[-13,8],[10,8],[-15,-4],[13,-4],[18,-18]])egyptObelisk(x,z);
  for(const [x,z] of [[-4.5,-19],[1.5,-19],[-6,-14],[4,-14]])egyptObelisk(x,z);
  for(const x of [-4,2.5])for(const z of [-17,-11])egyptBrazier(x,z);
- egyptSphinx();egyptPyramid();egyptGoldenBoar();
+ egyptGate(-29,4);egyptSphinx();egyptPyramid();egyptGoldenBoar();
 }
 
 function genWorld(){
@@ -3137,11 +3151,14 @@ const TORNADO_MAPS=['zakopane','morze','port','poznan','krakow','warszawa'];
 const CAMPAIGN_MAPS=[...TORNADO_MAPS,'egipt'];
 const MISSIONS_EGYPT=[
  {t:'Rozbij 5 dzbanów',name:'Dzban',need:5,lvl:1},
+ {t:'Rozwal 3 skrzynie z pamiątkami',name:'Skrzynia z pamiątkami',need:3,lvl:1},
  {t:'Rozwal 4 kramy z daktylami',name:'Kram z daktylami',need:4,lvl:1},
+ {t:'Rozwal 10 kramów łącznie',name:'Kram z daktylami',need:10,lvl:2},
  {t:'Rozwal 4 palmy na skraju oazy',name:'Palma',need:4,lvl:2},
- {t:'Wróć na bazar i rozwal 10 kramów łącznie',name:'Kram z daktylami',need:10,lvl:2},
  {t:'Przewróć 2 obeliski',name:'Obelisk',need:2,lvl:4},
+ {t:'Zburz bramę przed Sfinksem',name:'Brama Sfinksa',need:1,lvl:4},
  {t:'Rozwal Sfinksa',name:'Sfinks',need:1,lvl:5},
+ {t:'Rozwal 3 paleniska przy wejściu do piramidy',name:'Palenisko',need:3,lvl:3},
  {t:'Podetnij cokół Złotego Dzika w piramidzie',name:'Złoty Dzik',need:1,lvl:6}
 ];
 const MAPS={zakopane:{name:'Zakopane',m:()=>MISSIONS_ZAK,need:null,story:'Rozdział 1. Dzik wyrusza na poszukiwanie Napoju Mocy. Najpierw Zakopane: Krupówki, Gubałówka i na koniec Wielka Krokiew.'},
@@ -4015,7 +4032,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1211-egipt-1';
+const BUILD='1211-egipt-2';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
