@@ -296,3 +296,5 @@ Podglądy globusa i garażu czyszczą przezroczyste płótno przy każdej klatce
 
 ### Czytelniejsze menu
 Menu główne ma jeden wybór postaci, duży przycisk kampanii, wejście do map oraz podmenu „Inne tryby” (Demolka, swobodny, online). Garaż, rekordy i ustawienia znajdują się w dolnym rzędzie. Globus prowadzi bezpośrednio do dwóch regionów: Polska lub Świat. Świat pokazuje wszystkie zagraniczne mapy w jednym miejscu, również zablokowane; gwiazdki i warunki odblokowania są widoczne na większych kartach. Po wybraniu mapy dolny panel pokazuje jej rekord i liczbę misji oraz przycisk „Graj”. Wybór postaci i postęp kampanii pozostają zapisane osobno, bez zmian zasad gry.
+
+Menu w motywie Demolki: wszystkie nowe ekrany nawigacyjne (regiony, pocztówki, inne tryby) oraz menu główne korzystają z istniejących grafik betonowych paneli i płyt z pasami ostrzegawczymi. Zachowane zostały układ, czytelność nazw, kontrast tekstu, blokady i przewijanie kart na małych ekranach.
