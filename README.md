@@ -129,7 +129,7 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 ## Obrót kamery, okolice map, tornado do odblokowania (Claude)
 - Kamera obraca się przyciskami ⟲ ⟳ (płynnie o 45°), przeciąganiem drugim palcem w trakcie jazdy albo klawiszami Q/E. Joystick i klawisze są liczone względem kamery (`camYaw`), a minimapa obraca się razem z widokiem.
 - Okolice map (`decorRing`): niezniszczalne tło z domów i drzew za żywopłotem/granicą (Miasteczko: przedmieścia, Zakopane: las świerkowy i chaty, Nad morzem: miasteczko i las, morze na północy); drogi ciągną się dalej. Przy krawędzi gracz łagodnie zwalnia, a komunikat mówi, żeby wracał.
-- Tornado odblokowuje się dopiero za 3★ na wszystkich mapach kampanii: Zakopane, morze, Port Gdańsk, Poznań i Kraków (z `?odblokuj` od razu).
+- Tornado dostępne jest od początku i ma własną kampanię.
 
 ## Mapa 4: Port Gdańsk z wybuchami (Claude)
 - Odblokowanie: 2★ na mapie Nad morzem. Nabrzeże z wodą portową, terminal kontenerowy (stosy kontenerów do przewracania), skład paliwa (3 zbiorniki z beczkami między nimi), cysterny, wózki widłowe, dwa dźwigi portowe, kontenerowiec i holownik, stare miasto ze spichlerzami i Żurawiem, magazyny, wagony na torach, biurowiec stoczni i finał: dźwig stoczniowy (podciąć nogi z dwóch stron). 11 misji, w tym „Zrób reakcję łańcuchową x3”.
@@ -220,7 +220,7 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 - Wynik pojedynku online: duży baner na górze ekranu końca (zielony WYGRAŁEŚ! / czerwony PRZEGRAŁEŚ / REMIS) z oboma wynikami i nickiem zwycięzcy; liczony z wyniku zamrożonego w chwili końca rundy; nick przeciwnika nad jego dzikiem znika po końcu.
 - Top 5 online na każdą mapę (Firebase `scores/{mapa}/{id}`: wynik, nick, czas; zapis tylko gdy wynik wchodzi do piątki, odczyt `orderByChild('score').limitToLast(5)`). W Rekordach zakładki map, lista 1–5 z podświetleniem twoich wyników i „Twój rekord”. Ekran końca: „NOWY TOP 1 ONLINE!” albo „Jesteś N. w top 5 online!”.
 - Przy pierwszym uruchomieniu gra pyta „Jak nazywa się twój dzik?” (nick, min. 2 znaki), potem zmiana w Rekordach.
-- Rundy Tornadem nie liczą się do rekordów map ani do top 5 online (tylko dzik).
+- Rundy Tornadem trafiają do osobnego rekordu mapy i osobnej tabeli top 5.
 - Mapa nad morzem nazywa się teraz Kołobrzeg. Latarnia jest szersza i wyższa (promień 6, 74 klocki wysokości, biało-czerwone pasy, galeria) i stoi na ceglanym forcie.
 - Wybór mapy: kampania u góry, pod paskiem „Inne tryby” wyraźne kafle DEMOLKA (czerwony, 70 s · bez misji) i ONLINE (niebieski).
 - Samoaktualizacja: przy starcie gra pobiera świeży index.html (no-store); jeśli jego BUILD różni się od wczytanego, przeładowuje się z ?v=BUILD (omija 10-minutową pamięć podręczną GitHub Pages). BUILD podbijany przy każdym wydaniu.
@@ -248,10 +248,14 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 
 ## Rozdział II · Egipt
 
-Egipt otwiera się po zdobyciu trzech gwiazdek w Warszawie. To jedna runda z 10 misjami. Na bazarze są dzbany, skrzynie z pamiątkami i kramy z daktylami. Dalej czekają palmy, obeliski, brama Sfinksa i sam Sfinks. Przy piramidzie do rozbicia są paleniska, a w finale do podcięcia jest cokół Złotego Dzika. Do komnaty można wjechać od południa. Posąg i kolumny korzystają z istniejącej statyki i efektu domina. Karta Egiptu pokazuje kadr mapy. Egipt ma własną minimapę, motyw muzyczny i rekordy. Dotychczasowy warunek odblokowania Tornada nadal dotyczy sześciu polskich map.
+Egipt otwiera się po zdobyciu trzech gwiazdek w Warszawie. To jedna runda z 10 misjami. Na bazarze są dzbany, skrzynie z pamiątkami i kramy z daktylami. Dalej czekają palmy, obeliski, brama Sfinksa i sam Sfinks. Przy piramidzie do rozbicia są paleniska, a w finale do podcięcia jest cokół Złotego Dzika. Do komnaty można wjechać od południa. Posąg i kolumny korzystają z istniejącej statyki i efektu domina. Karta Egiptu pokazuje kadr mapy. Egipt ma własną minimapę, motyw muzyczny i rekordy. W obu kampaniach odblokowanie Egiptu wymaga trzech gwiazdek w Warszawie w odpowiedniej kampanii.
 
 ## Garaż 3D, globus i animacje menu
 
 Garaż pokazuje rzeczywisty model dzika z gry na obrotowej podstawie. Można go obracać przeciągnięciem lub przyciskami Przód/Bok/Tył i sprawdzać kolory przed zakupem. Podgląd ma niezależne kolory, więc przymierzanie niczego nie kupuje ani nie zmienia w grze. W razie braku pomocniczego renderera dostępny jest statyczny podgląd.
 
 W Mapach kampanii i Trybie swobodnym obracamy globus i wybieramy Polskę lub Egipt, również przez punkty na planecie. Każdy kraj pokazuje własne mapy. Warunek odblokowania Egiptu pozostaje taki sam. Globus i garaż współdzielą jeden pomocniczy renderer, który rysuje tylko na żądanie. Menu przechodzi między ekranami krótką animacją rozsypujących się kafelków, wyłączoną przy niskiej jakości i ograniczonym ruchu.
+
+## Osobna kampania Tornada
+
+Tornado osiąga maksymalnie poziom 2 po zdobyciu 500 XP, z ograniczonym rozmiarem 1,8. Drugi poziom ma siłę niszczenia odpowiadającą poziomowi 4 dzika. Aktywny wir pomaga kruszyć najtwardsze konstrukcje, aby nadal można było ukończyć finały. Dzik i Tornado mają własne gwiazdki, odblokowania i rekordy na każdej mapie. Przełącznik postaci znajduje się na ekranie głównym oraz na globusie, a osobne top 5 w Rekordach. Stare lokalne dane i ścieżki online dzika pozostają; Tornado zapisuje gwiazdki w `rozwalka_kampania_tornado`, rekordy map w `rozwalka_mapy_tornado`, a wyniki online w `scores/tornado_<mapa>`.
