@@ -321,3 +321,8 @@ Przycisk aparatu pod minimapą rozwija obrót i zoom. Panel zamyka się po czter
 Wybrane budynki z pustym środkiem mają wyposażone partery. Po przebiciu ściany widać meble, a w sklepach regały i ladę. Wyposażenie rozpada się po wtargnięciu gracza lub zniszczeniu budynku. To dekoracje w jednej siatce instancjonowanej, bez kolizji, punktów i EXP.
 
 Duża bryła przy pierwszym uderzeniu w ziemię wzbudza rozchodzący się pierścień pyłu. Efekt wykorzystuje pulę cząstek i skaluje się z jakością grafiki. W wodzie i przy ograniczeniu ruchu dodatkowa fala jest wyłączona.
+
+## Żywe ulice
+W Poznaniu i Warszawie reflektory rozświetlają jezdnię. Hamujące samochody zapalają światła stopu. Miękkie cienie podkreślają kontakt obiektów z podłożem. Ptaki rozkładają skrzydła, a biegnący dzik i tornado podrywają liście i papierki.
+
+Na niskiej jakości znikają snopy światła, drobiny i dodatkowe cienie pieszych oraz zabudowy. Przy systemowym ograniczeniu ruchu drobiny i skrzydła pozostają nieruchome.
