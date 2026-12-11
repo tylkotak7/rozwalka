@@ -3360,7 +3360,7 @@ boar.add(boarPose);boarPose.add(boarBody);boarBody.add(boarHead);
 boarHead.position.set(0,0.86,0.45);
 
 // Model dzika z małych klocków. Oś +Z wskazuje przód dzika.
-const BV=0.1;
+const BV=0.1,boarStages=[];
 const BC={darkFur:0x3b2119,fur:0x75432f,snout:0xb87750,nose:0xd4867f,mane:0x281916,tusk:0xfff0d7,red:0xcf3032,hoof:0x151315};
 const defaultCoat='brown',coatPrice=18000;
 const boarCoats=[
@@ -3500,7 +3500,7 @@ function voxMesh(cells,yOffset=0,details=[]){
  for(const [x,y,z] of [[0,9,-9],[0,9,-10],[-1,8,-10],[0,8,-10],[1,8,-10],[0,7,-10],[0,7,-9]]){
   setBoarVoxel(tail,x,y,z,y>=8?BC.fur:BC.darkFur,1.44);
  }
- boarBody.add(voxMesh(body,BV/2),voxMesh(tail,BV/2));
+
 
  // Policzki obramowują otwarty pysk. Ryj, oczy i uszy są częścią tej samej siatki łba.
  const headRows=[[2,2],[3,4],[4,4],[4,5],[4,5],[4,4],[4,4],[3,4],[2,3]];
@@ -3567,7 +3567,55 @@ function voxMesh(cells,yOffset=0,details=[]){
    }
   }
  }
- boarHead.add(voxMesh(head,0,brows));
+ // Każdy etap podmienia tylko geometrię. Łeb i nogi zachowują animowane osie.
+ for(let level=1;level<=6;level++){
+  const b=new Map(body),h=new Map(head);
+  if(level===1){
+   for(const [key,c] of b)if(c.y>=12&&Math.abs(c.x)<=1)b.delete(key);
+   for(const [key,c] of h)if(c.tint===BC.tusk&&c.y>=-1&&c.z===8)h.delete(key);
+   for(const c of b.values())if(c.y===10&&Math.abs(c.x)===2&&c.z<2)setBoarVoxel(b,c.x,c.y,c.z,BC.snout,1.3);
+  }
+  for(const side of [-1,1]){
+   if(level>=3){
+    for(let j=0;j<level;j++){
+     const x=side*(j<2?5:6),z=j<3?8:7;
+     setBoarVoxel(h,x,j-1,z,BC.tusk,1.18);
+     setBoarVoxel(h,x,j-1,z+1,BC.tusk,1.08);
+    }
+    for(let z=0;z<=3;z++)for(let y=7;y<=10;y++)setBoarVoxel(b,side*5,y,z,BC.darkFur,1.55);
+   }
+   if(level>=4){
+    for(let z=-5;z<=4;z++){
+     const base=crest[z+7];
+     for(let j=0;j<level-2+(z%2===0?1:0);j++){
+      const tip=j===level-3+(z%2===0?1:0);
+      setBoarVoxel(b,side,base+j,z,tip&&level>=5?BC.darkFur:BC.mane,tip?1.8:1.35);
+     }
+    }
+   }
+   if(level>=5){
+    setBoarVoxel(h,side,1,5,0xff2010,5,true);
+    for(let z=-3;z<=3;z++){
+     const top=crest[z+7];
+     for(let y=10;y<=top;y++)setBoarVoxel(b,side*2,y,z,y===top?BC.darkFur:BC.mane,1.42);
+     if(level===6){
+      for(let y=9;y<=top-1;y++)setBoarVoxel(b,side*3,y,z,BC.darkFur,1.38);
+      for(let y=top;y<top+3;y++)setBoarVoxel(b,0,y,z,BC.mane,1.35);
+     }
+    }
+    if(level===6){
+     for(let y=-2;y<=1;y++)setBoarVoxel(h,side*5,y,8,BC.tusk,1.12);
+     setBoarVoxel(h,side*5,4,7,BC.tusk,1.15);
+     setBoarVoxel(h,side*5,5,7,BC.tusk,1.15);
+    }
+   }
+  }
+  boarStages[level]={body:voxMesh(b,BV/2).geometry,head:voxMesh(h,0,brows).geometry};
+ }
+
+ boarBody.add(new THREE.Mesh(boarStages[2].body,boarMaterial),voxMesh(tail,BV/2));
+ boarHead.add(new THREE.Mesh(boarStages[2].head,boarMaterial));
+ boarBody.children[1].castShadow=boarHead.children[0].castShadow=true;
 }
 const legs=[[-0.3,0.5],[0.3,0.5],[-0.3,-0.5],[0.3,-0.5]].map(([x,z])=>{
  const leg=new THREE.Group(),cells=new Map();
@@ -4739,6 +4787,9 @@ function updDebris(dt){
 function updModels(dt){
  boar.visible=mode==='dzik'&&state!=='menu';const tv=mode==='tornado'&&state!=='menu';tor.visible=tv;tcm.visible=tv;
  if(boar.visible){
+  const stage=boarStages[P.level];
+  boarBody.children[1].geometry=stage.body;
+  boarHead.children[0].geometry=stage.head;
   if(boarFx.round!==roundUpgrades){
    Object.assign(boarFx,{round:roundUpgrades,dash:0,ram:ramT,crouch:0,brace:0,moving:false,dustIn:0});
   }
@@ -5212,6 +5263,8 @@ function makeGarage3D(){
  const pose=model.children[0],body=pose.children[0];
  pose.position.set(0,0,0);pose.rotation.set(0,0,0);body.position.set(0,0,0);body.rotation.set(0,0,0);
  body.children[0].rotation.set(0,0,0);
+ body.children[1].geometry=boarStages[2].body;
+ body.children[0].children[0].geometry=boarStages[2].head;
  for(const leg of pose.children.slice(1)){leg.position.y=.5;leg.rotation.set(0,0,0);leg.scale.setScalar(1);}
  model.traverse(mesh=>{
   if(!mesh.isMesh)return;
@@ -5713,7 +5766,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1211233201';
+const BUILD='1212002401';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;

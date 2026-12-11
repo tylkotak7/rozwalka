@@ -326,3 +326,6 @@ Duża bryła przy pierwszym uderzeniu w ziemię wzbudza rozchodzący się pierś
 W Poznaniu i Warszawie reflektory rozświetlają jezdnię. Hamujące samochody zapalają światła stopu. Miękkie cienie podkreślają kontakt obiektów z podłożem. Ptaki rozkładają skrzydła, a biegnący dzik i tornado podrywają liście i papierki.
 
 Na niskiej jakości znikają snopy światła, drobiny i dodatkowe cienie pieszych oraz zabudowy. Przy systemowym ograniczeniu ruchu drobiny i skrzydła pozostają nieruchome.
+
+## Ewolucja dzika
+Warchlak ma krótsze kły i niższą grzywę. Poziom 2 przywraca klasyczny model z garażu. Od poziomu 3 rosną kły i barki, na 4 podnosi się grzywa, na 5 poszerza się kark i rozjaśniają się oczy, a na 6 kły zakrzywiają się do środka i rośnie gęsta grzywa. Zmienia się geometria głowy i tułowia, z zachowaniem wybranego umaszczenia, animacji i zasad zdobywania EXP.
