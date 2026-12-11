@@ -267,7 +267,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #cameraControls{display:flex;gap:4px;pointer-events:none}
 #cameraControls button{position:static;pointer-events:auto;width:40px;height:40px;padding:0;margin:0;border:1px solid #c3a16e;border-radius:9px;
  background:linear-gradient(#3d3933f2,#211e1cfa);box-shadow:0 2px 4px #0007;color:#fff0cd;font:800 19px Rubik,sans-serif;text-shadow:0 1px 2px #000;touch-action:manipulation}
-#cameraControls #zoom{font:400 13px Bungee,Rubik,sans-serif}
+#cameraControls #zoom{width:48px;font:400 12px Bungee,Rubik,sans-serif}
 #cameraControls button:active{transform:scale(.92);background:#58482f}
 #mission{top:calc(max(10px,env(safe-area-inset-top)) + 101px)}
 #cameraTools:has(#mini:not(.hide))~#toast{top:calc(max(10px,env(safe-area-inset-top)) + 247px)}
@@ -3683,7 +3683,11 @@ function resetRoofSnow(){
 }
 function boarImpact(i){
  const material=vmat[i];
- if((material===BRICK||material===PLASTER||material===METAL)&&P.spd>4.5&&clock>=boarFx.impactReady){
+ // Zbieramy najsilniejszy kontakt z klatki przed wyhamowaniem gracza.
+ const rigid=material===BRICK||material===PLASTER||material===METAL;
+ const resistance=rigid?1:material===WOOD?0.52:0.19;
+ follow.contact=Math.max(follow.contact,resistance*Math.min(1,P.spd/12));
+ if(rigid&&P.spd>4.5&&clock>=boarFx.impactReady){
   boarFx.impactReady=clock+0.32;boarFx.hard=BOAR_BRACE;
  }
  const cap=objs[vobj[i]].snowCap;
@@ -4735,10 +4739,25 @@ function renderWeather(){
 const camPos=new THREE.Vector3(0,30,40),camLook=new THREE.Vector3(),camTarget=new THREE.Vector3();
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 // ===== Minimapa i przybliżenie kamery =====
-const ZOOMS=[1,1.45,1.95,2.5],ZL=['1x','2x','3x','4x'];let zoomI=0;
-zoomI=3;try{const zv=localStorage.getItem('rozwalka_zoom4');if(zv!==null)zoomI=Math.min(3,Math.max(0,+zv||0));}catch(e){}
-$('zoom').textContent=ZL[zoomI];
-$('zoom').addEventListener('pointerdown',e=>{e.stopPropagation();zoomI=(zoomI+1)%ZOOMS.length;$('zoom').textContent=ZL[zoomI];try{localStorage.setItem('rozwalka_zoom4',zoomI);}catch(err){}});
+const ZOOMS=[1,1.45,1.95,2.5],ZL=['1x','2x','3x','4x','Auto'],AUTO=4;
+let zoomI=AUTO;
+const zoomPrefs={dzik:AUTO,tornado:3};
+try{
+ const old=localStorage.getItem('rozwalka_zoom4');
+ if(old!==null&&/^[0-3]$/.test(old))zoomPrefs.tornado=+old;
+ const saved=localStorage.getItem('rozwalka_kamera_dzik');
+ if(saved!==null&&/^[0-4]$/.test(saved))zoomPrefs.dzik=+saved;
+}catch(e){}
+function showZoom(){
+ $('zoom').textContent=ZL[zoomI];
+ $('zoom').setAttribute('aria-label','Zmień przybliżenie kamery. Teraz '+ZL[zoomI]);
+}
+$('zoom').addEventListener('pointerdown',e=>{
+ e.stopPropagation();
+ zoomPrefs[mode]=zoomI=(zoomI+1)%(mode==='dzik'?5:4);
+ showZoom();
+ try{localStorage.setItem(mode==='dzik'?'rozwalka_kamera_dzik':'rozwalka_zoom4',zoomI);}catch(e){}
+});
 $('mini').addEventListener('pointerdown',e=>{e.stopPropagation();$('mini').classList.toggle('big');});
 // ===== Obrót kamery: przyciski o 45° albo przeciąganie drugim palcem =====
 let camYaw=0,camYawT=0,rotId=null,rotX=0;
@@ -4838,11 +4857,49 @@ function updMini(dt){
  mctx.save();mctx.translate(px,pz);mctx.rotate(-a+Math.PI);mctx.scale(1.6/RZ,1.6/RZ);mctx.fillStyle=mode==='dzik'?'#ff9a3d':'#e8e8e8';mctx.strokeStyle='#fff';mctx.lineWidth=2;
  mctx.beginPath();mctx.moveTo(0,-9);mctx.lineTo(7,7);mctx.lineTo(-7,7);mctx.closePath();mctx.fill();mctx.stroke();mctx.restore();mctx.setTransform(1,0,0,1,0,0);
 }
+// Impuls jest wizualny. Nie zmieniamy zegara rundy ani prędkości gracza.
+const follow={speed:0,dash:0,contact:0,kick:0,age:1,ready:0};
+function impactFeedback(){
+ const power=follow.contact;
+ follow.contact=0;
+ if(power<0.33||clock<follow.ready||state!=='play'||mode!=='dzik'||cine>0||P.jump)return;
+ follow.ready=clock+0.38;
+ follow.kick=power;
+ follow.age=0;
+ if(power>=0.65){
+  haptic(Math.round(52*power+12));
+  ring(95,0.24*power,0.19);
+  ring(155,0.10*power,0.10);
+ }
+ shake=Math.max(shake,0.58*power);
+}
+function followPlayer(dt,snap=false){
+ const auto=mode==='dzik'&&zoomI===AUTO;
+ const moving=auto&&!reducedMotion.matches&&!P.jump;
+ const speed=moving?Math.min(1,P.spd/12):0;
+ follow.speed+=(speed-follow.speed)*(1-Math.exp(-dt*(speed>follow.speed?6:2.6)));
+ follow.dash+=((moving&&P.dash>0?1:0)-follow.dash)*(1-Math.exp(-dt*9));
+ const zoom=auto?1.38+0.12*(P.level-1)+0.40*follow.speed:ZOOMS[zoomI];
+ const dist=((mode==='dzik'?10:12.5)+P.scale*3.6)*zoom;
+ const py=P.y||0,sy=Math.sin(camYaw),cy=Math.cos(camYaw);
+ const tilt=0.105*follow.dash;
+ const trail=dist*(0.78+tilt);
+ camPos.lerp(camTarget.set(P.x+sy*trail,dist*(1.05-tilt)+py,P.z+cy*trail),snap?1:Math.min(1,dt*4));
+ const lead=moving?follow.speed*1.7:0;
+ camLook.lerp(camTarget.set(P.x-sy+Math.sin(P.dir)*lead,0.6+py,P.z-cy+Math.cos(P.dir)*lead),snap?1:Math.min(1,dt*6));
+}
 function updCamera(dt){
+ impactFeedback();
+ follow.age+=dt;
  if(state==='menu'){const a=clock*0.12;camPos.set(Math.sin(a)*42,30,Math.cos(a)*42);camLook.set(0,0,0);}
  else if(cine>0){const mx=cineX+cineDX*14,mz=cineZ+cineDZ*14,tall=mapId==='francja'&&eiffelTower?.eiffel.falling,far=tall?(innerWidth<innerHeight?113:92):(innerWidth<innerHeight?76:52);camPos.lerp(camTarget.set(mx-cineDZ*cineSide*far,tall?52:32,mz+cineDX*cineSide*far),Math.min(1,dt*1.6));camLook.lerp(camTarget.set(mx,tall?22:9,mz),Math.min(1,dt*2.2));}
- else{camYaw+=(camYawT-camYaw)*Math.min(1,dt*7);const dist=((mode==='dzik'?10:12.5)+P.scale*3.6)*ZOOMS[zoomI];const py=P.y||0,sy=Math.sin(camYaw),cy=Math.cos(camYaw);camPos.lerp(camTarget.set(P.x+sy*dist*0.78,dist*1.05+py,P.z+cy*dist*0.78),Math.min(1,dt*4));camLook.lerp(camTarget.set(P.x-sy,0.6+py,P.z-cy),Math.min(1,dt*6));}
+ else{camYaw+=(camYawT-camYaw)*Math.min(1,dt*7);followPlayer(dt);}
  camera.position.copy(camPos);
+ // Krótkie zbliżenie bez zmiany wygładzanej pozycji i bez odbicia po ujęciu filmowym.
+ if(state==='play'&&mode==='dzik'&&zoomI===AUTO&&!reducedMotion.matches&&!P.jump&&cine<=0&&follow.age<0.28){
+  const u=follow.age/0.28;
+  camera.position.lerp(camLook,0.065*follow.kick*6.75*u*(1-u)*(1-u));
+ }
  if(shake>0.015){
   if(!reducedMotion.matches){
    shakePhase+=dt*68;
@@ -5451,7 +5508,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1211220500';
+const BUILD='1211223901';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -5671,6 +5728,9 @@ function startGame(m,free=false){
  const fromMenu=state==='menu'||state==='end';
  state='play';$('menu').classList.add('hide');$('end').classList.add('hide');$('hud').classList.remove('hide');$('act').classList.remove('hide');$('mini').classList.remove('hide');$('zoom').classList.remove('hide');$('rotL').classList.remove('hide');$('rotR').classList.remove('hide');camYaw=camYawT=mapId==='francja'?Math.PI:0;
  $('act').textContent=m==='dzik'?'Szarża':'Wir';$('act').classList.toggle('dzik',m==='dzik');
+ zoomI=zoomPrefs[m];showZoom();
+ Object.assign(follow,{speed:0,dash:0,contact:0,kick:0,age:1,ready:0});
+ if(m==='dzik')followPlayer(0,true);
  resetMissions();resetChase();
  if(fromMenu)menuTransition();
  $('mission').classList.toggle('hide',roundFree);
