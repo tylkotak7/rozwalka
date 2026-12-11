@@ -259,3 +259,7 @@ W Mapach kampanii i Trybie swobodnym obracamy globus i wybieramy Polskę lub Egi
 ## Osobna kampania Tornada
 
 Tornado osiąga maksymalnie poziom 2 po zdobyciu 3000 XP, z ograniczonym rozmiarem 1,8. Drugi poziom ma siłę niszczenia odpowiadającą poziomowi 4 dzika. Aktywny wir pomaga kruszyć najtwardsze konstrukcje, aby nadal można było ukończyć finały. Dzik i Tornado mają własne gwiazdki, odblokowania i rekordy na każdej mapie. Przełącznik postaci znajduje się na ekranie głównym oraz na globusie, a osobne top 5 w Rekordach. Stare lokalne dane i ścieżki online dzika pozostają; Tornado zapisuje gwiazdki w `rozwalka_kampania_tornado`, rekordy map w `rozwalka_mapy_tornado`, a wyniki online w `scores/tornado_<mapa>`.
+
+## Rozdział II · Francja (Paryż)
+
+Paryż jest drugim etapem światowej kampanii, odblokowanym po 2★ w Egipcie osobno dla dzika i tornada. Dziesięć misji prowadzi od francuskiego targu (bagietki, croissanty, stoliki bistro), przez kawiarnie, fontannę, Łuk Triumfalny i szklaną piramidę Luwru, po sam Luwr oraz Wieżę Eiffla. Każda z czterech nóg wieży ma osobną grupę klocków fundamentowych. Podcięcie co najmniej 70% podstawy zaznacza daną nogę jako zniszczoną. Wieża przewraca się dopiero po podcięciu wszystkich czterech podpór, z istniejącą kamerą filmową i rozpadem bryły. Radar i strzałka wskazują kolejną nogę. Paryż ma osobny wybór kraju na globusie, minimapę, motyw muzyczny i rekordy.
