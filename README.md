@@ -300,3 +300,8 @@ Menu główne ma jeden wybór postaci, duży przycisk kampanii, wejście do map 
 Menu w motywie Demolki: wszystkie nowe ekrany nawigacyjne (regiony, pocztówki, inne tryby) oraz menu główne korzystają z istniejących grafik betonowych paneli i płyt z pasami ostrzegawczymi. Zachowane zostały układ, czytelność nazw, kontrast tekstu, blokady i przewijanie kart na małych ekranach.
 
 Wykończenie menu: napisy są wyśrodkowane niezależnie od ikon, betonowe płyty mają stonowane grafitowe, brązowe i stalowe odcienie. Rekordy mają zwarty układ, wybór mapy z listy zamiast dziesięciu przycisków oraz niezależnie przewijaną treść ze stale widocznym przyciskiem powrotu. Zapis rekordów i ranking online nie zmieniły się.
+
+### Różne układy Egiptu i Paryża
+- Egipt rozpoczyna się w glinianej osadzie na południowym zachodzie. Nieregularny szlak karawany prowadzi przez pojedyncze kramy do oazy na wschodzie oraz dalej do Sfinksa, piramidy i Złotego Dzika na osobnym placu na północnym wschodzie.
+- Paryż zaczyna się przy Sekwanie na północnym wschodzie. Długi bulwar, kamienice i kawiarnie zastępują kratę straganów, a Wieża Eiffla stoi w zielonym parku na południowym zachodzie. Ruch samochodów, przechodnie i minimapy dopasowano do nowych tras.
+- Mniej łatwych celów w pobliżu startu, więcej rozłożonych na dalszych odcinkach. Progi EXP, mnożniki wzrostu, 10 misji oraz mechanika finałów bez zmian.
