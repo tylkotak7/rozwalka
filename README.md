@@ -305,3 +305,9 @@ Wykończenie menu: napisy są wyśrodkowane niezależnie od ikon, betonowe płyt
 - Egipt rozpoczyna się w glinianej osadzie na południowym zachodzie. Nieregularny szlak karawany prowadzi przez pojedyncze kramy do oazy na wschodzie oraz dalej do Sfinksa, piramidy i Złotego Dzika na osobnym placu na północnym wschodzie.
 - Paryż zaczyna się przy Sekwanie na północnym wschodzie. Długi bulwar, kamienice i kawiarnie zastępują kratę straganów, a Wieża Eiffla stoi w zielonym parku na południowym zachodzie. Ruch samochodów, przechodnie i minimapy dopasowano do nowych tras.
 - Mniej łatwych celów w pobliżu startu, więcej rozłożonych na dalszych odcinkach. Progi EXP, mnożniki wzrostu, 10 misji oraz mechanika finałów bez zmian.
+
+## Kamera dzika i odczucia uderzeń
+
+Dzik zaczyna w trybie **Auto**. Kamera pokazuje go z bliska, rozszerza kadr wraz z rozpędem i poziomem, a podczas szarży obniża kąt i pokazuje więcej drogi przed dzikiem. Przycisk między strzałkami przełącza kolejno Auto, 1×, 2×, 3× i 4×. Gra zapamiętuje wybór dzika osobno od Tornada.
+
+Siła impulsu zależy od prędkości przed zderzeniem i materiału. Drewno daje lżejszy efekt niż mur i metal. Mocne trafienie dodaje krótki bas i wibrację zgodnie z ustawieniami. Zbliżenie trwa 0,28 s i działa tylko w Auto, poza skokami i ujęciami filmowymi. Systemowe ograniczenie ruchu wyłącza efekty kamery związane z prędkością i uderzeniami.
