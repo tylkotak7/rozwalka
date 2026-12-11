@@ -283,3 +283,5 @@ W świetle dziennym poprawiono balans ciepłego słońca i chłodnego nieba. Obs
 Pasek doświadczenia ma jednolite złote wypełnienie, plakietkę bieżącego poziomu, procent do kolejnego poziomu i oznaczenie MAX na poziomie 6. Przyciski obrotu i przybliżenia są w jednym rzędzie pod minimapą, oddzielone od szarży. Przesuwają się wraz z powiększaniem minimapy.
 ## Dynamiczna pogoda
 W Zakopanem nadciąga zamieć, a w Egipcie burza piaskowa. Przez kilka sekund wiatr narasta, na chwilę ogranicza widoczność i zmienia kolor nieba oraz jasność słońca, a potem słabnie. Fale powtarzają się w trakcie rundy, również w trybie swobodnym. Pogoda korzysta z jednej puli pikselowych cząstek animowanych przez GPU. Liczba punktów zależy od jakości (320–1600), przy ograniczonym ruchu zostaje tylko efekt atmosfery. Pauza zatrzymuje czas pogody, a kolejna runda zaczyna się od czystego nieba.
+
+Komunikaty awansu dzika w Egipcie i Paryżu informują o obiektach dostępnych na danym poziomie, zgodnie z lokalnymi misjami.

@@ -714,6 +714,9 @@ const UNLOCK_PORT={2:'cysterny, wagony i holownik',3:'spichlerze, magazyny i Żu
 const UNLOCK_SEA={2:'budki, auta, karuzela',3:'wieża ratownika i domy',4:'molo i statek Pirat',5:'Grand Hotel i diabelski młyn',6:'LATARNIA MORSKA! Podetnij ją z dwóch stron'};
 const UNLOCK_ZAK={2:'choinka, budki i auta',3:'góralskie chaty i wagonik kolejki',4:'stacja kolejki, trybuny i pensjonaty',5:'wieża sędziowska',6:'WIELKA KROKIEW! Podetnij ją z dwóch stron'};
 const UNLOCK={6:'WIEŻOWIEC! Podetnij go z dwóch stron',2:'auta, karuzela, przystanki i krowy',3:'domy, stodoła i dmuchany zamek',4:'supermarket',5:'bloki i diabelski młyn!'};
+const UNLOCK_EGYPT={2:'palmy przy oazie',3:'paleniska przed piramidą',4:'obeliski i brama Sfinksa',5:'Sfinks',6:'ZŁOTY DZIK! Podetnij cokół w piramidzie'};
+const UNLOCK_FRANCE={2:'paryskie samochody',3:'kawiarnie i fontanna',4:'kamienice i Łuk Triumfalny',5:'Luwr i szklana piramida',6:'WIEŻA EIFFLA! Podetnij wszystkie cztery nogi'};
+const UNLOCK_BY_MAP={zakopane:UNLOCK_ZAK,morze:UNLOCK_SEA,port:UNLOCK_PORT,poznan:UNLOCK_POZ,krakow:UNLOCK_KRK,warszawa:UNLOCK_WAW,egipt:UNLOCK_EGYPT,francja:UNLOCK_FRANCE,miasto:UNLOCK,mega:UNLOCK};
 const SETTINGS_KEY='rozwalka_settings';
 const qualityPresets={auto:3,low:0,medium:2,high:3};
 const prefs={sound:true,music:true,quality:'auto',vibration:true};
@@ -4087,7 +4090,7 @@ const roundThresholds=()=>mode==='tornado'?TORNADO_TH:TH;
 const roundLevelLimit=()=>roundThresholds().length;
 const destructionLevel=()=>mode==='tornado'?P.level*2:P.level;
 function growthTarget(){if(mode==='tornado')return 1+(TORNADO_SCALE_MAX-1)*Math.min(1,Math.max(0,xp/TORNADO_TH[1]));if(P.level>=6)return 3.5+Math.min(0.6,(xp-TH[5])/5000);const lo=TH[P.level-1],hi=TH[P.level],f=Math.max(0,Math.min(1,(xp-lo)/(hi-lo)));return 1+(P.level-1+f)*0.5;}
-function levelUp(){if(P.level>=roundLevelLimit())return;P.level++;haptic(60);if(mode==='tornado'){toast('Poziom 2 · maksymalny wir!');noise(0.4,1200,0.4,'highpass');return;}console.info('[Rozwałka] poziom '+P.level+' po '+Math.round(playT)+' s gry, xp '+xp);toast('Poziom '+P.level+'! Łatwiej: '+(mapId==='zakopane'?UNLOCK_ZAK:mapId==='morze'?UNLOCK_SEA:mapId==='port'?UNLOCK_PORT:mapId==='poznan'?UNLOCK_POZ:mapId==='krakow'?UNLOCK_KRK:mapId==='warszawa'?UNLOCK_WAW:UNLOCK)[P.level]);noise(0.4,1200,0.4,'highpass');}
+function levelUp(){if(P.level>=roundLevelLimit())return;P.level++;haptic(60);if(mode==='tornado'){toast('Poziom 2 · maksymalny wir!');noise(0.4,1200,0.4,'highpass');return;}console.info('[Rozwałka] poziom '+P.level+' po '+Math.round(playT)+' s gry, xp '+xp);toast('Poziom '+P.level+'! Łatwiej: '+(UNLOCK_BY_MAP[mapId]||UNLOCK)[P.level]);noise(0.4,1200,0.4,'highpass');}
 
 // ===== Skok dzika z Wielkiej Krokwi =====
 let jumpCd=0;const JPAD={x:37.5,z:-40},JTOP={x:31,y:KR.yTop*S+0.6,z:KR.zTop+0.5},JTAKE={x:31,y:KR.yTake*S+0.9,z:KR.zTake},JLAND={x:31.5,z:-8.5};
@@ -5009,7 +5012,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1211093356';
+const BUILD='1211-awans-map';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
