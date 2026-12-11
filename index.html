@@ -3584,7 +3584,7 @@ function voxMesh(cells,yOffset=0,details=[]){
     }
     for(let z=0;z<=3;z++)for(let y=7;y<=10;y++)setBoarVoxel(b,side*5,y,z,BC.darkFur,1.55);
    }
-   if(level>=4){
+   if(level>=4&&level<6){
     for(let z=-5;z<=4;z++){
      const base=crest[z+7];
      for(let j=0;j<level-2+(z%2===0?1:0);j++){
@@ -3598,10 +3598,7 @@ function voxMesh(cells,yOffset=0,details=[]){
     for(let z=-3;z<=3;z++){
      const top=crest[z+7];
      for(let y=10;y<=top;y++)setBoarVoxel(b,side*2,y,z,y===top?BC.darkFur:BC.mane,1.42);
-     if(level===6){
-      for(let y=9;y<=top-1;y++)setBoarVoxel(b,side*3,y,z,BC.darkFur,1.38);
-      for(let y=top;y<top+3;y++)setBoarVoxel(b,0,y,z,BC.mane,1.35);
-     }
+
     }
     if(level===6){
      for(let y=-2;y<=1;y++)setBoarVoxel(h,side*5,y,8,BC.tusk,1.12);
@@ -3610,7 +3607,7 @@ function voxMesh(cells,yOffset=0,details=[]){
     }
    }
   }
-  boarStages[level]={body:voxMesh(b,BV/2).geometry,head:voxMesh(h,0,brows).geometry};
+  boarStages[level]={body:level===6?boarStages[5].body:voxMesh(b,BV/2).geometry,head:voxMesh(h,0,brows).geometry};
  }
 
  boarBody.add(new THREE.Mesh(boarStages[2].body,boarMaterial),voxMesh(tail,BV/2));
@@ -5766,7 +5763,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1212002401';
+const BUILD='1212003502';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
