@@ -311,3 +311,8 @@ Wykończenie menu: napisy są wyśrodkowane niezależnie od ikon, betonowe płyt
 Dzik zaczyna w trybie **Auto**. Kamera pokazuje go z bliska, rozszerza kadr wraz z rozpędem i poziomem, a podczas szarży obniża kąt i pokazuje więcej drogi przed dzikiem. Przycisk między strzałkami przełącza kolejno Auto, 1×, 2×, 3× i 4×. Gra zapamiętuje wybór dzika osobno od Tornada.
 
 Siła impulsu zależy od prędkości przed zderzeniem i materiału. Drewno daje lżejszy efekt niż mur i metal. Mocne trafienie dodaje krótki bas i wibrację zgodnie z ustawieniami. Zbliżenie trwa 0,28 s i działa tylko w Auto, poza skokami i ujęciami filmowymi. Systemowe ograniczenie ruchu wyłącza efekty kamery związane z prędkością i uderzeniami.
+
+## HUD rozwałki
+Zniszczenia w odstępach do 1,05 s tworzą jedną sumę pod paskiem EXP. Licznik przy kwocie oznacza liczbę obiektów w serii. Combo zmienia kolor przy ×10, ×25, ×50 i ×100. Pasek EXP ma 7 px i płynne wypełnienie.
+
+Przycisk aparatu pod minimapą rozwija obrót i zoom. Panel zamyka się po czterech sekundach bezczynności. Niebieskie piktogramy oznaczają charakterystyczne obiekty w pobliżu, złoty punkt nadal wskazuje cel misji.
