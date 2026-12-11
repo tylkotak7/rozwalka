@@ -329,3 +329,8 @@ Na niskiej jakości znikają snopy światła, drobiny i dodatkowe cienie pieszyc
 
 ## Ewolucja dzika
 Warchlak ma krótsze kły i niższą grzywę. Poziom 2 przywraca klasyczny model z garażu. Od poziomu 3 rosną kły i barki, na 4 podnosi się grzywa, na 5 poszerza się kark i rozjaśniają się oczy, a na 6 zmieniają się tylko kły – są większe i zakrzywiają się do środka. Zmienia się geometria głowy i tułowia, z zachowaniem wybranego umaszczenia, animacji i zasad zdobywania EXP.
+
+## Japonia – Tokio
+W sekcji Świat zdobądź dwie gwiazdki w Paryżu, aby otworzyć Tokio dla wybranej postaci. Mapa ma dziesięć misji, osobny rekord, znacznik na globusie i nocne oświetlenie.
+
+Od alei lampionów biegnij w stronę torów. Za przejazdem metra jest Shibuya z ukośnymi przejściami. Różowy szyld MANGA wskazuje regały z komiksami, błękitny GAME prowadzi do automatów. Dalej czekają bramy torii, wieżowce, czteropiętrowa pagoda i wielki robot. Uderzaj w nogi robota, żeby stracił równowagę.
