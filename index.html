@@ -1514,13 +1514,18 @@ const groundEgypt=new THREE.Group();groundEgypt.visible=false;scene.add(groundEg
 {
  const previous=groundTarget;groundTarget=groundEgypt;
  plane(300,300,0,0,0xe3b678,0,'sand');
- plane(10,66,0,0,0xc49b70,0.006,'stone');
+ // Giza: piaskowa osada na południowym zachodzie, droga handlowa i zielona oaza na wschodzie.
+ plane(30,29,-44,44,0xeaca92,.005,'sand');
+ plane(8,27,-34,28,0xd6b080,.006,'stone');
+ plane(52,7,-6,30,0xcfaa77,.006,'sand');
  plane(124,6,0,12,0xc4a075,.005,'sand');
- plane(63,30,0,37,0xeaca92,0.005,'sand');
+ plane(31,25,39,25,0xa2b786,.007,'grass');
+ plane(15,10,39,24,0x4e9c9d,.009,'water');
  plane(34,34,-16,-39,0xcfa46e,.005,'stone');
- plane(21,23,15,-12,0xd9b47f,.006,'stone');
- plane(25,20,43,0,0xa9b77b,.007,'grass');
- plane(13,9,43,0,0x4e9c9d,.009,'water');
+ plane(13,24,-24,-5,0xd4ad78,.006,'stone');
+ plane(8,61,11,-15,0xc49b70,.006,'stone');
+ plane(26,25,28,-44,0xd9b47f,.007,'stone');
+ plane(41,6,3,-23,0xd2ab77,.006,'stone');
  groundTarget=previous;
  // Dalekie sylwetki piramid pozostają poza obszarem ruchu.
  const ranges=[[-75,-83,32,14],[42,-82,26,12],[89,-87,38,16],[-98,-99,48,20]];
@@ -1542,13 +1547,20 @@ const groundFrance=new THREE.Group();groundFrance.visible=false;scene.add(ground
  const previous=groundTarget;groundTarget=groundFrance;
  plane(260,260,0,0,0x8eaf75,0,'grass');
  plane(124,124,0,0,0xc5b79e,.003,'stone');
- plane(48,49,28,-32,0xb4c78f,.006,'grass');
- plane(8,62,28,-22,0xd7c5a4,.008,'stone');
- plane(124,8,0,10,0x665f5b,.009,'asphalt');
- plane(124,1,0,6,0xd1c1a5,.011,'stone');plane(124,1,0,14,0xd1c1a5,.011,'stone');
- for(let x=-60;x<62;x+=4)plane(1.6,.22,x,10,0xf1ead8,.014);
- plane(36,19,-37,43,0x9aaf76,.006,'grass');plane(32,18,38,43,0x9aaf76,.006,'grass');
- plane(26,34,-31,-28,0xb2a691,.006,'stone');
+ // Paryż: bulwar północ–południe, kamienice wzdłuż ulic i osobny park Wieży Eiffla.
+ plane(47,49,-31,35,0xb4c78f,.006,'grass');
+ plane(7,49,-31,35,0xd7c5a4,.008,'stone');
+ plane(47,6,-31,35,0xd7c5a4,.008,'stone');
+ plane(9,124,23,0,0x665f5b,.009,'asphalt');
+ for(const x of [18,28])plane(1,124,x,0,0xd1c1a5,.011,'stone');
+ for(let z=-60;z<62;z+=4)plane(.22,1.6,23,z,0xf1ead8,.014);
+ plane(124,7,0,1,0x68615b,.008,'asphalt');
+ for(let x=-60;x<62;x+=4)if(Math.abs(x-23)>6)plane(1.6,.22,x,1,0xf1ead8,.014);
+ plane(124,8,0,-52,0xd1c1a5,.006,'stone');
+ plane(31,31,-39,-39,0xb2a691,.006,'stone');
+ plane(27,22,5,-17,0xd5c3a4,.006,'stone');
+ plane(23,24,42,-40,0xaaba8c,.006,'grass');
+ plane(22,27,42,28,0xa9b982,.006,'grass');
  waterPlane({shore:-62,direction:-1,shallowWidth:6,shallow:0x729ba3,deep:0x325f75,bottomColor:0xb5a68e,bottomTexture:'stone',flow:[.38,.08],foamStrength:0});
  plane(300,180,0,-165,0xc7b99c,.12,'stone');
  plane(300,2,0,-76,0xaaa08a,.13,'stone');
@@ -2516,7 +2528,7 @@ function egyptBrazier(x,z){
  }
 }
 function egyptGoldenBoar(){
- const o=obj('Złoty Dzik',6,14,0.30),x=10,z=-19;
+ const o=obj('Złoty Dzik',6,14,0.30),x=23,z=-53;
  o.goldBoar=true;
  o.finale=true;o.toppleAt=0.78;
  for(let j=0;j<17;j++)for(let i=0;i<12;i++)for(let k=0;k<17;k++){
@@ -2553,31 +2565,31 @@ function egyptCamel(x,z){
 }
 function buildEgypt(){
  const stalls=[0x239ca0,0x337f93,0xbf4f3a,0xffbb60];
- for(let row=0;row<3;row++)for(let col=0;col<6;col++){
-  const x=-23+col*8,z=18+row*8;
-  egyptStall(x,z,stalls[(col+row)%stalls.length]);
-  egyptJar(x+4,z+1,0xaf5939);egyptJar(x+4,z+3,0x367f7b);
- }
- for(const [x,z] of [[-20,45],[-12,45],[-4,45],[4,45],[19,45]])egyptCrate(x,z);
- for(const [x,z] of [[-16,38],[13,43],[25,36],[28,27],[21,20],[-22,16],[-26,11],[26,12],[-34,-3],[34,-8]].map(([x,z])=>x===21&&z===20?[25,22]:[x,z]))egyptPalm(x,z);
- for(const [x,z] of [[-13,8],[10,8],[-15,-4],[27,-4],[27,-18]])egyptObelisk(x,z);
- for(const [x,z] of [[-4.5,-19],[1.5,-19],[-6,-14],[4,-14]])egyptObelisk(x,z);
- for(const [x,z] of [[-4,-11],[2.5,-11],[-0.75,-15.5]])egyptBrazier(x,z);
+ // Start w osadzie, tylko jeden kram w najbliższym otoczeniu. Dzbanów i skrzyń szukamy między domami.
+ for(const [x,z,c] of [[-49,42,0xaf5939],[-43,39,0x367f7b],[-39,48,0xaf5939],[-47,51,0x367f7b],[-32,44,0xaf5939],[-23,35,0x367f7b],[4,31,0xaf5939],[31,38,0x367f7b],[45,40,0xa96742]])egyptJar(x,z,c);
+ for(const [x,z] of [[-53,45],[-40,36],[-31,38],[-14,28],[29,41],[47,34]])egyptCrate(x,z);
+ for(const [x,z] of [[-57,34],[-57,53],[-34,52],[-20,46],[-13,53],[50,47],[48,4],[36,49]])egyptHouse(x,z);
+ // Targ nie jest kratą: kramy wzdłuż drogi karawany, z przerwami na przejście i szarżę.
+ [[-40,31],[-28,30],[-17,34],[0,28],[16,20],[29,35],[48,40],[4,-3]].forEach(([x,z],i)=>egyptStall(x,z,stalls[i%stalls.length]));
+ // Oaza po drugiej stronie pustyni.
+ for(const [x,z] of [[27,17],[33,16],[47,17],[54,22],[51,30],[44,34],[35,34],[28,29],[32,5],[48,-4],[35,-23],[-48,-17],[-54,-39],[-10,-9]])egyptPalm(x,z);
+ for(const [x,z] of [[28,18],[50,32],[28,32],[50,18]])bench(x,z);
+ for(const [x,z] of [[31,31],[50,27],[13,36],[-50,22],[45,-16]])egyptCamel(x,z);
+ // Wędrówka przez świątynię: najpierw ogniska, następnie obeliski i Sfinks.
+ for(const [x,z] of [[10,5],[5,-5],[15,-10],[-12,-5],[-18,-2],[-35,3],[16,-27],[38,-33]])egyptBrazier(x,z);
+ for(const [x,z] of [[-13,4],[10,-3],[-15,-15],[1,-24],[15,-30],[40,-25],[13,-48],[40,-48]])egyptObelisk(x,z);
  egyptGate(-29,4);egyptSphinx();egyptPyramid();egyptGoldenBoar();
- // Boczne dzielnice: domy z suszonej cegły, bazar, oaza i stanowisko wykopalisk.
- for(const x of [-57,-46,35,48])for(const z of [21,44]){
-  egyptHouse(x,z);egyptJar(x+1,z-3,0xa96742);egyptCrate(x+6,z-3);
- }
- for(const x of [-54,-43,34,46])for(const z of [32,53]){
-  egyptStall(x,z,stalls[(x+z+200)%4]);egyptJar(x+4,z+1,0xbd7546);
- }
- for(const [x,z] of [[33,-8],[52,-8],[34,8],[53,8],[42,9],[42,-10],[-49,-13],[-54,1],[-43,5],[-42,-32],[-49,-45],[35,-33],[48,-44]])egyptPalm(x,z);
- for(const [x,z] of [[-53,-24],[-45,-23],[-54,-35],[35,-45],[43,-30],[51,-30]])egyptObelisk(x,z);
- for(const [x,z] of [[-52,-4],[-42,-4],[-48,11],[35,11],[49,11],[-38,51],[38,51]]){egyptBrazier(x,z);bench(x+3,z);}
- for(const [x,z] of [[-56,-12],[-44,-12],[36,-28],[47,-26],[52,-37]])egyptCamel(x,z);
- for(const [x,z] of [[-55,15],[-44,17],[35,16],[52,18]])car(x,z,false);
- for(const [x,z] of [[7,-21],[23,-21],[7,-5],[23,-5]])egyptBrazier(x,z);
+ // Dodatkowe tradycyjne zabudowania przy granicy i rozrzucone cele.
+ for(const [x,z] of [[-55,-6],[-46,-27],[-52,-51],[47,-12],[50,-35]])egyptHouse(x,z);
+ for(const [x,z] of [[-52,-14],[-43,-5],[43,-21],[48,-49]])egyptCamel(x,z);
+ for(const [x,z] of [[-55,18],[-18,17],[35,5],[57,6]])car(x,z,false);
+ // Więcej drobnych celów dopiero na dalszych odcinkach trasy.
+ egyptStall(42,-8,stalls[1]);egyptStall(52,36,stalls[2]);
+ for(const [x,z] of [[40,-7],[35,-12],[49,37],[18,-19],[-43,-36],[2,37],[-24,50]])egyptJar(x,z,0xa96742);
+ for(const [x,z] of [[44,-4],[34,-16],[38,38],[-41,-36]])egyptCrate(x,z);
+ egyptHouse(-47,-44);egyptHouse(49,-55);
 }
+
 
 // ===== Francja: Paryż, od targu do wieży Eiffla =====
 const FR_STONE=0xe3cba4,FR_METAL=0x685044;
@@ -2676,7 +2688,7 @@ function parisGlassPyramid(x,z){
  }
 }
 function parisEiffel(){
- const o=obj('Wieża Eiffla',6,12,.36),x=8,z=-54,mid=19;
+ const o=obj('Wieża Eiffla',6,12,.36),x=-50,z=15,mid=19;
  o.finale=true;o.eiffel={legs:[],cut:0,falling:false};eiffelTower=o;
  const cells=new Set();
  function add(i,j,k,color=FR_METAL,material=METAL){
@@ -2739,27 +2751,25 @@ function parisEiffel(){
  return o;
 }
 function buildFrance(){
- for(let row=0;row<2;row++)for(let col=0;col<5;col++){
-  const x=-22+col*9,z=23+row*10;
-  parisBakery(x,z,[0xb84338,0x36657f,0x3c826c][(row+col)%3]);parisBaguettes(x+4,z+.5);parisBaguettes(x+4,z+2.5);
- }
- for(const [x,z] of [[-15,17],[-10,17],[-4,17],[2,17],[9,17],[16,17],[23,17],[30,17]])parisTable(x,z);
- parisCafe(-39,20,0x315e75);parisCafe(27,29,0xb84338);parisCafe(-46,-9,0x3c826c);
- for(const [x,z] of [[-17,40],[-7,40],[5,40],[17,40],[-17,14],[-7,14],[5,14],[17,14],[28,11],[36,0],[-8,-16],[-34,-3]])lamp(x,z);
- for(const [x,z] of [[-43,5],[-43,30],[-39,-18],[33,5],[39,19],[37,-14]])parisHouse(x,z);
- for(const [x,z] of [[-13,7],[6,7],[-21,5],[8,-8],[7,-20],[35,-4],[10,-40],[36,-40]])tree(x,z);
- parisFountain(-3,0);parisArc(-27,-4);parisLouvre(-43,-48);parisGlassPyramid(-31,-33);parisEiffel();
- for(const [x,z] of [[-58,19],[-58,31],[-58,44],[-46,48],[-31,48],[-18,48],[14,48],[26,48],[45,29],[52,43],[-58,-13],[-58,-30],[-58,-48]])parisHouse(x,z);
- for(const [x,z] of [[-50,35],[-36,42],[34,39],[47,48],[-51,0]])parisCafe(x,z,0x357e84);
- for(const [x,z] of [[-46,17],[-34,17],[-26,17],[38,17],[48,18],[49,23],[42,52],[-35,55],[-49,55]])parisTable(x,z);
- for(const [x,z] of [[-54,5],[-35,5],[44,5],[53,5],[-54,15],[46,15],[55,15],[52,36],[-50,42],[-8,55],[9,55],[48,-8]]){lamp(x,z);bin(x+1,z+1);}
- for(const [x,z] of [[-40,42],[-26,42],[28,44],[40,38],[49,-21],[50,-40],[-49,-5],[-15,-52],[-4,-52]]){tree(x,z);bench(x+2,z+2);}
- for(const [x,z] of [[-49,13],[-36,13],[23,13],[36,13],[48,13],[-53,7],[42,7]])car(x,z,false);
- // Mały park i dodatkowy plac z targiem kwiatowym, kioskami oraz karuzelą.
- carousel(-42,56);parisFountain(41,47);
- for(const [x,z] of [[-10,51],[0,51],[36,22],[50,29]]){parisBakery(x,z,0xb84338);parisBaguettes(x+4,z+1);}
-
+ const cafeColors=[0xb84338,0x36657f,0x3c826c];
+ // Start nad Sekwaną, pojedynczy kiosk i koszyki. Kolejne piekarnie wzdłuż bulwaru.
+ for(const [x,z] of [[45,-43],[49,-35],[39,-31],[35,-20],[48,-11],[39,9],[6,-13],[43,26]])parisBaguettes(x,z);
+ [[40,-48],[35,-24],[46,-8],[34,11],[0,-18],[45,20],[48,45]].forEach(([x,z],i)=>parisBakery(x,z,cafeColors[i%3]));
+ // Stoliki przy kawiarniach, nie na osobnej kracie targowej.
+ for(const [x,z] of [[34,-12],[39,-11],[45,-1],[49,4],[35,18],[39,22],[45,35],[50,36],[-3,-13],[2,-15],[8,10],[12,11]])parisTable(x,z);
+ for(const [x,z,c] of [[40,-18,0x315e75],[45,9,0xb84338],[5,-24,0x3c826c],[36,42,0x357e84],[-48,-12,0x315e75],[-5,18,0xb84338]])parisCafe(x,z,c);
+ // Dwie pierzeje kamienic i przecznice, z parkiem po drugiej stronie miasta.
+ for(const [x,z] of [[54,-50],[54,-37],[54,-24],[54,-11],[54,8],[54,21],[54,34],[54,48],[8,-48],[8,-36],[8,-9],[9,5],[9,22],[9,35],[9,49],[-58,-16],[-58,-3],[-58,12],[-5,48]])parisHouse(x,z);
+ for(const z of [-44,-32,-20,-8,10,24,38,53]){lamp(16,z);lamp(30,z);}
+ for(const [x,z] of [[43,-54],[36,-39],[48,-28],[-12,-12],[-3,9],[-55,5],[-9,51],[50,52]])lamp(x,z);
+ for(const [x,z] of [[34,-38],[49,-42],[41,-33],[32,28],[46,27],[38,35],[33,48],[-14,13],[-48,13],[-13,54],[-50,54],[-41,35],[-21,35],[-12,39],[-52,31],[-14,-46],[-9,-30]]){tree(x,z);if((x+z)%2===0)bench(x+2,z+2);}
+ for(const [x,z] of [[31,-33],[14,-27],[31,4],[12,17],[31,39],[-2,6],[-40,-3]])car(x,z,true);
+ // Centralny plac z fontanną, Łuk w zachodniej części; Luwr przy rzece i osobny finał w parku.
+ parisFountain(0,-10);parisArc(-30,-10);parisLouvre(-54,-52);parisGlassPyramid(-47,-34);parisEiffel();
+ parisFountain(39,29);carousel(42,53);
+ for(const [x,z] of [[-40,-15],[-18,-14],[3,14],[33,24],[-10,55],[-54,46]])bin(x,z);
 }
+
 
 function genWorld(){
  eiffelTower=null;NV=0;objs.length=0;nightSrc.length=0;grid.clear();cols.clear();cellMap.clear();
@@ -3740,8 +3750,8 @@ const ZONES_POZ=[[-44,44,-5,-3.5],[-46,46,-4,-3],[-46,46,3,4],[-42,-8,11,26],[8,
 const ZONES_PORT=[[-46,46,-21,-5],[-46,46,-4,-3],[-46,46,3,4],[-46,-10,5,44],[-8,46,20,44]];
 const ZONES_SEA=[[-44,44,-19,-6],[-46,46,-4,-3],[-46,46,3,4],[-44,44,8,44],[-3,3,-24,-8]];
 const ZONES_ZAK=[[-4,4,4,46],[-46,46,3,4],[-46,46,-4,-3],[-40,-24,-26,-18],[22,42,-20,-8],[-26,-14,10,44],[12,24,10,30]];
-const ZONES_FRANCE=[[-45,45,21,23],[-40,45,36,40],[-50,50,15,17],[-32,-12,-15,-10],[-10,10,3,6],[12,45,-7,-3],[-45,45,55,58],[-54,-48,-50,0],[51,58,-50,-12]];
-const ZONES_EGYPT=[[-35,35,16,19],[-40,42,32,35],[-26,-14,8,16],[13,26,23,27],[-23,-14,-12,-6],[28,55,10,14],[-54,-40,38,43],[33,53,-15,-11],[-10,7,-10,8]];
+const ZONES_FRANCE=[[32,50,-54,-49],[32,50,-36,-32],[14,16,-49,54],[29,31,-49,54],[-56,-33,-24,-20],[-12,9,-18,-14],[-54,-12,10,14],[-54,-10,56,59],[31,51,38,42]];
+const ZONES_EGYPT=[[-51,-35,40,49],[-36,-28,20,42],[-24,17,26,32],[27,51,14,17],[26,51,35,40],[-26,-20,-8,8],[7,16,-30,6],[20,43,-34,-30],[-40,-34,-52,-20]];
 let ZONES=null;const ZONES_TOWN=[[-4,-3,-77,77],[3,4,-77,77],[-77,77,-4,-3],[-77,77,3,4],[5,19,5,17],[25,47,-28,-9],[14,24,-10,-4],[-44,44,20,44],[-44,-30,5,14]];
 const rz=()=>{const z=pick(ZONES);return[z[0]+Math.random()*(z[1]-z[0]),z[2]+Math.random()*(z[3]-z[2])];};
 const PN=30,PK=6,ppl=[],peoplePool=[],pplMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshLambertMaterial(),48*PK);
@@ -3780,7 +3790,7 @@ for(let n=0;n<6;n++){const L=LANES[n%4];traffic.push({lane:L,t:-46+n*15+Math.ran
 function resetLife(){
  ppl.length=0;ppl.push(...peoplePool.slice(0,abroad()?48:PN));pplMesh.count=ppl.length*PK;
  ZONES=mapId==='francja'?ZONES_FRANCE:mapId==='egipt'?ZONES_EGYPT:mapId==='zakopane'?ZONES_ZAK:mapId==='morze'?ZONES_SEA:mapId==='port'?ZONES_PORT:mapId==='poznan'?ZONES_POZ:mapId==='krakow'?ZONES_KRK:mapId==='warszawa'?ZONES_WAW:ZONES_TOWN;
- traffic.forEach((c,n)=>{c.lane=abroad()?{ax:'x',c:(mapId==='francja'?10:12)+(n%2?1.4:-1.4),d:n%2?1:-1}:!isDemo()?LANES[2+(n%2)]:LANES[n%4];c.t=(abroad()?-60:-46)+n*(abroad()?20:15)+Math.random()*6;});
+ traffic.forEach((c,n)=>{c.lane=abroad()?{ax:mapId==='francja'?'z':'x',c:(mapId==='francja'?23:12)+(n%2?1.4:-1.4),d:n%2?1:-1}:!isDemo()?LANES[2+(n%2)]:LANES[n%4];c.t=(abroad()?-60:-46)+n*(abroad()?20:15)+Math.random()*6;});
  dressPeople();for(const p of ppl){p.air=p.down=p.gone=0;p.y=0;p.tilt=0;const[a,b]=rz();p.x=a;p.z=b;const[c,d]=rz();p.tx=c;p.tz=d;p.flee=0;p.scaredT=0;}
  for(const b of birds){const z=mapId==='port'?pick([ZONES[0],ZONES[0],ZONES[4]]):mapId==='morze'?pick([ZONES[0],ZONES[0],ZONES[4]]):mapId==='zakopane'?pick([ZONES[0],ZONES[3],ZONES[4]]):pick([ZONES[4],ZONES[5],[-40,40,-44,-32]]);b.x=z[0]+Math.random()*(z[1]-z[0]);b.z=z[2]+Math.random()*(z[3]-z[2]);b.y=0.1;b.st=0;b.vx=b.vy=b.vz=0;}
  for(const c of traffic){c.dead=0;c.mesh.visible=true;c.cur=c.sp;}
@@ -4777,20 +4787,24 @@ const miniBgSea=document.createElement('canvas');miniBgSea.width=miniBgSea.heigh
 mH=62;mk=MS/124;
 const miniBgEgypt=document.createElement('canvas');miniBgEgypt.width=miniBgEgypt.height=MS;
 {
- const g=miniBgEgypt.getContext('2d');g.fillStyle='#dfb57c';g.fillRect(0,0,MS,MS);
- g.fillStyle='#c6945d';g.fillRect(mpx(-32),mpx(-55),32*mk,32*mk);
- g.fillStyle='#e7c491';g.fillRect(mpx(-4.5),mpx(-25),9*mk,35*mk);
- g.fillStyle='#734b31';g.font='bold 11px Rubik,sans-serif';
- g.fillText('Piramida',mpx(-30),mpx(-44));g.fillText('Złoty Dzik',mpx(8),mpx(-14));g.fillText('Sfinks',mpx(-31),mpx(4));g.fillText('Bazar',mpx(-9),mpx(43));
+ const g=miniBgEgypt.getContext('2d'),r=(x,z,w,d,c)=>{g.fillStyle=c;g.fillRect(mpx(x),mpx(z),w*mk,d*mk);};
+ g.fillStyle='#dfb57c';g.fillRect(0,0,MS,MS);
+ r(-59,29,30,29,'#eaca92');r(-38,14,8,27,'#c9a16e');r(-32,26.5,52,7,'#d1aa77');
+ r(-62,9,124,6,'#c4a075');r(23.5,12.5,31,25,'#9ead79');r(31.5,19,15,10,'#4e9c9d');
+ r(-32,-55,32,32,'#c6945d');r(15,-56.5,26,25,'#ca9e63');r(7,-45.5,8,61,'#c49b70');r(-30.5,-17,13,24,'#d4ad78');
+ g.fillStyle='#734b31';g.font='bold 10px Rubik,sans-serif';
+ g.fillText('Piramida',mpx(-30),mpx(-44));g.fillText('Złoty Dzik',mpx(18),mpx(-45));g.fillText('Sfinks',mpx(-30),mpx(4));g.fillText('Osada',mpx(-53),mpx(55));g.fillText('Oaza',mpx(30),mpx(25));
 }
 const miniBgFrance=document.createElement('canvas');miniBgFrance.width=miniBgFrance.height=MS;
 {
- const g=miniBgFrance.getContext('2d');g.fillStyle='#c5b79e';g.fillRect(0,0,MS,MS);
- g.fillStyle='#86a271';g.fillRect(mpx(4),mpx(-57),48*mk,49*mk);
- g.fillStyle='#426f83';g.fillRect(0,0,MS,mpx(-62)+3);
- g.fillStyle='#6c6662';g.fillRect(0,mpx(6),MS,8*mk);
- g.fillStyle='#644c3e';g.font='bold 11px Rubik,sans-serif';g.fillText('Luwr',mpx(-39),mpx(-26));g.fillText('Eiffel',mpx(17),mpx(-40));g.fillText('Bistro',mpx(-13),mpx(42));
+ const g=miniBgFrance.getContext('2d'),r=(x,z,w,d,c)=>{g.fillStyle=c;g.fillRect(mpx(x),mpx(z),w*mk,d*mk);};
+ g.fillStyle='#c5b79e';g.fillRect(0,0,MS,MS);
+ r(-54.5,10.5,47,49,'#86a271');r(-34.5,10.5,7,49,'#d7c5a4');r(-54.5,32,47,6,'#d7c5a4');
+ r(18.5,-62,9,124,'#6c6662');r(-62,-2.5,124,7,'#6c6662');r(30.5,-52,23,24,'#aaba8c');r(31,14.5,22,27,'#aaba8c');
+ r(-54.5,-54.5,31,31,'#b2a691');g.fillStyle='#426f83';g.fillRect(0,0,MS,3);
+ g.fillStyle='#644c3e';g.font='bold 10px Rubik,sans-serif';g.fillText('Luwr',mpx(-52),mpx(-43));g.fillText('Łuk',mpx(-31),mpx(-12));g.fillText('Eiffel',mpx(-41),mpx(35));g.fillText('Bulwar',mpx(29),mpx(-5));g.fillText('Sekwana',mpx(27),mpx(-55));
 }
+
 mH=48;mk=MS/96;
 let miniT=0;
 function updMini(dt){
@@ -5437,7 +5451,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1211214500';
+const BUILD='1211220500';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -5651,17 +5665,18 @@ function startGame(m,free=false){
  if(mapId==='poznan'){P.x=P.px=0;P.z=P.pz=6;}
  if(mapId==='krakow'){P.x=P.px=0;P.z=P.pz=6;}
  if(mapId==='warszawa'){P.x=P.px=0;P.z=P.pz=-8;}
- if(mapId==='egipt'||mapId==='francja'){P.x=P.px=0;P.z=P.pz=40;}
+ if(mapId==='egipt'){P.x=P.px=-46;P.z=P.pz=47;}
+ if(mapId==='francja'){P.x=P.px=46;P.z=P.pz=-50;P.dir=0;}
  cracking.length=0;bossReset();metro.x=-70;metro.dir=1;metro.wait=3;metro.dead=0;metro.on=true;score=0;combo=0;comboT=0;maxCombo=0;destroyed=0;timeLeft=mapId==='mega'?DEMO_XL_T:mapId==='miasto'?70:GAME_T+5*roundUpgrades.time;xpBoost=isDemo()?3.2:mapId==='egipt'||mapId==='francja'?3.4:1;demoTotal=Math.max(1,objs.reduce((a,o)=>a+o.total,0));
  const fromMenu=state==='menu'||state==='end';
- state='play';$('menu').classList.add('hide');$('end').classList.add('hide');$('hud').classList.remove('hide');$('act').classList.remove('hide');$('mini').classList.remove('hide');$('zoom').classList.remove('hide');$('rotL').classList.remove('hide');$('rotR').classList.remove('hide');camYaw=camYawT=0;
+ state='play';$('menu').classList.add('hide');$('end').classList.add('hide');$('hud').classList.remove('hide');$('act').classList.remove('hide');$('mini').classList.remove('hide');$('zoom').classList.remove('hide');$('rotL').classList.remove('hide');$('rotR').classList.remove('hide');camYaw=camYawT=mapId==='francja'?Math.PI:0;
  $('act').textContent=m==='dzik'?'Szarża':'Wir';$('act').classList.toggle('dzik',m==='dzik');
  resetMissions();resetChase();
  if(fromMenu)menuTransition();
  $('mission').classList.toggle('hide',roundFree);
  updHud();
  syncAudio();syncGameplay();
- toast(roundFree?'Tryb swobodny · bez limitu czasu':mapId==='francja'?'Paryż! Zacznij od bagietek na targu':mapId==='egipt'?'Egipt! Zacznij od dzbanów na bazarze':mapId==='warszawa'?'Warszawa! Uważaj na metro':mapId==='krakow'?'Kraków! Uważaj na smoka nad Wisłą':mapId==='poznan'?'Betlejem Poznańskie! Rozwalaj kramy i gaś światła':mapId==='mega'?`DEMOLKA XL! ${DEMO_XL_T} sekund, całe miasto do rozwalenia!`:mapId==='miasto'?'DEMOLKA! 70 sekund, rozwal wszystko!':mapId==='port'?'Port! Beczki z paliwem wybuchają, uważaj na reakcje łańcuchowe':mapId==='morze'?(m==='dzik'?'Plaża! Zacznij od parawanów':'Plaża! Porwij parawany i leżaki'):mapId==='zakopane'?(m==='dzik'?'Krupówki! Zacznij od oscypków':'Krupówki! Zacznij od bałwanów i straganów'):(m==='dzik'?'Taranuj stragany i płoty!':'Zacznij od drzew i straganów!'));
+ toast(roundFree?'Tryb swobodny · bez limitu czasu':mapId==='francja'?'Paryż! Zacznij od bagietek nad Sekwaną':mapId==='egipt'?'Egipt! Zacznij od dzbanów w osadzie':mapId==='warszawa'?'Warszawa! Uważaj na metro':mapId==='krakow'?'Kraków! Uważaj na smoka nad Wisłą':mapId==='poznan'?'Betlejem Poznańskie! Rozwalaj kramy i gaś światła':mapId==='mega'?`DEMOLKA XL! ${DEMO_XL_T} sekund, całe miasto do rozwalenia!`:mapId==='miasto'?'DEMOLKA! 70 sekund, rozwal wszystko!':mapId==='port'?'Port! Beczki z paliwem wybuchają, uważaj na reakcje łańcuchowe':mapId==='morze'?(m==='dzik'?'Plaża! Zacznij od parawanów':'Plaża! Porwij parawany i leżaki'):mapId==='zakopane'?(m==='dzik'?'Krupówki! Zacznij od oscypków':'Krupówki! Zacznij od bałwanów i straganów'):(m==='dzik'?'Taranuj stragany i płoty!':'Zacznij od drzew i straganów!'));
 }
 function endGame(){
  if(state!=='play')return;
