@@ -279,3 +279,5 @@ Na trawnikach widać łaty darni, krótkie źdźbła i drobne kwiaty. Na średni
 ## Faktury budynków i oświetlenie
 Na średniej i wysokiej jakości jedna tekstura atlasowa daje cegłom spoiny, drewnu słoje i deski, metalowi drobne żłobienia, tynkowi porowatość, a szybom pikselowe refleksy. Kolory obiektów nadal pochodzą z voxelowych materiałów. Atlas i typ materiału trafiają do istniejącej siatki instancjonowanej. Na niskiej jakości shader nie próbkuje atlasu.
 W świetle dziennym poprawiono balans ciepłego słońca i chłodnego nieba. Obszar mapy cieni dopasowuje się do odległości kamery: z bliska cienie mają większą gęstość pikseli, a z daleka obejmują większą część miasta.
+## HUD i kamera
+Pasek doświadczenia ma jednolite złote wypełnienie, plakietkę bieżącego poziomu, procent do kolejnego poziomu i oznaczenie MAX na poziomie 6. Przyciski obrotu i przybliżenia są w jednym rzędzie pod minimapą, oddzielone od szarży. Przesuwają się wraz z powiększaniem minimapy.

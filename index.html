@@ -249,6 +249,37 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #mini{width:86px;height:86px;border-width:3px}#mini.big{width:170px;height:170px}
 #mission{font-size:12px;padding:5px 9px 5px 10px;border-left-width:4px;max-width:calc(100% - 120px)}
 #mProg{font-size:11px}
+/* Doświadczenie: plakietka poziomu i jednolity wskaźnik zamiast segmentów. */
+#lvlwrap{gap:9px;min-width:0;margin-top:1px;align-items:center}
+#lvltxt{display:flex;gap:5px;align-items:center;justify-content:center;min-width:0;width:64px;height:27px;
+ border:1px solid #e5ac43;border-radius:6px;background:#29241e;color:#fff0cd;font:800 10px Rubik,sans-serif}
+#lvltxt strong{font:400 16px Bungee,Rubik,sans-serif;color:#ffd35a;line-height:1}
+#lvltrack{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+#lvldetail{display:flex;justify-content:space-between;align-items:center;color:#f8e4c1;font:700 9px/1 Rubik,sans-serif;letter-spacing:.045em;text-transform:uppercase}
+#lvlpct{font-variant-numeric:tabular-nums;color:#ffd35a}
+#lvlbar{flex:none;height:10px;min-height:10px;border-radius:6px;border:1px solid #a17d48;background:#272019;box-shadow:inset 0 1px 3px #0009}
+#lvlfill{position:relative;border-radius:5px;background:linear-gradient(90deg,#e78120,#ffc439 72%,#fff0a6);box-shadow:0 0 8px #ffad3d70;transition:width .15s linear}
+#lvlfill::after{content:"";position:absolute;inset:0 2px auto;height:1px;background:#fffad580}
+#lvlwrap.max #lvlfill{background:linear-gradient(90deg,#ffd35a,#fff3bc)}
+/* Sterowanie kamerą przy radarze. Powiększenie radaru przesuwa cały rząd. */
+#cameraTools{position:fixed;right:max(10px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 101px);display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}
+#cameraTools #mini{position:static;pointer-events:auto}
+#cameraControls{display:flex;gap:4px;pointer-events:none}
+#cameraControls button{position:static;pointer-events:auto;width:40px;height:40px;padding:0;margin:0;border:1px solid #c3a16e;border-radius:9px;
+ background:linear-gradient(#3d3933f2,#211e1cfa);box-shadow:0 2px 4px #0007;color:#fff0cd;font:800 19px Rubik,sans-serif;text-shadow:0 1px 2px #000;touch-action:manipulation}
+#cameraControls #zoom{font:400 13px Bungee,Rubik,sans-serif}
+#cameraControls button:active{transform:scale(.92);background:#58482f}
+#mission{top:calc(max(10px,env(safe-area-inset-top)) + 101px)}
+#cameraTools:has(#mini:not(.hide))~#toast{top:calc(max(10px,env(safe-area-inset-top)) + 247px)}
+#cameraTools:has(#mini.big:not(.hide))~#toast{top:calc(max(10px,env(safe-area-inset-top)) + 330px)}
+@media(max-height:500px) and (orientation:landscape){
+ #cameraTools{top:calc(max(10px,env(safe-area-inset-top)) + 94px)}
+ #cameraTools #mini{width:70px;height:70px}
+ #cameraTools #mini.big{width:120px;height:120px}
+ #cameraControls button{width:36px;height:36px}
+ #cameraTools:has(#mini:not(.hide))~#toast{top:calc(max(10px,env(safe-area-inset-top)) + 222px)}
+}
+@media(prefers-reduced-motion:reduce){#lvlfill,#mini{transition:none}}
 /* Online */
 #mapOnline{grid-column:1/-1;min-height:56px;color:#7fd6ff}
 .net-row{display:flex;gap:8px;align-items:center;margin:10px 0;color:var(--cream);font-size:14px}
@@ -400,13 +431,23 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
     <div id="time"><div class="lab">Czas</div><div class="big" id="timer">1:40</div></div>
     <button class="icon-button" id="pause" aria-label="Pauza i ustawienia" type="button"><span aria-hidden="true"></span></button>
   </div>
-  <div id="lvlwrap"><div id="lvltxt">Poziom 1</div><div id="lvlbar"><div id="lvlfill"></div></div></div>
+  <div id="lvlwrap">
+    <div id="lvltxt">POZ. <strong id="lvlNumber">1</strong></div>
+    <div id="lvltrack">
+      <div id="lvldetail"><span id="lvlNext">Do poziomu 2</span><span id="lvlpct">0%</span></div>
+      <div id="lvlbar" role="progressbar" aria-label="Doświadczenie do kolejnego poziomu" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="lvlfill"></div></div>
+    </div>
+  </div>
 </div>
 <button id="act" class="hide">Szarża</button>
-<button id="zoom" class="hide" type="button" aria-label="Oddal kamerę">1x</button>
-<button id="rotL" class="hide" type="button" aria-label="Obróć kamerę w lewo">⟲</button>
-<button id="rotR" class="hide" type="button" aria-label="Obróć kamerę w prawo">⟳</button>
-<button id="mini" class="hide" type="button" aria-label="Minimapa, dotknij aby powiększyć"><canvas id="miniC" width="200" height="200"></canvas></button>
+<div id="cameraTools">
+  <button id="mini" class="hide" type="button" aria-label="Minimapa, dotknij aby powiększyć"><canvas id="miniC" width="200" height="200"></canvas></button>
+  <div id="cameraControls" role="group" aria-label="Sterowanie kamerą">
+    <button id="rotL" class="hide" type="button" aria-label="Obróć kamerę w lewo">⟲</button>
+    <button id="zoom" class="hide" type="button" aria-label="Zmień przybliżenie kamery">1x</button>
+    <button id="rotR" class="hide" type="button" aria-label="Obróć kamerę w prawo">⟳</button>
+  </div>
+</div>
 <div id="film" class="hide" aria-hidden="true"><i></i><i></i></div>
 <div id="joy" class="hide"><div id="knob"></div></div>
 <div id="toast"></div>
@@ -4823,7 +4864,15 @@ function showMenu(view='mainMenu',focusId){
 function updHud(){
  {const st=fmt(score)+' zł',el=$('score');if(el.textContent!==st){el.textContent=st;el.style.fontSize=st.length>11?'13px':st.length>9?'15px':'';}}$('combo').textContent=combo>1?'x'+combo:'';
  const s=Math.max(0,Math.ceil(timeLeft));$('timer').textContent=roundFree?'∞':Math.floor(s/60)+':'+String(s%60).padStart(2,'0');$('time').classList.toggle('low',!roundFree&&s<=10);
- $('lvltxt').textContent=mode==='tornado'?'Poziom '+P.level+'/2':'Poziom '+P.level;const thresholds=roundThresholds(),lo=thresholds[P.level-1],hi=thresholds[P.level];$('lvlfill').style.width=(P.level>=roundLevelLimit()?100:Math.max(0,Math.min(100,(xp-lo)/(hi-lo)*100)))+'%';
+ const lim=roundLevelLimit(),maxLevel=P.level>=lim,thresholds=roundThresholds(),lo=thresholds[P.level-1],hi=thresholds[P.level];
+ const progress=maxLevel?100:Math.max(0,Math.min(100,(xp-lo)/(hi-lo)*100));
+ const percent=Math.floor(progress),number=$('lvlNumber'),target=$('lvlNext'),label=maxLevel?'Maksymalny poziom':'Do poziomu '+(P.level+1);
+ if(number.textContent!==String(P.level))number.textContent=P.level;
+ if(target.textContent!==label)target.textContent=label;
+ const pct=$('lvlpct'),pctText=maxLevel?'MAX':percent+'%';
+ if(pct.textContent!==pctText){pct.textContent=pctText;$('lvlbar').setAttribute('aria-valuenow',String(percent));}
+ $('lvlwrap').classList.toggle('max',maxLevel);
+ $('lvlfill').style.width=progress+'%';
  const a=$('act');a.classList.toggle('cd',P.cd>0);
 }
 
