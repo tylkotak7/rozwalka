@@ -249,3 +249,9 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 ## Rozdział II · Egipt
 
 Egipt otwiera się po zdobyciu trzech gwiazdek w Warszawie. To jedna runda z 10 misjami. Na bazarze są dzbany, skrzynie z pamiątkami i kramy z daktylami. Dalej czekają palmy, obeliski, brama Sfinksa i sam Sfinks. Przy piramidzie do rozbicia są paleniska, a w finale do podcięcia jest cokół Złotego Dzika. Do komnaty można wjechać od południa. Posąg i kolumny korzystają z istniejącej statyki i efektu domina. Karta Egiptu pokazuje kadr mapy. Egipt ma własną minimapę, motyw muzyczny i rekordy. Dotychczasowy warunek odblokowania Tornada nadal dotyczy sześciu polskich map.
+
+## Garaż 3D, globus i animacje menu
+
+Garaż pokazuje rzeczywisty model dzika z gry na obrotowej podstawie. Można go obracać przeciągnięciem lub przyciskami Przód/Bok/Tył i sprawdzać kolory przed zakupem. Podgląd ma niezależne kolory, więc przymierzanie niczego nie kupuje ani nie zmienia w grze. W razie braku pomocniczego renderera dostępny jest statyczny podgląd.
+
+W Mapach kampanii i Trybie swobodnym obracamy globus i wybieramy Polskę lub Egipt, również przez punkty na planecie. Każdy kraj pokazuje własne mapy. Warunek odblokowania Egiptu pozostaje taki sam. Globus i garaż współdzielą jeden pomocniczy renderer, który rysuje tylko na żądanie. Menu przechodzi między ekranami krótką animacją rozsypujących się kafelków, wyłączoną przy niskiej jakości i ograniczonym ruchu.

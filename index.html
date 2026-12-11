@@ -329,6 +329,22 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 .garage-views figcaption{font-size:10px;color:var(--cream)}
 .garage-model{width:100%;aspect-ratio:10/7;background:url(ui/garage.webp) var(--coat-pos,0%) 0/400% 200% no-repeat}
 .garage-model.side{background-position-y:100%}
+#garageCanvas,#globeCanvas{position:static;inset:auto;width:100%;height:auto;display:block;touch-action:none;border-radius:8px;cursor:grab}
+#garageCanvas{aspect-ratio:16/9;max-height:190px;background:radial-gradient(ellipse at 50% 44%,#5d4c3e,#18191b 75%)}
+#globeCanvas{aspect-ratio:7/5;max-height:340px;background:radial-gradient(ellipse at center,#284149,#11181e 75%)}
+#garageCanvas:active,#globeCanvas:active{cursor:grabbing}
+.garage-directions{display:flex;gap:5px;margin-top:3px}
+.garage-directions button{flex:1;padding:6px 3px;font:800 11px Rubik,sans-serif;border:1px solid #947248;border-radius:5px;background:#3a3128;color:#f4e1bf}
+#garagePreview .garage-hint,#worldMenu .world-hint{margin:3px 0;color:#d8c4a1;font-size:11px;text-align:center}
+#worldMenu{width:min(430px,100%);padding:14px;max-height:calc(100% - 20px)}
+#worldMenu h2{font-size:24px;margin:0 0 6px}
+.world-options{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:7px}
+.world-options button{min-height:72px;border-radius:8px;border:1px solid #755c3e;background:#292522;color:#f9e6c6;font:800 17px Rubik,sans-serif;padding:8px}
+.world-options button[aria-pressed="true"]{border:2px solid #ffd35a;background:#47351f}
+.world-options small{display:block;color:#dbc399;font:600 10px Rubik,sans-serif;margin-top:4px}
+#worldEnter{min-height:48px}
+#screenTransition{position:fixed;inset:0;width:100%;height:100%;z-index:2000;pointer-events:none}
+#upgradeShop #screenTransition{position:absolute}
 .coat-card .preview-coat{padding:0;min-height:44px;background-color:#262321;border:1px solid #796144;cursor:pointer}
 .preview-coat[aria-pressed="true"]{outline:2px solid var(--gold);outline-offset:-2px}
 #end .round-hero{position:static;inset:auto;width:100%;height:auto;max-height:17dvh;aspect-ratio:2.5/1;object-fit:cover;border:1px solid #8a7047;border-radius:8px;margin:6px 0 2px}
@@ -415,6 +431,18 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
       <button class="map mode-tile" id="demoBig" type="button"><span>DEMOLKA XL</span><span class="st" id="demoBigSt">100 s · 1,5× większe miasto</span></button>
     </div>
     <button class="btn alt" id="backFromDemo" type="button">Wróć</button>
+  </section>
+  <section id="worldMenu" class="card screen-card hide" aria-labelledby="worldTitle">
+    <h2 id="worldTitle" tabindex="-1">Wybierz kraj</h2>
+    <canvas id="globeCanvas" aria-label="Obracany globus z punktami Polski i Egiptu"></canvas>
+    <p id="globeFallback" class="world-hint hide">Podgląd 3D niedostępny. Wybierz kraj poniżej.</p>
+    <p class="world-hint">Przeciągnij globus albo wybierz kraj poniżej.</p>
+    <div class="world-options" role="group" aria-label="Kraje kampanii">
+      <button type="button" id="countryPoland" aria-pressed="true">Polska<small>6 map · rozdział I</small></button>
+      <button type="button" id="countryEgypt" aria-pressed="false">Egipt<small id="egyptStatus">Rozdział II</small></button>
+    </div>
+    <button class="btn play-btn" type="button" id="worldEnter">Wybierz mapę · <span id="worldSelected">Polska</span></button>
+    <button class="btn alt" type="button" id="worldBack">Wróć</button>
   </section>
   <section id="characterMenu" class="card screen-card hide" aria-labelledby="characterTitle">
     <h2 id="characterTitle" tabindex="-1">Kampania: wybierz mapę</h2>
@@ -541,7 +569,12 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
   <div id="shopList" class="shop-list" tabindex="0" role="region" aria-label="Lista ulepszeń"></div>
   <section class="garage hide" id="garagePreview" aria-labelledby="garageName">
     <h3 id="garageName"></h3>
-    <div class="garage-views">
+    <div id="garageLive">
+      <canvas id="garageCanvas" aria-label="Obracany model dzika w wybranym kolorze"></canvas>
+      <div class="garage-directions"><button type="button" id="garageFront">Przód</button><button type="button" id="garageSide">Bok</button><button type="button" id="garageBack">Tył</button></div>
+      <p class="garage-hint">Przeciągnij, żeby obrócić dzika</p>
+    </div>
+    <div class="garage-views hide" id="garageFallback">
       <figure><div class="garage-model" aria-hidden="true"></div><figcaption>Przód</figcaption></figure>
       <figure><div class="garage-model side" aria-hidden="true"></div><figcaption>Bok</figcaption></figure>
     </div>
@@ -3853,10 +3886,228 @@ const coatCards=boarCoats.map(coat=>{
  coatList.append(card);
  return {coat,choose,preview,cost:card.querySelector('.upgrade-cost')};
 });
+// Jeden pomocniczy renderer jest współdzielony przez garaż i globus.
+// Rysuje tylko po zmianie widoku, po przeciągnięciu lub zmianie koloru.
+let menu3dRenderer=null,menu3dFailed=false,garage3d=null,globe3d=null;
+let garageCoat=defaultCoat,garageAngle=.75,worldCountry='polska',worldFree=false;
+function drawMenu3D(canvas,preview){
+ if(menu3dFailed||!canvas.clientWidth||!canvas.clientHeight)return false;
+ try{
+  if(!menu3dRenderer){
+   menu3dRenderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'});
+   menu3dRenderer.outputColorSpace=THREE.SRGBColorSpace;
+   menu3dRenderer.toneMapping=THREE.ACESFilmicToneMapping;
+   menu3dRenderer.toneMappingExposure=1.12;
+   menu3dRenderer.domElement.addEventListener('webglcontextlost',()=>{menu3dFailed=true;});
+  }
+  const ratio=Math.min(devicePixelRatio,1.4);
+  const w=Math.round(canvas.clientWidth*ratio),h=Math.round(canvas.clientHeight*ratio);
+  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+  if(menu3dRenderer.domElement.width!==w||menu3dRenderer.domElement.height!==h)menu3dRenderer.setSize(w,h,false);
+  preview.camera.aspect=w/h;preview.camera.updateProjectionMatrix();
+  menu3dRenderer.render(preview.scene,preview.camera);
+  canvas.getContext('2d').drawImage(menu3dRenderer.domElement,0,0,w,h);
+  return true;
+ }catch(err){menu3dFailed=true;console.warn('Podgląd 3D niedostępny',err);return false;}
+}
+function makeGarage3D(){
+ const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(35,1,.1,20);
+ camera.position.set(0,1.55,4.7);camera.lookAt(0,.8,0);
+ const model=boar.clone(true),colors=[];
+ model.visible=true;model.position.set(0,0,0);model.rotation.set(0,0,0);model.scale.setScalar(1);
+ const pose=model.children[0],body=pose.children[0];
+ pose.position.set(0,0,0);pose.rotation.set(0,0,0);body.position.set(0,0,0);body.rotation.set(0,0,0);
+ body.children[0].rotation.set(0,0,0);
+ for(const leg of pose.children.slice(1)){leg.position.y=.5;leg.rotation.set(0,0,0);leg.scale.setScalar(1);}
+ model.traverse(mesh=>{
+  if(!mesh.isMesh)return;
+  const original=recolorMeshes.find(r=>r.attribute===mesh.geometry.getAttribute('color'));
+  if(original){mesh.geometry=mesh.geometry.clone();colors.push({attribute:mesh.geometry.getAttribute('color'),vertices:original.vertices});}
+ });
+ scene.add(model);
+ const floor=new THREE.Mesh(new THREE.CylinderGeometry(1.54,1.62,.18,32),new THREE.MeshLambertMaterial({color:0x68564a}));
+ floor.position.y=-.09;scene.add(floor);
+ const ring=new THREE.Mesh(new THREE.RingGeometry(1.28,1.39,32),new THREE.MeshBasicMaterial({color:0xe6ab49,side:THREE.DoubleSide}));
+ ring.rotation.x=-Math.PI/2;ring.position.y=.006;scene.add(ring);
+ const contact=new THREE.Mesh(new THREE.CircleGeometry(.87,24),new THREE.MeshBasicMaterial({color:0x33231c,transparent:true,opacity:.55}));
+ contact.rotation.x=-Math.PI/2;contact.scale.set(.8,1.25,1);contact.position.y=.012;scene.add(contact);
+ scene.add(new THREE.HemisphereLight(0xe4f2ff,0x6a4b31,2.15));
+ const key=new THREE.DirectionalLight(0xffdcad,3);key.position.set(3,5,4);scene.add(key);
+ const rim=new THREE.DirectionalLight(0x77c8ef,1.4);rim.position.set(-4,2,-3);scene.add(rim);
+ return {scene,camera,model,colors,coat:null};
+}
+function redrawGarage(){
+ if(!shopDialog.open||$('garagePreview').classList.contains('hide'))return;
+ if(!garage3d)garage3d=makeGarage3D();
+ if(garage3d.coat!==garageCoat){
+  const colors=boarCoats.find(c=>c.id===garageCoat).colors.map(c=>new THREE.Color(c));
+  for(const {attribute,vertices} of garage3d.colors){
+   for(let i=0;i<vertices.length;i+=3){
+    const c=colors[vertices[i+1]],shade=vertices[i+2];attribute.setXYZ(vertices[i],c.r*shade,c.g*shade,c.b*shade);
+   }
+   attribute.needsUpdate=true;
+  }
+  garage3d.coat=garageCoat;
+ }
+ garage3d.model.rotation.y=garageAngle;
+ const ok=drawMenu3D($('garageCanvas'),garage3d);
+ $('garageLive').classList.toggle('hide',!ok);$('garageFallback').classList.toggle('hide',ok);
+}
+function chooseGarageAngle(angle){garageAngle=angle;redrawGarage();}
+$('garageFront').onclick=()=>chooseGarageAngle(0);
+$('garageSide').onclick=()=>chooseGarageAngle(Math.PI/2);
+$('garageBack').onclick=()=>chooseGarageAngle(Math.PI);
+function installDrag(canvas,onMove,onTap){
+ let pointer=null,lastX=0,lastY=0,travel=0;
+ canvas.addEventListener('pointerdown',e=>{
+  if(pointer!==null)return;
+  pointer=e.pointerId;lastX=e.clientX;lastY=e.clientY;travel=0;
+  canvas.setPointerCapture(pointer);e.stopPropagation();
+ });
+ canvas.addEventListener('pointermove',e=>{
+  if(e.pointerId!==pointer)return;
+  const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;travel+=Math.hypot(dx,dy);
+  if(dx||dy)onMove(dx,dy);
+ });
+ canvas.addEventListener('pointerup',e=>{if(e.pointerId!==pointer)return;pointer=null;if(travel<5&&onTap)onTap(e);});
+ canvas.addEventListener('lostpointercapture',()=>{pointer=null;});
+}
+installDrag($('garageCanvas'),dx=>chooseGarageAngle(garageAngle+dx*.018));
+
+// Uproszczony, stylizowany globus. Punkty krajów mają współrzędne geograficzne.
+const worldCountries={
+ polska:{name:'Polska',lat:52,lon:19,maps:['zakopane','morze','port','poznan','krakow','warszawa']},
+ egipt:{name:'Egipt',lat:27,lon:30,maps:['egipt']}
+};
+function makeGlobe3D(){
+ const canvas=document.createElement('canvas');canvas.width=512;canvas.height=256;
+ const ctx=canvas.getContext('2d');ctx.fillStyle='#183b50';ctx.fillRect(0,0,512,256);
+ const px=lon=>(lon+180)*512/360,py=lat=>(90-lat)*256/180;
+ const land=[
+ [[-168,66],[-135,71],[-105,69],[-83,75],[-55,55],[-64,43],[-80,25],[-98,18],[-118,31],[-135,54]],
+ [[-81,10],[-65,12],[-48,1],[-34,-12],[-52,-34],[-68,-55],[-76,-27]],
+ [[-55,83],[-20,78],[-30,63],[-50,60]],
+ [[-9,36],[-9,43],[-2,43],[-5,48],[1,50],[5,52],[10,54],[9,57],[13,57],[19,60],[23,64],[22,68],[15,66],[10,61],[5,58],[7,64],[13,69],[26,71],[61,71],[91,77],[147,65],[178,52],[170,37],[145,45],[125,22],[107,9],[91,23],[78,7],[65,25],[56,25],[51,15],[43,12],[35,29],[36,36],[28,36],[26,40],[23,37],[20,40],[15,45],[12,45],[16,39],[13,38],[8,44],[3,43],[0,40]],
+ [[-17,14],[-13,26],[-6,35],[0,36],[10,37],[12,33],[19,31],[29,32],[34,31],[35,22],[44,12],[50,11],[42,0],[40,-10],[32,-26],[19,-35],[12,-29],[8,-17],[2,4],[-8,5]],
+ [[-10,51],[-6,56],[-4,57],[-1,53],[1,51]],[[-11,52],[-7,55],[-6,51]],[[-24,65],[-15,66],[-14,63]],
+ [[112,-12],[141,-10],[153,-26],[144,-39],[115,-35]],[[47,-14],[51,-19],[47,-27]],[[130,35],[145,45],[142,32]]
+ ];
+ ctx.fillStyle='#73936c';ctx.strokeStyle='#b5ae78';ctx.lineWidth=1.7;
+ for(const polygon of land){ctx.beginPath();polygon.forEach(([lon,lat],i)=>i?ctx.lineTo(px(lon),py(lat)):ctx.moveTo(px(lon),py(lat)));ctx.closePath();ctx.fill();ctx.stroke();}
+ ctx.strokeStyle='#e3c98d28';ctx.lineWidth=.6;
+ for(let lon=-150;lon<=150;lon+=30){ctx.beginPath();ctx.moveTo(px(lon),0);ctx.lineTo(px(lon),256);ctx.stroke();}
+ for(let lat=-60;lat<=60;lat+=30){ctx.beginPath();ctx.moveTo(0,py(lat));ctx.lineTo(512,py(lat));ctx.stroke();}
+ const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+ texture.magFilter=THREE.NearestFilter;texture.minFilter=THREE.LinearFilter;texture.generateMipmaps=false;
+ const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(34,1,.1,20);
+ camera.position.set(0,0,4.55);camera.lookAt(0,0,0);
+ const globe=new THREE.Group(),earth=new THREE.Mesh(new THREE.SphereGeometry(1.12,48,32),new THREE.MeshLambertMaterial({map:texture,flatShading:true}));
+ globe.add(earth);scene.add(globe);
+ scene.add(new THREE.HemisphereLight(0xc7edff,0x5c614b,2.1));
+ const sun=new THREE.DirectionalLight(0xffe4bb,2.5);sun.position.set(-3,4,5);scene.add(sun);
+ const pins=[];
+ for(const [id,c] of Object.entries(worldCountries)){
+  const lat=c.lat*Math.PI/180,phi=(c.lon+180)*Math.PI/180;
+  const direction=new THREE.Vector3(-Math.cos(phi)*Math.cos(lat),Math.sin(lat),Math.sin(phi)*Math.cos(lat));
+  const pin=new THREE.Mesh(new THREE.OctahedronGeometry(.1),new THREE.MeshBasicMaterial({color:0xffd16c}));
+  pin.position.copy(direction.multiplyScalar(1.19));pin.userData.country=id;
+  globe.add(pin);pins.push(pin);
+ }
+ return {scene,camera,globe,earth,pins,ray:new THREE.Raycaster(),pointer:new THREE.Vector2()};
+}
+function aimGlobe(id){
+ if(!globe3d)globe3d=makeGlobe3D();
+ const c=worldCountries[id];
+ globe3d.globe.rotation.set(c.lat*Math.PI/180,-Math.PI/2-c.lon*Math.PI/180,0,'XYZ');
+}
+function redrawGlobe(){
+ if($('worldMenu').classList.contains('hide'))return;
+ if(!globe3d)aimGlobe(worldCountry);
+ for(const pin of globe3d.pins){
+  const id=pin.userData.country;
+  pin.material.color.setHex(id===worldCountry?0xffd35a:id==='egipt'&&!mapUnlocked('egipt')?0x9ca7a5:0x87e4c8);
+  pin.scale.setScalar(id===worldCountry?1.25:1);
+ }
+ const ok=drawMenu3D($('globeCanvas'),globe3d);
+ $('globeFallback').classList.toggle('hide',ok);
+}
+function selectCountry(id,aim=true){
+ worldCountry=id;
+ if(aim)aimGlobe(id);
+ const egyptOpen=mapUnlocked('egipt');
+ $('countryPoland').setAttribute('aria-pressed',String(id==='polska'));
+ $('countryEgypt').setAttribute('aria-pressed',String(id==='egipt'));
+ $('egyptStatus').textContent=egyptOpen?'Mapa odblokowana':'Wymaga 3★ w Warszawie';
+ $('worldSelected').textContent=worldCountries[id].name;
+ $('worldEnter').disabled=id==='egipt'&&!egyptOpen;
+ redrawGlobe();
+}
+function openWorldMenu(free=false){
+ worldFree=free;worldCountry=mapId==='egipt'?'egipt':'polska';
+ $('worldTitle').textContent=free?'Wybierz kraj · tryb swobodny':'Wybierz kraj';
+ showMenu('worldMenu','worldTitle');selectCountry(worldCountry);
+}
+$('countryPoland').onclick=()=>selectCountry('polska');$('countryEgypt').onclick=()=>selectCountry('egipt');
+$('worldEnter').onclick=()=>{
+ if(worldCountry==='egipt'&&!mapUnlocked('egipt'))return;
+ if(worldCountry==='egipt')mapId='egipt';
+ else if(!worldCountries.polska.maps.includes(mapId))mapId=worldCountries.polska.maps.filter(mapUnlocked).at(-1)||'zakopane';
+ openCharacterMenu(worldFree);
+};
+$('worldBack').onclick=()=>showMenu('mainMenu','showCharacters');
+installDrag($('globeCanvas'),(dx,dy)=>{
+ if(!globe3d)return;
+ globe3d.globe.rotation.y+=dx*.009;
+ globe3d.globe.rotation.x=THREE.MathUtils.clamp(globe3d.globe.rotation.x+dy*.009,-1.3,1.3);redrawGlobe();
+},e=>{
+ if(!globe3d)return;
+ const rect=$('globeCanvas').getBoundingClientRect(),{ray,pointer,camera,pins,earth}=globe3d;
+ pointer.set((e.clientX-rect.left)/rect.width*2-1,1-(e.clientY-rect.top)/rect.height*2);
+ ray.setFromCamera(pointer,camera);
+ const hit=ray.intersectObjects([...pins,earth],false)[0];
+ if(hit?.object.userData.country)selectCountry(hit.object.userData.country,false);
+});
+
+// Krótki rozpad z lekkich kafelków, bez blokowania dotyku i bez opóźniania ekranów.
+const transitionCanvas=document.createElement('canvas');
+ transitionCanvas.id='screenTransition';transitionCanvas.setAttribute('aria-hidden','true');document.body.append(transitionCanvas);
+const transitionCtx=transitionCanvas.getContext('2d');
+const transitionTiles=Array.from({length:420},(_,i)=>({vx:Math.sin(i*7.18)*.8,vy:.35+Math.abs(Math.cos(i*3.77)),spin:Math.sin(i*2.56)*1.4}));
+let transitionFrame=0;
+function menuTransition(parent=document.body){
+ cancelAnimationFrame(transitionFrame);transitionCtx.clearRect(0,0,transitionCanvas.width,transitionCanvas.height);
+ if(reducedMotion.matches||prefs.quality==='low'||quality===0){transitionCanvas.classList.add('hide');return;}
+ parent.append(transitionCanvas);transitionCanvas.classList.remove('hide');
+ const rect=parent===document.body?{width:innerWidth,height:innerHeight}:parent.getBoundingClientRect();
+ transitionCanvas.width=Math.max(1,Math.round(rect.width));transitionCanvas.height=Math.max(1,Math.round(rect.height));
+ const size=Math.max(24,Math.min(transitionCanvas.width,transitionCanvas.height)/10);
+ const columns=Math.ceil(transitionCanvas.width/size),rows=Math.ceil(transitionCanvas.height/size);
+ const w=transitionCanvas.width/columns,h=transitionCanvas.height/rows,start=performance.now();
+ function paint(now){
+  const t=Math.min(1,Math.max(0,(now-start)/280)),g=transitionCtx;
+  g.clearRect(0,0,transitionCanvas.width,transitionCanvas.height);
+  for(let i=0;i<Math.min(columns*rows,transitionTiles.length);i++){
+   const tile=transitionTiles[i],p=THREE.MathUtils.clamp((t-i%4*.035)/.86,0,1);
+   if(p>=1)continue;
+   g.save();g.translate((i%columns+.5)*w+tile.vx*w*3*p,(Math.floor(i/columns)+.5)*h+tile.vy*h*3*p*p);g.rotate(tile.spin*p);
+   const size=1-p*.48;g.scale(size,size);g.globalAlpha=(1-p)*.88;
+   g.fillStyle=i%7===0?'#d5a044':'#51463b';g.fillRect(-w*.5,-h*.5,w,h);
+   g.fillStyle='#e2c38b';g.fillRect(-w*.5,-h*.5,w,Math.max(2,h*.10));
+   g.fillStyle='#29231e';g.fillRect(w*.38,-h*.4,w*.12,h*.9);
+   g.restore();
+  }
+  if(t<1)transitionFrame=requestAnimationFrame(paint);
+  else{transitionCanvas.classList.add('hide');transitionFrame=0;}
+ }
+ transitionFrame=requestAnimationFrame(paint);
+}
+transitionCanvas.classList.add('hide');
+addEventListener('resize',()=>{redrawGarage();redrawGlobe();});
+
 function viewGarageCoat(id){
  const garage=$('garagePreview'),index=boarCoats.findIndex(c=>c.id===id);
  garage.style.setProperty('--coat-pos',(index*100/(boarCoats.length-1))+'%');
- $('garageName').textContent=boarCoats[index].name;
+ $('garageName').textContent=boarCoats[index].name;garageCoat=id;redrawGarage();
  for(const {coat,preview} of coatCards)preview.setAttribute('aria-pressed',String(coat.id===id));
 }
 function renderShop(){
@@ -3912,7 +4163,7 @@ async function chooseCoat(coat,button){
  });
  purchasePending=false;
  applyBoarCoat(wallet.boarCoat);
- renderShop();
+ viewGarageCoat(wallet.boarCoat);renderShop();
  shopStatus.textContent=changed?(bought?'Kupiono i założono: ':'Założono: ')+coat.name:'Wybór niedostępny. Sprawdź saldo.';
  (button.disabled?$('closeShop'):button).focus({preventScroll:true});
 }
@@ -3923,6 +4174,8 @@ function showShopSection(coats){
  shopList.classList.toggle('hide',coats);
  coatList.classList.toggle('hide',!coats);
  $('garagePreview').classList.toggle('hide',!coats);
+ if(coats)redrawGarage();
+ if(shopDialog.open)menuTransition(shopDialog);
  shopStatus.textContent='';
 }
 shopUpgradesTab.onclick=()=>showShopSection(false);
@@ -3935,7 +4188,9 @@ function openShop(event){
  showShopSection(event?.currentTarget===$('showUpgrades'));
  shopList.scrollTop=coatList.scrollTop=0;
  shopDialog.showModal();
+ redrawGarage();menuTransition(shopDialog);
 }
+shopDialog.addEventListener('close',()=>menuTransition());
 shopDialog.addEventListener('cancel',e=>{if(purchasePending)e.preventDefault();});
 addEventListener('storage',e=>{
  if((e.key===WALLET_KEY||e.key===null)&&shopDialog.open){readWallet();renderShop();}
@@ -3981,6 +4236,8 @@ function renderRecords(){recMap=REC_MAPS.some(m=>m[0]===mapId)?mapId:'zakopane';
 }
 
 function showMenu(view='mainMenu',focusId){
+ const changing=state!=='menu'||$(view).classList.contains('hide');
+ const loaded=$('loading').classList.contains('hide')&&(!$('menu').classList.contains('hide')||state==='end');
  state='menu';
  $('end').classList.add('hide');
  const menu=$('menu');
@@ -3988,6 +4245,7 @@ function showMenu(view='mainMenu',focusId){
  if(view==='recordsMenu')renderRecords();
  if(view==='mainMenu')updateCampaignHome();
  menu.classList.remove('hide');
+ if(changing&&loaded)menuTransition();
  if(focusId)$(focusId).focus({preventScroll:true});
 }
 
@@ -4032,7 +4290,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1211-egipt-2';
+const BUILD='1211-menu-3d';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -4243,9 +4501,11 @@ function startGame(m,free=false){
  if(mapId==='warszawa'){P.x=P.px=0;P.z=P.pz=-8;}
  if(mapId==='egipt'){P.x=P.px=0;P.z=P.pz=40;}
  cracking.length=0;bossReset();metro.x=-70;metro.dir=1;metro.wait=3;metro.dead=0;metro.on=true;score=0;combo=0;comboT=0;maxCombo=0;destroyed=0;timeLeft=mapId==='mega'?100:mapId==='miasto'?70:GAME_T+5*roundUpgrades.time;xpBoost=isDemo()?3.2:mapId==='egipt'?3.4:1;demoTotal=Math.max(1,objs.reduce((a,o)=>a+o.total,0));
+ const fromMenu=state==='menu'||state==='end';
  state='play';$('menu').classList.add('hide');$('end').classList.add('hide');$('hud').classList.remove('hide');$('act').classList.remove('hide');$('mini').classList.remove('hide');$('zoom').classList.remove('hide');$('rotL').classList.remove('hide');$('rotR').classList.remove('hide');camYaw=camYawT=0;
  $('act').textContent=m==='dzik'?'Szarża':'Wir';$('act').classList.toggle('dzik',m==='dzik');
  resetMissions();resetChase();
+ if(fromMenu)menuTransition();
  $('mission').classList.toggle('hide',roundFree);
  updHud();
  syncAudio();syncGameplay();
@@ -4281,7 +4541,7 @@ function endGame(){
  updateNextMap();
  roundHero.classList.toggle('hide',heroBest<0);
  $('newRecord').classList.toggle('hide',!newScore);
- $('end').classList.remove('hide');
+ $('end').classList.remove('hide');menuTransition();
  $('rank').focus({preventScroll:true});
 }
 // Trasa rysuje się w przyspieszeniu (3 s), z kropką dzika na czele.
@@ -4444,14 +4704,14 @@ function openCharacterMenu(free){
  freeSelect=free;
  if(isDemo()||!mapUnlocked(mapId))mapId=campaignTarget();
  $('characterMenu').classList.toggle('free-select',free);
- $('characterTitle').textContent=free?'Tryb swobodny':'Mapy kampanii';
+ $('characterTitle').textContent=(free?'Tryb swobodny · ':'')+(mapId==='egipt'?'Egipt':'Polska');
  renderMaps();
  showMenu('characterMenu','characterTitle');
 }
-$('showCharacters').onclick=()=>openCharacterMenu(false);
-$('showFreeMode').onclick=()=>openCharacterMenu(true);
+$('showCharacters').onclick=()=>openWorldMenu(false);
+$('showFreeMode').onclick=()=>openWorldMenu(true);
 $('showRecords').onclick=()=>showMenu('recordsMenu','recordsTitle');
-$('backFromCharacters').onclick=()=>showMenu('mainMenu','showCharacters');
+$('backFromCharacters').onclick=()=>openWorldMenu(freeSelect);
 $('backFromRecords').onclick=()=>showMenu('mainMenu','showRecords');
 // ===== Kampania: gwiazdki na mapach odblokowują kolejne rozdziały =====
 // 1 gwiazdka za 3 misje, 2 za 6 misji, 3 za finał. Kolejna mapa wymaga 2 gwiazdek na poprzedniej.
@@ -4487,6 +4747,7 @@ function updateNextMap(){
 }
 function renderMaps(){const st=loadStars(),best=loadMapBest();
  for(const[id,btn]of Object.entries(MAP_BTN)){const b=$(btn),ok=mapUnlocked(id),n=MAPS[id].need;
+  b.classList.toggle('hide',id!=='miasto'&&(id==='egipt')!==(mapId==='egipt'));
   b.classList.toggle('locked',!ok);b.classList.toggle('on',id===mapId);b.setAttribute('aria-pressed',String(id===mapId));
   b.innerHTML='';const t=document.createElement('span');t.textContent=MAPS[id].name;const s2=document.createElement('span');s2.className='st';
   if(id==='miasto'){t.textContent='DEMOLKA';s2.textContent='70 s · '+starStr(st[id]);b.append(t,s2);continue;}
@@ -4534,7 +4795,7 @@ const STORY={egipt:{img:'ui/egipt.webp',pages:[
  ['Powrót do wioski','Super Dzik pędzi z powrotem pod Gubałówkę. Baca kiwa głową z uśmiechem. Tu kończy się podróż po Polsce. Dzik wkrótce ruszy w świat.']]}};
 let storyK=null,storyI=0,storyCb=null;
 function storyShow(){const S=STORY[storyK],pg=S.pages[storyI];$('storyStep').textContent=(storyI+1)+'/'+S.pages.length;$('storyTitle').textContent=pg[0];$('storyText').textContent=pg[1];$('storyNext').textContent=storyI<S.pages.length-1?'Dalej':((storyK==='intro'||storyK==='egipt')?'Zaczynamy!':'Zamknij');}
-function showStory(k,cb){storyK=k;storyI=0;storyCb=cb||null;const im=$('storyImg');im.style.display='';im.src=STORY[k].img;storyShow();$('story').classList.remove('hide');try{$('storyTitle').focus({preventScroll:true});}catch(e){}}
+function showStory(k,cb){storyK=k;storyI=0;storyCb=cb||null;const im=$('storyImg');im.style.display='';im.src=STORY[k].img;storyShow();$('story').classList.remove('hide');menuTransition();try{$('storyTitle').focus({preventScroll:true});}catch(e){}}
 function closeStory(){$('story').classList.add('hide');try{localStorage.setItem('rozwalka_'+storyK,'1');}catch(e){}const cb=storyCb;storyCb=null;if(cb)cb();}
 $('storyNext').onclick=()=>{if(storyI<STORY[storyK].pages.length-1){storyI++;storyShow();}else closeStory();};
 $('storySkip').onclick=closeStory;
