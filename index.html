@@ -985,7 +985,7 @@ sun.shadow.bias=-0.0006;sun.shadow.normalBias=0.035;scene.add(sun,sun.target);
 // Klimat każdej mapy: pora dnia, kierunek i barwa słońca, chłodne cienie od nieba.
 const skyColors={
  magia:{night:1,horizon:0x5274ac,zenith:0x060b28,sun:0xc2dcff,hemi:0x8caaf5,ground:0x544d87,light:0xaccaff,hemiI:1.04,sunI:1.16,dir:[-.25,.76,-1],exp:1.08},
- japonia:{night:1,horizon:0xb45b96,zenith:0x17153a,sun:0xff9dda,hemi:0xbdd5ff,ground:0xb079ba,light:0x91bcff,hemiI:1.04,sunI:1.34,dir:[-.6,.7,.4],exp:1.12},
+ japonia:{night:1,horizon:0x604983,zenith:0x110e33,sun:0xff9dda,hemi:0xbdd5ff,ground:0xb079ba,light:0x91bcff,hemiI:1.04,sunI:1.34,dir:[-.6,.7,.4],exp:1.12},
  francja:{horizon:0xf5cbb4,zenith:0x769bd2,sun:0xffe4ad,hemi:0xb6d1f3,ground:0xa79c80,light:0xffd3a0,hemiI:1.42,sunI:2.6,dir:[-.72,.62,.38],exp:1.0},
  egipt:{horizon:0xffc28c,zenith:0x6399d1,sun:0xffd697,hemi:0xb4cdf2,ground:0xb69662,light:0xffcd86,hemiI:1.28,sunI:2.9,dir:[-0.64,0.53,0.55],exp:0.97},
  mega:{horizon:0xffc58e,zenith:0x5b8ed2,sun:0xffe0aa,hemi:0xb1cdf4,ground:0x8a9569,light:0xffcb91,hemiI:1.36,sunI:2.75,dir:[0.62,0.85,0.45],exp:1.0},
@@ -998,7 +998,111 @@ const skyColors={
  port:{horizon:0xffad74,zenith:0x47699a,sun:0xffcf8a,hemi:0xa9c1e8,ground:0x887d6b,light:0xffb36f,hemiI:1.43,sunI:2.95,dir:[0.8,0.7,0.35],exp:1.08}
 };
 const sunDir=new THREE.Vector3(0.72,0.5,0.48).normalize();
-const skyUniforms={lunar:{value:0},drift:{value:0},
+// Jedna tekstura horyzontu, odświeżana przy zmianie scenerii.
+const skyline=document.createElement('canvas');
+skyline.width=4096;skyline.height=384;
+const backdrop=new THREE.CanvasTexture(skyline);
+backdrop.colorSpace=THREE.SRGBColorSpace;backdrop.wrapS=THREE.RepeatWrapping;
+let horizonMap='';
+function paintHorizon(id){
+ if(id===horizonMap||id==='magia')return;
+ horizonMap=id;
+ const g=skyline.getContext('2d'),W=skyline.width,H=skyline.height;
+ let seed=127;
+ for(const letter of id)seed=seed*31+letter.charCodeAt(0)|0;
+ const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+ const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+ function poly(c,...v){
+  g.fillStyle=c;g.beginPath();g.moveTo(v[0],v[1]);
+  for(let i=2;i<v.length;i+=2)g.lineTo(v[i],v[i+1]);
+  g.closePath();g.fill();
+ }
+ g.clearRect(0,0,W,H);g.save();g.translate(0,H-52);g.scale(1,-1);
+ const coast=id==='morze'||id==='port',desert=id==='egipt',alps=id==='zakopane';
+ const tokyo=id==='japonia',high=tokyo||id==='warszawa'||id==='mega';
+ const village=id==='miasto',dark=skyColors[id].night>0;
+ const sea=x=>coast&&Math.cos(x*2*Math.PI/W)>.03;
+ const palette=alps?['#a7b6d2','#728bad','#425c78']:desert?['#edb974','#d38b54','#ae6244']:dark?['#574975','#35375b','#1d2241']:village?['#9aa78a','#748b72','#426458']:['#ac93a0','#827992','#535475'];
+ for(let layer=0;layer<3;layer++){
+  let prev;
+  for(let x=0;x<=W;x+=4){
+   const a=x*2*Math.PI/W+layer*2;
+   let h=(alps?173:desert?66:village?80:47)*(1-layer*.29)*(1+.22*Math.cos(9*a)+.14*Math.sin(23*a)+.08*Math.sin(41*a));
+   if(alps)h+=10*Math.sin(52*a)+5*Math.cos(103*a)+2*Math.sin(201*a);
+   if(coast)h*=Math.max(0,Math.min(1,-Math.cos(x*2*Math.PI/W)*5));
+   if(x&&h>0){
+    poly(palette[layer],x-4,-52,x-4,prev,x,h,x,-52);
+    if(alps&&layer<2){
+     const snow=Math.max(0,h-125+layer*33+12*Math.sin(a*67));
+     rect(x-4,h-snow,4.2,snow,h>prev?'#fff2e1':'#cbd7eb');
+    }
+   }
+   prev=h;
+  }
+ }
+ if(desert){
+  for(let x=205;x<W-180;x+=631){
+   for(const [dx,h] of [[135,111],[0,166],[-124,84]]){
+    const u=x+dx;
+    poly('#93503b',u-h,16,u,h,u+h,16);poly('#ffc479',u-h,16,u,h,u+h*.31,16);
+   }
+  }
+  for(let x=0;x<W;x+=5)rect(x,-52,5,85+15*Math.sin(x*8*Math.PI/W),'#d89554');
+ }else if(alps||village){
+  for(let x=0;x<W;x+=5){
+   const h=12+rand()*29+(alps?21:8)*(1+Math.sin(10*Math.PI*x/W));
+   poly(alps?'#2d495e':'#334f48',x-11,0,x,h,x+11,0);
+   if(village&&x%160===0&&rand()<.48){
+    rect(x,0,9,65,'#765848');poly('#514242',x-4,65,x+5,95,x+13,65);
+    for(let i=0;i<4;i++){g.save();g.translate(x+5,64);g.rotate(i*Math.PI/2+.5);rect(0,0,3,33,'#fce2b1');g.restore()}
+   }
+  }
+ }else{
+  for(let layer=1;layer<=2;layer++){
+   for(let x=0;x<W;){
+    const w=14+Math.floor(rand()*31),h=Math.floor((high?54+rand()*155:29+rand()*54)*(layer===1?1:.73));
+    if(!sea(x)){
+     const c=palette[layer],accent=tokyo?['#4beeff','#ff469e','#f3e671'][Math.floor(rand()*3)]:dark?'#ffd18a':'#ffe1ac';
+     rect(x,-52,w,h+52,c);rect(x,h-2,w*.24,2-h,'#16234336');
+     if(high){
+      rect(x+w*.2,h,w*.6,rand()*18,c);
+      if(rand()<.38){rect(x+w*.5,h,2,34,c);rect(x+w*.5,h+34,2,3,'#ff5537')}
+      if(tokyo||rand()<.25)rect(x,h-4,w,3,accent);
+      if(tokyo)rect(x+3,10,2,h-12,accent);
+     }else{
+      const roof=id==='francja'?'#46516a':id==='krakow'?'#924e49':c;
+      poly(roof,x-2,h,x+w*.25,h+12,x+w*.75,h+12,x+w+2,h);
+      rect(x+w*.7,h,4,18,roof);
+      if(rand()<.19&&!coast){
+       rect(x,h,12,32,c);poly(roof,x-3,h+32,x+6,h+70,x+15,h+32);
+       rect(x+5,h+68,2,10,c);
+      }
+     }
+     for(let i=6;i<w-3;i+=6)for(let y=8;y<h-8;y+=8)if(rand()<.38)rect(x+i,y,3,4,accent);
+    }
+    x+=w+Math.floor(rand()*5);
+   }
+  }
+ }
+ if(coast){
+  rect(0,-52,W,60,id==='port'?'#566385':'#488eb2');
+  for(let x=54;x<W-65;x+=155+rand()*184)if(sea(x)){
+   g.save();g.translate(x,5);const size=.54+rand()*.65;g.scale((rand()<.5?-1:1)*size,size);g.translate(-x,-5);
+   if(id==='morze'){
+    poly('#edf6ff',x,12,x,62,x-28,12);poly('#fff1d2',x+3,12,x+3,50,x+22,12);
+    poly('#304968',x-34,12,x+29,12,x+19,3,x-26,3);
+   }else{
+    const c='#433e59';
+    rect(x,0,8,121,c);rect(x-25,85,142,7,c);rect(x+97,45,2,40,c);
+    poly(c,x,121,x+116,92,x+100,92,x,118);
+    rect(x+88,35,20,10,c);rect(x-16,0,42,12,c);
+   }
+   g.restore();
+  }
+ }
+ g.restore();backdrop.needsUpdate=true;
+}
+const skyUniforms={panorama:{value:backdrop},lunar:{value:0},drift:{value:0},
  horizon:{value:new THREE.Color()},zenith:{value:new THREE.Color()},sunTint:{value:new THREE.Color()},sunDir:{value:sunDir},night:{value:0}
 };
 const skyDome=new THREE.Mesh(new THREE.SphereGeometry(1,20,12),new THREE.ShaderMaterial({
@@ -1013,6 +1117,7 @@ const skyDome=new THREE.Mesh(new THREE.SphereGeometry(1,20,12),new THREE.ShaderM
  `,
  fragmentShader:`
   uniform vec3 horizon,zenith,sunTint,sunDir;
+  uniform sampler2D panorama;
   uniform float lunar,drift;
   float noiseMoon(vec2 p){
    vec2 i=floor(p),f=fract(p);
@@ -1057,6 +1162,16 @@ const skyDome=new THREE.Mesh(new THREE.SphereGeometry(1,20,12),new THREE.ShaderM
    color+=sunTint*pow(sd,180.0)*1.4;
    if(night>0.0){vec3 q=floor(dir*260.0);float h=fract(sin(dot(q,vec3(12.9898,78.233,37.719)))*43758.5453);color+=vec3(step(0.9965,h)*smoothstep(0.05,0.3,dir.y)*night*0.9);}
    if(lunar>.5)color=moonSky(dir);
+   else{
+    vec2 wind=vec2(dir.x+dir.z*.62,dir.y*4.)*4.+vec2(drift,0.);
+    float clouds=.69*noiseMoon(wind)+.31*noiseMoon(wind*2.7);
+    color=mix(color,mix(horizon,sunTint,.42),.46*smoothstep(.53,.91,clouds));
+    if(dir.y<.51){
+     vec2 uv=vec2(atan(dir.x,-dir.z)/6.2831853,(dir.y*652.+52.)/384.);
+     vec4 ridge=texture2D(panorama,uv);
+     color=mix(color,mix(ridge.rgb,horizon,.12),ridge.a);
+    }
+   }
    gl_FragColor=vec4(color,1.0);
    #include <tonemapping_fragment>
    #include <colorspace_fragment>
@@ -1065,6 +1180,7 @@ const skyDome=new THREE.Mesh(new THREE.SphereGeometry(1,20,12),new THREE.ShaderM
 }));
 skyDome.frustumCulled=false;skyDome.renderOrder=1000;scene.add(skyDome);
 function setSkyLook(id){
+ paintHorizon(id);
  const look=skyColors[id];
  skyUniforms.horizon.value.setHex(look.horizon);
  skyUniforms.zenith.value.setHex(look.zenith);
@@ -1239,6 +1355,7 @@ function fitVoxelShadows(){
  sun.shadow.normalBias=quality===3?0.025:0.035;
 }
 function render(){
+ if(!reducedMotion.matches)skyUniforms.drift.value=clock*.022;
  renderWeather();
  fitVoxelShadows();
  renderPoznanNeons();
@@ -1921,7 +2038,7 @@ function buildAcademy(){
 }
 function updateMagic(dt){
  const a=arcane;
- if(!reducedMotion.matches)skyUniforms.drift.value=clock*.022;
+
  if(!reducedMotion.matches){steam(clock);candles.position.y=Math.sin(clock*1.9)*.35;}
  else vapor.visible=!!locomotive&&!locomotive.done&&!locomotive.collapsed;
  if(!reducedMotion.matches)for(const p of runes)p.rotation.z+=dt*.48;
