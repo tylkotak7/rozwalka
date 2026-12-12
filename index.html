@@ -1566,7 +1566,7 @@ scene.add(academy);academy.visible=false;academy.add(mage);
 const islands=[[0,0],[0,48],[-48,0],[-26,48],[0,17]];
 const gates=[[-13,48,-48,13,0x52faff],[13,48,48,13,0xff75dc],[-48,-13,-10,-48,0x93ff79],[48,-13,10,-48,0xffbc47]];
 
-const pads=[],arcane={xp:0,lock:0,t:0,x:0,z:0};
+const runes=[],pads=[],arcane={xp:0,lock:0,t:0,x:0,z:0};
 function onIsland(x,z){
  return Math.abs(x)<=71&&Math.abs(z)<=71;
 
@@ -1586,6 +1586,16 @@ const spell=halo(0,.15,0,3.8,0xffdf74);
  plane(76,48,0,-43,0x928e97,.02,'stone');
  for(const [w,d,x,z] of [[9,120,0,0],[94,8,0,0],[52,7,-24,48],[7,65,-48,20],[40,6,-17,32]])
   plane(w,d,x,z,0xb39c89,.03,'stone');
+ plane(23,46,-60,46,0xd7e3eb,.021);
+ plane(23,23,-25,15,0xd7e3eb,.021);
+ plane(6,68,-63,36,0x514745,.04,'stone');
+ for(const s of [-1,1])plane(.36,68,-63+s*1.35,36,0xafaca3,.06);
+ for(let j=0;j<34;j++)plane(4.5,.55,-63,3+j*2,0x885031,.05);
+ for(const [r,c,y] of [[1.05,0xe3c996,.04],[1,0x42c8cc,.05],[.91,0x288eac,.06],[.72,0x276599,.07]]){
+  const water=halo(46,y,52,1,c);
+  water.geometry.dispose();water.geometry=new THREE.CircleGeometry(1,28);water.scale.set(21*r,16*r,1);
+ }
+ for(let i=0;i<26;i++)plane(1+i%3,.16,46+Math.sin(i*7)*15,52+Math.cos(i*5)*9,0x85e1ef,.08);
  // Pasiaste boisko, obrys owalu i linia środkowa.
  plane(40,66,48,0,0x26604b,.035);
  for(let i=0;i<10;i++)plane(32,5.6,48,i*5.6-25.2,i%2?0x47975e:0x549f67,.04);
@@ -1598,6 +1608,12 @@ const spell=halo(0,.15,0,3.8,0xffdf74);
  for(const [x,z,a,b,c] of gates)for(const [u,v] of [[x,z],[a,b]]){
   pads.push({x:u,z:v,a:u===x?a:x,b:u===x?b:z,ring:halo(u,.11,v,2.4,c)});
   halo(u,.12,v,1.55,c);
+  const portal=new THREE.Mesh(new THREE.TorusGeometry(2.4,.16,5,16),new THREE.MeshBasicMaterial({color:c}));
+  portal.position.set(u,2.4,v);academy.add(portal);runes.push(portal);
+  for(let i=0;i<8;i++){
+   const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.34),portal.material);
+   gem.position.set(2.87*Math.cos(i*Math.PI/4),2.87*Math.sin(i*Math.PI/4),0);portal.add(gem);
+  }
   for(const s of [-1,1])box3(.45,2.6,.45,c,u+2.55*s,1.3,v,academy);
  }
  // Wędrowny mag w kapeluszu, z kryształem na lasce.
@@ -1607,12 +1623,13 @@ const spell=halo(0,.15,0,3.8,0xffdf74);
  for(let i=0;i<5;i++)box3(i?1.8-i*.3:2.55,.4,i?1.8-i*.3:2.55,i===1?0xffbe38:0x562b98,i*.1,3+i*.4,0,mage);
  box3(.22,3.1,.22,0xae6736,1.2,1.6,.2,mage);box3(.62,.65,.62,0x51ffff,1.2,3.4,.2,mage);
 }
-const relics=[],magicStars=new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshBasicMaterial({color:0xc2aaff}),320);
+
+const relics=[],magicStars=new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshBasicMaterial({color:0xffed94}),320);
 magicStars.frustumCulled=false;academy.add(magicStars);
 const starPose=new THREE.Object3D();
 for(let i=0;i<320;i++){
  const x=150*((i*.618034)%1)-75,z=150*((i*.33179)%1)-75;
- starPose.position.set(x,onIsland(x,z)?-4:.4+2*(i%13)/13,z);
+ starPose.position.set(x,1+9*(i%13)/13,z);
  starPose.scale.setScalar(.08+.06*(i%4));starPose.updateMatrix();magicStars.setMatrixAt(i,starPose.matrix);
 }
 for(const [x,z,height,name] of [[-48,0,17,'Archiwum'],[48,31,21,'Wieża gwiazd'],[0,-48,33,'Iglica Zaćmienia']]){
@@ -1631,6 +1648,29 @@ for(const [x,z,height,name] of [[-48,0,17,'Archiwum'],[48,31,21,'Wieża gwiazd']
    const hoop=new THREE.Mesh(new THREE.TorusGeometry(x?3.5+i*.38:3.8+i*.36,.11,5,40),new THREE.MeshBasicMaterial({color:i===1?0xffbe55:0xd69dff}));
    hoop.rotation.x=x?i*1.08:i*.18;hoop.rotation.y=i*.4;g.add(hoop);
   }
+ }
+}
+const vapor=new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshBasicMaterial({color:0xe4ddff,transparent:true,opacity:.48,depthWrite:false}),10);
+vapor.frustumCulled=false;academy.add(vapor);
+let locomotive;
+function steam(t){
+ vapor.visible=!!locomotive&&!locomotive.done&&!locomotive.collapsed;
+ if(!vapor.visible)return;
+ for(let i=0;i<10;i++){
+  const f=(i/10+t*.23)%1;
+  starPose.position.set(-62.75+Math.sin(10*f)*f,7.9+f*7,26.25+f*f*6);
+  starPose.scale.setScalar((.75+f*2)*(1-f**6));starPose.updateMatrix();vapor.setMatrixAt(i,starPose.matrix);
+ }
+ vapor.instanceMatrix.needsUpdate=true;
+}
+const candles=new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshBasicMaterial(),84);
+academy.add(candles);
+for(let i=0;i<42;i++){
+ const x=(i%2?1:-1)*(2.6+Math.sin(i)*1.3),z=18+i*1.15,y=4.2+Math.sin(i*1.7);
+ for(let j=0;j<2;j++){
+  starPose.position.set(x,y+.6*j,z);starPose.scale.set(.25,j?.36:.8,.25);
+  starPose.updateMatrix();candles.setMatrixAt(i*2+j,starPose.matrix);
+  candles.setColorAt(i*2+j,new THREE.Color(j?0xffa51b:0xffefcb));
  }
 }
 function buildAcademy(){
@@ -1714,11 +1754,110 @@ function buildAcademy(){
  }
  hall(0,-37,24,21,26,5,slate,'Wielka sala');
  tower(0,-48,9,54,6,0x582e88,'Iglica Zaćmienia');
+ // Wieżyczki ze strzelistymi hełmami, chorągwiami i złotymi iglicami.
+ function spire(x,z,h,c){
+  const o=obj('Wieżyczka',4,5,.36);
+  for(let y=0;y<h+12;y++){
+   const r=y<h?3:Math.max(0,4-Math.floor((y-h)/2));
+   for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++){
+    if(Math.max(Math.abs(i),Math.abs(j))!==r)continue;
+    const glow=y<h&&y%9>4&&(i===0||j===0);
+    put(o,x,z,i,y,j,paint(glow||y===h+11?0xffdc73:y>=h?c:y%9?stone:slate,glow?LIGHT:BRICK));
+   }
+  }
+  for(let i=1;i<=5;i++)for(let j=0;j<4;j++)if(i+j<7)put(o,x,z,i,h+11-j,0,paint(i===1?0xffca45:0xb02649,WOOD));
+ }
+ for(const s of [-1,1]){
+  for(const [x,z,h] of [[15,-27,36],[23,-27,26],[11,-36,45],[11,-56,49],[22,-60,32],[30,-34,29],[30,-53,34]])
+   spire(s*x,z,h,h%2?0x473673:teal);
+  hall(s*5,-57,12,12,31,5,teal,'Kaplica');
+  for(const x of [6,30]){
+   const banner=obj('Sztandar',4,4,.45);
+   for(let i=-2;i<=2;i++)for(let y=0;y<14;y++)
+    put(banner,s*x,-20,i,y,0,paint(Math.abs(i)===2||Math.abs(i)+Math.abs(y-8)===2?0xffcc48:s<0?0xb42345:0x295499,WOOD));
+  }
+ }
+ // Arkada z zegarem nad przejazdem.
+ const arch=obj('Brama zegarowa',4,5,.38);
+ for(let i=-6;i<=6;i++)for(let y=0;y<=24;y++){
+  if(y<15-Math.max(0,Math.abs(i)-3)*2&&i!==-6&&i!==6)continue;
+  const r=Math.hypot(i,y-19);
+  put(arch,0,-21.5,i,y,0,paint(r<4?(i===0&&y>=19||i>=0&&y===19?slate:0xffe6a3):r<5?0xd59329:y===24?teal:stone,r<4?LIGHT:BRICK));
+ }
+ // Uliczki i targ alchemików.
+ for(const [n,[x,z]] of [[-48,32],[-39,31],[-30,32],[-21,31],[-19,65],[-29,65],[-39,65],[-49,64],[-19,18],[-28,17],[-26,8],[-19,8],[19,31],[19,40],[19,56],[19,65],[-49,-24]].entries()){
+  hall(x,z,10,9,7+n%4*2,2,roofs[n%4],'Dom zielarza');
+ }
+ for(const [n,[x,z]] of [[-17,43],[-17,53],[-36,45],[-36,51],[6,33],[-6,33],[5,60],[-5,60],[-43,7],[-43,-7],[-53,8],[-53,-8]].entries()){
+  const o=obj('Stragan z eliksirami',1,6,.4);
+  for(let i=-3;i<=3;i++)for(let j=-2;j<=2;j++){
+   put(o,x,z,i,6-Math.abs(j),j,paint(i%2?roofs[n%4]:0xffdf9c,WOOD));
+   if(Math.abs(i)===3&&Math.abs(j)===2)for(let y=0;y<4;y++)put(o,x,z,i,y,j,paint(0x643a28,WOOD));
+   if(j===1)for(let y=0;y<2;y++)put(o,x,z,i,y,j,paint(0x975731,WOOD));
+   if(j===1&&i%2===0)put(o,x,z,i,2,j,paint([0xfa56ad,0x55ffe1,0xa9fc45,0xbb84ff][(i+4)/2],LIGHT));
+  }
+ }
+ // Łódki z ławkami i wiosłami, pomost.
+ for(const [x,z] of [[35,48],[43,55],[51,44],[60,53],[51,61]]){
+  const o=obj('Łódka',1,5,.4);
+  for(let j=-5;j<=5;j++){
+   const w=Math.abs(j)>4?0:Math.abs(j)>2?1:2;
+   for(let i=-w;i<=w;i++){
+    put(o,x,z,i,0,j,paint(0x73402b,WOOD));
+    if(Math.abs(i)===w||Math.abs(j)===2)put(o,x,z,i,1,j,paint(0xd99756,WOOD));
+   }
+  }
+  for(let i=-4;i<=4;i++)put(o,x,z,i,2,0,paint(0xf0c78a,WOOD));
+ }
+ const dock=obj('Pomost',1,4,.4);
+ box(dock,21,53,35,1,6,i=>paint(i%2?0xb67c53:0xa36b44,WOOD));
+ // Dworzec i ekspres parowy.
+ hall(-52,45,12,24,11,2,0x943642,'Stacja ekspresu');
+ const canopy=obj('Peron',2,5,.4);
+ for(let j=-32;j<=32;j++)for(let i=-3;i<=3;i++){
+  put(canopy,-58,46,i,0,j,paint(i===-3?0xffca5e:stone,BRICK));
+  put(canopy,-58,46,i,8,j,paint(j%4?teal:slate,WOOD));
+  if(!i&&j%10===0)for(let y=1;y<8;y++)put(canopy,-58,46,i,y,j,paint(slate,BRICK));
+ }
+ for(let n=0;n<4;n++){
+  const o=obj(n?'Wagon ekspresu':'Parowóz',n?2:3,6,.38),z=29+11*n;
+  for(let j=-10;j<=9;j++)for(let i=-4;i<=4;i++)for(let y=0;y<=10;y++){
+   const wheel=y<3&&Math.abs(i)===4&&Math.abs(j)%6<3;
+   const boiler=!n&&j<5,light=n&&y>=6&&y<=8&&j%4!==0;
+   let c;
+   if(y<3){if(!wheel&&!(y===2&&Math.abs(i)<4))continue;c=wheel&&y===1?0xe9aa44:0x242031;}
+   else if(boiler){
+    const r=Math.hypot(i,y-6);
+    if(r>3.5||r<2.5&&j!==-10)continue;
+    c=j===-10&&r<1.5?0xffda73:j%5===0?0xd5993f:0x302837;
+   }else{
+    if(Math.abs(i)<4&&y!==10&&y!==3&&j!==9&&j!==(n?-10:5))continue;
+    c=y===10?slate:light?0xffd686:y===4?0xffb636:0xb22135;
+   }
+   put(o,-63,z,i,y,j,paint(c,light?LIGHT:BRICK));
+  }
+  if(!n)for(let y=10;y<=14;y++)for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)put(o,-63,z-3,i,y,j,paint(y===14?0xe3aa45:slate,BRICK));
+ }
+ // Świerki na obrzeżach.
+ for(let n=0;n<88;n++){
+  const x=n<24?-69+n%3:n<44?-68+(n-24)*1.6:n<64?39+(n-44)*1.55:69-n%3;
+  const z=n<24?-65+n*3:n<64?-51+14*Math.sin(n*2.7):-34+(n-64)*4.3;
+  const o=obj('Świerk',1,3,.22),h=10+n%6;
+  for(let y=0;y<h;y++){
+   const r=y<3?0:Math.min(3,Math.floor((h-y)/3));
+   for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++)if(Math.abs(i)+Math.abs(j)===r)
+    put(o,x,z,i,y,j,paint(y<3?0x674133:y===h-1?0xd2f3ff:y%3?0x175247:0x287562,WOOD));
+  }
+ }
+ locomotive=objs.find(o=>o.name==='Parowóz');steam(0);
  for(const r of relics){r.o=objs.find(o=>o.name===r.name);r.g.visible=true;}
  Object.assign(arcane,{xp:0,lock:0,t:0,x:0,z:48});spell.visible=false;
 }
 function updateMagic(dt){
  const a=arcane;
+ if(!reducedMotion.matches){steam(clock);candles.position.y=Math.sin(clock*1.9)*.35;}
+ else vapor.visible=!!locomotive&&!locomotive.done&&!locomotive.collapsed;
+ if(!reducedMotion.matches)for(const p of runes)p.rotation.z+=dt*.48;
  for(const r of relics){
   r.g.visible=!r.o.done&&!r.o.collapsed;
   if(!reducedMotion.matches)r.g.rotation.y+=dt*(r.g.position.x===48 ? .85 : .32);
@@ -5377,6 +5516,8 @@ const miniMagic=document.createElement('canvas');miniMagic.width=miniMagic.heigh
  g.translate(MS/2,MS/2);g.scale(k,k);g.fillStyle='#405e56';g.fillRect(-82,-82,164,164);
  g.fillStyle='#789080';g.fillRect(-71,-71,142,142);
  g.fillStyle='#d7e3eb';g.fillRect(-53,23,76,46);g.fillRect(-68,-29,38,58);
+ g.fillStyle='#42bed3';g.beginPath();g.ellipse(46,52,21,16,0,0,Math.PI*2);g.fill();
+ g.fillStyle='#773f3b';g.fillRect(-65,2,4,68);
  g.fillStyle='#928e97';g.fillRect(-38,-67,76,48);
  g.fillStyle='#cf9e68';g.fillRect(-4,-60,8,120);g.fillRect(-48,-4,96,8);g.fillRect(-52,45,52,6);g.fillRect(-51,-25,6,73);
  g.fillStyle='#309457';g.beginPath();g.ellipse(48,0,16,28,0,0,Math.PI*2);g.fill();g.strokeStyle='#fff';g.stroke();
