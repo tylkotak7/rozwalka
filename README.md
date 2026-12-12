@@ -334,3 +334,10 @@ Warchlak ma krótsze kły i niższą grzywę. Poziom 2 przywraca klasyczny model
 W sekcji Świat zdobądź dwie gwiazdki w Paryżu, aby otworzyć Tokio dla wybranej postaci. Mapa ma dziesięć misji, osobny rekord, znacznik na globusie i nocne oświetlenie.
 
 Od alei lampionów biegnij w stronę torów. Za przejazdem metra jest Shibuya z ukośnymi przejściami. Różowy szyld MANGA wskazuje regały z komiksami, błękitny GAME prowadzi do automatów. Dalej czekają bramy torii, wieżowce, czteropiętrowa pagoda i wielki robot. Uderzaj w nogi robota, żeby stracił równowagę.
+
+## Bonus – Akademia Zaćmienia
+Wybierz **Inne tryby → Demolka → Bonus · Akademia** (150 sekund) lub **Tryb swobodny → Akademia Zaćmienia** (bez zegara). Oba wejścia są dostępne od początku, poza kampanią. Wyniki rund na czas mają osobny kafelek „Akademia”.
+
+Pięć wysp łączą mosty i cztery pary kolorowych portali. Na południu rozbijaj księgi i kryształy. Na zachodzie jest archiwum, na wschodzie obserwatoria, a na północy Iglica Zaćmienia. Poza wyspami i mostami ruch zwalnia do 42% prędkości, chyba że trwa szarża lub wir. Co 8 sekund czarodziej wyznacza złoty krąg. Wejście do niego odnawia umiejętność i pozwala utrzymać aktywne combo przez co najmniej 5 sekund od zebrania.
+
+Lokalny mnożnik EXP to 1,25. Zdobyte doświadczenie przechodzi na pasek w tempie do 74 EXP na sekundę czasu rundy. Niewykorzystana pula nie przechodzi między rundami. Dzik ma sześć poziomów, tornado dwa. Na wyspach nie ma ruchu ulicznego ani pościgu.
