@@ -1563,12 +1563,13 @@ const groundEgypt=new THREE.Group();groundEgypt.visible=false;scene.add(groundEg
 // Akademia Zaćmienia. Te same współrzędne obsługują teren, czary i radar.
 const academy=new THREE.Group(),mage=new THREE.Group();
 scene.add(academy);academy.visible=false;academy.add(mage);
-const islands=[[0,0],[0,48],[-48,0],[48,0],[0,-48]];
-const gates=[[-13,48,-48,13,0x52faff],[13,48,48,13,0xff75dc],[-48,-13,-13,-48,0x93ff79],[48,-13,13,-48,0xffbc47]];
+const islands=[[0,0],[0,48],[-48,0],[-26,48],[0,17]];
+const gates=[[-13,48,-48,13,0x52faff],[13,48,48,13,0xff75dc],[-48,-13,-10,-48,0x93ff79],[48,-13,10,-48,0xffbc47]];
+
 const pads=[],arcane={xp:0,lock:0,t:0,x:0,z:0};
 function onIsland(x,z){
- if(Math.abs(x)<4&&Math.abs(z)<48||Math.abs(z)<4&&Math.abs(x)<48)return true;
- return islands.some(([a,b])=>Math.abs(x-a)<=18&&Math.abs(z-b)<=18);
+ return Math.abs(x)<=71&&Math.abs(z)<=71;
+
 }
 function halo(x,y,z,r,color){
  const m=new THREE.Mesh(new THREE.RingGeometry(r*.87,r,32),new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide,toneMapped:false}));
@@ -1577,18 +1578,22 @@ function halo(x,y,z,r,color){
 const spell=halo(0,.15,0,3.8,0xffdf74);
 {
  const old=groundTarget;groundTarget=academy;
- plane(340,340,0,0,0x372560,-.15,'stone');
- for(const [x,z] of islands){
-  plane(36,36,x,z,z===48?0x729688:x<0?0x798590:x>0?0x95769c:0x9a91a1,.01,'stone');
-  for(const s of [-1,1]){
-   plane(.35,36,x+s*17.6,z,0x70ffe9,.02);
-   plane(36,.35,x,z+s*17.6,0x70ffe9,.02);
-  }
-  halo(x,.05,z,8,0x8978ad);
- }
- for(const s of [-1,1]){
-  plane(8,12,0,s*24,0xaa8466,.025,'stone');plane(12,8,s*24,0,0xaa8466,.025,'stone');
- }
+// Dolina, śnieg w osadzie i bruk na dziedzińcu.
+ plane(340,340,0,0,0x405e56,-.15,'stone');
+ plane(142,142,0,0,0x789080,.01);
+ plane(76,46,-15,46,0xd7e3eb,.02);
+ plane(38,58,-49,0,0xd7e3eb,.02);
+ plane(76,48,0,-43,0x928e97,.02,'stone');
+ for(const [w,d,x,z] of [[9,120,0,0],[94,8,0,0],[52,7,-24,48],[7,65,-48,20],[40,6,-17,32]])
+  plane(w,d,x,z,0xb39c89,.03,'stone');
+ // Pasiaste boisko, obrys owalu i linia środkowa.
+ plane(40,66,48,0,0x26604b,.035);
+ for(let i=0;i<10;i++)plane(32,5.6,48,i*5.6-25.2,i%2?0x47975e:0x549f67,.04);
+ const outline=halo(48,.065,0,1,0xfff4ce);
+ outline.geometry.dispose();outline.geometry=new THREE.RingGeometry(.984,1,80);
+ outline.scale.set(15,27,1);
+ halo(48,.07,0,4,0xfff4ce);
+ plane(30,.3,48,0,0xfff4ce,.06);
  groundTarget=old;
  for(const [x,z,a,b,c] of gates)for(const [u,v] of [[x,z],[a,b]]){
   pads.push({x:u,z:v,a:u===x?a:x,b:u===x?b:z,ring:halo(u,.11,v,2.4,c)});
@@ -1610,7 +1615,7 @@ for(let i=0;i<320;i++){
  starPose.position.set(x,onIsland(x,z)?-4:.4+2*(i%13)/13,z);
  starPose.scale.setScalar(.08+.06*(i%4));starPose.updateMatrix();magicStars.setMatrixAt(i,starPose.matrix);
 }
-for(const [x,z,height,name] of [[-48,0,17,'Archiwum'],[48,0,21,'Wieża gwiazd'],[0,-48,33,'Iglica Zaćmienia']]){
+for(const [x,z,height,name] of [[-48,0,17,'Archiwum'],[48,31,21,'Wieża gwiazd'],[0,-48,33,'Iglica Zaćmienia']]){
  const g=new THREE.Group();academy.add(g);g.position.set(x,height,z);
  relics.push({g,name});
  if(x<0){
@@ -1645,33 +1650,70 @@ function buildAcademy(){
  }
  for(const [x,z] of islands){
   for(let j=0;j<12;j++){
-   const a=(j+.5)*Math.PI/6,X=x+Math.round(16*Math.cos(a)),Z=z+Math.round(16*Math.sin(a));
+   const a=(j+.5)*Math.PI/6,X=x+Math.round((x===-26?4:z===48?5:6)*Math.cos(a)),Z=z+Math.round((x===-26?4:6)*Math.sin(a));
    const book=j%2===0,o=obj(book?'Księgi':'Kryształ',1,7,.4);
    if(book)box(o,X-1,Z-.5,4,5,3,(i,y,k)=>paint(y%2?0xf9dda2:[0x943751,teal,slate][y/2],WOOD));
    else for(let y=0;y<8;y++){const r=y===0||y===7?0:1;for(let i=-r;i<=r;i++)for(let k=-r;k<=r;k++)put(o,X,Z,i,y,k,paint(y===7?0xffffff:0x65e3fa,y%3?GLASS:LIGHT));}
   }
  }
- for(const s of [-1,1]){
-  for(const z of [40,51])tower(s*6,z,2,7,2,teal,'Budynek uczniów');
-  for(const t of [-1,1]){
-   tower(s*7,t*7,4,16,3,0x65439e,'Wieża zaklęć');
-   tower(48+s*7,t*7,5,22,4,0xc35369,'Obserwatorium');
-   tower(s*8,-48+t*7,4,24,5,teal,'Strażnica');
-   const shelf=obj('Biblioteka',2,5,.36);
-   box(shelf,-48+s*7-2,t*7-1,9,10,4,(i,j,k)=>paint(j%3===0||i===0||i===8?0x74452e:[0xb53954,0x408899,0xd18c46,0x6a4896][i%4],WOOD));
+ // Fachwerk, strome dachy, świecące witryny i kominy.
+ function hall(x,z,w,d,h,l,color,name){
+  const o=obj(name,l,5,.36),castle=l>=5;
+  box(o,x-w/4,z-d/4,w,h,d,(i,y,k)=>{
+   const beam=i%6===0||y%7===0||k%6===0&&i===w-1;
+   const lit=y%7>=2&&y%7<=5&&(k===0||k===d-1?i%6>=2&&i%6<=4:k%6===3);
+   return lit?paint(0xffcc66,LIGHT):paint(beam?(castle?slate:0x593539):castle?stone:0xf2d6ac,castle?BRICK:WOOD);
+  },true);
+  for(let j=0;j<=w/2;j++){
+   const r=w/2-j;
+   for(let i=-r;i<=r;i++)for(let k=-1;k<=d;k++){
+    const edge=Math.abs(i)===r;
+    if(!edge&&k!==0&&k!==d-1)continue;
+    put(o,x,z-d/4,i,h+j,k,paint(edge?(!castle&&(j===0||j>w/2-2)?0xf4faff:color):castle?stone:0x754639,castle?BRICK:WOOD));
+   }
   }
+  if(!castle)for(let y=h+w/2-1;y<h+w/2+3;y++)for(let i=2;i<4;i++)put(o,x,z,i,y,2,paint(0x924e40,BRICK));
  }
- // Przerwy na osiach pozostawiają przejazd do wszystkich czterech mostów.
- for(const s of [-1,1])for(const t of [-1,1]){
-  const wall=obj('Arkada',2,5,.36);
-  for(let i=0;i<9;i++)for(let y=0;y<10;y++){
-   if(i>1&&i<7&&y<6||y===9&&i%2)continue;
-   put(wall,0,0,s*(6+i),y,t*21,paint(y===7?0xffb640:0x857a9d,y===7?LIGHT:BRICK));
-  }
+ const roofs=[0x963c49,teal,0x534076,0x674031];
+ for(const s of [-1,1]){
+  for(const [i,z] of [30,39,56,65].entries())hall(s*(9+i%2),z,12,11,8+i%3*3,2,roofs[i],'Sklep z eliksirami');
+  for(const [i,x] of [-42,-32,-22].entries())hall(x,48+s*8,14,12,10+i*2,2,roofs[i+1],'Gospoda');
+  for(const z of [-20,-10,10,20])hall(-48+s*11,z,14,12,13,3,roofs[z>0?0:1],'Księgarnia');
  }
  tower(-48,0,5,23,3,teal,'Archiwum');
- tower(48,0,6,30,4,0x823dad,'Wieża gwiazd');
- tower(0,-48,8,48,6,0x582e88,'Iglica Zaćmienia');
+ // Dwie linie bramek i trybuny w barwach drużyn.
+ for(const s of [-1,1]){
+  for(const t of [-1,0,1]){
+   const o=obj('Złota obręcz',3,6,.45),h=t?14:20;
+   for(let y=0;y<h-4;y++)put(o,48+t*5,s*22,0,y,0,paint(0xbd8530,BRICK));
+   for(let i=-4;i<=4;i++)for(let j=-4;j<=4;j++)if(Math.abs(Math.hypot(i,j)-3.5)<.65)
+    put(o,48+t*5,s*22,i,h+j,0,paint(0xffd24b,LIGHT));
+  }
+  for(const [i,z] of [-24,-14,-5,5,14,24].entries()){
+   const x=48+s*(Math.abs(z)>20?11:17),c=[0xa32341,0x2559ab,0xe29b24,0x187660][(i+(s>0?2:0))%4];
+   const o=obj('Trybuna',3,5,.38);
+   for(let k=-6;k<=6;k++)for(let j=0;j<5;j++)for(let y=0;y<=j*2;y++)
+    put(o,x,z,s*(j-4),y,k,paint(y===j*2?c:0x784935,WOOD));
+   box(o,x+s*2-1.25,z-1.25,5,22,5,(a,y,b)=>paint((Math.floor(y/3)+Math.floor(a/2)+Math.floor(b/2))%2?c:0xffe6ac,WOOD),true);
+   for(let y=22;y<30;y++)put(o,x+s*2,z,0,y,0,paint(slate,WOOD));
+   for(let y=26;y<30;y++)for(let k=1;k<=5;k++)put(o,x+s*2,z,0,y,k,paint(c,WOOD));
+  }
+ }
+ tower(48,31,5,30,4,0x823dad,'Wieża gwiazd');
+ // Zamek z otwartą bramą, skrzydłami i wielką salą.
+ for(const s of [-1,1]){
+  for(const z of [-24,-43,-62])tower(s*30,z,6,z===-43?42:32,5,teal,'Baszta');
+  tower(s*6,-24,5,30,4,slate,'Brama');
+  hall(s*20,-45,20,46,24,5,slate,'Skrzydło zamku');
+  for(const z of [-24,-62]){
+   const o=obj('Mur zamkowy',4,5,.38);
+   for(let i=z===-24?18:0;i<53;i++)for(let y=0;y<15;y++)if(y<13||i%4<2)
+    put(o,0,z,s>0?i:-i-1,y,0,paint(y===11?slate:stone,BRICK));
+  }
+  for(const z of [-11,10])tower(s*10,z,4,18,3,teal,'Wieża zaklęć');
+ }
+ hall(0,-37,24,21,26,5,slate,'Wielka sala');
+ tower(0,-48,9,54,6,0x582e88,'Iglica Zaćmienia');
  for(const r of relics){r.o=objs.find(o=>o.name===r.name);r.g.visible=true;}
  Object.assign(arcane,{xp:0,lock:0,t:0,x:0,z:48});spell.visible=false;
 }
@@ -4557,7 +4599,7 @@ const MAPS={zakopane:{name:'Zakopane',m:()=>MISSIONS_ZAK,need:null,story:'Rozdzi
  egipt:{name:'Egipt',m:()=>MISSIONS_EGYPT,need:['warszawa',3],story:'Rozdział II · Dzik wyrusza w świat. Od bazaru z daktylami, przez Sfinksa, do Złotego Dzika przed Wielką Piramidą.'},
  japonia:{name:'Tokio',m:()=>MISSIONS_JP,need:['francja',2],story:'Rozdział II · Japonia. Przejdź przez tory, zgaś neony i obal giganta Tokio.'},
  francja:{name:'Paryż',m:()=>MISSIONS_FRANCE,need:['egipt',2],story:'Rozdział II · Francja. Od bagietek i kawiarni przez Łuk Triumfalny i Luwr, aż do trzech podpór Wieży Eiffla.'},
- magia:{name:'Akademia Zaćmienia',m:()=>[],need:null,demolka:true,story:'Portale, czary i pięć wysp.'},
+ magia:{name:'Akademia Zaćmienia',m:()=>[],need:null,demolka:true,story:'Miasteczko, stadion i zamek.'},
  mega:{name:'DEMOLKA XL · Miasto',m:()=>[],need:null,demolka:true,story:`DEMOLKA XL: półtora raza większe miasto, ${DEMO_XL_T} sekund. Fabryki, osiedla bloków, zbiorniki paliwa i dwa wieżowce na obrzeżach.`},
  miasto:{name:'DEMOLKA · Miasteczko',m:()=>[],need:null,demolka:true,story:'Tryb DEMOLKA: 70 sekund i całe miasteczko do rozwalenia. Bez misji, rośniesz szybciej, a stacja paliw, butle z gazem, fajerwerki i auta wybuchają. ★ za 35%, ★★ za 55%, ★★★ za 75% zniszczeń.'}};
 let MISSIONS=MISSIONS_TOWN;
@@ -5332,9 +5374,14 @@ const miniBgEgypt=document.createElement('canvas');miniBgEgypt.width=miniBgEgypt
 const miniMagic=document.createElement('canvas');miniMagic.width=miniMagic.height=MS;
 {
  const g=miniMagic.getContext('2d'),k=MS/164;
- g.translate(MS/2,MS/2);g.scale(k,k);g.fillStyle='#322249';g.fillRect(-82,-82,164,164);
- g.fillStyle='#cf9e68';g.fillRect(-4,-48,8,96);g.fillRect(-48,-4,96,8);
- g.fillStyle='#86809c';for(const [x,z] of islands)g.fillRect(x-18,z-18,36,36);
+ g.translate(MS/2,MS/2);g.scale(k,k);g.fillStyle='#405e56';g.fillRect(-82,-82,164,164);
+ g.fillStyle='#789080';g.fillRect(-71,-71,142,142);
+ g.fillStyle='#d7e3eb';g.fillRect(-53,23,76,46);g.fillRect(-68,-29,38,58);
+ g.fillStyle='#928e97';g.fillRect(-38,-67,76,48);
+ g.fillStyle='#cf9e68';g.fillRect(-4,-60,8,120);g.fillRect(-48,-4,96,8);g.fillRect(-52,45,52,6);g.fillRect(-51,-25,6,73);
+ g.fillStyle='#309457';g.beginPath();g.ellipse(48,0,16,28,0,0,Math.PI*2);g.fill();g.strokeStyle='#fff';g.stroke();
+
+
 }
 const miniTokyo=document.createElement('canvas');miniTokyo.width=miniTokyo.height=MS;
 {
