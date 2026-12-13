@@ -3991,22 +3991,13 @@ function playerVisibility(){
  const active=(state==='play'||state==='paused')&&cine<=0;
  const t=mode==='tornado',h=t?3+2.6*P.scale:1.75*P.scale;
  sightTint.value=active?(nightOn?.52:.22):0;
- if(!active){sight.value.w=0;locator.visible=false;return}
+ if(!active){sight.value.w=0;return}
  camera.updateMatrixWorld();
  const v=sight.value;
  v.set(P.x,(P.y||0)+h*.52,P.z,1).applyMatrix4(camera.matrixWorldInverse);
  const dist=-v.z;
  v.w=t?Math.max(h*.7,dist*.06):Math.max(1.95*P.scale,dist*.053);
- locator.visible=dist>0;
- locator.position.set(P.x,(P.y||0)+.16,P.z);
- locator.scale.setScalar(Math.max(dist*.041,(t?1.64:1.44)*P.scale));
- locator.material.opacity=nightOn?.84:.65;
 }
-const markerGeometry=new THREE.RingGeometry(.93,1,64);
-const markerIndices=markerGeometry.index.array;
-markerGeometry.setIndex(Array.from(markerIndices).filter((_,i)=>Math.floor(i/6)%16<11));
-const locator=new THREE.Mesh(markerGeometry,new THREE.MeshBasicMaterial({color:0xffe58c,transparent:true,depthWrite:false,toneMapped:false}));
-locator.rotation.x=-Math.PI/2;locator.visible=false;scene.add(locator);
 vMat.onBeforeCompile=shader=>{
  shader.uniforms.sight=sight;
  shader.fragmentShader='uniform vec4 sight;\n'+shader.fragmentShader;
