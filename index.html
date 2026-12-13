@@ -669,6 +669,17 @@ body #toast{top:auto!important;bottom:calc(max(18px,env(safe-area-inset-bottom))
 @keyframes coachIn{from{opacity:0;transform:translate(-50%,14px)}to{opacity:1;transform:translate(-50%,0)}}
 #act.coach-pulse{animation:coachPulse .8s ease-in-out infinite;box-shadow:0 0 0 0 rgba(242,183,5,.9)}
 @keyframes coachPulse{0%,100%{transform:scale(1);filter:brightness(1)}50%{transform:scale(1.14);filter:brightness(1.35) drop-shadow(0 0 14px #f2b705)}}
+#arrival{display:none}
+.arriving #arrival{display:flex;position:fixed;inset:0;z-index:90;flex-direction:column;justify-content:flex-end;align-items:center;
+ padding:0 12px max(8vh,env(safe-area-inset-bottom));background:linear-gradient(transparent 46%,#101021cc);text-align:center;pointer-events:none;color:white;text-shadow:0 2px 6px #000}
+.arriving :is(#hud,#cameraTools,#mission,#toast,#act,#arrow,#coach,#film){visibility:hidden!important}
+#arrivalMode{font:800 13px Rubik,sans-serif;letter-spacing:2px;text-transform:uppercase;color:#ffd444}
+#arrivalTitle{font:clamp(23px,6.6vw,48px)/1.2 Bungee,Rubik,sans-serif;margin:7px 0 16px}
+#arrival small{font:700 12px Rubik,sans-serif;border:1px solid #fff6;background:#13111b99;border-radius:20px;padding:7px 14px}
+#damageMeter{flex-basis:100%;font:800 11px/1.35 Rubik,sans-serif;color:#ffd565}
+#damageBonus{font:700 12px Rubik,sans-serif;color:#ffda70;margin:0 0 6px}
+@media(prefers-reduced-motion:no-preference){#damageMeter.earned{animation:cashPulse .7s ease-out}}
+@keyframes cashPulse{0%{color:white;text-shadow:0 0 9px gold}}
 </style>
 </head>
 <body>
@@ -684,6 +695,7 @@ body #toast{top:auto!important;bottom:calc(max(18px,env(safe-area-inset-bottom))
   </div>
 </div>
 
+<div id="arrival"><span id="arrivalMode"></span><strong id="arrivalTitle"></strong><small>Dotknij lub naciśnij spację, aby pominąć</small></div>
 <div id="hud" class="hide">
   <div><div class="lab">Szkody</div><div class="big" id="score">0 zł</div></div>
   <div id="gain" hidden></div>
@@ -714,7 +726,7 @@ body #toast{top:auto!important;bottom:calc(max(18px,env(safe-area-inset-bottom))
 <div id="film" class="hide" aria-hidden="true"><i></i><i></i></div>
 <div id="joy" class="hide"><div id="knob"></div></div>
 <div id="toast"></div>
-<div id="mission" class="hide"><span id="mText"></span><span id="mProg"></span></div>
+<div id="mission" class="hide"><span id="mText"></span><span id="mProg"></span><span id="damageMeter" hidden></span></div>
 <div id="arrow" class="hide"></div>
 
 <div id="menu" class="panel menu-screen hide">
@@ -857,6 +869,7 @@ body #toast{top:auto!important;bottom:calc(max(18px,env(safe-area-inset-bottom))
       <div><dt>Combo</dt><dd id="eCombo">x0</dd></div>
     </dl>
     <p class="coin-reward">Monety za rundę <strong id="eCoins">+0</strong></p>
+    <p id="damageBonus" hidden></p>
     <div class="round-again">
       <button class="btn" id="again" type="button">Jeszcze raz</button>
       <button class="btn hide" id="nextMap" type="button">Następna mapa<span id="nextSub"></span></button>
@@ -1429,8 +1442,9 @@ function render(){
     motion&&!(P.y>0.6)?(mode==='tornado'?2:1):0);
   }
  }
- if(quality>0&&(groundSea.visible||groundPort.visible||groundKrk.visible||groundFrance.visible)){
-  waterTime.value=reducedMotion.matches?0:clock;
+ if(groundSea.visible||groundPort.visible||groundKrk.visible||groundFrance.visible){
+  waterTime.value=reducedMotion.matches?0:clock+seaPhase+(flyover?.age||0);
+  wakeSpot.value.set(P.x,P.z,!reducedMotion.matches&&inWater(P.x,P.z)?Math.min(.86,Math.abs(P.spd)*.15):0,Math.min(2,P.scale));
  }
  renderMirror();
  if(!focusTarget){renderer.render(scene,camera);return;}
@@ -1567,7 +1581,48 @@ const pits=new Set(),sources=[];
 const soil=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));
 soil.receiveShadow=true;soil.visible=false;scene.add(soil);
 let pitsDirty=false,fieldDirty=false,nextField=0;
+// Ślady korzystają z kanału pęknięć. Jeden bufor instancji mieści odpryski
+// z ostatnich zniszczeń, a przyciemnione fundamenty pozostają do końca rundy.
+const chips=new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshBasicMaterial(),480);
+chips.count=0;chips.frustumCulled=false;chips.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(chips);
+const chipPose=new THREE.Object3D(),chipColor=new THREE.Color();
+let chipHead=0,chipBudget=0;
+function stampDamage(x,z,material,r,seed){
+ if(inWater(x,z)||Math.abs(x)>127||Math.abs(z)>127)return;
+ const charred=material===METAL||material===BRICK;
+ const span=Math.ceil(r*2);
+ for(let a=-span;a<=span;a++)for(let b=-span;b<=span;b++){
+  const k=fieldIndex(x+a*.5,z+b*.5);
+  if(k<0)continue;
+  const f=1-(a*a+b*b)/(span*span);
+  if(f<=0)continue;
+  const grain=(Math.imul(seed+a*47+b*83,2654435761)>>>24)/255;
+  fieldData[k+3]=Math.max(fieldData[k+3],f*(charred?160:107)*(.55+.45*grain));
+ }
+ fieldDirty=true;
+ if(chipBudget<=0)return;
+ const glass=material===GLASS,wood=material===WOOD;
+ const tint=glass?0x9be5ed:wood?0x925029:material===LEAVES?0x53752e:material===BRICK?0x934734:material===SNOW?0xc1dbef:charred?0x473d39:0xb6a78f;
+ const count=Math.min(chipBudget,Math.ceil(r*5));
+ chipBudget-=count;
+ for(let j=0;j<count;j++){
+  const yaw=seed*.61+j*2.4,d=r*(.28+.87*((seed+j*13)%17)/17);
+  const a=x+d*Math.cos(yaw),b=z+d*Math.sin(yaw);
+  if(depthAt(a,b)>.01||inWater(a,b))continue;
+  const size=.07+.025*((seed+j)%5);
+  chipPose.position.set(a,Math.max(.055,(surfaceAt(a,b)?.y||0)+.025),b);
+  chipPose.rotation.set(0,yaw*1.7,0);
+  chipPose.scale.set(size*(wood?3:1.25),.025,size*(glass?.42:.72));chipPose.updateMatrix();
+  chips.setMatrixAt(chipHead,chipPose.matrix);
+  chips.setColorAt(chipHead,chipColor.setHex(tint).multiplyScalar(.64+.22*(j%4)));
+  chipHead=(chipHead+1)%chips.instanceMatrix.count;
+  chips.count=Math.min(chips.count+1,chips.instanceMatrix.count);
+ }
+ chips.instanceMatrix.needsUpdate=true;
+ if(chips.instanceColor)chips.instanceColor.needsUpdate=true;
+}
 function resetField(){
+ chips.count=chipHead=chipBudget=0;
  pits.clear();fieldData.fill(0);sources.length=0;soil.visible=false;pitsDirty=false;
  for(let i=0;i<NV;i++){
   if(vy[i]<.51||(nightOn&&vy[i]<10&&voxelLight.array[i]>.4&&i%3===0))sources.push(i);
@@ -1755,12 +1810,18 @@ function makeGroundPlane(w,d,x,z,c,y,kind,finish=kind){
 }
 const groundTown=new THREE.Group(),groundZak=new THREE.Group();scene.add(groundTown,groundZak);groundZak.visible=false;let groundTarget=groundTown;
 function plane(w,d,x,z,c,y=0,kind,finish){const mesh=makeGroundPlane(w,d,x,z,c,y,kind,finish);groundTarget.add(mesh);return mesh;}
+const wakeSpot={value:new THREE.Vector4()};
 const waterVertex=`
  #include <fog_pars_vertex>
  varying vec3 waterPosition;
+ uniform float time,shoreZ,shoreDirection,foamStrength;
  void main(){
   waterPosition=(modelMatrix*vec4(position,1.0)).xyz;
-  vec4 mvPosition=modelViewMatrix*vec4(position,1.0);
+  float d=(waterPosition.z-shoreZ)*shoreDirection;
+  float swell=sin(d*.87+time*1.6+sin(waterPosition.x*.28))+.4*sin(waterPosition.x*.64+d*1.6-time);
+  // Dołek fali musi pozostać powyżej geometrii dna.
+  waterPosition.y+=smoothstep(.2,3.8,d)*(swell+1.4)*mix(.022,.076,foamStrength);
+  vec4 mvPosition=viewMatrix*vec4(waterPosition,1.0);
   gl_Position=projectionMatrix*mvPosition;
   #include <fog_vertex>
  }`;
@@ -1770,6 +1831,7 @@ const waterFragment=`
  varying vec3 waterPosition;
  uniform vec3 shallowColor,deepColor,skyColor,sunColor,sunDirection;
  uniform vec2 flow;
+ uniform vec4 wakeSpot;
  uniform float time,shoreZ,shoreDirection,shallowWidth,foamStrength;
  void main(){
   vec2 p=waterPosition.xz;
@@ -1799,7 +1861,16 @@ const waterFragment=`
   color=mix(color*(0.88+ripple*0.16),skyColor,min(0.5,fresnel*0.35+crest*mix(0.09,0.2,foamStrength)));
   color=mirrorCity(color,waterPosition,vec2(a,b),.32+.36*fresnel);
   foam=max(foam,(1.-smoothstep(.05,.34,abs(shoreDistance-.46-.23*sin(time*1.65+p.x*.72))))*(.26+.23*ripple));
-  color=mix(color,vec3(0.79,0.96,0.90),foam);
+  // Dwie przesuwające się grzywy fal. Drobne przerwy rozbijają pas piany.
+  float phase=shoreDistance*1.32+time*2.15+.56*sin(p.x*.62+time*.41)+.2*b;
+  float breaker=smoothstep(.71,.99,sin(phase))*(.36+.64*smoothstep(-.4,.77,a+b*.37));
+  float surf=(1.-smoothstep(2.,11.,shoreDistance))*mix(.32,.89,foamStrength);
+  foam=max(foam,breaker*surf+.22*crest);
+  vec2 rel=p-wakeSpot.xy;
+  float radius=length(rel);
+  float rings=sin(9.*radius-6.*time+a*.5);
+  foam=max(foam,wakeSpot.z*smoothstep(.43,.98,rings)*(1.-smoothstep(.48,2.7*wakeSpot.w,radius)));
+  color=mix(color,vec3(.86,.99,.97),clamp(foam,0.,1.));
   opacity=mix(opacity,1.0,clamp(foam+crest*0.27,0.0,1.0));
   #ifdef WATER_REFLECTION
    float glint=pow(max(0.0,dot(reflect(-sunDirection,normal),eye)),43.0);
@@ -1826,20 +1897,36 @@ function stillWaterGeometry(width,length,direction,shallowWidth,shallow,deep,bot
  // Na niskiej jakości gradient jest zapisany w kolorach wierzchołków jednej płaszczyzny.
  const stops=[0,0.25*shallowWidth,0.5*shallowWidth,0.75*shallowWidth,shallowWidth,length];
  const geometry=new THREE.PlaneGeometry(width,length,1,stops.length-1);
- const position=geometry.attributes.position,colors=[],color=new THREE.Color();
+ const position=geometry.attributes.position,colors=[],coast=[],color=new THREE.Color();
  if(direction<0)stops.reverse();
  for(let row=0;row<stops.length;row++){
   const d=stops[row],t=THREE.MathUtils.smoothstep(d,0.35,shallowWidth),y=direction*(length/2-d);
   color.copy(shallow).lerp(deep,t).lerp(bottom,0.63*(1-t));
   for(let col=0;col<2;col++){
-   position.setY(row*2+col,y);
+   position.setY(row*2+col,y);coast.push(d);
    colors.push(color.r,color.g,color.b);
   }
  }
  geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+ geometry.setAttribute('coastDistance',new THREE.Float32BufferAttribute(coast,1));
  return geometry;
 }
 const stillWaterMaterial=new THREE.MeshBasicMaterial({vertexColors:true});
+// Niska jakość zachowuje płaską siatkę i nie uruchamia renderowania odbić.
+stillWaterMaterial.onBeforeCompile=shader=>{
+ shader.uniforms.seaClock=waterTime;
+ shader.vertexShader='attribute float coastDistance;varying vec3 seaUV;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+  '#include <begin_vertex>\n seaUV=vec3((modelMatrix*vec4(position,1.)).xz,coastDistance);');
+ shader.fragmentShader='varying vec3 seaUV;uniform float seaClock;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+  float chop=sin(seaUV.x*.81+seaUV.y*.44+seaClock)+.55*cos(seaUV.x*.39-seaUV.y*.67);
+  float ripple=sin(seaUV.z*1.93+chop+seaClock*1.51);
+  float wash=abs(seaUV.z-.56-.36*sin(seaClock*1.9+seaUV.x*.37)-.17*chop);
+  float lace=(1.-smoothstep(.06,.32,wash))*(.59+.14*chop);
+  float caps=smoothstep(.84,1.,ripple)*(.045+.43*smoothstep(.12,1.,chop+.45*sin(seaUV.x*2.7+seaClock)));
+  outgoingLight*=.95+.13*ripple;
+  outgoingLight=mix(outgoingLight,vec3(.83,.96,1.),max(lace,caps));
+  #include <opaque_fragment>`);
+};
 function waterPlane({shore,direction,shallowWidth,shallow,deep,bottomColor,bottomTexture,flow,foamStrength}){
  const width=400,length=180,edgeOverlap=foamStrength>0?0.35:0;
  const bottomDepth=shallowWidth+1;
@@ -1853,13 +1940,13 @@ function waterPlane({shore,direction,shallowWidth,shallow,deep,bottomColor,botto
    mirrorMap,mirrorPV,mirrorOn,shallowColor:{value:shallowTint},deepColor:{value:deepTint},
    skyColor:skyUniforms.horizon,
    sunColor:{value:sun.color},sunDirection:{value:sunDir},
-   time:waterTime,flow:{value:new THREE.Vector2(...flow)},
+   time:waterTime,wakeSpot,flow:{value:new THREE.Vector2(...flow)},
    shoreZ:{value:shore},shoreDirection:{value:direction},
    shallowWidth:{value:shallowWidth},foamStrength:{value:foamStrength}
   },
   vertexShader:waterVertex,fragmentShader:waterFragment
  });
- const wavesGeometry=new THREE.PlaneGeometry(width,length+2*edgeOverlap);
+ const wavesGeometry=new THREE.PlaneGeometry(width,length+2*edgeOverlap,180,112);
  const surface=new THREE.Mesh(wavesGeometry,wavesMaterial);
  surface.rotation.x=-Math.PI/2;surface.position.set(0,0.07,shore+direction*length/2);
  groundTarget.add(surface);
@@ -3925,7 +4012,9 @@ const cnWater=new THREE.Mesh(new THREE.PlaneGeometry(348,348,192,192).rotateX(-M
   vec3 c=mix(vec3(.012,.19,.24),vec3(.18,.62,.65),edge+.09*a);
   c+=vec3(1.,.75,.4)*pow(max(0.,dot(reflect(-v,n),normalize(vec3(-.38,.46,-.8)))),30.);
   c=mirrorCity(c,pos,vec2(a,sin(pos.z+t)),.26+.26*edge);
+  float curl=sin(pos.z*1.6+pos.x*.31-t*2.6+a*.63);
   float white=smoothstep(.45,1.,foam+a*.14+1.-smoothstep(.05,.4,depth));
+  white=max(white,.48*smoothstep(.72,1.,curl)*smoothstep(.18,1.3,a));
   gl_FragColor=vec4(mix(c,vec3(.85,.98,1.),white),.68+white*.31);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -6168,7 +6257,7 @@ const P={x:0,z:10,px:0,pz:10,dir:Math.PI,spd:0,level:1,scale:1,dash:0,cd:0};
 const input={x:0,z:0};const keys={};const collapseQ=[];
 
 function popup(text,x,y,z,cls=''){const v=new THREE.Vector3(x,y,z).project(camera);if(v.z>1)return;const el=document.createElement('div');el.className='pop '+cls;el.textContent=text;el.style.left=((v.x+1)/2*innerWidth)+'px';el.style.top=((1-v.y)/2*innerHeight)+'px';document.body.appendChild(el);setTimeout(()=>el.remove(),1150);}
-let toastT=null;function toast(t){const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('show'),1500);}
+let toastT=null;function toast(t){if(flyover){flyover.notice=t;return;}const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('show'),1500);}
 
 // ===== Życie na ulicach: przechodnie, gołębie, ruch uliczny =====
 const destroyedBy={};let scared=0,aaaT=0;
@@ -6321,6 +6410,7 @@ for(let n=0;n<SMN;n++){const m=new THREE.Mesh(new THREE.IcosahedronGeometry(1,0)
 const boomLight=new THREE.PointLight(0xffa040,0,40,1.5);scene.add(boomLight);let fbI=0,smI=0;
 function queueBoom(x,y,z,r,p,delay,foe){boomQ.push({x,y,z,r,p,t:clock+delay,foe});}
 function explode(b){
+ if(b.y<b.r)stampDamage(b.x,b.z,METAL,Math.min(4,b.r*.83),Math.floor(clock*60));
  if(b.y<b.r*.85)strikeGround(b.x,b.z,b.r*b.r*14,b.p);
  if(!b.foe){if(clock-lastBoomT<1.6)chainN++;else chainN=1;lastBoomT=clock;if(chainN>chainMax)chainMax=chainN;}
  if(!b.foe&&chainN>=2){const bonus=200*chainN;score+=bonus;popup('REAKCJA ŁAŃCUCHOWA x'+chainN+'! +'+bonus,b.x,b.y+4,b.z,'red');}
@@ -6388,9 +6478,10 @@ function pplPose(n,p,bob,spd){const h=p.h,w=p.w,L=0.44*h,sw=Math.sin(p.ph)*0.55*
  else if(e===5)pplPart(n,5,p,0.3*w,hip+tH*0.5,0,0.06,0.55,0.06);
  else pplPart(n,5,p,0,-5,0,0.01,0.01,0.01);
  dum.rotation.order='XYZ';}
-function updLife(dt){
- const windRange=state==='play'&&mode==='tornado'&&!reducedMotion.matches?windReach():0;
- const play=state==='play',fearR=play?2.2+P.scale*1.6+(mode==='tornado'?2:0):-1;
+function updLife(dt,preview=false){
+ const play=!preview&&state==='play';
+ const windRange=play&&mode==='tornado'&&!reducedMotion.matches?windReach():0;
+ const fearR=play?2.2+P.scale*1.6+(mode==='tornado'?2:0):-1;
  for(let n=0;n<ppl.length;n++){const p=ppl[n];let mvx=0,mvz=0;
   const dx=p.x-P.x,dz=p.z-P.z,d=Math.hypot(dx,dz);
   if(p.gone>0){p.gone-=dt;if(p.gone<=0){const[a,b]=rz();p.x=a;p.z=b;p.y=0;p.tilt=0;p.flee=2;dustBurst(p.x,0.4,p.z,PLASTER,6,0.6,true);}else{for(let k=0;k<PK;k++)pplPart(n,k,p,0,-9,0,0.01,0.01,0.01);continue;}}
@@ -6740,6 +6831,7 @@ function collapseEffects(o,x,z){
  const building=o.name==='Blok';
  const radius=Math.min(5.5,Math.sqrt(o.total)*0.15);
  const material=building?BRICK:vmat[o.ids[0]];
+ stampDamage(x,z,material,Math.max(1.2,radius),o.id);
  dustBurst(x,0.22,z,material,(building?76:48)+quality*12,radius,true);
  haptic(building?170:105);
  shake=Math.max(shake,building?1.35:0.98);
@@ -6750,7 +6842,13 @@ function collapseEffects(o,x,z){
 }
 let xpMul=1,xpBoost=1;
 function scoreVoxel(i,w=1){
- const o=objs[vobj[i]];o.broken++;if(o.dam)markLeak(o,i);const mine=o.hitBy!=='opp';
+ const o=objs[vobj[i]];o.broken++;
+ if(vy[i]<.51&&!inWater(vx[i],vz[i])){
+  const k=fieldIndex(vx[i],vz[i]);
+  if(k>=0){fieldData[k+3]=Math.max(fieldData[k+3],65+(i%7)*7);fieldDirty=true;}
+  if(chipBudget>0&&i%7===0)stampDamage(vx[i],vz[i],vmat[i],.67,i);
+ }
+ if(o.dam)markLeak(o,i);const mine=o.hitBy!=='opp';
  if(mine){earnGrowth(w*xpMul*xpBoost,o);if(o.broken===1){combo++;if(combo>maxCombo)maxCombo=combo;}comboT=2.5;
  const g=o.val*(1+Math.min(combo,20)*0.15);score+=g;o.earned+=g;}
  if(o.explode&&!o.exploded&&o.broken>=Math.max(1,o.total*o.explode.at)){o.exploded=true;queueBoom(o.cx,o.cy||1,o.cz,o.explode.r,o.explode.p,0.12+Math.random()*0.22);}
@@ -8372,6 +8470,7 @@ function renderRecords(){recChar=selChar||'dzik';recMap=REC_MAPS.some(m=>m[0]===
 
 function showMenu(view='mainMenu',focusId){
  if(view!=='worldMenu')stopGlobeWater();
+ flyover=null;document.body.classList.remove('arriving');
  const changing=state!=='menu'||$(view).classList.contains('hide');
  const loaded=$('loading').classList.contains('hide')&&(!$('menu').classList.contains('hide')||state==='end');
  state='menu';
@@ -8392,7 +8491,87 @@ function gainPoints(value){
  $('gain').hidden=false;
  $('gain').textContent='+'+fmt(gainTotal)+' zł'+(gainCount>1?' · ×'+gainCount:'');
 }
+// Progi dotyczą całej rundy. Wypłata trafia do istniejącej transakcji portfela.
+const mapRewards=[[25,25],[50,50],[75,100],[95,250]];
+let rewardTier=0,rewardCoins=0,lastDamagePct=-1,damagePoll=0;
+function resetMapRewards(){
+ rewardTier=rewardCoins=damagePoll=0;lastDamagePct=-1;
+ $('damageMeter').hidden=roundFree||NET.on;
+ $('damageMeter').classList.remove('earned');
+}
+function updateMapRewards(final=false){
+ if(roundFree||NET.on)return;
+ if(!final&&clock<damagePoll)return;
+ damagePoll=clock+.15;
+ const pct=demoPct();
+ if(pct===lastDamagePct)return;
+ lastDamagePct=pct;
+ const before=rewardCoins;
+ while(rewardTier<mapRewards.length&&pct>=mapRewards[rewardTier][0]){
+  rewardCoins+=mapRewards[rewardTier++][1];
+ }
+ const next=mapRewards[rewardTier],meter=$('damageMeter');
+ meter.textContent=(isDemo()?'Premia':pct+'% mapy')+' · '+(next?next[0]+'% → +'+next[1]+' monet':'+'+rewardCoins+' monet ✓');
+ if(!final&&before!==rewardCoins){
+  meter.classList.remove('earned');void meter.offsetWidth;meter.classList.add('earned');
+  toast(mapRewards[rewardTier-1][0]+'% mapy! +'+(rewardCoins-before)+' monet');
+  ring(990,.12,.17);
+ }
+}
+
+// Przelot omija pętlę fizyki. Nie zmienia zegara, kierunku ani wyboru kamery.
+let flyover=null,seaPhase=0;
+const arrivalView=new THREE.Vector3(),arrivalFocus=new THREE.Vector3();
+function beginFlyover(){
+ seaPhase=0;
+ if(NET.on||reducedMotion.matches||mapId==='rejs')return; // Wycieczkowiec ma własny przelot.
+ const lastMission=MAPS[mapId].m().at(-1);
+ let landmark=null,weight=-1;
+ for(const o of objs){
+  const rank=(lastMission&&cnMatch(o,lastMission)?100000:0)+o.total;
+  if(rank>weight&&Number.isFinite(o.cx+o.cz)){landmark=o;weight=rank;}
+ }
+ const extent=worldHalf(),x=landmark?.cx||0,z=landmark?.cz||0;
+ const start=new THREE.Vector3(x*.52,Math.min(11,(landmark?.cy||0)*.62),z*.52);
+ const side=P.x>0?-1:1;
+ flyover={age:0,start,side,extent,notice:'',origin:new THREE.Vector3(
+  start.x+side*extent*.64,extent*(innerWidth<innerHeight?1.26:1.04),start.z+extent*.84)};
+ $('arrivalTitle').textContent=MAPS[mapId].name;
+ $('arrivalMode').textContent=(roundFree?'Tryb swobodny':isDemo()?'Demolka':'Kampania')+' · '+(mode==='dzik'?'Dzik':'Tornado');
+ $('arrival').style.opacity='1';document.body.classList.add('arriving');
+ if(pplMesh.visible){updLife(0,true);updateStreet(0);}
+ updModels(0);
+}
+function finishFlyover(){
+ if(!flyover)return;
+ const notice=flyover.notice;seaPhase=flyover.age;
+ flyover=null;document.body.classList.remove('arriving');
+ camera.position.copy(camPos);camera.lookAt(camLook);
+ if(notice)toast(notice);
+ syncGameplay();
+}
+function drawFlyover(elapsed){
+ const f=flyover;
+ if(!document.hidden)f.age+=Math.max(0,Math.min(.55,elapsed));
+ if(f.age>=2.65||reducedMotion.matches){finishFlyover();return;}
+ const u=THREE.MathUtils.smoothstep(f.age,.12,2.65),arc=Math.sin(Math.PI*u);
+ arrivalView.copy(f.origin).lerp(camPos,u);
+ arrivalView.x+=arc*f.side*f.extent*.27;
+ arrivalView.y+=arc*f.extent*.19;
+ arrivalFocus.copy(f.start).lerp(camLook,u);
+ camera.position.copy(arrivalView);camera.lookAt(arrivalFocus);
+ sun.target.position.copy(arrivalFocus);sun.position.copy(arrivalFocus).addScaledVector(sunDir,80);
+ $('arrival').style.opacity=String(1-THREE.MathUtils.smoothstep(f.age,2.05,2.62));
+ render();
+}
+addEventListener('pointerdown',finishFlyover,true);
+addEventListener('keydown',e=>{
+ if(!flyover||e.repeat||e.ctrlKey||e.altKey||e.metaKey)return;
+ finishFlyover();
+ if(e.code==='Space'||e.code==='Enter'){e.preventDefault();e.stopImmediatePropagation();}
+},true);
 function updHud(){
+ updateMapRewards();
  if(clock>=gainUntil&&!$('gain').hidden)$('gain').hidden=true;
  $('combo').style.color=combo>=100?'#ff85ef':combo>=50?'#ff6957':combo>=25?'#ff9b40':combo>=10?'#ffdf67':'#82edff';
  {const st=fmt(score)+' zł',el=$('score');if(el.textContent!==st){el.textContent=st;el.style.fontSize=st.length>11?'13px':st.length>9?'15px':'';}}$('combo').textContent=combo>1?'x'+combo:'';
@@ -8422,7 +8601,7 @@ function sdkGame(event){
 }
 function syncGameplay(){
  if(!crazySDK)return;
- const playing=state==='play';
+ const playing=state==='play'&&!flyover;
  if(playing===sdkPlaying)return;
  sdkPlaying=playing;
  sdkGame(playing?'gameplayStart':'gameplayStop');
@@ -8688,7 +8867,7 @@ function startGame(m,free=false){
  zoomI=zoomPrefs[m];showZoom();
  Object.assign(follow,{speed:0,dash:0,contact:0,kick:0,age:1,ready:0});
  followPlayer(0,true);
- resetMissions();resetChase();
+ resetMissions();resetChase();resetMapRewards();beginFlyover();
  if(fromMenu)menuTransition();
  $('mission').classList.toggle('hide',roundFree);
  updHud();
@@ -8704,7 +8883,10 @@ function endGame(){coachHide();if(coach.on&&coach.step>=3)coach.on=false;
  const ranks=mode==='dzik'?['Prosiaczek','Dzik z lasu','Postrach osiedla','Burmistrz rozwałki','Legenda powiatu']:['Wietrzyk','Wichura','Trąba','Huragan','Kataklizm'];
  $('rank').textContent=ranks[Math.min(4,Math.floor(Math.log2(1+score/1500)))];
  const roundScore=Math.round(score);
- const coins=roundFree?0:Math.round(score/100);
+ updateMapRewards(true);
+ const coins=roundFree?0:Math.round(score/100)+rewardCoins;
+ $('damageBonus').hidden=roundFree||NET.on;
+ $('damageBonus').textContent='Zniszczono '+demoPct()+'% mapy · '+(rewardCoins?'w tym +'+rewardCoins+' monet premii':'pierwsza premia od 25%');
  $('eCoins').textContent='+'+fmt(coins);
  if(coins>0)updateWallet(()=>{
   wallet.coins=Math.min(Number.MAX_SAFE_INTEGER,wallet.coins+coins);
@@ -9182,6 +9364,8 @@ function frame(now){requestAnimationFrame(frame);
  if(shopDialog.open&&!stormTabActive&&!reducedMotion.matches&&now-lastGaragePose>65){lastGaragePose=now;redrawGarage()}
  const elapsed=(now-last)/1000;last=now;
  if(state==='paused'||adPending){render();return;}
+ if(flyover&&state==='play'){drawFlyover(elapsed);return;}
+ chipBudget=quality===0?12:30;
  measureQuality(elapsed);
  const realDt=Math.max(0,Math.min(0.033,elapsed));
  let roundDt=realDt,dt=realDt;
