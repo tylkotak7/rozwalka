@@ -4977,6 +4977,21 @@ function voxMesh(cells,yOffset=0,details=[]){
     }
    }
   }
+  // Copper-tipped crest, shoulder ruff and ivory roots on every growth stage.
+  for(const [z,top] of [[-4,12],[-2,13],[0,14],[2,15],[4,14]]){
+   const peak=top+Math.min(2,level-1);
+   for(let y=10;y<=peak;y++){
+    const tip=y===peak;
+    for(let x=-1;x<=1;x++)setBoarVoxel(b,x,y,z-(y>=peak-1?1:0),tip?BC.fur:BC.mane,tip?2.45:1.55);
+   }
+  }
+  for(const side of [-1,1]){
+   for(let z=1;z<=4;z++)for(let y=6;y<=(z===2||z===3?10:9);y++)
+    setBoarVoxel(b,side*5,y,z,y===6?BC.darkFur:BC.fur,1.15+.09*(y-6));
+   for(const [x,y,z] of [[4,-3,7],[4,-2,7],[5,-2,8],[5,-1,8],[5,0,8],[5,1,7],[5,0,7]])
+    setBoarVoxel(h,side*x,y,z,BC.tusk,y<0?1:1.16);
+   for(const [x,y,z] of [[4,4,3],[5,5,2],[5,6,1]])setBoarVoxel(h,side*x,y,z,y===4?BC.nose:BC.fur,1.55);
+  }
   boarStages[level]={body:level===6?boarStages[5].body:voxMesh(b,BV/2).geometry,head:voxMesh(h,0,brows).geometry};
  }
 
@@ -5027,6 +5042,7 @@ const groundTraces=Object.fromEntries(['snow','sand','stone'].map(kind=>{
 const routeX=new Float32Array(4096),routeZ=new Float32Array(4096),routeGap=new Uint8Array(4096);
 let routeCount=0,traceX=0,traceZ=0,traceReady=false,roundSurfaces=[],snowSwirlIn=0;
 function resetBoarGroundFx(){
+ boarFx.prime=0;sparkWait=0;
  routeCount=0;traceReady=false;snowSwirlIn=0;
  if(meadow){scene.remove(meadow);meadow.geometry.dispose();meadow.material.dispose();meadow.dispose();meadow=null;}
  meadowReady=false;
@@ -5299,7 +5315,7 @@ function bfxSpawn(tex,x,y,z,col,opts){const f=bfx[bfxHead];bfxHead=(bfxHead+1)%b
  f.sp.position.set(x,y,z);f.sp.visible=true;f.life=0;f.max=opts.life||0.5;f.vx=opts.vx||0;f.vy=opts.vy||0;f.vz=opts.vz||0;f.s0=opts.s0||1;f.s1=opts.s1||f.s0;f.a0=opts.a||1;f.sx=opts.sx||1;}
 const bfxRing=new THREE.Mesh(new THREE.RingGeometry(.82,1,40),new THREE.MeshBasicMaterial({color:0xffd24a,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));bfxRing.rotation.x=-Math.PI/2;bfxRing.visible=false;scene.add(bfxRing);
 const bfxGlow=new THREE.Mesh(new THREE.CircleGeometry(1,24),new THREE.MeshBasicMaterial({map:bfxTex.soft,color:0xff6a2a,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));bfxGlow.rotation.x=-Math.PI/2;bfxGlow.visible=false;scene.add(bfxGlow);
-let bfxRingT=-1,bfxSnortT=2,bfxWasDash=false,bfxStreakT=0;const bfxV=new THREE.Vector3();
+let bfxRingT=-1,bfxSnortT=2,sparkWait=0,bfxStreakT=0;const bfxV=new THREE.Vector3();
 function boarNose(){bfxV.set(0,-0.08,0.62);return boarHead.localToWorld(bfxV);}
 function boarSnort(n,hot){const p=boarNose(),fx=Math.sin(P.dir),fz=Math.cos(P.dir),cold=mapId==='zakopane'||mapId==='poznan';
  for(let k=0;k<n;k++)for(const sd of[-1,1])bfxSpawn(bfxTex.soft,p.x+fz*0.07*sd*P.scale,p.y,p.z-fx*0.07*sd*P.scale,hot?0xffb070:cold?0xffffff:0xe8e8e8,{life:0.55+k*0.1,vx:fx*(1.6+k)*P.scale+fz*sd*0.5,vy:0.6,vz:fz*(1.6+k)*P.scale-fx*sd*0.5,s0:0.18*P.scale,s1:0.7*P.scale,a:cold?0.8:0.5});}
@@ -5314,8 +5330,7 @@ function updBoarEffects(dt){
  if(bfxRingT>=0){bfxRingT+=dt;const u=bfxRingT/0.8;if(u>=1){bfxRingT=-1;bfxRing.visible=false;}else{bfxRing.visible=true;bfxRing.position.set(P.x,0.06,P.z);const r=P.scale*(0.8+u*4.5);bfxRing.scale.set(r,r,r);bfxRing.material.opacity=0.9*(1-u);}}
  const dzik=mode==='dzik'&&state==='play'&&boar.visible;
  const dash=dzik&&P.dash>0;
- if(dash&&!bfxWasDash)boarSnort(2,true);
- bfxWasDash=dash;
+
  bfxGlow.visible=dash;if(dash){bfxGlow.position.set(P.x,0.05,P.z);const g=P.scale*(1.1+0.12*Math.sin(clock*30));bfxGlow.scale.set(g,g*1.4,1);bfxGlow.rotation.z=-P.dir;bfxGlow.material.opacity=0.55*Math.min(1,P.dash*2);}
  if(dash&&Math.abs(P.spd)>3){bfxStreakT-=dt;if(bfxStreakT<=0){bfxStreakT=0.035;const fx=Math.sin(P.dir),fz=Math.cos(P.dir),sd=(Math.random()-0.5)*1.4*P.scale;
   bfxSpawn(bfxTex.streak,P.x-fx*0.6*P.scale+fz*sd,(0.35+Math.random()*0.8)*P.scale,P.z-fz*0.6*P.scale-fx*sd,0xffffff,{life:0.22,vx:-fx*6,vz:-fz*6,s0:0.9*P.scale,s1:0.5*P.scale,a:0.55,sx:2.4,rot:Math.atan2(-fz,fx)});}}
@@ -5665,7 +5680,7 @@ function resetLife(){
  traffic.forEach((c,n)=>{c.lane=mapId==='japonia'&&n<4?LANES[n%2]:abroad()?{ax:mapId==='francja'?'z':'x',c:(mapId==='francja'?23:12)+(n%2?1.4:-1.4),d:n%2?1:-1}:!isDemo()?LANES[2+(n%2)]:LANES[n%4];c.t=(abroad()?-60:-46)+n*(abroad()?20:15)+Math.random()*6;});
  resetStreet();dressPeople();for(const p of ppl){p.lift=p.rest=p.air=p.down=p.gone=0;p.y=0;p.tilt=0;const[a,b]=rz();p.x=a;p.z=b;const[c,d]=rz();p.tx=c;p.tz=d;p.flee=0;p.scaredT=0;}
  for(const b of birds){const z=mapId==='port'?pick([ZONES[0],ZONES[0],ZONES[4]]):mapId==='morze'?pick([ZONES[0],ZONES[0],ZONES[4]]):mapId==='zakopane'?pick([ZONES[0],ZONES[3],ZONES[4]]):pick([ZONES[4],ZONES[5],[-40,40,-44,-32]]);b.x=z[0]+Math.random()*(z[1]-z[0]);b.z=z[2]+Math.random()*(z[3]-z[2]);b.y=0.1;b.st=0;b.vx=b.vy=b.vz=0;}
- for(const c of traffic){c.dead=0;c.mesh.visible=town;c.cur=c.sp;}
+ for(const c of traffic){c.shove=null;c.dead=0;c.mesh.visible=town;c.cur=c.sp;}
  scared=0;for(const k in destroyedBy)delete destroyedBy[k];
 }
 // ===== Wybuchy i reakcje łańcuchowe (tylko mapa Port Gdańsk) =====
@@ -5806,6 +5821,13 @@ function updLife(dt){
   if(mapId==='egipt')want*=.72;
   c.cur+=(want-c.cur)*Math.min(1,dt*3);c.t+=c.cur*dt;{const L=isDemo()?84*DX():worldHalf()+2;if(c.t>L)c.t=-L;}
   px=L.ax==='z'?L.c:c.t*L.d;pz=L.ax==='z'?c.t*L.d:L.c;
+  if(c.shove){
+   const q=c.shove,u=Math.min(1,(q.t+=dt)/.34),ease=u*(2-u);
+   m.position.set(q.x+q.dx*ease,.48*Math.sin(Math.PI*u),q.z+q.dz*ease);
+   m.rotation.set(q.dz*.11*Math.sin(Math.PI*u),q.yaw+q.spin*ease,-q.dx*.11*Math.sin(Math.PI*u),'YXZ');
+   if(u===1){c.shove=null;smashCar(c)}
+   continue;
+  }
   const rx=P.x-px,rzWind=P.z-pz,dist=Math.hypot(rx,rzWind)||.01;
   const lean=dist<windRange?.25*(1-dist/windRange):0;
   m.position.set(px,lean*1.3,pz);
@@ -5815,7 +5837,12 @@ function updLife(dt){
   const hx=mode==='dzik'?P.x+fx*0.65*P.scale:P.x,hz=mode==='dzik'?P.z+fz*0.65*P.scale:P.z;
   const reach=((mode==='dzik'?0.55*P.scale+0.3:0.7+P.scale*0.65)+1.3)*upgradeRange,dd=Math.hypot(px-hx,pz-hz);
   if(dd<reach&&(mode==='tornado'||P.spd>1.5)){
-   if(P.level>=2||(mode==='dzik'&&P.dash>0))smashCar(c);
+   if(mode==='dzik'&&P.dash>0){
+    const lateral=(px-hx)*fz-(pz-hz)*fx,side=Math.sign(lateral)||L.d;
+    const shove=side*Math.min(5,2.4+P.scale);
+    c.shove={x:px,z:pz,t:0,dx:fz*shove+fx*1.3,dz:-fx*shove+fz*1.3,yaw:m.rotation.y,spin:side*1.18};
+    c.cur=0;haptic(22);noise(.12,320,.24,'bandpass');
+   }else if(P.level>=2)smashCar(c);
    else if(mode==='dzik'){P.x=P.px-fx*0.3;P.z=P.pz-fz*0.3;P.spd=0;shake=Math.max(shake,0.3);if(blockMsgT<=0){toast('Auto: za twarde! Użyj szarży');noise(0.25,480,0.3);blockMsgT=1.6;}}}}
 }
 
@@ -6450,7 +6477,7 @@ function smashChaser(c){const L=CHASE_LOOK[mapId]||CHASE_LOOK.miasto;c.on=false;
  for(let n=0;n<44;n++){const col=n%5===0?0x1e1e1e:n%3===0?L.stripe:n%11===0?0x2050ff:L.body;spawnRaw(c.x+(Math.random()-0.5)*1.4,0.3+Math.random()*1.3,c.z+(Math.random()-0.5)*2.6,col,METAL,(Math.random()-0.5)*9+Math.sin(P.dir)*5,3+Math.random()*6,(Math.random()-0.5)*9+Math.cos(P.dir)*5);}
  if(mapId==='port'||isDemo())queueBoom(c.x,0.8,c.z,3.2,9,0.1);
  score+=1000;combo++;comboT=2.5;if(combo>maxCombo)maxCombo=combo;popup(L.name.toUpperCase()+' ROZWALONY! +1000',c.x,2.5,c.z,'red');thump();haptic(140);shake=Math.max(shake,0.9);}
-function scatterBoar(){scatterT=2.3;hitsTaken=0;combo=0;P.dash=0;P.spd=0;bits.count=0;bitP0.length=bitV.length=0;
+function scatterBoar(){boarFx.prime=0;scatterT=2.3;hitsTaken=0;combo=0;P.dash=0;P.spd=0;bits.count=0;bitP0.length=bitV.length=0;
  boar.updateMatrixWorld(true);const seen=new Set(),v=new THREE.Vector3(),cc=new THREE.Color();const list=[];
  boar.traverse(m=>{if(!m.isMesh||!m.visible)return;const pa=m.geometry.attributes.position,ca=m.geometry.attributes.color;for(let i=0;i<pa.count;i+=3){v.fromBufferAttribute(pa,i).applyMatrix4(m.matrixWorld);const k=Math.round(v.x*8)+','+Math.round(v.y*8)+','+Math.round(v.z*8);if(seen.has(k))continue;seen.add(k);
   if(ca)cc.fromBufferAttribute(ca,i);else cc.copy(m.material.color||cc.setHex(0x75432f));list.push([v.x,v.y,v.z,cc.r,cc.g,cc.b]);}});
@@ -6503,6 +6530,10 @@ function updPlayer(dt){
  let ix=input.x,iz=input.z;if(keys.KeyA||keys.ArrowLeft)ix=-1;if(keys.KeyD||keys.ArrowRight)ix=1;if(keys.KeyW||keys.ArrowUp)iz=-1;if(keys.KeyS||keys.ArrowDown)iz=1;
  {const c=Math.cos(camYaw),sn=Math.sin(camYaw),rx=ix*c+iz*sn,rz=-ix*sn+iz*c;ix=rx;iz=rz;}
  const mag=Math.min(1,Math.hypot(ix,iz));P.cd=Math.max(0,P.cd-dt);P.dash=Math.max(0,P.dash-dt);
+ if(mode==='dzik'&&boarFx.prime>0){
+  boarFx.prime=Math.max(0,boarFx.prime-dt);
+  if(!boarFx.prime)P.dash=1.2+.15*roundUpgrades.ability;
+ }
  const inSea=(mapId==='chiny'&&cnWet(P.x,P.z))||(mapId==='morze'&&P.z<-20)||(mapId==='port'&&P.z<-22),base=((mode==='dzik'?5.5:4.5)+destructionLevel()*0.7)*(1+0.06*((roundUpgrades&&roundUpgrades.speed)||0))*(inSea&&mode==='dzik'?0.62:1),target=mag*base*(mapId==='magia'&&!onIsland(P.x,P.z)&&P.dash<=0 ? .42 : 1)*(P.dash>0?2.1:1)*(slowT>0?0.5:1);
  P.spd+=(target-P.spd)*Math.min(1,dt*6);
  if(mag>0.1){const want=Math.atan2(ix,iz);let d=want-P.dir;while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;P.dir+=d*Math.min(1,dt*(mode==='dzik'?8:14));}
@@ -6591,11 +6622,11 @@ function updModels(dt){
    boarFx.dripIn=0.10;
   }
   if(state==='play')trackBoar(surface,driving,boarFx.slip);
-  if(driving&&P.dash>boarFx.dash)boarFx.crouch=BOAR_WINDUP;
+  boarFx.crouch=driving?boarFx.prime||0:0;
   if(driving&&ramT>0&&ramT>boarFx.ram){boarFx.brace=BOAR_BRACE;boarFx.crouch=0;}
   boarFx.dash=P.dash;boarFx.ram=ramT;
   if(!driving)boarFx.crouch=boarFx.brace=0;
-  boarFx.crouch=Math.max(0,boarFx.crouch-dt);
+
   boarFx.brace=Math.max(0,boarFx.brace-dt);
   boarFx.hard=driving?Math.max(0,boarFx.hard-dt):0;
   const hard=Math.sin(Math.PI*boarFx.hard/BOAR_BRACE);
@@ -6609,7 +6640,10 @@ function updModels(dt){
   const oscillation=reducedMotion.matches?0:Math.sin(shakeOff*62)*shakeOff/0.46;
   boarPose.rotation.y=boarFx.slip*0.34+oscillation*0.19;
   boarPose.rotation.z=-boarFx.slip*0.17+oscillation*0.11;
-  boarBody.position.y=-0.14*crouch;boarHead.rotation.x=0.47*crouch-0.09*brace;
+  const scrape=driving&&!wet&&!P.jump&&P.dash>0?Math.min(1,P.dash*7,Math.max(0,(P.spd-2)/4)):0;
+  boarBody.position.y=-.14*crouch-.07*scrape;
+  boarHead.rotation.x=.47*crouch+.53*scrape-.09*brace;
+  boarHead.position.y=.86-.08*scrape;
   boarHead.rotation.y=oscillation*0.19;
   legs.forEach((leg,n)=>{
    leg.position.y=0.5-0.1*crouch;leg.scale.y=1-0.2*crouch;
@@ -6617,6 +6651,19 @@ function updModels(dt){
   });
   boarFx.dustIn=Math.max(0,boarFx.dustIn-dt);
   const charging=P.dash>0&&boarFx.crouch===0;
+  sparkWait-=dt;
+  if(scrape>.9&&sparkWait<=0&&!reducedMotion.matches){
+   sparkWait=quality===0?.092:.052;
+   const fx=Math.sin(P.dir),fz=Math.cos(P.dir);
+   for(const side of [-1,1]){
+    const p=boarHead.localToWorld(bfxV.set(side*.43,-.35,.84)),road=surfaceAt(p.x,p.z);
+    if(road?.kind!=='asphalt'||p.y>road.y+.24*P.scale||inWater(p.x,p.z))continue;
+    for(let j=0;j<(quality===0?1:2);j++){
+     const v=3+Math.random()*5,w=side*(1+Math.random()*3);
+     bfxSpawn(bfxTex.streak,p.x,road.y+.065,p.z,j?0xff9121:0xffe682,{life:.12+.09*Math.random(),add:true,vx:-fx*v+fz*w,vz:-fz*v-fx*w,vy:1+Math.random()*2,s0:.32*P.scale,s1:.05,sx:2.6,rot:Math.atan2(.45+Math.random(),side)});
+    }
+   }
+  }
   if(moving&&surface?.kind!=='snow'&&boarFx.dustIn===0&&(!boarFx.moving||charging)){
    const fx=Math.sin(P.dir),fz=Math.cos(P.dir),side=0.3*P.scale;
    const x=P.x-fx*0.49*P.scale,z=P.z-fz*0.49*P.scale;
@@ -7741,7 +7788,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1213202806';
+const BUILD='1213203901';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -8437,7 +8484,17 @@ $('nextMap').onclick=()=>{
 renderStart();
 $('again').onclick=()=>{if(NET.on){netLeave();showMenu('onlineMenu','onlineTitle');return;}restartRound();};
 $('toMenu').onclick=()=>{if(NET.on)netLeave();if(!adPending)showMenu('mainMenu','menuTitle');};
-function action(){if(state!=='play'||P.cd>0)return;P.dash=1.2+0.15*roundUpgrades.ability;P.cd=3.5-0.2*roundUpgrades.ability;noise(0.45,mode==='dzik'?180:500,0.5,'lowpass');shake=Math.max(shake,0.25);}
+function action(){if(state!=='play'||P.cd>0)return;
+ if(mode==='dzik'&&!P.jump&&scatterT<=0){
+  boarFx.prime=BOAR_WINDUP;
+  if(!reducedMotion.matches)for(const side of [-1,1]){
+   const p=boarHead.localToWorld(bfxV.set(side*.1,-.1,.97)),fx=Math.sin(P.dir),fz=Math.cos(P.dir);
+   for(let i=0;i<4;i++){
+    const v=(2+i*1.35)*P.scale,w=side*(.45+i*.36)*P.scale;
+    bfxSpawn(bfxTex.soft,p.x,p.y,p.z,0xf2faff,{life:.32+i*.055,vx:fx*v+fz*w,vz:fz*v-fx*w,vy:.6+i*.24,s0:.12*P.scale,s1:(.38+i*.12)*P.scale,a:.93});
+   }
+  }
+ }else P.dash=1.2+0.15*roundUpgrades.ability;P.cd=3.5-0.2*roundUpgrades.ability;noise(0.45,mode==='dzik'?180:500,0.5,'lowpass');shake=Math.max(shake,0.25);}
 $('act').addEventListener('pointerdown',e=>{e.stopPropagation();action();});
 addEventListener('keydown',e=>{
  if(state!=='play'||settingsDialog.open)return;
