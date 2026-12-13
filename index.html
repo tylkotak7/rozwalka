@@ -5296,10 +5296,10 @@ function createStorm(){
   if(dirty)mesh.setColorAt(n,colors[k]);
  }
  let lastDetail=-1;
- function animate(t,power,pitch,detail=2){
+ function animate(t,power,pitch,detail=2,tilt=Math.min(.59,pitch*.68)){
   if(detail!==lastDetail){lastDetail=detail;dirty=true}
   cloud.count=sparks.count=0;
-  const tilt=Math.min(.59,pitch*.68),view=pitch-tilt;
+  const view=pitch-tilt;
   cloud.rotation.x=sparks.rotation.x=-tilt;
   const drift=.34*Math.sin(t*1.72),curl=.47+.24*Math.cos(t*1.26),boost=power?1.12:1;
   const roll=.17*Math.cos(t*1.63),rows=profiles[detail];
@@ -6459,12 +6459,12 @@ function updModels(dt){
  }
  if(tv){
   sweepTerrain();tor.position.set(P.x,-footDepth*.5,P.z);tor.scale.set(P.scale,(3+P.scale*2.6)/5.6,P.scale);
-  const a=camera.position.x-P.x,b=camera.position.z-P.z;
-  tor.rotation.y=Math.atan2(a,b);
-  const pitch=Math.atan2((camera.position.y-4*tor.scale.y)/tor.scale.y,Math.hypot(a,b)/P.scale);
+  // Kierunek wyznacza joystick, także po jego puszczeniu zachowujemy ostatni zwrot.
+  tor.rotation.y=P.dir;
+  const pitch=.29;
   const active=P.dash>0;
   if(!reducedMotion.matches)stormTime+=dt*(active?2.1:1);
-  storm.animate(stormTime,active,Math.max(0,Math.min(1.33,pitch)),Math.min(quality,zoomI>=2?1:2));
+  storm.animate(stormTime,active,pitch,Math.min(quality,zoomI>=2?1:2),0);
   if(wind){wind.f.frequency.value=350+P.level*90;wind.g.gain.value=0.06+P.level*0.025;}}
 }
 
