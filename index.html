@@ -4837,7 +4837,7 @@ function voxMesh(cells,yOffset=0,details=[]){
  return mesh;
 }
 {
- const body=new Map(),tail=new Map(),head=new Map(),brows=[];
+ const body=new Map(),jaw=new Map(),ears=[new Map(),new Map()],head=new Map(),brows=[];
  // Przekroje od zadu do szyi. Każdy wiersz podaje półszerokości kolejnych poziomów.
  const bodySlices=[
   [1,2,3,3,3,2,1],[2,3,4,4,4,3,3,1],[2,3,4,4,4,4,3,2],
@@ -4866,13 +4866,6 @@ function voxMesh(cells,yOffset=0,details=[]){
    for(let x=-w;x<=w;x++)setBoarVoxel(body,x,y,z,tint,1.1+(y-base)*0.15);
   }
  }
- for(const z of[-8,-9])setBoarVoxel(tail,0,8,z,BC.fur,1.23);
- for(const [x,y,z] of [[0,9,-9],[0,9,-10],[-1,8,-10],[0,8,-10],[1,8,-10],[0,7,-10],[0,7,-9]]){
-  setBoarVoxel(tail,x,y,z,y>=8?BC.fur:BC.darkFur,1.44);
- }
-
-
- // Policzki obramowują otwarty pysk. Ryj, oczy i uszy są częścią tej samej siatki łba.
  const headRows=[[2,2],[3,4],[4,4],[4,5],[4,5],[4,4],[4,4],[3,4],[2,3]];
  for(let y=-4;y<=4;y++){
   const [w,front]=headRows[y+4];
@@ -4913,20 +4906,19 @@ function voxMesh(cells,yOffset=0,details=[]){
   for(const [y,z] of [[-2,3],[-1,2],[-1,3],[-1,4],[0,2],[0,3],[0,4],[1,3]]){
    setBoarVoxel(head,side*5,y,z,y===-2?BC.darkFur:BC.fur,1.38);
   }
-  for(const [x,y] of [[1,1],[2,1],[3,1],[2,2],[3,2]]){
-   const iris=y===1&&x===1;
-   setBoarVoxel(head,side*x,y,5,iris?BC.red:BC.tusk,1,iris);
-  }
   // Brwi opadają do środka. Są scalone z siatką łba jak pozostałe detale.
-  brows.push({center:[side*0.215,0.227,0.51],half:[0.163,0.05,0.115],roll:side*0.3,tone:BC.darkFur,shade:1.58});
+  brows.push({center:[side*0.215,0.26,0.485],half:[0.163,0.046,0.082],roll:side*0.3,tone:BC.darkFur,shade:1.58});
   for(const [x,y,z] of [[3,-3,4],[3,-3,5],[2,-3,6],[3,-3,6],[3,-3,7],[3,-3,8],[4,-3,8],[4,-2,8],[4,-1,8],[4,0,8]]){
    setBoarVoxel(head,side*x,y,z,BC.tusk,y>=0?1.08:0.91);
   }
+  for(const [x,y,z] of [[4,-3,7],[4,-2,7],[5,-2,8],[5,-1,8],[5,0,8],[5,0,7],[6,-1,8],[6,0,8],[6,1,8],[6,2,7],[6,1,7]])
+   setBoarVoxel(head,side*x,y,z,BC.tusk,1.12);
+  const ear=ears[side>0?1:0];
   for(const [x,y] of [[3,2],[4,2],[3,3],[4,3],[5,3],[3,4],[4,4],[5,4],[5,5]]){
-   setBoarVoxel(head,side*x,y,1,BC.darkFur,1.17);
-   setBoarVoxel(head,side*x,y,2,BC.fur,y===5?1.31:1.08);
+   setBoarVoxel(ear,side*(x-3),y-2,1,BC.darkFur,1.17);
+   setBoarVoxel(ear,side*(x-3),y-2,2,BC.fur,y===5?1.31:1.08);
   }
-  for(const [x,y] of [[3,3],[4,3],[4,4]])setBoarVoxel(head,side*x,y,3,BC.nose,y===4?1.14:1.02);
+  for(const [x,y] of [[3,3],[4,3],[4,4]])setBoarVoxel(ear,side*(x-3),y-2,3,BC.nose,y===4?1.14:1.02);
  }
  for(const [z,top] of [[-2,4],[-1,5],[0,5],[1,6],[2,5],[3,6],[4,5]]){
   for(let y=4;y<=top;y++){
@@ -4937,12 +4929,15 @@ function voxMesh(cells,yOffset=0,details=[]){
    }
   }
  }
+ for(const [key,c] of head)if(c.y===-5||c.y===-4&&c.z>=5){
+  head.delete(key);setBoarVoxel(jaw,c.x,c.y+4,c.z-2,c.tint,c.shade);
+ }
  // Każdy etap podmienia tylko geometrię. Łeb i nogi zachowują animowane osie.
  for(let level=1;level<=6;level++){
   const b=new Map(body),h=new Map(head);
   if(level===1){
    for(const [key,c] of b)if(c.y>=12&&Math.abs(c.x)<=1)b.delete(key);
-   for(const [key,c] of h)if(c.tint===BC.tusk&&c.y>=-1&&c.z===8)h.delete(key);
+   for(const side of [-1,1])setBoarVoxel(h,side*5,1,7,BC.tusk,1.12);
    for(const c of b.values())if(c.y===10&&Math.abs(c.x)===2&&c.z<2)setBoarVoxel(b,c.x,c.y,c.z,BC.snout,1.3);
   }
   for(const side of [-1,1]){
@@ -4964,7 +4959,7 @@ function voxMesh(cells,yOffset=0,details=[]){
     }
    }
    if(level>=5){
-    setBoarVoxel(h,side,1,5,0xff2010,5,true);
+
     for(let z=-3;z<=3;z++){
      const top=crest[z+7];
      for(let y=10;y<=top;y++)setBoarVoxel(b,side*2,y,z,y===top?BC.darkFur:BC.mane,1.42);
@@ -4977,12 +4972,96 @@ function voxMesh(cells,yOffset=0,details=[]){
     }
    }
   }
-  boarStages[level]={body:level===6?boarStages[5].body:voxMesh(b,BV/2).geometry,head:voxMesh(h,0,brows).geometry};
+  // Seven overlapping sections pivot at the roots, two rows per section.
+  const locks=Array.from({length:7},()=>new Map());
+  for(const [key,c] of b){
+   const row=c.z+7,root=bodySlices[row].length+2;
+   if(c.y<root||Math.abs(c.x)>2)continue;
+   const band=row>>1;
+   b.delete(key);
+   setBoarVoxel(locks[band],c.x,c.y-9,c.z+7-2*band,c.tint,c.shade);
+  }
+  for(let i=0;i<7;i++){
+   const height=crest[i*2+1]-8+(level>=4?1:0);
+   for(let y=1;y<=height;y++)setBoarVoxel(locks[i],0,y,1,y===height?BC.darkFur:BC.mane,1.55);
+  }
+  boarStages[level]={locks:locks.map(c=>voxMesh(c,BV/2).geometry),body:level===6?boarStages[5].body:voxMesh(b,BV/2).geometry,head:voxMesh(h,0,brows).geometry};
  }
 
- boarBody.add(new THREE.Mesh(boarStages[2].body,boarMaterial),voxMesh(tail,BV/2));
+ boarBody.add(new THREE.Mesh(boarStages[2].body,boarMaterial));
  boarHead.add(new THREE.Mesh(boarStages[2].head,boarMaterial));
  boarBody.children[1].castShadow=boarHead.children[0].castShadow=true;
+ function part(parent,name,mesh,x,y,z){
+  mesh.name=name;mesh.castShadow=false;mesh.position.set(x,y,z);parent.add(mesh);return mesh;
+ }
+ for(let i=0;i<7;i++)part(boarBody,'crest'+i,new THREE.Mesh(boarStages[2].locks[i],boarMaterial),0,.9,(2*i-7)*BV);
+ part(boarHead,'jaw',voxMesh(jaw),0,-.4,.2);
+ let link=boarBody;
+ for(let i=0;i<4;i++){
+  const cells=new Map();setBoarVoxel(cells,0,0,0,i===3?BC.mane:BC.fur,1.24);
+  link=part(link,'tail'+i,voxMesh(cells),0,i?0:.79,i?-.092:-.77);
+ }
+ const cube=new THREE.BoxGeometry(),white=new THREE.MeshBasicMaterial({color:0xfff7dc,toneMapped:false});
+ const black=new THREE.MeshBasicMaterial({color:0x170e12,toneMapped:false});
+ const red=new THREE.MeshBasicMaterial({color:0xff2211,toneMapped:false});
+ const halo=new THREE.MeshBasicMaterial({color:0xff2109,transparent:true,opacity:.26,depthWrite:false,toneMapped:false,blending:THREE.AdditiveBlending});
+ for(const sign of [-1,1]){
+  part(boarHead,'ear'+sign,voxMesh(ears[sign>0?1:0]),sign*.32,.24,0).rotation.z=-sign*.19;
+  const socket=part(boarHead,'eye'+sign,new THREE.Group(),sign*.202,.144,.541);
+  socket.rotation.x=-.24;
+  const block=(parent,mat,w,h,d,x,y,z)=>{
+   const m=part(parent,'',new THREE.Mesh(cube,mat),x,y,z);m.scale.set(w,h,d);return m;
+  };
+  block(socket,white,.274,.19,.099,0,0,0);
+  const pupil=part(socket,'pupil'+sign,new THREE.Group(),0,0,.052);
+  block(pupil,black,.098,.127,.022,0,0,0);
+  block(pupil,white,.033,.036,.009,-.017,.03,.016);
+  const fire=part(socket,'fire'+sign,new THREE.Group(),0,0,.077);
+  block(fire,red,.274,.19,.018,0,0,0);
+  block(fire,halo,.34,.23,.012,0,0,.018);
+  block(fire,halo,.43,.31,.01,0,0,.03);
+  fire.visible=false;
+ }
+}
+function bindDetails(model){
+ const get=name=>model.getObjectByName(name);
+ const series=(name,n)=>Array.from({length:n},(_,i)=>get(name+i));
+ return {body:model.children[0].children[0],locks:series('crest',7),tail:series('tail',4),jaw:get('jaw'),
+  sides:[-1,1].map(s=>({s,ear:get('ear'+s),eye:get('eye'+s),pupil:get('pupil'+s),fire:get('fire'+s)})),
+  level:1,up:-1,blink:null,flick:null};
+}
+const liveRig=bindDetails(boar);
+let poseSeed=0x9fe786;
+function poseRandom(){poseSeed=(Math.imul(1664525,poseSeed)+1013904223)>>>0;return poseSeed/4294967296}
+function poseDetails(r,t,speed,dash,chain,dizzy,hit,level){
+ const quiet=reducedMotion.matches,idle=1-speed;
+ if(level>r.level)r.up=t;
+ r.level=level;
+ if(r.blink===null||t>r.blink+.17)r.blink=t+2+poseRandom()*2.8;
+ if(r.flick===null||t>r.flick+.31)r.flick=t+2.5+poseRandom()*4;
+ const blink=quiet||dash||dizzy?0:Math.max(0,1-Math.abs(t-r.blink-.085)/.085);
+ const open=Math.max(hit,t>=r.up&&t-r.up<.46?Math.sin((t-r.up)*Math.PI/.46):0);
+ r.jaw.rotation.x=.58*open;
+ r.body.scale.y=1+(quiet?0:.016*idle*Math.sin(t*3.1));
+ for(let i=0;i<7;i++){
+  const m=r.locks[i],wave=quiet?0:speed*Math.sin(t*12-(6-i)*.94);
+  m.scale.y=.98+.08*speed+.29*dash+.07*wave;
+  m.rotation.x=-.14*idle-.12*speed+.13*dash+.075*wave;
+  m.position.y=.9+.025*dash+.012*wave;
+ }
+ for(const {s,ear,eye,pupil,fire} of r.sides){
+  const u=(t-r.flick-(s>0?.09:0))/.21;
+  ear.rotation.x=-.27*speed-.62*dash+(quiet||u<0||u>1?0:idle*.38*Math.sin(2*Math.PI*u));
+  eye.scale.y=1-.97*blink;fire.visible=dash>.35;pupil.visible=!fire.visible;
+  pupil.position.x=-s*.052+(dizzy&&!quiet?.036*Math.cos(t*12):0);
+  pupil.position.y=dizzy&&!quiet?.024*Math.sin(t*12):0;
+ }
+ const curl=1-dash;
+ r.phase=(r.phase||0)+Math.min(.1,Math.max(0,t-(r.prev??t)))*(4+Math.min(12,chain)*.65);r.prev=t;
+ r.tail[0].rotation.y=quiet?0:curl*.55*Math.sin(r.phase);
+ r.tail[0].rotation.x=.85*curl;r.tail[1].rotation.x=-.88*curl;r.tail[2].rotation.x=-1.24*curl;
+ r.tail[3].rotation.x=0;
+
 }
 const legs=[[-0.3,0.5],[0.3,0.5],[-0.3,-0.5],[0.3,-0.5]].map(([x,z])=>{
  const leg=new THREE.Group(),cells=new Map();
@@ -5027,6 +5106,7 @@ const groundTraces=Object.fromEntries(['snow','sand','stone'].map(kind=>{
 const routeX=new Float32Array(4096),routeZ=new Float32Array(4096),routeGap=new Uint8Array(4096);
 let routeCount=0,traceX=0,traceZ=0,traceReady=false,roundSurfaces=[],snowSwirlIn=0;
 function resetBoarGroundFx(){
+ liveRig.level=1;liveRig.up=-1;liveRig.blink=liveRig.flick=null;
  routeCount=0;traceReady=false;snowSwirlIn=0;
  if(meadow){scene.remove(meadow);meadow.geometry.dispose();meadow.material.dispose();meadow.dispose();meadow=null;}
  meadowReady=false;
@@ -6566,6 +6646,10 @@ function updModels(dt){
  boar.visible=mode==='dzik'&&state!=='menu';const tv=mode==='tornado'&&state!=='menu';tor.visible=tv;
  if(boar.visible){
   const stage=boarStages[P.level];
+  if(stage!==liveRig.stage){
+   liveRig.stage=stage;
+   for(let i=0;i<7;i++)liveRig.locks[i].geometry=stage.locks[i];
+  }
   boarBody.children[1].geometry=stage.body;
   boarHead.children[0].geometry=stage.head;
   if(boarFx.round!==roundUpgrades){
@@ -6609,6 +6693,7 @@ function updModels(dt){
   const oscillation=reducedMotion.matches?0:Math.sin(shakeOff*62)*shakeOff/0.46;
   boarPose.rotation.y=boarFx.slip*0.34+oscillation*0.19;
   boarPose.rotation.z=-boarFx.slip*0.17+oscillation*0.11;
+  if(scatterT<=0)poseDetails(liveRig,clock,Math.min(1,Math.abs(P.spd)/7),P.dash>0?1:0,combo,hitCd>0,hard,P.level);
   boarBody.position.y=-0.14*crouch;boarHead.rotation.x=0.47*crouch-0.09*brace;
   boarHead.rotation.y=oscillation*0.19;
   legs.forEach((leg,n)=>{
@@ -7104,7 +7189,8 @@ function drawMenu3D(canvas,preview){
 function makeGarage3D(){
  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(35,1,.1,20);
  camera.position.set(0,1.55,4.7);camera.lookAt(0,.8,0);
- const model=boar.clone(true),colors=[];
+ const model=boar.clone(true),colors=[],rig=bindDetails(model);
+ for(let i=0;i<7;i++)rig.locks[i].geometry=boarStages[2].locks[i];
  model.visible=true;model.position.set(0,0,0);model.rotation.set(0,0,0);model.scale.setScalar(1);
  const pose=model.children[0],body=pose.children[0];
  pose.position.set(0,0,0);pose.rotation.set(0,0,0);body.position.set(0,0,0);body.rotation.set(0,0,0);
@@ -7127,7 +7213,7 @@ function makeGarage3D(){
  scene.add(new THREE.HemisphereLight(0xe4f2ff,0x6a4b31,2.15));
  const key=new THREE.DirectionalLight(0xffdcad,3);key.position.set(3,5,4);scene.add(key);
  const rim=new THREE.DirectionalLight(0x77c8ef,1.4);rim.position.set(-4,2,-3);scene.add(rim);
- return {scene,camera,model,colors,coat:null};
+ return {scene,camera,model,colors,rig,coat:null};
 }
 function makeStormPreview(){
   const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(33,1,.1,40),model=createStorm();
@@ -7167,12 +7253,14 @@ function paintPreview(preview,id){
   preview.coat=id;
  }
 }
+let lastGaragePose=0;
 function redrawGarage(){
  if(!shopDialog.open||$('garagePreview').classList.contains('hide'))return;
  if(stormTabActive){drawStormPreview();return;}
  if(!garage3d)garage3d=makeGarage3D();
  paintPreview(garage3d,garageCoat);
  garage3d.model.rotation.y=garageAngle;
+ poseDetails(garage3d.rig,performance.now()/1000,0,0,0,false,0,2);
  const ok=drawMenu3D($('garageCanvas'),garage3d);
  $('garageLive').classList.toggle('hide',!ok);$('garageFallback').classList.toggle('hide',ok);
 }
@@ -8064,11 +8152,7 @@ function homeBlock(mesh,i,x,y,z,size,a){
 }
 function boarIdle(p,now){
  const pose=p.model.children[0],head=pose.children[0].children[0];
- if(!p.lids){
-  p.lids=[-1,1].map(s=>{
-   const lid=new THREE.Mesh(new THREE.BoxGeometry(.318,.21,.062),new THREE.MeshLambertMaterial());
-   head.add(lid);lid.position.set(s*.2,.15,.57);return lid;
-  });
+ if(!p.breath){
   p.breath=homeParticles(head,14,0xffefd8);
   p.dust=homeParticles(p.model,14,0xb78056);
  }
@@ -8079,11 +8163,7 @@ function boarIdle(p,now){
  const snort=run?u-.08:t%7.5-4.25,stamp=run?0:pulse(t%7.5-2,.23)+pulse(t%7.5-2.46,.22);
  if(snort>=0&&snort<.42&&!p.snorting)noise(.095,490,.32);
  p.snorting=snort>=0&&snort<.42;
- const blink=pulse(t%3.6-1.6,.135)+pulse(t%7.2-5.56,.11);
- const coat=boarCoats.find(c=>c.id===p.coat);
- for(const lid of p.lids){
-  lid.material.color.set(coat.colors[0]);lid.visible=blink>.02;lid.scale.y=blink;lid.position.y=.25-.105*blink;
- }
+ poseDetails(p.rig,t,dash,dash,0,false,0,2);
  const stride=Math.sin(u*29)*dash;
  head.rotation.set(.05*Math.sin(t*2)+.18*prep+.12*dash-.19*pulse(snort-.09,.21),run?0:.34*Math.sin(t*1.15),.055*Math.sin(t*1.8));
  pose.position.y=.014*Math.sin(t*3)+.065*Math.abs(stride)-.045*prep;
@@ -8473,6 +8553,7 @@ fetch(location.pathname+'?sprawdz='+Date.now(),{cache:'no-store'}).then(r=>r.tex
 
 let last=performance.now();
 function frame(now){requestAnimationFrame(frame);
+ if(shopDialog.open&&!stormTabActive&&!reducedMotion.matches&&now-lastGaragePose>65){lastGaragePose=now;redrawGarage()}
  const elapsed=(now-last)/1000;last=now;
  if(state==='paused'||adPending){render();return;}
  measureQuality(elapsed);
