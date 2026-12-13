@@ -1115,7 +1115,7 @@ function paintHorizon(id){
  }
  g.restore();backdrop.needsUpdate=true;
 }
-const skyUniforms={panorama:{value:backdrop},lunar:{value:0},drift:{value:0},
+const skyUniforms={skyDrop:{value:0},panorama:{value:backdrop},lunar:{value:0},drift:{value:0},
  horizon:{value:new THREE.Color()},zenith:{value:new THREE.Color()},sunTint:{value:new THREE.Color()},sunDir:{value:sunDir},night:{value:0}
 };
 const skyDome=new THREE.Mesh(new THREE.SphereGeometry(1,20,12),new THREE.ShaderMaterial({
@@ -1164,7 +1164,7 @@ const skyDome=new THREE.Mesh(new THREE.SphereGeometry(1,20,12),new THREE.ShaderM
    }
    return c;
   }
-  uniform float night;
+  uniform float night,skyDrop;
   varying vec3 skyDirection;
   void main(){
    vec3 dir=normalize(skyDirection);
@@ -1179,15 +1179,17 @@ const skyDome=new THREE.Mesh(new THREE.SphereGeometry(1,20,12),new THREE.ShaderM
     vec2 wind=vec2(dir.x+dir.z*.62,dir.y*4.)*4.+vec2(drift,0.);
     float clouds=.69*noiseMoon(wind)+.31*noiseMoon(wind*2.7);
     color=mix(color,mix(horizon,sunTint,.42),.46*smoothstep(.53,.91,clouds));
-    if(dir.y<.51){
-     vec2 uv=vec2(atan(dir.x,-dir.z)/6.2831853,(dir.y*652.+52.)/384.);
+    float skyline=dir.y+skyDrop;
+    if(skyline<.51){
+     vec2 uv=vec2(atan(dir.x,-dir.z)/6.2831853,(skyline*652.+52.)/384.);
      vec4 ridge=texture2D(panorama,uv);
-     color=mix(color,mix(ridge.rgb,horizon,.12),ridge.a*smoothstep(-.075,.035,dir.y));
+     color=mix(color,mix(ridge.rgb,horizon,.12),ridge.a*smoothstep(-.075,.035,skyline));
     }
    }
-   color=mix(horizon,color,smoothstep(-.14,.02,dir.y));
+   color=mix(horizon,color,smoothstep(-.14,.02,dir.y+skyDrop));
    gl_FragColor=vec4(color,1.0);
    #include <tonemapping_fragment>
+   gl_FragColor.rgb=mix(gl_FragColor.rgb,horizon,smoothstep(.03,.125,skyDrop)*(1.-smoothstep(-.159,-.06,dir.y)));
    #include <colorspace_fragment>
   }
  `,side:THREE.BackSide,depthWrite:false
@@ -1371,6 +1373,15 @@ function fitVoxelShadows(){
 function render(){
  if(state!=='play'||mapId!=='chiny')$('damProgress').hidden=true;
  if(!reducedMotion.matches)skyUniforms.drift.value=clock*.022;
+ // Przy oddaleniu punkt odniesienia mgły przesuwa się wraz z kamerą.
+ if(weatherBase.map===mapId){
+  const distance=camera.position.distanceTo(camLook);
+  const wide=THREE.MathUtils.smoothstep(distance,55,119);
+  const shift=Math.max(0,distance-55);
+  scene.fog.near=weatherBase.near+shift*1.12;
+  scene.fog.far=weatherBase.far+shift*1.26;
+  skyUniforms.skyDrop.value=wide*.125;
+ }
  renderWeather();
  fitVoxelShadows();
  renderPoznanNeons();
