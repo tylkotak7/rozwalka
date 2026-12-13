@@ -356,3 +356,9 @@ Lokalny mnożnik EXP to 1,25. Zdobyte doświadczenie przechodzi na pasek w tempi
 - Samoloty na Okęciu mają koła główne połączone ze skrzydłami i koło ogonowe, więc nie przewracają się od pierwszego dotknięcia.
 - Trybuny w Akademii: wieża z flagą nie przewraca się od pierwszego trafienia (`toppleAt=0.2`).
 - Stadion Narodowy: strzałka i radar wskazują najbliższy stojący kawałek trybun zamiast murawy.
+
+## Większy wycieczkowiec i neony w Tokio (Claude)
+- M/S Laguna jest 1,5× dłuższy i szerszy (`LK`). Kadłub, baseny, lądowisko, minimapa, granice ruchu, kołysanie gruzu, przelot na starcie i film z tonięciem rosną razem ze statkiem. Obiekty mają ten sam rozmiar, a ich rozstaw jest większy.
+- Więcej celów: trzeci rząd leżaków (30), szalupy wzdłuż całej burty (14), drugi rząd stołów w kasynie (16). Misje wymagają więcej: 12 leżaków, 8 parasoli, 5 barów, 6 szalup, 8 stołów, 8 stolików.
+- Balans: wolniejsze rośnięcie na statku (wcześniej najszybsze ze wszystkich map) i 140 s na start zamiast 160 s.
+- Tokio: neony, szyldy MANGA/GAME, okna wieżowców, automaty, lampiony i pagoda świecą ruchomymi kolorami (`animateTokyoNeons`). Kolory biegną po szyldach, napisy zapalają się litera po literze, po wieżowcach jedzie fala jasnych pięter, a stare świetlówki czasem się zająkną. Przy ograniczonym ruchu kolory stoją.
