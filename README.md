@@ -349,3 +349,10 @@ Lokalny mnożnik EXP to 1,25. Zdobyte doświadczenie przechodzi na pasek w tempi
 - Chiny: 15 misji jak na innych mapach (lampiony, stragany, fajerwerki, riksze, gongi, bambus, snopy ryżu, domy herbaciane, armia z terakoty, pawilony, brama paifang, strażnice, Wielki Mur, Świątynia smoka, finał: tama i powódź). Nowe obiekty: riksze, gongi, skrzynie fajerwerków, 12 wojowników z terakoty i brama paifang przed tamą. Gwiazdki: 5 misji / 10 misji / finał.
 - Nowy Jork (USA, Rozdział II, odblokowanie: Chiny 2★): Times Square z bilbordami i wieżami LED, teatr na Broadwayu, metro, taksówki, food trucki (wybuchowe), hydranty, wózki z hot dogami, kamienice z cegły, wieże ciśnień, Central Park z dorożkami, wieżowce, Chrysler Building i finał: Empire State Building. 14 misji, NYPD w pościgu, pinezka na globusie.
 - Nowy Jork, więcej detali (~87 tys. klocków): biurowce w każdym kwartale (okna, gzymsy, klimatyzatory, drewniane wieże ciśnień na dachach), delikatesy z markizami i świecącym szyldem, schody pożarowe na kamienicach, sygnalizatory na skrzyżowaniach, niebieskie skrzynki pocztowe, pomarańczowo-białe kominy parowe, ławki i fontanna w Central Parku, czerwone schody na Times Square.
+
+## Poprawki statyki i celu (Claude)
+- Duplikaty: dwa klocki jednego obiektu w tej samej komórce są przy budowie świata scalane (zostaje późniejszy detal). Wcześniej niewidoczny dubel wisiał i odpadał przy pierwszym trafieniu (latarnia morska, karuzele, kramy z daktylami, stoiska z croissantami, riksze, fajerwerki, fontanna).
+- Palmy w Egipcie, leżaki i konie na karuzeli są połączone ścianami, a nie po skosie. Lampki karuzeli weneckiej nie wiszą poza daszkiem.
+- Samoloty na Okęciu mają koła główne połączone ze skrzydłami i koło ogonowe, więc nie przewracają się od pierwszego dotknięcia.
+- Trybuny w Akademii: wieża z flagą nie przewraca się od pierwszego trafienia (`toppleAt=0.2`).
+- Stadion Narodowy: strzałka i radar wskazują najbliższy stojący kawałek trybun zamiast murawy.

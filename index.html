@@ -2177,7 +2177,7 @@ function buildAcademy(){
   }
   for(const [i,z] of [-24,-14,-5,5,14,24].entries()){
    const x=48+s*(Math.abs(z)>20?11:17),c=[0xa32341,0x2559ab,0xe29b24,0x187660][(i+(s>0?2:0))%4];
-   const o=obj('Trybuna',3,5,.38);
+   const o=obj('Trybuna',3,5,.38);o.toppleAt=0.2;
    for(let k=-6;k<=6;k++)for(let j=0;j<5;j++)for(let y=0;y<=j*2;y++)
     put(o,x,z,s*(j-4),y,k,paint(y===j*2?c:0x784935,WOOD));
    box(o,x+s*2-1.25,z-1.25,5,22,5,(a,y,b)=>paint((Math.floor(y/3)+Math.floor(a/2)+Math.floor(b/2))%2?c:0xffe6ac,WOOD),true);
@@ -2511,7 +2511,7 @@ function carousel(cx,cz){const o=obj('Karuzela',2,8,0.35),R=6,x0=cx,z0=cz,cols=[
  for(let j=1;j<8;j++)for(const[i,k]of[[0,0],[-1,0],[0,-1],[-1,-1]])put(o,x0,z0,i,j,k,paint(0xf0c040,METAL));
  for(let n=0;n<6;n++){const a=n/6*Math.PI*2,i=Math.round(Math.cos(a)*4),k=Math.round(Math.sin(a)*4);
   for(let j=1;j<8;j++)if(j!==2&&j!==3)put(o,x0,z0,i,j,k,paint(0xd8d8d8,METAL));
-  const ti=Math.round(-Math.sin(a)),tk=Math.round(Math.cos(a));
+  const ti=Math.abs(Math.sin(a))>=Math.abs(Math.cos(a))?-Math.sign(Math.sin(a)):0,tk=ti?0:Math.sign(Math.cos(a));
   for(let j=2;j<4;j++){put(o,x0,z0,i,j,k,paint(cols[n],PLASTER));put(o,x0,z0,i+ti,2,k+tk,paint(cols[n],PLASTER));}}}
 function skyscraper(x0,z0){const w=14,d=14,h=70,o=obj('Wieżowiec',6,5,0.3);o.toppleAt=0.55;o.finale=true;
  box(o,x0,z0,w,h,d,(i,j,k)=>{if(j===h-1)return paint(0x5a5f66,BRICK);if(j===0)return paint(0x3a3f45,METAL);if(j%5===0)return paint(0x6c7480,BRICK);const e=(i===0||i===w-1)?k:i;return e%3===0?paint(0x8b939e,METAL):paint(j>60?0x9cc9e6:0x7fb6d9,GLASS);},true);
@@ -2612,7 +2612,7 @@ function buildZakopane(){
 function parawan(x0,z0,alongX){const o=obj('Parawan',1,5,0.4),c=pick([[0xe23b2b,0xffffff],[0x3c78d6,0xffffff],[0xf0c040,0x3c9ad6],[0x4aa05a,0xf6f2ea],[0xe76fa3,0xffffff]]);
  for(let a=0;a<7;a++){const pole=a%3===0;for(let j=0;j<4;j++){if(j===0&&!pole)continue;const col=pole?paint(0x8a5a32,WOOD):paint(c[a%2],PLASTER);alongX?put(o,x0,z0,a,j,0,col):put(o,x0,z0,0,j,a,col);}}}
 function lezak(x0,z0){const o=obj('Leżak',1,4,0.4),c=pick([0xe23b2b,0x3c78d6,0xf0c040,0x4aa05a]);for(let k=0;k<4;k++){put(o,x0,z0,0,0,k,paint(0x8a5a32,WOOD));put(o,x0,z0,1,0,k,paint(0x8a5a32,WOOD));}
- for(let i=0;i<2;i++){put(o,x0,z0,i,1,0,paint(c,PLASTER));put(o,x0,z0,i,1,1,paint(c,PLASTER));put(o,x0,z0,i,1,2,paint(c,PLASTER));put(o,x0,z0,i,2,3,paint(c,PLASTER));}}
+ for(let i=0;i<2;i++){put(o,x0,z0,i,1,0,paint(c,PLASTER));put(o,x0,z0,i,1,1,paint(c,PLASTER));put(o,x0,z0,i,1,2,paint(c,PLASTER));put(o,x0,z0,i,1,3,paint(c,PLASTER));put(o,x0,z0,i,2,3,paint(c,PLASTER));}}
 function parasol(x,z){const o=obj('Parasol',1,4,0.2),c=pick([[0xe23b2b,0xffffff],[0x3c78d6,0xf0c040],[0x4aa05a,0xffffff]]),x0=x-1.25,z0=z-1.25;
  for(let j=0;j<5;j++)put(o,x0,z0,2,j,2,paint(0xd8d8d8,METAL));for(let i=0;i<5;i++)for(let k=0;k<5;k++){const d=Math.hypot(i-2,k-2);if(d<=2.4)put(o,x0,z0,i,5,k,paint(c[(i+k)%2],PLASTER));if(d<=1.2)put(o,x0,z0,i,6,k,paint(c[0],PLASTER));}}
 function zamekPiasek(x0,z0){const o=obj('Zamek z piasku',1,9,0.3),sd=[0xe8cf8c,0xdcc07a];
@@ -2807,7 +2807,7 @@ function ratusz(x0,z0){const W=20,D=14,H=18,o=obj('Ratusz',6,5,0.3);o.toppleAt=0
  for(let j=H+20;j<H+26;j++)put(o,x0,z0,tx+1,j,tk+1,paint(j===H+25?0xffe27a:0x4f8f7a,j===H+25?LIGHT:METAL));
  nightLight(o,x0+5,9,z0+D*S+1,0xffe0a0,false);}
 function weneckaKaruzela(cx,cz){carousel(cx,cz);const o=objs[objs.length-1];o.name='Karuzela wenecka';
- {const seen=new Set();for(let n=0;n<14;n++){const a=n/14*Math.PI*2,i=Math.round(Math.cos(a)*6),k=Math.round(Math.sin(a)*6);if(seen.has(i+','+k))continue;seen.add(i+','+k);put(o,cx,cz,i,7,k,paint(BULBS[n%6],LIGHT));}}
+ {const seen=new Set();for(let n=0;n<14;n++){const a=n/14*Math.PI*2,i=Math.round(Math.cos(a)*6),k=Math.round(Math.sin(a)*6);if(seen.has(i+','+k)||Math.hypot(i,k)>6.3)continue;seen.add(i+','+k);put(o,cx,cz,i,7,k,paint(BULBS[n%6],LIGHT));}}
  nightLight(o,cx,4,cz,0xffc8a0,false);}
 function latarniaNoc(x,z){lamp(x,z);const o=objs[objs.length-1];nightLight(o,x,4.3,z,0xffd890,false);}
 function bramaLed(x0,zc){const o=obj('Girlanda',1,6,0.3),zA=Math.round(-4.8/S),zB=Math.round(4.8/S);
@@ -2947,7 +2947,8 @@ function samolot(x0,z0){const o=obj('Samolot',3,6,0.3);o.explode={r:6,p:13,at:0.
  for(let i=9;i<14;i++)for(let k=-9;k<13;k++)if(k<0||k>3)put(o,x0,z0,i,2,k,paint(k%5===0?b:c,METAL));
  for(let i=20;i<24;i++)for(let j=5;j<10;j++)if(i-20>=j-5-1)put(o,x0,z0,i,j,1,paint(b,METAL));
  for(let i=20;i<24;i++)for(let k=-3;k<7;k++)if(k<1||k>2)put(o,x0,z0,i,4,k,paint(c,METAL));
- for(const[i,k]of[[3,1],[3,2],[11,-2],[11,5]])put(o,x0,z0,i,0,k,paint(0x1e1e1e,METAL));
+ for(const[i,k]of[[3,1],[3,2],[11,-2],[11,5],[21,1],[21,2]])put(o,x0,z0,i,0,k,paint(0x1e1e1e,METAL));
+ for(const k of[-2,5])put(o,x0,z0,11,1,k,paint(0x6b7480,METAL));
  for(const k of[-5,8])for(let i=10;i<13;i++)put(o,x0,z0,i,1,k,paint(0x6b7480,METAL));}
 function wiezaKontroli(x0,z0){const o=obj('Wieża kontroli lotów',4,4,0.3);o.toppleAt=0.5;
  for(let j=0;j<30;j++)for(let i=0;i<4;i++)for(let k=0;k<4;k++){if(i>0&&i<3&&k>0&&k<3&&j<29)continue;put(o,x0,z0,i,j,k,paint(j%6===5?0xd8202e:0xe8e8e8,PLASTER));}
@@ -3314,6 +3315,7 @@ function egyptPalm(x,z){
  for(let d=-4;d<=4;d++){
   put(o,x,z,d,10-Math.floor(Math.abs(d)/3),0,paint(d%2?0x4d8751:0x6da14d,LEAVES));
   if(d)put(o,x,z,0,10-Math.floor(Math.abs(d)/3),d,paint(0x487847,LEAVES));
+  if(Math.abs(d)===3){put(o,x,z,d,10,0,paint(0x4d8751,LEAVES));put(o,x,z,0,10,d,paint(0x487847,LEAVES));}
  }
 }
 function egyptObelisk(x,z){
@@ -4379,10 +4381,15 @@ function buildTown(){
 const occ=new Map(),occKey=(ix,iy,iz)=>((iy+64)*1200+(ix+600))*1200+(iz+600);
 function indexWorld(){
  occ.clear();
+ let dupDead=0;
  for(let i=0;i<NV;i++){const g=ck(Math.floor(vx[i]),Math.floor(vz[i]));let a=grid.get(g);if(!a)grid.set(g,a=[]);a.push(i);const c=colKey(i);let b=cols.get(c);if(!b)cols.set(c,b=[]);b.push(i);
-  cix[i]=Math.floor(vx[i]/S);ciy[i]=Math.round((vy[i]-S/2)/S);ciz[i]=Math.floor(vz[i]/S);cellMap.set(cellKey(vobj[i],cix[i],ciy[i],ciz[i]),i);if(ciy[i]===0)objs[vobj[i]].ground0++;}
+  cix[i]=Math.floor(vx[i]/S);ciy[i]=Math.round((vy[i]-S/2)/S);ciz[i]=Math.floor(vz[i]/S);
+  // Dwa klocki jednego obiektu w tej samej komórce: wcześniejszy znika (inaczej wisi niewidoczny i odpada przy pierwszym trafieniu).
+  {const key=cellKey(vobj[i],cix[i],ciy[i],ciz[i]),prev=cellMap.get(key);if(prev!==undefined&&alive[prev]){alive[prev]=0;dupDead++;if(ciy[prev]===0)objs[vobj[prev]].ground0--;}cellMap.set(key,i);}
+  if(ciy[i]===0)objs[vobj[i]].ground0++;}
+ if(dupDead)for(const o of objs){o.ids=o.ids.filter(i=>alive[i]);o.total=o.ids.length;}
  vhp.fill(1,0,NV);
- for(let i=0;i<NV;i++){const k=occKey(cix[i],ciy[i],ciz[i]);if(!occ.has(k))occ.set(k,i);}
+ for(let i=0;i<NV;i++){if(!alive[i])continue;const k=occKey(cix[i],ciy[i],ciz[i]);if(!occ.has(k))occ.set(k,i);}
  for(const o of objs){let x=0,z=0,yy=0,a=1e9,b=-1e9,c=1e9,d=-1e9;for(const i of o.ids){x+=vx[i];z+=vz[i];yy+=vy[i];a=Math.min(a,vx[i]);b=Math.max(b,vx[i]);c=Math.min(c,vz[i]);d=Math.max(d,vz[i]);}o.cx=x/(o.total||1);o.cz=z/(o.total||1);o.cy=yy/(o.total||1);o.x0=a-S/2;o.x1=b+S/2;o.z0=c-S/2;o.z1=d+S/2;}
 }
 
@@ -4613,7 +4620,7 @@ function buildStatic(){furnish();if(stat){scene.remove(stat);stat.dispose();}
  lightVoxels();
  stat=new THREE.InstancedMesh(vGeo,vMat,NV);stat.layers.enable(4);stat.castShadow=stat.receiveShadow=true;stat.frustumCulled=false;
  stat.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
- for(let i=0;i<NV;i++){M.makeTranslation(vx[i],vy[i],vz[i]);stat.setMatrixAt(i,M);}
+ for(let i=0;i<NV;i++){if(alive[i])M.makeTranslation(vx[i],vy[i],vz[i]);else M.makeScale(0,0,0);stat.setMatrixAt(i,M);}
  bakeVoxelColors();
  scene.add(stat);}
 
@@ -6489,7 +6496,10 @@ function missionTarget(){
  if(m.boss&&boss.on){let b=null,bd=1e9;const cand=[];if(boss.tank&&!boss.tank.dead)cand.push([boss.tank.x,2,boss.tank.z]);for(const h of boss.helis)if(!h.dead&&h.g.visible)cand.push([h.x,Math.min(h.y,4),h.z]);for(const c of cand){const d=Math.hypot(c[0]-P.x,c[2]-P.z);if(d<bd){bd=d;b=c;}}return b;}
  if(m.chain){for(const o of objs){if(!o.explode||o.exploded)continue;const d=Math.hypot(o.cx-P.x,o.cz-P.z);if(d<bd){bd=d;best=[o.cx,2,o.cz];}}return best;}
  if(m.scare){for(const p of ppl){if(p.scaredT>0)continue;const d=Math.hypot(p.x-P.x,p.z-P.z);if(d<bd){bd=d;best=[p.x,1.2,p.z];}}return best;}
- for(const o of objs){if(!cnMatch(o,m)||o.done||o.broken>=o.total)continue;const d=Math.hypot(o.cx-P.x,o.cz-P.z);if(d<bd){bd=d;best=[o.cx,2,o.cz];}}
+ for(const o of objs){if(!cnMatch(o,m)||o.done||o.broken>=o.total)continue;
+  // Stadion (pierścień) ma pusty środek: celem jest najbliższy stojący kawałek trybun, a nie murawa.
+  if(o.ring){for(let n=0;n<o.ids.length;n+=5){const i=o.ids[n];if(!alive[i]||ciy[i]>3)continue;const d=Math.hypot(vx[i]-P.x,vz[i]-P.z);if(d<bd){bd=d;best=[vx[i],2,vz[i]];}}continue;}
+  const d=Math.hypot(o.cx-P.x,o.cz-P.z);if(d<bd){bd=d;best=[o.cx,2,o.cz];}}
  if(m.name==='Auto')for(const c of traffic){if(c.dead>0)continue;const p=c.mesh.position,d=Math.hypot(p.x-P.x,p.z-P.z);if(d<bd){bd=d;best=[p.x,2,p.z];}}
  return best;
 }
@@ -8223,7 +8233,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1213234046';
+const BUILD='1214002318';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
