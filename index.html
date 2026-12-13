@@ -4040,7 +4040,11 @@ function nyCarriage(x0,z0){const o=obj('Dorożka',1,9,.4);
  for(let i=-4;i<0;i++){put(o,x0,z0,i,2,1,paint(0x7a4a2a,WOOD));put(o,x0,z0,i,1,1,paint(0x7a4a2a,WOOD));}for(const i of[-4,-1])put(o,x0,z0,i,0,1,paint(0x5a3a1e,WOOD));put(o,x0,z0,-5,3,1,paint(0x7a4a2a,WOOD));put(o,x0,z0,-5,2,1,paint(0x7a4a2a,WOOD));}
 function nyBrownstone(x0,z0){const W=12,D=10,H=14,o=obj('Kamienica z cegły',3,4,.35),c=pick([0x8a4a32,0x7a3e2a,0x9a5a3e]);
  box(o,x0,z0,W,H,D,(i,j,k)=>{if(j===H-1)return paint(0x3a2a22,BRICK);const e=(i===0||i===W-1)?k:i;if(j%3===1&&e%3===1)return Math.random()<.45?paint(0xffd890,LIGHT):paint(0x2a3550,GLASS);if(j%3===2&&e%3===1)return paint(0xe8e0d0,PLASTER);return paint(c,BRICK);},true);
- for(let s=0;s<4;s++)for(let i=4;i<8;i++)for(let k=D;k<=D+3-s;k++)put(o,x0,z0,i,s,k,paint(0x6a5a50,BRICK));}
+ for(let s=0;s<4;s++)for(let i=4;i<8;i++)for(let k=D;k<=D+3-s;k++)put(o,x0,z0,i,s,k,paint(0x6a5a50,BRICK));
+ // Schody pożarowe na boku: balkoniki z barierką i drabinki między nimi.
+ for(const j of[4,7,10])for(let k=2;k<8;k++){put(o,x0,z0,W,j,k,paint(0x2a2a2e,METAL));put(o,x0,z0,W+1,j,k,paint(0x2a2a2e,METAL));if(k===2||k===7)put(o,x0,z0,W+1,j+1,k,paint(0x3a3a40,METAL));}
+ for(const[j,k]of[[5,3],[6,4],[8,6],[9,5]])put(o,x0,z0,W+1,j,k,paint(0x3a3a40,METAL));
+ for(let i=1;i<W-1;i++)put(o,x0,z0,i,H,D-1,paint(0x5a4a40,BRICK));}
 function nyWaterTower(x0,z0){const o=obj('Wieża ciśnień',3,6,.35);o.toppleAt=.5;
  for(const[i,k]of[[0,0],[3,0],[0,3],[3,3]])for(let j=0;j<7;j++)put(o,x0,z0,i,j,k,paint(0x3a3a40,METAL));
  for(let j=7;j<13;j++)for(let i=0;i<4;i++)for(let k=0;k<4;k++){if(i>0&&i<3&&k>0&&k<3&&j<12)continue;put(o,x0,z0,i,j,k,paint(j%3===0?0x5a4030:0x8a6040,WOOD));}
@@ -4063,6 +4067,32 @@ function nyEmpire(cx,cz){const o=obj('Empire State Building',6,5,.3);o.toppleAt=
 function nyLedTower(x0,z0,h){const W=12,D=10,o=obj('Wieżowiec',5,4,.3),cs=[0xff3aa8,0x3ad8ff,0xffd24a,0x5aff8a,0xff5a3a,0xa85aff,0xffffff];
  box(o,x0,z0,W,h,D,(i,j,k)=>{if(j===h-1)return paint(0x2a2a30,METAL);if(j>2&&j<22&&(k===D-1||i===W-1)){const b=((i>>2)+(j>>2)+(k>>2))%cs.length;return paint(cs[b],LIGHT);}const e=(i===0||i===W-1)?k:i;return e%3===0?paint(0x4a4f58,METAL):paint(0x3a5a7a,GLASS);},true);
  nightLight(o,x0+W*S/2,8,z0+D*S+1,0xff8ad8,false);}
+function nyMidrise(x0,z0,h){const W=12,D=12,o=obj('Biurowiec',4,4,.33),c=pick([0xc8b89a,0xa89a8a,0x8a9aa8,0xb8a898,0x9a8a7a,0xd8c8b0]),win=pick([0x2a3550,0x3a4a5a,0x2a4a6a]);
+ box(o,x0,z0,W,h,D,(i,j,k)=>{if(j===h-1)return paint(0x4a4a50,BRICK);if(j===h-2)return paint(0xe0d8c8,PLASTER);if(j<2)return paint(0x5a5a62,BRICK);const e=(i===0||i===W-1)?k:i;if(j%3!==0&&e%3!==0)return Math.random()<.22?paint(0xffe0a0,LIGHT):paint(win,GLASS);return paint(c,BRICK);},true);
+ for(const[i,k]of[[2,2],[3,2],[2,3],[3,3]])for(let j=h;j<h+2;j++)put(o,x0,z0,i,j,k,paint(0x9aa0a8,METAL));
+ if(Math.random()<.6){for(const[i,k]of[[7,7],[10,7],[7,10],[10,10]])for(let j=h;j<h+3;j++)put(o,x0,z0,i,j,k,paint(0x3a3a40,METAL));for(let j=h+3;j<h+7;j++)for(let i=7;i<11;i++)for(let k=7;k<11;k++){if(i>7&&i<10&&k>7&&k<10&&j<h+6)continue;put(o,x0,z0,i,j,k,paint(j%2?0x8a6040:0x6a4a30,WOOD));}}}
+function nyDeli(x0,z0){const W=8,D=6,H=8,o=obj('Delikatesy',2,8,.4),aw=pick([0x2f9a4a,0xd8202e,0x2f6fa8,0xf0a020]);
+ box(o,x0,z0,W,H,D,(i,j,k)=>{if(j===H-1)return paint(0x3a3a40,BRICK);if(k===D-1&&j>0&&j<3&&i>0&&i<W-1)return paint(0xffe8b0,LIGHT);if(k===D-1&&j===4)return paint(i%2?0xff5a3a:0xffffff,LIGHT);return paint(0xb08a6a,BRICK);},true);
+ for(let i=0;i<W;i++)for(let k=D;k<D+2;k++)put(o,x0,z0,i,3+(k===D?0:-0),k,paint(i%2?aw:0xf2f2f2,PLASTER));}
+function nyTrafficLight(x0,z0){const o=obj('Sygnalizator',1,12,.4);for(let i=1;i<4;i++)put(o,x0,z0,i,0,0,paint(0x6a6a70,BRICK));for(let j=0;j<7;j++)put(o,x0,z0,0,j,0,paint(0x2a2a2e,METAL));for(let i=1;i<4;i++)put(o,x0,z0,i,6,0,paint(0x2a2a2e,METAL));
+ [0xff3a3a,0xffd24a,0x3aff6a].forEach((c,n)=>put(o,x0,z0,3,5-n,0,paint(c,LIGHT)));}
+function nyMailbox(x0,z0){const o=obj('Skrzynka pocztowa',1,12,.4);for(let i=0;i<2;i++)for(let j=0;j<3;j++)put(o,x0,z0,i,j,0,paint(j===0?0x1a2a5a:0x1f4fa8,METAL));}
+function nySteam(x0,z0){const o=obj('Komin parowy',1,12,.4);for(let j=0;j<5;j++)for(let i=0;i<2;i++)for(let k=0;k<2;k++)put(o,x0,z0,i,j,k,paint(j%2?0xff7a1a:0xf2f2f2,PLASTER));}
+function nyBench(x0,z0){const o=obj('Ławka',1,10,.4);for(let i=0;i<5;i++){put(o,x0,z0,i,1,0,paint(0x6a4a2a,WOOD));put(o,x0,z0,i,2,1,paint(0x6a4a2a,WOOD));put(o,x0,z0,i,1,1,paint(0x6a4a2a,WOOD));}for(const i of[0,4])put(o,x0,z0,i,0,0,paint(0x2a2a2e,METAL));}
+function nyFountain(cx,cz){const o=obj('Fontanna',2,6,.35);
+ for(let i=-6;i<=6;i++)for(let k=-6;k<=6;k++){const d=Math.hypot(i,k);if(d<=6.3){if(d>5.2)for(let j=0;j<2;j++)put(o,cx,cz,i,j,k,paint(0xb8b0a0,BRICK));else put(o,cx,cz,i,0,k,paint(0x5ab0e0,GLASS));}}
+ for(let j=1;j<6;j++)put(o,cx,cz,0,j,0,paint(0xb8b0a0,BRICK));for(let i=-1;i<=1;i++)for(let k=-1;k<=1;k++)put(o,cx,cz,i,6,k,paint(0xc8c0b0,BRICK));put(o,cx,cz,0,7,0,paint(0x6a8a7a,METAL));put(o,cx,cz,0,8,0,paint(0x6a8a7a,METAL));}
+function nyStairs(x0,z0){const o=obj('Czerwone schody',3,6,.35);for(let s=0;s<6;s++)for(let i=0;i<12;i++)for(let k=s;k<8;k++)put(o,x0,z0,i,s,k,paint(s%2?0xd8202e:0xc01a26,PLASTER));
+ for(let i=0;i<12;i++)put(o,x0,z0,i,6,7,paint(0xffd24a,LIGHT));}
+function nyFill(){
+ const at=(x,w,z,d,sz,fn)=>{const p=freeSpot(x,w,z,d,sz);if(p)fn(p[0],p[1]);return p;};
+ const blocks=[[-61,-36,-61,-24],[-28,-5,-61,-24],[5,28,-61,-24],[36,61,-61,-24],[-61,-36,-16,7],[-28,-5,-16,7],[5,28,-16,7],[36,61,-16,7],[-61,-36,17,36],[-28,-5,17,36],[-61,-5,44,61]];
+ for(const[a,b,c,d]of blocks){for(let n=0;n<3;n++)at(a,b-a-6.5,c,d-c-6.5,6.5,(x,z)=>nyMidrise(x,z,22+Math.floor(Math.random()*20)));for(let n=0;n<2;n++)at(a,b-a-4.5,c,d-c-4.5,4.5,nyDeli);}
+ for(const[x,z]of[[-5.4,6.8],[4.6,6.8],[-5.4,16.8],[4.6,16.8],[-5.4,-16.8],[4.6,-16.8],[-5.4,-23.6],[4.6,-23.6],[-36.2,6.8],[28.6,6.8],[-36.2,16.8],[28.6,-16.8]])nyTrafficLight(x,z);
+ for(let n=0;n<8;n++)at(-60,120,5,2,1.2,nyMailbox);for(let n=0;n<6;n++)at(-60,120,17,1.5,1.2,nyMailbox);
+ for(let n=0;n<6;n++)at(-58,116,-23,5,1.2,nySteam);for(let n=0;n<4;n++)at(-60,120,8.6,1,1.2,nySteam);
+ nyFountain(22,48);for(let n=0;n<8;n++)at(8,50,20,38,2.6,nyBench);
+ {const p=freeSpot(-14,26,-3,4,6.2);if(p)nyStairs(p[0],p[1]);}}
 function buildNewYork(){
  nyLedTower(-28,-4,44);nyLedTower(16,-10,40);
  // Midtown na północy: Empire State, Chrysler i szklane wieżowce
@@ -4085,9 +4115,10 @@ function buildNewYork(){
  // Food trucki na parkingu
  for(const[x,z]of[[-58,46],[-48,46],[-28,50],[-18,46]])nyFoodTruck(x,z);
  // Central Park
- for(const[x,z]of[[12,26],[18,30],[26,24],[48,26],[54,32],[14,44],[22,50],[46,50],[54,54],[28,56],[16,56],[44,40]])tree(x,z);
+ for(const[x,z]of[[12,26],[18,30],[26,24],[48,26],[54,32],[14,44],[8,52],[46,50],[54,54],[28,56],[16,56],[44,40]])tree(x,z);
  nyCarriage(24,40);nyCarriage(50,44);nyCarriage(14,36);nyHotDog(30,28);nyHotDog(40,52);
  for(const x of[-48,-24,10,22,40,52])latarniaNoc(x,6.2);for(const x of[-40,-16,16,48])latarniaNoc(x,17.8);
+ nyFill();
 }
 function buildChina(){
  const f=floodCN;spill.count=poolsCN.count=0;Object.assign(f,{parts:[],loss:0,total:0,open:false,t:-1,front:-60,queue:[],rafts:[]});
@@ -8192,7 +8223,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1213232151';
+const BUILD='1213234046';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
