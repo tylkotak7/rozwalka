@@ -4442,21 +4442,21 @@ function nextDebris(){
  return dHead;
 }
 // Koniec Wiru: tornado wyrzuca wszystko, co krążyło, na boki jak wybuch. Odłamki lecą tak szybko, że tłuką szkło i liście.
-let wasWir=false;
+let wasWir=false,lastCarried=0,chompT=0,lastDir=0;
 // Licznik FPS do sprawdzania na telefonie: dopisz do adresu ?fps
 if(/[?&]fps\b/.test(location.search)){const el=document.createElement('div');el.style.cssText='position:fixed;left:6px;bottom:6px;z-index:99;font:700 12px monospace;color:#7dff8a;background:#000a;padding:3px 6px;border-radius:6px;pointer-events:none';document.body.appendChild(el);
  let n=0,t0=performance.now(),worst=0,last=t0;(function f(now){n++;worst=Math.max(worst,now-last);last=now;if(now-t0>=1000){el.textContent=Math.round(n*1000/(now-t0))+' FPS · najgorsza klatka '+Math.round(worst)+' ms · klocki '+NV;n=0;t0=now;worst=0;}requestAnimationFrame(f);})(t0);}
 function wirRelease(){if(mode!=='tornado'||state!=='play')return;let n=0;
  for(let i=0;i<deb.count;i++){if(!caught[i])continue;dropOrbit(i);n++;const x=dpx[i]-P.x,z=dpz[i]-P.z,l=Math.hypot(x,z)||1,sp=15+Math.random()*7;
   dvx[i]=x/l*sp-z/l*4;dvz[i]=z/l*sp+x/l*4;dvy[i]=4+Math.random()*5;tossed[i]=clock+0.9;dkick[i]=clock-1;dsl[i]=0;}
- for(let k=0;k<4;k++)dustBurst(P.x+Math.cos(k*1.57)*P.scale,0.3,P.z+Math.sin(k*1.57)*P.scale,PLASTER,8,1.2*P.scale,true);
- queueBoom(P.x,0.8,P.z,1.6+P.scale*0.9,7,0.02);thump();noise(0.5,260,0.6,'lowpass');shake=Math.max(shake,0.6);haptic(80);
+ for(let k=0;k<8;k++)dustBurst(P.x+Math.cos(k*0.785)*P.scale*1.6,0.3,P.z+Math.sin(k*0.785)*P.scale*1.6,PLASTER,4,0.8*P.scale,true);
+ noise(0.55,900,0.7,'highpass');noise(0.4,320,0.9,'bandpass');shake=Math.max(shake,0.35);haptic(50);
  if(n>4)popup('WYRZUT! '+n+' klocków',P.x,3+P.scale,P.z,'gold');}
 function dropOrbit(i){
  if(caught[i]){caught[i]=0;carried--}
 }
 function grabOrbit(i){
- if(mode!=='tornado'||state!=='play'||reducedMotion.matches||carried>=(P.dash>0?32:19)||dmat[i]===WATER)return;
+ if(mode!=='tornado'||state!=='play'||reducedMotion.matches||carried>=Math.round((P.dash>0?72:44)*(1+0.6*(P.level-1)))||dmat[i]===WATER)return;
  const x=dpx[i]-P.x,z=dpz[i]-P.z,r=Math.hypot(x,z);
  if(r>4*P.scale||dpy[i]>7*P.scale)return;
  caught[i]=.001;carried++;orbitAngle[i]=Math.atan2(z,x);orbitRadius[i]=r;orbitY[i]=dpy[i];
@@ -5347,6 +5347,9 @@ const eyeFlare=(()=>{
  f.addColorStop(0,'#fff');f.addColorStop(.38,'rgba(255,255,255,.52)');f.addColorStop(1,'rgba(255,255,255,0)');
  g.fillStyle=f;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);
 })();
+// Mina tornada sterowana z gry: chrupanie przy wciąganiu, radość przy combo, zawroty po złapaniu, wzrok w stronę skrętu.
+const stormFace={chomp:0,happy:0,dizzy:0,look:0};
+const mistTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,2,32,32,31);r.addColorStop(0,'rgba(255,255,255,.95)');r.addColorStop(.55,'rgba(255,255,255,.45)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);})();
 function createStorm(){
  const root=new THREE.Group(),cube=new THREE.BoxGeometry();
  const cloud=new THREE.InstancedMesh(cube,new THREE.MeshLambertMaterial({transparent:true,opacity:.76,depthWrite:false}),176);
@@ -5371,6 +5374,9 @@ function createStorm(){
   const halo=new THREE.Sprite(haloMat);halo.visible=false;halo.position.z=.095;halo.scale.set(1.05,.94,1);eye.add(halo);
  }
  const mouth=new THREE.Group();mouth.position.y=-.32;face.add(mouth);
+ // Miękka mgła wewnątrz leja: wygładza kanciaste zwoje.
+ const mist=[];for(let i=0;i<14;i++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:mistTex,transparent:true,depthWrite:false,opacity:.3}));root.add(sp);mist.push(sp);}
+ let blinkAt=2,blinkT=0;
  part(mouth,ink,0,.045,-.02,.52,.155,.08);
  part(mouth,ink,0,-.062,-.02,.36,.115,.08);
  part(mouth,tongue,-.035,-.054,.035,.26,.12,.04);
@@ -5440,7 +5446,7 @@ function createStorm(){
   }
   face.position.set(fx,fy+.11+view*.44,boost*1.53);
   face.rotation.set(-view,0,.048*Math.sin(t*2.35));
-  face.scale.setScalar(power?1.1:1.04);
+  face.scale.setScalar(power?1.3:1.22);
   // Niewielkie zagłębienie w wirze pozostawia oczy widoczne z góry.
   const sp=Math.sin(view),cp=Math.cos(view);
   for(const mesh of [cloud,sparks]){
@@ -5460,6 +5466,15 @@ function createStorm(){
   mouth.scale.set(power?.9:1,power?1.66:1,1);
   glow.color.setHex(power?0xffffff:0x140e1b);
   haloMat.opacity=power?.49+.09*Math.sin(t*6):0;
+  {const mc=colors[2]||colors[0];for(let i=0;i<mist.length;i++){const u=(i+.5)/mist.length*.68,h=u,a=i*2.1-t*(2.2+u),r=(.05+1.5*h**1.5)*boost*.55;
+   const m=mist[i];m.material.color.copy(mc);m.position.set(drift*h+curl*Math.sin(h*5.45)+Math.cos(a)*r,.3+5.2*h,Math.sin(a)*r);m.position.applyAxisAngle(tiltAxis,-tilt);
+   const sc=(.45+1.6*h**1.2)*boost*(1+.08*Math.sin(t*3+i));m.scale.set(sc*1.4,sc*1.1,1);m.material.opacity=(.18+.2*h)*(detail?1:.7);}}
+  if(!power){const F=stormFace;
+   if(t>blinkAt){blinkT=.14;blinkAt=t+1.6+Math.random()*3.2;}if(blinkT>0)blinkT-=1/60;
+   const squint=1-.45*F.happy;eyes.scale.y=(blinkT>0?.08:1)*squint;
+   mouth.scale.set(1+.15*F.chomp+.38*F.happy,1+.95*F.chomp*Math.abs(Math.sin(t*15))+.25*F.happy,1);mouth.position.y=-.32+.03*F.happy;
+   for(let i=0;i<2;i++){const p=pupils[i],d=F.dizzy;p.position.x=-.04+.05*F.look+.055*d*Math.cos(t*11+i*3.1);p.position.y=.088-.03*F.happy+.055*d*Math.sin(t*11+i*3.1);}
+   face.rotation.z+=.12*F.dizzy*Math.sin(t*9);}
   for(let i=0;i<2;i++){
    pupils[i].visible=!power;sockets[i].children[2].visible=power;
    sockets[i].scale.x=power?1.72:1;
@@ -6585,13 +6600,17 @@ function updModels(dt){
  if(tv){
   sweepTerrain();tor.position.set(P.x,-footDepth*.5,P.z);tor.scale.set(P.scale,(3+P.scale*2.6)/5.6,P.scale);
   // Kierunek wyznacza joystick, także po jego puszczeniu zachowujemy ostatni zwrot.
-  tor.rotation.y=P.dir;
+  // Twarz skręca w stronę ruchu, ale najwyżej o ok. 30° od kamery, żeby mina była zawsze widoczna.
+  {const cy=Math.atan2(camera.position.x-P.x,camera.position.z-P.z);let d=P.dir-cy;while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;tor.rotation.y=cy+Math.max(-.5,Math.min(.5,d));}
   const pitch=.29;
   const active=P.dash>0;
   if(!reducedMotion.matches)stormTime+=dt*(active?2.1:1);
   storm.animate(stormTime,active,pitch,Math.min(quality,zoomI>=2?1:2),0);
   if(wind){const sp=Math.min(1,Math.abs(P.spd)/8),t=AC.currentTime;wind.f.frequency.setTargetAtTime(330+P.level*90+sp*260+(active?420:0),t,0.15);wind.g.gain.setTargetAtTime(0.045+P.level*0.025+sp*0.05+(active?0.06:0),t,0.15);}
-  if(wasWir&&!active)wirRelease();wasWir=active;}
+  if(wasWir&&!active)wirRelease();wasWir=active;
+  {const F=stormFace,k=Math.min(1,dt*6);if(carried>lastCarried)chompT=0.6;lastCarried=carried;chompT=Math.max(0,chompT-dt);
+   let dd=P.dir-lastDir;while(dd>Math.PI)dd-=6.283;while(dd<-Math.PI)dd+=6.283;lastDir=P.dir;
+   F.chomp+=((chompT>0?1:0)-F.chomp)*k;F.happy+=((combo>=8?1:0)-F.happy)*k;F.dizzy+=((hitCd>0.4||slowT>0.8?1:0)-F.dizzy)*k;F.look+=(Math.max(-1,Math.min(1,-dd/Math.max(dt,1e-3)*.35))-F.look)*k;}}
 }
 
 // Pogoda zmienia widoczność i światło. Jedna pula punktów animowana po stronie GPU.
@@ -7690,7 +7709,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1213194759';
+const BUILD='1213200636';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
