@@ -4441,6 +4441,17 @@ function nextDebris(){
  while(caught[dHead])dHead=(dHead+1)%DN;
  return dHead;
 }
+// Koniec Wiru: tornado wyrzuca wszystko, co krążyło, na boki jak wybuch. Odłamki lecą tak szybko, że tłuką szkło i liście.
+let wasWir=false;
+// Licznik FPS do sprawdzania na telefonie: dopisz do adresu ?fps
+if(/[?&]fps\b/.test(location.search)){const el=document.createElement('div');el.style.cssText='position:fixed;left:6px;bottom:6px;z-index:99;font:700 12px monospace;color:#7dff8a;background:#000a;padding:3px 6px;border-radius:6px;pointer-events:none';document.body.appendChild(el);
+ let n=0,t0=performance.now(),worst=0,last=t0;(function f(now){n++;worst=Math.max(worst,now-last);last=now;if(now-t0>=1000){el.textContent=Math.round(n*1000/(now-t0))+' FPS · najgorsza klatka '+Math.round(worst)+' ms · klocki '+NV;n=0;t0=now;worst=0;}requestAnimationFrame(f);})(t0);}
+function wirRelease(){if(mode!=='tornado'||state!=='play')return;let n=0;
+ for(let i=0;i<deb.count;i++){if(!caught[i])continue;dropOrbit(i);n++;const x=dpx[i]-P.x,z=dpz[i]-P.z,l=Math.hypot(x,z)||1,sp=15+Math.random()*7;
+  dvx[i]=x/l*sp-z/l*4;dvz[i]=z/l*sp+x/l*4;dvy[i]=4+Math.random()*5;tossed[i]=clock+0.9;dkick[i]=clock-1;dsl[i]=0;}
+ for(let k=0;k<4;k++)dustBurst(P.x+Math.cos(k*1.57)*P.scale,0.3,P.z+Math.sin(k*1.57)*P.scale,PLASTER,8,1.2*P.scale,true);
+ queueBoom(P.x,0.8,P.z,1.6+P.scale*0.9,7,0.02);thump();noise(0.5,260,0.6,'lowpass');shake=Math.max(shake,0.6);haptic(80);
+ if(n>4)popup('WYRZUT! '+n+' klocków',P.x,3+P.scale,P.z,'gold');}
 function dropOrbit(i){
  if(caught[i]){caught[i]=0;carried--}
 }
@@ -4472,7 +4483,7 @@ function spinOrbit(i,dt){
   dvx[i]=speed*(x*.83-z*.72);dvz[i]=speed*(z*.83+x*.72);dvy[i]=3.5/mass;dkick[i]=clock;
  }
 }
-function clearDebris(){roofPieces.length=0;roofFlight.count=sweepMesh.count=0;markRoofs();windMarks.length=0;windSheet.visible=false;tossed.fill(0);caught.fill(0);carried=0;deb.count=0;dHead=0;rN=0;freeRubble.length=0;rubble.count=0;rgrid.clear();hmap.clear();}
+function clearDebris(){wasWir=false;roofPieces.length=0;roofFlight.count=sweepMesh.count=0;markRoofs();windMarks.length=0;windSheet.visible=false;tossed.fill(0);caught.fill(0);carried=0;deb.count=0;dHead=0;rN=0;freeRubble.length=0;rubble.count=0;rgrid.clear();hmap.clear();}
 const glint=new THREE.Color(),WHITE=new THREE.Color(0xffffff);
 function spawn(i,ax,ay,az,limit=99){
  const material=materials[vmat[i]];
@@ -6579,7 +6590,8 @@ function updModels(dt){
   const active=P.dash>0;
   if(!reducedMotion.matches)stormTime+=dt*(active?2.1:1);
   storm.animate(stormTime,active,pitch,Math.min(quality,zoomI>=2?1:2),0);
-  if(wind){wind.f.frequency.value=350+P.level*90;wind.g.gain.value=0.06+P.level*0.025;}}
+  if(wind){const sp=Math.min(1,Math.abs(P.spd)/8),t=AC.currentTime;wind.f.frequency.setTargetAtTime(330+P.level*90+sp*260+(active?420:0),t,0.15);wind.g.gain.setTargetAtTime(0.045+P.level*0.025+sp*0.05+(active?0.06:0),t,0.15);}
+  if(wasWir&&!active)wirRelease();wasWir=active;}
 }
 
 // Pogoda zmienia widoczność i światło. Jedna pula punktów animowana po stronie GPU.

@@ -342,3 +342,5 @@ Pięć wysp łączą mosty i cztery pary kolorowych portali. Na południu rozbij
 
 Lokalny mnożnik EXP to 1,25. Zdobyte doświadczenie przechodzi na pasek w tempie do 74 EXP na sekundę czasu rundy. Niewykorzystana pula nie przechodzi między rundami. Dzik ma sześć poziomów, tornado dwa. Na wyspach nie ma ruchu ulicznego ani pościgu.
 - Pierwsze 30 sekund: zamiast 4 kart instrukcji nowy gracz od razu gra, a trener w grze prowadzi go krok po kroku: przeciągnij palcem → wbiegnij w czerwone butle z gazem postawione tuż przed dzikiem (reakcja łańcuchowa) → dotknij pulsującej SZARŻY → rośnij na małych rzeczach; przy poziomie 3 jedna podpowiedź o pościgu. Pokazuje się tylko raz (rozwalka_coach).
+- Tornado: koniec Wiru wyrzuca cały krążący gruz na boki jak wybuch (fala uderzeniowa, „WYRZUT!”), szum wiatru narasta z prędkością i przy Wirze.
+- Licznik FPS do testów na telefonie: dopisz do adresu `?fps` (FPS, najgorsza klatka w ms, liczba klocków).
