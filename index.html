@@ -5420,7 +5420,7 @@ function boarSnort(n,hot){
 const BACH=['BACH!','ŁUP!','TRACH!','BUM!','BĘC!'];
 function boarBach(){const p=boarNose(),fx=Math.sin(P.dir),fz=Math.cos(P.dir);
  for(let k=0;k<7;k++){const a=k/7*6.283;bfxSpawn(bfxTex.star,p.x+fx*0.3,p.y+0.2,p.z+fz*0.3,k%2?0xfff1a0:0xffffff,{add:true,life:0.38,vx:Math.cos(a)*5,vy:Math.sin(a)*4+1,vz:Math.sin(a)*2,s0:0.35*P.scale,s1:0.1*P.scale,rot:a});}
- if(Math.random()<0.55)popup(pick(BACH),p.x+fx*0.6,p.y+1.2*P.scale,p.z+fz*0.6,'gold');}
+ }
 // Two tapered trails share a single dynamic mesh. Samples stay in world space.
 const wakeN=18,wakePts=new Float32Array(wakeN*6),wakeGeo=new THREE.BufferGeometry(),wakeIdx=[];
 const wakePos=new THREE.BufferAttribute(new Float32Array(wakeN*12),3).setUsage(THREE.DynamicDrawUsage);
@@ -5502,24 +5502,12 @@ function updBoarEffects(dt){
  }
  if(dash&&!bfxWasDash)boarSnort(2,true);
  bfxWasDash=dash;
- heat=dzik?heat+((dash?1:0)-heat)*(1-Math.exp(-dt*(dash?19:10))):0;
- bfxGlow.visible=heat>.025;
- if(bfxGlow.visible){
-  bfxGlow.position.set(P.x-x*.32*s,.055+(P.y||0),P.z-z*.32*s);
-  const g=s*(1.17+.28*heat);bfxGlow.scale.set(g,g*1.52,1);
-  bfxGlow.rotation.z=-P.dir;bfxGlow.material.opacity=heat*(quiet?.36:.68+.07*Math.sin(clock*15));
- }
- const sprint=dash&&Math.abs(P.spd)>3&&!quiet;
- if(!dzik||quiet)wakeCount=0;
- drawChargeTrail(sprint,s,x,z);
- if(sprint&&(bfxStreakT-=dt)<=0){
-  bfxStreakT=quality===0?.12:.062;
-  for(const side of [-1,1]){
-   const w=side*.58*s;
-   bfxSpawn(bfxTex.star,P.x+z*w-x*.45*s,.26*s,P.z-x*w-z*.45*s,side>0?0xffc33e:0xff8124,
-    {life:.32,vx:-x*3+z*side,vy:1.4+poseRandom(),vz:-z*3-x*side,gravity:5,s0:.14*s,s1:.025,spin:side*8});
-  }
- }
+ // Szarża w wersji Claude'a: czerwony żar pod dzikiem i proste białe smugi pędu.
+ heat=0;wakeCount=0;drawChargeTrail(false,s,x,z);
+ bfxGlow.visible=dash;
+ if(dash){bfxGlow.material.color.setHex(0xff6a2a);bfxGlow.position.set(P.x,.05+(P.y||0),P.z);const g=s*(1.1+.12*Math.sin(clock*30));bfxGlow.scale.set(g,g*1.4,1);bfxGlow.rotation.z=-P.dir;bfxGlow.material.opacity=.55*Math.min(1,P.dash*2);}
+ if(dash&&Math.abs(P.spd)>3&&!quiet&&(bfxStreakT-=dt)<=0){bfxStreakT=.035;const sd=(Math.random()-.5)*1.4*s;
+  bfxSpawn(bfxTex.streak,P.x-x*.6*s+z*sd,(.35+Math.random()*.8)*s,P.z-z*.6*s-x*sd,0xffffff,{life:.22,vx:-x*6,vz:-z*6,s0:.9*s,s1:.5*s,a:.55,sx:2.4,rot:Math.atan2(-z,x)});}
  if(dzik&&!dash&&(bfxSnortT-=dt)<=0){bfxSnortT=2.8+poseRandom()*3;if(Math.abs(P.spd)<1.5)boarSnort(1,false)}
 }
 function boarImpact(i){
