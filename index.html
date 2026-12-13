@@ -6964,8 +6964,8 @@ function updModels(dt){
  if(tv){
   sweepTerrain();tor.position.set(P.x,-footDepth*.5,P.z);tor.scale.set(P.scale,(3+P.scale*2.6)/5.6,P.scale);
   // Kierunek wyznacza joystick, także po jego puszczeniu zachowujemy ostatni zwrot.
-  // Twarz skręca w stronę ruchu, ale najwyżej o ok. 30° od kamery, żeby mina była zawsze widoczna.
-  {const cy=Math.atan2(camera.position.x-P.x,camera.position.z-P.z);let d=P.dir-cy;while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;tor.rotation.y=cy+Math.max(-.5,Math.min(.5,d));}
+  // Twarz skręca w 70% w stronę ruchu, najwyżej o 70° od kamery, żeby oczy nie znikały przy jeździe od kamery.
+  {const cy=Math.atan2(camera.position.x-P.x,camera.position.z-P.z);let d=P.dir-cy;while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;tor.rotation.y=cy+Math.max(-1.22,Math.min(1.22,d*.7));}
   const pitch=.29;
   const active=P.dash>0;
   if(!reducedMotion.matches)stormTime+=dt*(active?2.1:1);
@@ -8077,7 +8077,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1213225729';
+const BUILD='1213230544';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
