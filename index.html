@@ -4374,9 +4374,9 @@ const RB=14000,rubble=new THREE.InstancedMesh(new THREE.BoxGeometry(S*0.92,S*0.9
 rubble.receiveShadow=true;rubble.frustumCulled=false;rubble.count=0;scene.add(rubble);
 rubble.setColorAt(0,new THREE.Color(0xffffff));
 const rbx=new Float32Array(RB),rby=new Float32Array(RB),rbz=new Float32Array(RB),rbs=new Float32Array(RB),rbm=new Uint8Array(RB),rbc=new Uint32Array(RB),rba=new Uint8Array(RB);
-const rgrid=new Map(),hmap=new Map(),hkey=(x,z)=>(Math.floor(x/S)+1000)*4000+(Math.floor(z/S)+1000);let rN=0,rubbleDirty=false;
+const freeRubble=[],rgrid=new Map(),hmap=new Map(),hkey=(x,z)=>(Math.floor(x/S)+1000)*4000+(Math.floor(z/S)+1000);let rN=0,rubbleDirty=false;
 function toRubble(i){
- if(rN>=RB)return;const r=rN++;rbx[r]=dpx[i];rby[r]=dpy[i];rbz[r]=dpz[i];rbs[r]=dsize[i];rbm[r]=dmat[i];rba[r]=1;
+ if(!freeRubble.length&&rN>=RB)return;const r=freeRubble.length?freeRubble.pop():rN++;rbx[r]=dpx[i];rby[r]=dpy[i];rbz[r]=dpz[i];rbs[r]=dsize[i];rbm[r]=dmat[i];rba[r]=1;
  deb.getColorAt(i,tc);rbc[r]=tc.getHex();rubble.setColorAt(r,tc);
  dum.position.set(dpx[i],dpy[i],dpz[i]);dum.rotation.set(drx[i],dry[i],0);shapeScale(dmat[i],dsize[i]);dum.updateMatrix();rubble.setMatrixAt(r,dum.matrix);
  rubble.count=rN;rubbleDirty=true;rubble.instanceColor.needsUpdate=true;
@@ -4390,7 +4390,14 @@ function wakeRubble(r,ax,ay,az){
  spawnRaw(rbx[r],rby[r]+0.05,rbz[r],rbc[r],rbm[r],ax,ay,az);const d=(dHead-1+DN)%DN;dsize[d]=rbs[r];dkick[d]=clock;grabOrbit(d);
 }
 function queryRubble(x,z,rad,cb){const x0=Math.floor(x-rad),x1=Math.floor(x+rad),z0=Math.floor(z-rad),z1=Math.floor(z+rad);
- for(let cx=x0;cx<=x1;cx++)for(let cz=z0;cz<=z1;cz++){const a=rgrid.get(ck(cx,cz));if(!a)continue;for(let n=0;n<a.length;n++){const r=a[n];if(!rba[r])continue;const dx=rbx[r]-x,dz=rbz[r]-z;if(dx*dx+dz*dz<=rad*rad)cb(r);}}}
+ for(let cx=x0;cx<=x1;cx++)for(let cz=z0;cz<=z1;cz++){const a=rgrid.get(ck(cx,cz));if(!a)continue;for(let n=0;n<a.length;n++){const r=a[n];if(!rba[r])continue;const dx=rbx[r]-x,dz=rbz[r]-z;if(dx*dx+dz*dz>rad*rad)continue;
+   const more=cb(r);
+   // Usunięcie ze starej komórki przed ponownym użyciem indeksu odłamka.
+   if(!rba[r]){a[n]=a[a.length-1];a.pop();n--;freeRubble.push(r)}
+   if(more===false)return;
+  }
+ }
+}
 // Odłamek zachowuje indeks, materiał i kolor w puli. Po okrążeniu wraca do fizyki.
 const caught=new Float32Array(DN),orbitAngle=new Float32Array(DN),orbitRadius=new Float32Array(DN),orbitY=new Float32Array(DN);
 let carried=0;
@@ -4421,7 +4428,7 @@ function spinOrbit(i,dt){
   dvx[i]=speed*(x*.83-z*.72);dvz[i]=speed*(z*.83+x*.72);dvy[i]=3.5/mass;dkick[i]=clock;
  }
 }
-function clearDebris(){roofPieces.length=0;roofFlight.count=sweepMesh.count=0;markRoofs();caught.fill(0);carried=0;deb.count=0;dHead=0;rN=0;rubble.count=0;rgrid.clear();hmap.clear();}
+function clearDebris(){roofPieces.length=0;roofFlight.count=sweepMesh.count=0;markRoofs();caught.fill(0);carried=0;deb.count=0;dHead=0;rN=0;freeRubble.length=0;rubble.count=0;rgrid.clear();hmap.clear();}
 const glint=new THREE.Color(),WHITE=new THREE.Color(0xffffff);
 function spawn(i,ax,ay,az,limit=99){
  const material=materials[vmat[i]];
@@ -5143,7 +5150,8 @@ function sweepTerrain(){
  if(reducedMotion.matches||state!=='play')return;
  const kind=surfaceAt(P.x,P.z)?.kind;
  const type=inWater(P.x,P.z)?'water':kind==='snow'||mapId==='poznan'||mapId==='zakopane'?'snow':kind==='sand'||mapId==='egipt'?'sand':'leaf';
- const n=quality===0?28:P.dash>0?88:60;
+ const n=quality===0?10:quality===1?18:P.dash>0?40:28;
+ const recolor=sweepMesh.userData.type!==type||sweepMesh.userData.n!==n;
  for(let i=0;i<n;i++){
   const low=i%3===0,t=stormTime,u=(i*.618034+t*(low?.64:.43))%1,a=i*2.4+t*(low?3.4:5)+u*2.5;
   const r=P.scale*(low?(.38+u*1.14):(2.9*(1-u)**2+.45+u*1.05));
@@ -5153,9 +5161,9 @@ function sweepTerrain(){
   sweepPose.scale.set(s*(leaf?1.85:1),s*(low?.52:leaf?.24:1),s);
   sweepPose.rotation.set(a*.7,-a,t*3+i);sweepPose.updateMatrix();
   sweepMesh.setMatrixAt(i,sweepPose.matrix);
-  sweepMesh.setColorAt(i,tc.setHex(sweepPalette[low&&type==='leaf'?'dust':type][(i*7+Math.floor(i/4))%3]));
+  if(recolor)sweepMesh.setColorAt(i,tc.setHex(sweepPalette[low&&type==='leaf'?'dust':type][(i*7+Math.floor(i/4))%3]));
  }
- sweepMesh.count=n;sweepMesh.instanceMatrix.needsUpdate=true;sweepMesh.instanceColor.needsUpdate=true;
+ sweepMesh.count=n;sweepMesh.instanceMatrix.needsUpdate=true;if(recolor){sweepMesh.instanceColor.needsUpdate=true;sweepMesh.userData.type=type;sweepMesh.userData.n=n}
 }
 
 const roofSnow=new THREE.InstancedMesh(new THREE.BoxGeometry(S*0.95,0.22,S*0.95),
@@ -5238,11 +5246,11 @@ const eyeFlare=(()=>{
  g.fillStyle=f;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);
 })();
 function createStorm(){
- const root=new THREE.Group(),pose=new THREE.Object3D(),cube=new THREE.BoxGeometry();
- const cloud=new THREE.InstancedMesh(cube,new THREE.MeshLambertMaterial(),412);
- const sparks=new THREE.InstancedMesh(cube,new THREE.MeshBasicMaterial({toneMapped:false}),66);
+ const root=new THREE.Group(),cube=new THREE.BoxGeometry();
+ const cloud=new THREE.InstancedMesh(cube,new THREE.MeshLambertMaterial(),176);
+ const sparks=new THREE.InstancedMesh(cube,new THREE.MeshBasicMaterial({toneMapped:false}),30);
  for(const m of [cloud,sparks]){m.frustumCulled=false;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);root.add(m)}
- cloud.castShadow=true;cloud.material.onBeforeCompile=edgeLight;
+ cloud.castShadow=false;cloud.material.onBeforeCompile=edgeLight;
  const face=new THREE.Group(),eyes=new THREE.Group();
  root.add(face);face.add(eyes);
  const ink=new THREE.MeshBasicMaterial({color:0x160f19}),tongue=new THREE.MeshBasicMaterial({color:0xff4439,toneMapped:false});
@@ -5255,12 +5263,12 @@ function createStorm(){
  const pupils=[],sockets=[];
  for(const sign of [-1,1]){
   const eye=new THREE.Group();
-  eyes.add(eye);sockets.push(eye);eye.position.set(sign*.365,.04,0);eye.rotation.y=sign*.25;
-  part(eye,glow,0,0,.01,.46,.39,.065);
-  pupils.push(part(eye,ink,-sign*.06,-.015,.068,.205,.305,.057));
-  const halo=new THREE.Sprite(haloMat);halo.position.z=.095;halo.scale.set(1.42,1.15,1);eye.add(halo);
+  eyes.add(eye);sockets.push(eye);eye.position.set(sign*.32,.04,0);eye.rotation.y=sign*.25;
+  part(eye,glow,0,0,.01,.225,.365,.095);
+  pupils.push(part(eye,new THREE.MeshBasicMaterial({color:0xffffff}),-.04,.088,.07,.07,.079,.02));
+  const halo=new THREE.Sprite(haloMat);halo.visible=false;halo.position.z=.095;halo.scale.set(1.42,1.15,1);eye.add(halo);
  }
- const mouth=new THREE.Group();mouth.position.y=-.355;face.add(mouth);
+ const mouth=new THREE.Group();mouth.position.y=-.32;face.add(mouth);
  part(mouth,ink,0,.045,-.02,.52,.155,.08);
  part(mouth,ink,0,-.062,-.02,.36,.115,.08);
  part(mouth,tongue,-.015,-.07,.035,.23,.09,.04);
@@ -5271,46 +5279,49 @@ function createStorm(){
   haloMat.color.setHex(next.id==="magma"?0xff6a14:next.id==="frost"?0x39eaff:0xffc548);
  }
  equip('storm');
- function block(mesh,x,y,z,w,h,d,a,b,c,k){
-  const i=mesh.count++;pose.position.set(x,y,z);pose.scale.set(w,h,d);pose.rotation.set(a,b,c,'YXZ');pose.updateMatrix();
-  mesh.setMatrixAt(i,pose.matrix);if(dirty)mesh.setColorAt(i,colors[k]);
+ // Gotowe profile trzech spiral. W każdej klatce zmieniają się tylko faza i oś leja.
+ const profiles=[24,34,44].map(rows=>Array.from({length:rows},(_,i)=>{
+  const u=(i+.5)/rows;
+  return {u,r:.105+1.49*u**1.52,size:(.16+.38*u)*Math.sqrt(44/rows),bend:Math.sin(u*6.28),theta:u*12.1+.17*Math.sin(i*4.62)};
+ }));
+ function block(mesh,x,y,z,w,h,d,co,si,tilt,k){
+  const n=mesh.count++,a=mesh.instanceMatrix.array,i=n*16;
+  a[i]=w*co;a[i+1]=tilt*w;a[i+2]=w*si;
+  a[i+4]=-co*tilt*h;a[i+5]=h;a[i+6]=-si*tilt*h;
+  a[i+8]=-si*d;a[i+9]=0;a[i+10]=co*d;
+  a[i+12]=x;a[i+13]=y;a[i+14]=z;
+  if(dirty)mesh.setColorAt(n,colors[k]);
  }
- function animate(t,power,pitch){
+ let lastDetail=-1;
+ function animate(t,power,pitch,detail=2){
+  if(detail!==lastDetail){lastDetail=detail;dirty=true}
   cloud.count=sparks.count=0;
-  const sway=.48*Math.sin(t*1.94),boost=power?1.18:1,lift=Math.sin(pitch);
+  const sway=.48*Math.sin(t*1.94),boost=power?1.13:1,lift=Math.sin(pitch);
   const frost=skin.id==='frost',fire=skin.id==='magma';
-  // Trzy luźne smugi, każda z własnym obrotem i falowaniem.
-  for(let i=0;i<276;i++){
-   const j=i%3,u=(Math.floor(i/3)+.5)/92;
-   const a=j*2.094+u*(11.7+j*.85)-t*(2.45+j*.89)+.14*Math.sin(i*7+t*2);
-   const r=(.13+1.73*u**1.46)*boost*(.84+j*.09+.14*Math.sin(3*a+u*7+t)+.055*Math.cos(i*3+t));
-   const y=.18+u*5.35+.15*Math.sin(a*2+u*5)+.095*Math.sin(i*2.7+t*3);
-   const v=(.14+u*.285)*(.92+.26*Math.cos(i*3.1+t*2));
-   const bend=.68*Math.sin(u*6.28)*Math.sin(t*1.45+.7*u)+.23*Math.sin(u*9+t*2.1)*Math.sin(u*3.14);
-   const x=sway*u+bend+Math.cos(a)*r;
-   block(cloud,x,y,.43*Math.sin(u*6.28)*Math.cos(t*1.45)+Math.sin(a)*r,v*1.08,v,v*1.3,.09*Math.sin(i+t),-a,.18*Math.cos(a),Math.min(4,Math.floor(u*1.7)+(i*13%17<5?2:i%3)));
+  const rows=profiles[detail],curve=.51+.23*Math.sin(t*1.61),lean=.35*Math.sin(t*1.18);
+  for(let i=0;i<rows.length;i++){
+   const {u,r,size,bend,theta}=rows[i],cx=sway*u+curve*bend,cz=lean*bend-lift*u*u*1.03;
+   for(let j=0;j<3;j++){
+    const a=theta+j*2.094-t*(2.35+.47*j)+u*j*.31,co=Math.cos(a),si=Math.sin(a);
+    const radius=r*boost*(.83+j*.077+.1*co*si);
+    const y=.16+u*5.36+.13*si+.075*Math.sin(i*7+j+t*2);
+    const v=size*(.88+.15*si);
+    block(cloud,cx+co*radius,y,cz+si*radius,v*.98,v*.78,v*1.43,co,si,.15*si,Math.min(4,Math.floor(u*2.21)+(i+j)%3));
+   }
   }
-  // Dwa niepełne pasma chmur nad węższym rdzeniem leja.
-  for(let i=0;i<72;i++){
-   const j=i%2,a=i*2.4-t*(1.9+j*1.43),r=(1.34+.42*j+.19*Math.sin(3*a+t))*boost;
-   const h=4.62+j*.72+.24*Math.sin(a*2+t)+.12*Math.cos(i*7);
-   const v=.23+.17*(.5+.5*Math.cos(i*4.2+t));
-   block(cloud,sway+r*Math.cos(a),h,r*Math.sin(a),v*1.32,v*.77,v,.13,-a,.12*Math.sin(a),2+(i%3));
+  // Rozcięty grzbiet fali zamiast zamkniętego pierścienia.
+  for(let j=0;j<2;j++)for(let i=0;i<12;i++){
+   const u=i/12,a=u*4.2-t*(2.27+.54*j)+j*3.14,co=Math.cos(a),si=Math.sin(a);
+   const v=(.38+.17*Math.sin(u*3.14)),r=boost*(.28+u*1.49);
+   block(cloud,sway+r*co,5.08+.55*u+.12*si,-lift+r*si,v,v*.68,v*1.39,co,si,.18*co,2+(i+j)%3);
   }
-  for(let i=0;i<54;i++){
-   const u=(i*.618034+t*.24)%1,a=i*2.4-t*(3+i%4);
-   const r=(.42+1.8*u+.44*Math.sin(i+u*5))*boost;
-   const v=(.09+i%5*.039)*Math.min(1,u*9,(1-u)*9);
-   block(cloud,Math.cos(a)*r+sway*u,u*5.95,Math.sin(a)*r,v,v,v,a,t*4,a,1+i%4);
+  for(let i=0;i<8+detail*10;i++){
+   const a=i*2.4-t*(3+i%3),co=Math.cos(a),si=Math.sin(a),u=(i*.7549+t*.32)%1;
+   const r=(.75+1.53*u+.32*co)*boost,v=(.09+i%4*.041)*Math.min(1,u*9,(1-u)*9);
+   block(sparks,co*r+sway*u,.1+u*5.93,si*r,v,v*(fire?2.45:frost?1.8:1),v,co,si,.35,i%4?4:5);
   }
-  for(let i=0;i<57;i++){
-   const a=i*2.4-t*(4+i%3),u=(i*.7549+t*.36)%1;
-   const r=(.86+1.54*u+.35*Math.cos(a))*boost,v=(.065+i%4*.028)*Math.min(1,u*10,(1-u)*10);
-   block(sparks,Math.cos(a)*r,.1+u*5.93,Math.sin(a)*r,v,v*(fire?2.45:frost?1.8:1),v,a,t*3,a,i%4?4:5);
-  }
-
-  face.position.set(sway*.78-.43*Math.sin(t*1.45+.52),4.12+lift*1.52+.08*Math.sin(t*3),boost*(1.44*Math.cos(pitch)+lift*.32));
-  face.rotation.set(-pitch,0,.09*Math.sin(t*2.35));
+  face.position.set(sway*.78-curve*.8,4.14+lift*1.28+.07*Math.sin(t*3),boost*(1.32*Math.cos(pitch)+lift*.1));
+  face.rotation.set(-pitch,0,.065*Math.sin(t*2.35));
   face.scale.setScalar((power?1.09:1)*(1+lift*.1));
   // Niewielkie zagłębienie w wirze pozostawia oczy widoczne z góry.
   const sp=Math.sin(pitch),cp=Math.cos(pitch);
@@ -5328,11 +5339,12 @@ function createStorm(){
   eyes.scale.y=power?.75:1-.94*Math.pow(Math.max(0,Math.cos(t*1.91)),100);
   sockets[0].rotation.z=power?-.34:0;sockets[1].rotation.z=power?.34:0;
   mouth.scale.set(power?.9:1,power?1.66:1,1);
-  glow.color.setHex(power?0xffffff:fire?0xffec8d:frost?0xbdffff:0xfff3cf);
+  glow.color.setHex(power?0xffffff:0x140e1b);
   haloMat.opacity=power?.78+.12*Math.sin(t*6):0;
-  for(const p of pupils)p.visible=!power;
-  pupils[0].position.x=.06+.045*Math.sin(t*1.7);
-  pupils[1].position.x=pupils[0].position.x-.12;
+  for(let i=0;i<2;i++){
+   pupils[i].visible=!power;sockets[i].children[2].visible=power;
+   sockets[i].scale.x=power?1.72:1;
+  }
  }
  return {root,equip,animate};
 }
@@ -6325,7 +6337,7 @@ function updPlayer(dt){
   const r=(0.7+P.scale*0.65*(P.dash>0?1.4:1))*upgradeRange,hmax=2+P.scale*2.5,power=destructionLevel();let weak=null;
   query(P.x,P.z,r,i=>{const dx=vx[i]-P.x,dz=vz[i]-P.z,d2=dx*dx+dz*dz;if(d2>r*r||vy[i]>hmax)return;const o=objs[vobj[i]];if(o.minLevel>power){weak=o;if(Math.random()<dt*10){const d=Math.sqrt(d2)||0.1;damageVoxel(i,(P.dash>0?0.95:0.22)/Math.pow(o.minLevel-power,1.2),-dz/d*6-dx/d,4+Math.random()*4,dx/d*6-dz/d);}return;}
    if(Math.random()<dt*10){const d=Math.sqrt(d2)||0.1;breakV(i,-dz/d*6-dx/d,4+Math.random()*4,dx/d*6-dz/d,true);}});
-  {let nw=0;queryRubble(P.x,P.z,r*1.6,q=>{if(nw>40)return;nw++;const dx=rbx[q]-P.x,dz=rbz[q]-P.z,d=Math.hypot(dx,dz)||1;wakeRubble(q,-dz/d*5,4+Math.random()*3,dx/d*5);});}
+  {let nw=0;queryRubble(P.x,P.z,r*1.6,q=>{if(nw>=(P.dash>0?14:7))return false;nw++;const dx=rbx[q]-P.x,dz=rbz[q]-P.z,d=Math.hypot(dx,dz)||1;wakeRubble(q,-dz/d*5,4+Math.random()*3,dx/d*5);});}
   if(weak&&blockMsgT<=0){toast(P.dash>0?'Wir kruszy twarde obiekty':'Twarde! Użyj wiru');blockMsgT=4;}
  }
  blockMsgT-=dt;
@@ -6342,8 +6354,8 @@ function updDebris(dt){
    if(tw&&!reducedMotion.matches){spinOrbit(i,dt);any=true;continue}
    dropOrbit(i);
   }
-  if(tw){const dx=dpx[i]-P.x,dz=dpz[i]-P.z,d2=dx*dx+dz*dz;if(d2<R2*R2&&dpy[i]<H*1.6){dsl[i]=0;const d=Math.sqrt(d2)||0.05,pull=d>R2*0.35?-14:6;dvx[i]+=(-dz/d*18+dx/d*pull)*dt;dvz[i]+=(dx/d*18+dz/d*pull)*dt;if(dpy[i]<H)dvy[i]+=(40-dpy[i]/H*8)*dt;dvx[i]*=1-dt*1.2;dvz[i]*=1-dt*1.2;dvy[i]*=1-dt*0.8;}}
   if(dsl[i])continue;
+  if(tw&&i%4<=(P.dash>0?1:0)){const dx=dpx[i]-P.x,dz=dpz[i]-P.z,d2=dx*dx+dz*dz;if(d2<R2*R2&&dpy[i]<H*1.6){dsl[i]=0;const d=Math.sqrt(d2)||0.05,pull=d>R2*0.35?-14:6;dvx[i]+=(-dz/d*18+dx/d*pull)*dt;dvz[i]+=(dx/d*18+dz/d*pull)*dt;if(dpy[i]<H)dvy[i]+=(40-dpy[i]/H*8)*dt;dvx[i]*=1-dt*1.2;dvz[i]*=1-dt*1.2;dvy[i]*=1-dt*0.8;}}
   {const h2=dvx[i]*dvx[i]+dvz[i]*dvz[i];if(h2>256){const k=16/Math.sqrt(h2);dvx[i]*=k;dvz[i]*=k;}if(dvy[i]>15)dvy[i]=15;}
   dvy[i]-=28*(0.85+0.15*materials[dmat[i]].mass)*dt;dpx[i]+=dvx[i]*dt;dpy[i]+=dvy[i]*dt;dpz[i]+=dvz[i]*dt;drx[i]+=dwx[i]*dt;dry[i]+=dwy[i]*dt;
    if(clock-dkick[i]>0.08){const iy=Math.round((dpy[i]-S/2)/S);if(iy>=0){const j=occ.get(occKey(Math.floor(dpx[i]/S),iy,Math.floor(dpz[i]/S)));
@@ -6435,7 +6447,7 @@ function updModels(dt){
   const pitch=Math.atan2((camera.position.y-4*tor.scale.y)/tor.scale.y,Math.hypot(a,b)/P.scale);
   const active=P.dash>0;
   if(!reducedMotion.matches)stormTime+=dt*(active?2.1:1);
-  storm.animate(stormTime,active,Math.max(0,Math.min(1.33,pitch)));
+  storm.animate(stormTime,active,Math.max(0,Math.min(1.33,pitch)),Math.min(quality,zoomI>=2?1:2));
   if(wind){wind.f.frequency.value=350+P.level*90;wind.g.gain.value=0.06+P.level*0.025;}}
 }
 
