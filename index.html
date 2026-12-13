@@ -4162,11 +4162,41 @@ function toRubble(i){
 function wakeRubble(r,ax,ay,az){
  rba[r]=0;rubble.setMatrixAt(r,ZERO);rubbleDirty=true;
  const hk=hkey(rbx[r],rbz[r]);hmap.set(hk,Math.max(0,(hmap.get(hk)||0)-rbs[r]*S*0.8));
- spawnRaw(rbx[r],rby[r]+0.05,rbz[r],rbc[r],rbm[r],ax,ay,az);const d=(dHead-1+DN)%DN;dsize[d]=rbs[r];dkick[d]=clock;
+ spawnRaw(rbx[r],rby[r]+0.05,rbz[r],rbc[r],rbm[r],ax,ay,az);const d=(dHead-1+DN)%DN;dsize[d]=rbs[r];dkick[d]=clock;grabOrbit(d);
 }
 function queryRubble(x,z,rad,cb){const x0=Math.floor(x-rad),x1=Math.floor(x+rad),z0=Math.floor(z-rad),z1=Math.floor(z+rad);
  for(let cx=x0;cx<=x1;cx++)for(let cz=z0;cz<=z1;cz++){const a=rgrid.get(ck(cx,cz));if(!a)continue;for(let n=0;n<a.length;n++){const r=a[n];if(!rba[r])continue;const dx=rbx[r]-x,dz=rbz[r]-z;if(dx*dx+dz*dz<=rad*rad)cb(r);}}}
-function clearDebris(){deb.count=0;dHead=0;rN=0;rubble.count=0;rgrid.clear();hmap.clear();}
+// Odłamek zachowuje indeks, materiał i kolor w puli. Po okrążeniu wraca do fizyki.
+const caught=new Float32Array(DN),orbitAngle=new Float32Array(DN),orbitRadius=new Float32Array(DN),orbitY=new Float32Array(DN);
+let carried=0;
+function dropOrbit(i){
+ if(caught[i]){caught[i]=0;carried--}
+}
+function grabOrbit(i){
+ if(mode!=='tornado'||state!=='play'||reducedMotion.matches||carried>=(P.dash>0?32:19)||dmat[i]===WATER)return;
+ const x=dpx[i]-P.x,z=dpz[i]-P.z,r=Math.hypot(x,z);
+ if(r>4*P.scale||dpy[i]>7*P.scale)return;
+ caught[i]=.001;carried++;orbitAngle[i]=Math.atan2(z,x);orbitRadius[i]=r;orbitY[i]=dpy[i];
+ dsl[i]=0;dwx[i]=4+i%8;dwy[i]=(i%2?1:-1)*(3+i%5);
+}
+function spinOrbit(i,dt){
+ const mass=materials[dmat[i]].mass,boost=P.dash>0;
+ const age=caught[i]+=dt*(boost?1.32:1),v=Math.min(1,age/(1.2+.22*mass+.08*(i%6)));
+ const a=orbitAngle[i]+=dt*(boost?9:6.4)*(1.2-.17*mass+.05*(i%4));
+ const blend=THREE.MathUtils.smoothstep(age,0,.32);
+ const r=THREE.MathUtils.lerp(orbitRadius[i],P.scale*(1.12+v*1.48+.19*(i%5)),blend);
+ const x=Math.cos(a),z=Math.sin(a);
+ dpx[i]=P.x+x*r;dpz[i]=P.z+z*r;
+ dpy[i]=THREE.MathUtils.lerp(orbitY[i],(3+P.scale*2.6)*(.92+.055*(i%6)),v)+.23*Math.sin(a*2)*blend;
+ drx[i]+=dt*dwx[i];dry[i]+=dt*dwy[i];
+ dum.position.set(dpx[i],dpy[i],dpz[i]);dum.rotation.set(drx[i],dry[i],a*.65);
+ shapeScale(dmat[i],dsize[i]);dum.updateMatrix();deb.setMatrixAt(i,dum.matrix);
+ if(v>=1){
+  dropOrbit(i);const speed=boost?10:7;
+  dvx[i]=speed*(x*.83-z*.72);dvz[i]=speed*(z*.83+x*.72);dvy[i]=3.5/mass;dkick[i]=clock;
+ }
+}
+function clearDebris(){caught.fill(0);carried=0;deb.count=0;dHead=0;rN=0;rubble.count=0;rgrid.clear();hmap.clear();}
 const glint=new THREE.Color(),WHITE=new THREE.Color(0xffffff);
 function spawn(i,ax,ay,az,limit=99){
  const material=materials[vmat[i]];
@@ -4176,7 +4206,7 @@ function spawn(i,ax,ay,az,limit=99){
  ax*=kH;az*=kH;ay=ay>0?ay*kV:ay;
  stat.getColorAt(i,tc);
  for(let n=0;n<count;n++){
-  const d=dHead;dHead=(dHead+1)%DN;deb.count=Math.max(deb.count,d+1);
+  const d=dHead;dropOrbit(d);dHead=(dHead+1)%DN;deb.count=Math.max(deb.count,d+1);
   dpx[d]=vx[i]+(fxRandom()-0.5)*S*0.5;
   dpy[d]=vy[i]+(fxRandom()-0.5)*S*0.5;
   dpz[d]=vz[i]+(fxRandom()-0.5)*S*0.5;
@@ -4917,26 +4947,26 @@ function createStorm(){
  function part(parent,mat,x,y,z,w,h,d){
   const m=new THREE.Mesh(cube,mat);m.position.set(x,y,z);m.scale.set(w,h,d);parent.add(m);return m;
  }
- const white=new THREE.MeshBasicMaterial({color:0xfff8ea,toneMapped:false});
+ // Oczy osadzone pod grzbietem wiru, bez prostokątnych oprawek.
+ const glow=new THREE.MeshBasicMaterial({toneMapped:false});
+ const pupils=[];
  for(const sign of [-1,1]){
   const eye=new THREE.Group();
-  eyes.add(eye);eye.position.set(sign*.365,.04,0);eye.rotation.y=sign*.22;
-  part(eye,ink,0,0,0,.59,.49,.09);
-  part(eye,white,0,-.015,.05,.51,.398,.035);
-  part(eye,ink,-sign*.068,-.014,.08,.23,.35,.04);
-  part(eye,white,-sign*.09,.08,.105,.085,.085,.015);
-  part(eye,ink,0,.2,.11,.68,.115,.045).rotation.z=sign*.27;
-  part(face,brow,sign*.39,.39,-.07,.82,.22,.33).rotation.z=sign*.23;
-  part(face,cheek,sign*.68,-.08,-.24,.3,.43,.32);
+  eyes.add(eye);eye.position.set(sign*.37,.02,0);eye.rotation.y=sign*.29;
+  part(eye,glow,0,0,.01,.51,.31,.06).rotation.z=sign*.14;
+  pupils.push(part(eye,ink,-sign*.06,-.01,.066,.19,.28,.065));
+  part(eye,ink,0,.16,.08,.61,.09,.07).rotation.z=sign*.3;
+  part(face,brow,sign*.4,.335,-.08,.82,.24,.31).rotation.z=sign*.26;
+  part(face,cheek,sign*.62,-.19,-.18,.43,.19,.25).rotation.z=sign*.12;
  }
- part(face,ink,0,-.32,-.01,.5,.16,.09);
- part(face,ink,0,-.43,-.02,.37,.11,.08);
- part(face,tongue,-.025,-.43,.04,.24,.1,.04);
+ part(face,ink,0,-.31,-.02,.46,.15,.08);
+ part(face,ink,0,-.4,-.02,.32,.11,.08);
+ part(face,tongue,-.015,-.4,.035,.23,.09,.04);
  let skin,colors,dirty=true;
  function equip(id){
   const next=stormSkins.find(c=>c.id===id)||stormSkins[0];if(next===skin)return;
   skin=next;colors=skin.colors.map(c=>new THREE.Color(c));dirty=true;
-  cheek.color.copy(colors[4]);brow.color.copy(colors[3]);
+  glow.color.setHex(id==="magma"?0xffec8d:id==="frost"?0xbdffff:0xfff3cf);cheek.color.copy(colors[4]);brow.color.copy(colors[3]);
  }
  equip('storm');
  function block(mesh,x,y,z,w,h,d,a,b,c,k){
@@ -4985,7 +5015,9 @@ function createStorm(){
    mesh.instanceMatrix.needsUpdate=true;if(dirty)mesh.instanceColor.needsUpdate=true;
   }
   dirty=false;
-  eyes.scale.y=1-.9*Math.pow(Math.max(0,Math.cos(t*1.91)),90);
+  eyes.scale.y=(power?.76:1)*(1-.94*Math.pow(Math.max(0,Math.cos(t*1.91)),100));
+  pupils[0].position.x=.06+.045*Math.sin(t*1.7);
+  pupils[1].position.x=pupils[0].position.x-.12;
  }
  return {root,equip,animate};
 }
@@ -5193,7 +5225,7 @@ function wading(x,z){if(!inWater(x,z))return false;const ix=Math.floor(x/S),iz=M
 function splash(x,z,n,pow){for(let k=0;k<n&&splashBudget>0;k++){splashBudget--;const a=Math.random()*6.283,r=Math.random()*0.35;
  spawnRaw(x+Math.cos(a)*r,0.15,z+Math.sin(a)*r,pick(WATER_COLS),WATER,Math.cos(a)*pow*(0.15+Math.random()*0.25),pow*(0.55+Math.random()*0.6),Math.sin(a)*pow*(0.15+Math.random()*0.25));
  const d=(dHead-1+DN)%DN;dsize[d]=0.18+Math.random()*0.16;dkick[d]=clock;}}
-function spawnRaw(x,y,z,color,mid,ax,ay,az){const material=materials[mid],d=dHead;dHead=(dHead+1)%DN;deb.count=Math.max(deb.count,d+1);
+function spawnRaw(x,y,z,color,mid,ax,ay,az){const material=materials[mid],d=dHead;dropOrbit(d);dHead=(dHead+1)%DN;deb.count=Math.max(deb.count,d+1);
  dpx[d]=x;dpy[d]=y;dpz[d]=z;dvx[d]=ax;dvy[d]=ay;dvz[d]=az;dsize[d]=material.size*(0.8+fxRandom()*0.35);dmat[d]=mid;drx[d]=dry[d]=0;
  dwx[d]=(fxRandom()-0.5)*14;dwy[d]=(fxRandom()-0.5)*14;dsl[d]=0;deb.setColorAt(d,tc.setHex(color));deb.instanceColor.needsUpdate=true;}
 const PZ=new THREE.Vector3();
@@ -5534,7 +5566,7 @@ function scoreVoxel(i,w=1){
 }
 let netRemote=false;
 function breakV(i,ax,ay,az,direct=false){if(!alive[i])return;alive[i]=0;
- {const oo=objs[vobj[i]];if(netRemote)oo.hitBy='opp';else if(direct){oo.hitBy='me';if(NET.on&&state==='play')NET.out.push(i);}}stat.setMatrixAt(i,ZERO);statDirty=true;spawn(i,ax,ay,az);
+ {const oo=objs[vobj[i]];if(netRemote)oo.hitBy='opp';else if(direct){oo.hitBy='me';if(NET.on&&state==='play')NET.out.push(i);}}stat.setMatrixAt(i,ZERO);statDirty=true;const first=dHead;spawn(i,ax,ay,az);if(direct&&first!==dHead)grabOrbit(first);
  impactDust(i,direct);materialSound(vmat[i]);
  const o=objs[vobj[i]];
  if(direct){haptic(18);shake=Math.max(shake,0.26);const l=Math.hypot(ax,az)||1;o.hx=ax/l;o.hz=az/l;}
@@ -5807,21 +5839,35 @@ function processDirty(){
 
 // Rozmiar zależy tylko od rozwalonych klocków (xp), a nie od wyniku: combo i misje nabijają rekord, nie wzrost.
 // Ogranicz jednorazowe skoki po zawaleniu wielkiej konstrukcji.
-const growthRates={japonia:100,chiny:77,francja:116,egipt:116};
+// Mapy o dużej gęstości. Drobne cele dają pełny postęp, wielkie budowle mają malejący zwrot.
+const growthRules={
+ poznan:[.84,.55,145],warszawa:[1.07,.62,160],
+ egipt:[1.14,.42,155],francja:[.98,.43,148],japonia:[.89,.36,142],chiny:[.72,.29,112]
+};
 let growthBank=0;
 function earnGrowth(value,o){
  if(mapId==='magia'){arcane.xp+=value;return}
- if(!growthRates[mapId]||mode!=='dzik'){xp+=value;return}
- let credit=o&&o.broken>400?value*.38:value;
- if(mapId==='chiny'&&o){
-  if(o.name==='Lampion'||o.name==='Stragan')credit*=.19;
-  else if(o.name==='Strażnica'||o.name==='Mur')credit*=.33;
+ const rules=growthRules[mapId];
+ if(!rules){xp+=value;return}
+ let credit=value*rules[0];
+ if(o){
+  if(o.broken>400)credit*=rules[1];
+  if(mapId==='chiny'){
+   if(o.name==='Lampion'||o.name==='Stragan')credit=value*.26;
+   else if(o.name==='Bambus'||o.name==='Snop ryżu')credit=value*.37;
+   else if(o.name==='Strażnica'||o.name==='Mur')credit*=.76;
+  }
  }
- growthBank+=credit;
+ // Pierwsze uderzenia od razu poruszają pasek. Reszta trafia do krótkiej kolejki.
+ const rate=rules[2]*(mode==='tornado'?.72:1);
+ const instant=credit*.65;
+ xp+=instant;
+ growthBank+=credit-instant;
+ if(growthBank>rate*2){xp+=growthBank-rate*2;growthBank=rate*2}
 }
 function releaseGrowth(dt){
  if(growthBank<=0)return;
- const n=Math.min(growthBank,dt*growthRates[mapId]);
+ const n=Math.min(growthBank,dt*growthRules[mapId][2]*(mode==='tornado'?.72:1));
  xp+=n;growthBank-=n;
 }
 let xp=0,playT=0,cine=0,cineX=0,cineZ=0,cineDX=0,cineDZ=1,cineSide=1;
@@ -5968,6 +6014,10 @@ function updDebris(dt){
  let any=false,debBreaks=25;splashBudget=70;
  for(let i=0;i<deb.count;i++){
   if(dsize[i]===0)continue;
+  if(caught[i]){
+   if(tw&&!reducedMotion.matches){spinOrbit(i,dt);any=true;continue}
+   dropOrbit(i);
+  }
   if(tw){const dx=dpx[i]-P.x,dz=dpz[i]-P.z,d2=dx*dx+dz*dz;if(d2<R2*R2&&dpy[i]<H*1.6){dsl[i]=0;const d=Math.sqrt(d2)||0.05,pull=d>R2*0.35?-14:6;dvx[i]+=(-dz/d*18+dx/d*pull)*dt;dvz[i]+=(dx/d*18+dz/d*pull)*dt;if(dpy[i]<H)dvy[i]+=(40-dpy[i]/H*8)*dt;dvx[i]*=1-dt*1.2;dvz[i]*=1-dt*1.2;dvy[i]*=1-dt*0.8;}}
   if(dsl[i])continue;
   {const h2=dvx[i]*dvx[i]+dvz[i]*dvz[i];if(h2>256){const k=16/Math.sqrt(h2);dvx[i]*=k;dvz[i]*=k;}if(dvy[i]>15)dvy[i]=15;}
@@ -7385,7 +7435,7 @@ function startGame(m,free=false){
  if(mapId==='chiny'){P.z=P.pz=m==='tornado'?44:56;}
  if(mapId==='japonia'){P.x=P.px=0;P.z=P.pz=53;}
  if(mapId==='francja'){P.x=P.px=46;P.z=P.pz=-50;P.dir=0;}
- cracking.length=0;bossReset();metro.x=-70;metro.dir=1;metro.wait=3;metro.dead=0;metro.on=true;score=0;combo=0;comboT=0;maxCombo=0;destroyed=0;timeLeft=mapId==='chiny'?180:mapId==='magia'?150:mapId==='mega'?DEMO_XL_T:mapId==='miasto'?70:GAME_T+5*roundUpgrades.time;xpBoost=mapId==='magia'?1.25:isDemo()?3.2:mapId==='egipt'||mapId==='francja'||mapId==='japonia'?3.4:1;demoTotal=Math.max(1,objs.reduce((a,o)=>a+o.total,0));
+ cracking.length=0;bossReset();metro.x=-70;metro.dir=1;metro.wait=3;metro.dead=0;metro.on=true;score=0;combo=0;comboT=0;maxCombo=0;destroyed=0;timeLeft=mapId==='chiny'?180:mapId==='magia'?150:mapId==='mega'?DEMO_XL_T:mapId==='miasto'?70:GAME_T+5*roundUpgrades.time;xpBoost=mapId==='magia'?1.25:isDemo()?3.2:1;demoTotal=Math.max(1,objs.reduce((a,o)=>a+o.total,0));
  const fromMenu=state==='menu'||state==='end';
  state='play';$('menu').classList.add('hide');$('end').classList.add('hide');$('hud').classList.remove('hide');$('act').classList.remove('hide');$('mini').classList.remove('hide');$('zoom').classList.remove('hide');$('rotL').classList.remove('hide');$('rotR').classList.remove('hide');camYaw=camYawT=mapId==='francja'?Math.PI:0;
  $('act').textContent=m==='dzik'?'Szarża':'Wir';$('act').classList.toggle('dzik',m==='dzik');
