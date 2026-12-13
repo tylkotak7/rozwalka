@@ -5003,8 +5003,8 @@ function voxMesh(cells,yOffset=0,details=[]){
  }
  const cube=new THREE.BoxGeometry();
  const black=new THREE.MeshBasicMaterial({color:BC.hoof,toneMapped:false});
- const red=new THREE.MeshBasicMaterial({color:0xff2211,toneMapped:false});
- const halo=new THREE.MeshBasicMaterial({color:0xff2109,transparent:true,opacity:.26,depthWrite:false,toneMapped:false,blending:THREE.AdditiveBlending});
+ const red=new THREE.MeshBasicMaterial({color:0xe75a39,transparent:true,opacity:.46,depthWrite:false,toneMapped:false});
+ const halo=new THREE.MeshBasicMaterial({color:0xff793e,transparent:true,opacity:.095,depthWrite:false,toneMapped:false,blending:THREE.AdditiveBlending});
  for(const sign of [-1,1]){
   part(boarHead,'ear'+sign,voxMesh(ears[sign>0?1:0]),sign*.32,.24,0).rotation.z=-sign*.19;
   const socket=part(boarHead,'eye'+sign,new THREE.Group(),sign*.2,.15,.5);
@@ -5013,7 +5013,7 @@ function voxMesh(cells,yOffset=0,details=[]){
   for(const [x,y] of [[1,1],[2,1],[3,1],[2,2],[3,2]])
    setBoarVoxel(cells,sign*(x-2),y-1,0,x===1?BC.red:BC.tusk);
   const normal=part(socket,'sclera'+sign,voxMesh(cells),0,-.05,0);
-  setBoarVoxel(cells,-sign,0,0,0xff2010,5);
+  setBoarVoxel(cells,-sign,0,0,0xc34234,1.55);
   const bright=voxMesh(cells).geometry;
   for(let level=1;level<=6;level++){
    const stage=boarStages[level];
@@ -5022,7 +5022,7 @@ function voxMesh(cells,yOffset=0,details=[]){
   const block=(parent,mat,w,h,d,x,y,z)=>{
    const m=part(parent,'',new THREE.Mesh(cube,mat),x,y,z);m.scale.set(w,h,d);return m;
   };
-  const pupil=part(socket,'pupil'+sign,new THREE.Group(),0,0,.052);
+  const pupil=part(socket,'pupil'+sign,new THREE.Group(),0,0,.066);
   block(pupil,black,.038,.048,.001,0,0,0);
   const fire=part(socket,'fire'+sign,new THREE.Group(),-sign*.1,-.05,.055);
   block(fire,red,.096,.096,.004,0,0,0);
@@ -5036,31 +5036,45 @@ function bindDetails(model){
  const series=(name,n)=>Array.from({length:n},(_,i)=>get(name+i));
  return {body:model.children[0].children[0],locks:series('crest',7),tail:series('tail',4),jaw:get('jaw'),
   sides:[-1,1].map(s=>({s,ear:get('ear'+s),eye:get('eye'+s),pupil:get('pupil'+s),fire:get('fire'+s)})),
-  level:1,up:-1,blink:null,flick:null};
+  level:null,up:-1,charging:false,since:-2,release:-2,blink:null,flick:null};
 }
 const liveRig=bindDetails(boar);
 let poseSeed=0x9fe786;
 function poseRandom(){poseSeed=(Math.imul(1664525,poseSeed)+1013904223)>>>0;return poseSeed/4294967296}
 function poseDetails(r,t,speed,dash,chain,dizzy,hit,level){
  const quiet=reducedMotion.matches,idle=1-speed;
- if(level>r.level)r.up=t;
+ if(r.level!==null&&level>r.level)r.up=t;
+ const charging=dash>.35;
+ if(charging!==r.charging){
+  r.charging=charging;
+  if(charging)r.since=t;else r.release=t;
+  r.blink=null;
+ }
+ const age=t-r.up,dtCharge=t-r.since;
+ const pulse=(a,w)=>Math.abs(a)<w?Math.cos(a/w*Math.PI*.5)**2:0;
+ const dip=quiet?0:pulse(age-.085,.085)+.46*pulse(age-.48,.105);
+ const proud=quiet?0:pulse(age-.275,.19)+.17*pulse(age-.63,.14);
+ r.lift=proud-.56*dip;
  r.level=level;
  if(r.blink===null||t>r.blink+.17)r.blink=t+2+poseRandom()*2.8;
  if(r.flick===null||t>r.flick+.31)r.flick=t+2.5+poseRandom()*4;
- const blink=quiet||dash||dizzy?0:Math.max(0,1-Math.abs(t-r.blink-.085)/.085);
- const open=Math.max(hit,t>=r.up&&t-r.up<.46?Math.sin((t-r.up)*Math.PI/.46):0);
+ const blink=quiet||dizzy?0:charging?.83*pulse(dtCharge-.083,.083):pulse(t-r.blink-.085,.085);
+ const focus=quiet?dash:charging?THREE.MathUtils.smoothstep(dtCharge,0,.17):1-THREE.MathUtils.smoothstep(t-r.release,0,.16);
+ const open=Math.max(hit,proud);
  r.jaw.rotation.x=.58*open;
- r.body.scale.y=1+(quiet?0:.016*idle*Math.sin(t*3.1));
+ r.body.scale.y=1+(quiet?0:.016*idle*Math.sin(t*3.1)+.075*proud-.09*dip);
  for(let i=0;i<7;i++){
   const m=r.locks[i],wave=quiet?0:speed*Math.sin(t*12-(6-i)*.94);
-  m.scale.y=.98+.08*speed+.29*dash+.07*wave;
+  m.scale.y=.98+.08*speed+.29*dash+.07*wave+(quiet?0:.32*pulse(age-.19-(6-i)*.032,.15));
   m.rotation.x=-.14*idle-.12*speed+.13*dash+.075*wave;
   m.position.y=.9+.025*dash+.012*wave;
  }
  for(const {s,ear,eye,pupil,fire} of r.sides){
   const u=(t-r.flick-(s>0?.09:0))/.21;
-  ear.rotation.x=-.27*speed-.62*dash+(quiet||u<0||u>1?0:idle*.38*Math.sin(2*Math.PI*u));
-  eye.scale.y=1-.97*blink;fire.visible=dash>.35;pupil.visible=!fire.visible;
+  ear.rotation.x=.25*r.lift-.27*speed-.62*dash+(quiet||u<0||u>1?0:idle*.38*Math.sin(2*Math.PI*u));
+  eye.position.z=.5+.054*focus;eye.scale.y=(1-.14*focus)*(1-.97*blink);
+  fire.visible=focus>.02;fire.scale.set(focus,focus,1);
+  pupil.visible=true;
   pupil.position.x=-s*.1+(dizzy&&!quiet?.028*Math.cos(t*12):0);
   pupil.position.y=-.038+(dizzy&&!quiet?.022*Math.sin(t*12):0);
  }
@@ -5114,7 +5128,7 @@ const groundTraces=Object.fromEntries(['snow','sand','stone'].map(kind=>{
 const routeX=new Float32Array(4096),routeZ=new Float32Array(4096),routeGap=new Uint8Array(4096);
 let routeCount=0,traceX=0,traceZ=0,traceReady=false,roundSurfaces=[],snowSwirlIn=0;
 function resetBoarGroundFx(){
- liveRig.level=1;liveRig.up=-1;liveRig.blink=liveRig.flick=null;
+ liveRig.level=1;liveRig.up=-1;liveRig.charging=false;liveRig.since=liveRig.release=-2;liveRig.blink=liveRig.flick=null;
  routeCount=0;traceReady=false;snowSwirlIn=0;
  if(meadow){scene.remove(meadow);meadow.geometry.dispose();meadow.material.dispose();meadow.dispose();meadow=null;}
  meadowReady=false;
@@ -6703,7 +6717,8 @@ function updModels(dt){
   boarPose.rotation.y=boarFx.slip*0.34+oscillation*0.19;
   boarPose.rotation.z=-boarFx.slip*0.17+oscillation*0.11;
   if(scatterT<=0)poseDetails(liveRig,clock,Math.min(1,Math.abs(P.spd)/7),P.dash>0?1:0,combo,hitCd>0,hard,P.level);
-  boarBody.position.y=-0.14*crouch;boarHead.rotation.x=0.47*crouch-0.09*brace;
+  const lift=scatterT>0?0:liveRig.lift;
+  boarBody.position.y=-0.14*crouch+.062*lift;boarHead.rotation.x=0.47*crouch-0.09*brace-.32*lift;
   boarHead.rotation.y=oscillation*0.19;
   legs.forEach((leg,n)=>{
    leg.position.y=0.5-0.1*crouch;leg.scale.y=1-0.2*crouch;
