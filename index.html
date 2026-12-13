@@ -646,6 +646,9 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 
 #mainMenu #homeFigure{position:absolute;inset:auto auto auto 50%;transform:translateX(-50%);width:62%;height:0;z-index:3;touch-action:none;cursor:grab;filter:drop-shadow(0 3px 2px #24150c66)}
 #homeFigure:active{cursor:grabbing}
+/* Pasek informacji poza środkiem kadru, nad sterowaniem. */
+body #toast{top:auto!important;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 109px);background:#181412d9;border-radius:9px;padding:6px 11px;font-size:clamp(13px,3.8vw,18px);max-width:84vw;width:max-content;line-height:1.2;transform:translateX(-50%);box-sizing:border-box}
+@media(max-height:510px){body #toast{bottom:12px;max-width:52vw;font-size:13px}}
 </style>
 </head>
 <body>
@@ -1371,6 +1374,7 @@ function fitVoxelShadows(){
  sun.shadow.normalBias=quality===3?0.025:0.035;
 }
 function render(){
+ playerVisibility();
  if(state!=='play'||mapId!=='chiny')$('damProgress').hidden=true;
  if(!reducedMotion.matches)skyUniforms.drift.value=clock*.022;
  // Przy oddaleniu punkt odniesienia mgły przesuwa się wraz z kamerą.
@@ -3981,7 +3985,33 @@ const voxelAtlas=makeVoxelAtlas();
 const voxelSurfaceId=new THREE.InstancedBufferAttribute(new Uint8Array(MAXV),1).setUsage(THREE.DynamicDrawUsage);
 vGeo.setAttribute('surfaceId',voxelSurfaceId);
 // Światło okien i kloszy trafia wyłącznie do shadera. Kolor odłamków pozostaje kolorem materiału.
+// Prześwit tylko przed graczem. Identyczny próg dla wszystkich warstw ściany.
+const sight={value:new THREE.Vector4()},sightTint={value:0};
+function playerVisibility(){
+ const active=(state==='play'||state==='paused')&&cine<=0;
+ const t=mode==='tornado',h=t?3+2.6*P.scale:1.75*P.scale;
+ sightTint.value=active?(nightOn?.52:.22):0;
+ if(!active){sight.value.w=0;return}
+ camera.updateMatrixWorld();
+ const v=sight.value;
+ v.set(P.x,(P.y||0)+h*.52,P.z,1).applyMatrix4(camera.matrixWorldInverse);
+ const dist=-v.z;
+ v.w=t?Math.max(h*.7,dist*.06):Math.max(1.95*P.scale,dist*.053);
+}
 vMat.onBeforeCompile=shader=>{
+ shader.uniforms.sight=sight;
+ shader.fragmentShader='uniform vec4 sight;\n'+shader.fragmentShader;
+ shader.fragmentShader=shader.fragmentShader.replace('#include <clipping_planes_fragment>',`
+  #include <clipping_planes_fragment>
+  if(sight.w>0.0 && -vViewPosition.z>sight.z+0.12){
+   vec2 delta=vViewPosition.xy*sight.z/max(vViewPosition.z,.01)-sight.xy;
+   float r=dot(delta,delta)/(sight.w*sight.w);
+   if(r<2.1){
+    float fade=1.0-smoothstep(.86,2.1,r);
+    float grain=fract(52.982*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
+    if(grain<fade)discard;
+   }
+  }`);
  shader.uniforms.voxelGlow=voxelGlow;
  shader.vertexShader='attribute float lightAmount; varying float vLightAmount;\n'+shader.vertexShader
   .replace('#include <begin_vertex>','#include <begin_vertex>\n vLightAmount=lightAmount;');
@@ -4471,7 +4501,15 @@ const boarSeams=new THREE.DataTexture(seamPixels,seamSize,seamSize);
 boarSeams.magFilter=THREE.LinearFilter;
 boarSeams.minFilter=THREE.LinearMipmapLinearFilter;
 boarSeams.generateMipmaps=true;boarSeams.needsUpdate=true;
+function edgeLight(shader){
+ shader.uniforms.edgeStrength=sightTint;
+ shader.fragmentShader='uniform float edgeStrength;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+  float rim=1.-clamp(dot(normalize(vViewPosition),normal),0.,1.);
+  outgoingLight+=edgeStrength*(vec3(1.,.66,.32)*(.037+rim*rim*rim)+diffuseColor.rgb*.24);
+  #include <opaque_fragment>`);
+}
 const boarMaterial=new THREE.MeshLambertMaterial({map:boarSeams,vertexColors:true});
+boarMaterial.onBeforeCompile=edgeLight;
 const boarPupil=new THREE.Color(BC.hoof);
 const boarFaces=[
  [[1,0,0],[0,0,-1],[0,1,0]], [[-1,0,0],[0,0,1],[0,1,0]],
@@ -4939,7 +4977,7 @@ function createStorm(){
  const cloud=new THREE.InstancedMesh(cube,new THREE.MeshLambertMaterial(),336);
  const sparks=new THREE.InstancedMesh(cube,new THREE.MeshBasicMaterial({toneMapped:false}),66);
  for(const m of [cloud,sparks]){m.frustumCulled=false;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);root.add(m)}
- cloud.castShadow=true;
+ cloud.castShadow=true;cloud.material.onBeforeCompile=edgeLight;
  const face=new THREE.Group(),eyes=new THREE.Group();
  root.add(face);face.add(eyes);
  const ink=new THREE.MeshBasicMaterial({color:0x160f19}),tongue=new THREE.MeshBasicMaterial({color:0xff4439,toneMapped:false});
@@ -7432,7 +7470,7 @@ function startGame(m,free=false){
  if(mapId==='warszawa'){P.x=P.px=0;P.z=P.pz=-8;}
  if(mapId==='egipt'){P.x=P.px=-46;P.z=P.pz=47;}
  if(mapId==='magia'){P.z=P.pz=56;}
- if(mapId==='chiny'){P.z=P.pz=m==='tornado'?44:56;}
+ if(mapId==='chiny'){P.z=P.pz=m==='tornado'?44:40;}
  if(mapId==='japonia'){P.x=P.px=0;P.z=P.pz=53;}
  if(mapId==='francja'){P.x=P.px=46;P.z=P.pz=-50;P.dir=0;}
  cracking.length=0;bossReset();metro.x=-70;metro.dir=1;metro.wait=3;metro.dead=0;metro.on=true;score=0;combo=0;comboT=0;maxCombo=0;destroyed=0;timeLeft=mapId==='chiny'?180:mapId==='magia'?150:mapId==='mega'?DEMO_XL_T:mapId==='miasto'?70:GAME_T+5*roundUpgrades.time;xpBoost=mapId==='magia'?1.25:isDemo()?3.2:1;demoTotal=Math.max(1,objs.reduce((a,o)=>a+o.total,0));
