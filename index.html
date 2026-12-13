@@ -2448,6 +2448,10 @@ function cow(x0,z0){const o=obj('Krowa',2,15,0.2),sp=()=>Math.random()<0.3?0x2a2
  for(const[i,k]of[[0,0],[0,1],[4,0],[4,1]])put(o,x0,z0,i,0,k,0x2a2a2a);
  for(let i=0;i<5;i++)for(let j=1;j<3;j++)for(let k=0;k<2;k++)put(o,x0,z0,i,j,k,sp());
  for(let j=2;j<4;j++)for(let k=0;k<2;k++)put(o,x0,z0,5,j,k,0xf4f4f0);put(o,x0,z0,6,2,0,0xe8a0a8);put(o,x0,z0,6,2,1,0xe8a0a8);}
+// Losowe miejsce, które nie wchodzi w żaden postawiony już obiekt (siano, krowy, latarnie, stodoły).
+function freeSpot(x0,w,z0,d,size){const B=[];for(const o of objs){let a=1e9,b=-1e9,c=1e9,e=-1e9;for(const i of o.ids){a=Math.min(a,vx[i]);b=Math.max(b,vx[i]);c=Math.min(c,vz[i]);e=Math.max(e,vz[i]);}
+ if(o.ids.length&&a<x0+w+size+2&&b>x0-2&&c<z0+d+size+2&&e>z0-2)B.push([a-0.6,b+0.6,c-0.6,e+0.6]);}
+ for(let t=0;t<40;t++){const x=x0+Math.random()*w,z=z0+Math.random()*d;if(!B.some(([a,b,c,e])=>x<b&&x+size>a&&z<e&&z+size>c))return[x,z];}return null;}
 function hay(x0,z0){const o=obj('Siano',1,4,0.3);box(o,x0,z0,4,3,4,(i,j,k)=>((i===0||i===3)&&(k===0||k===3))?null:paint(j%2?0xe0c050:0xd4b040,LEAVES),false);}
 
 function lamp(x,z){const o=obj('Latarnia',1,4,0.4);for(let j=0;j<8;j++)put(o,x-S/2,z-S/2,0,j,0,paint(0x3a3f45,METAL));put(o,x-S/2,z-S/2,0,8,0,paint(0x3a3f45,METAL));put(o,x-S/2,z-S/2,1,8,0,paint(0xfff1b0,GLASS));}
@@ -3934,7 +3938,7 @@ function buildChina(){
   const x=n<22?69:-68,z=-43+n%22*5,o=obj('Bambus',1,3,.18);
   for(let i=-1;i<=1;i++)for(let y=0;y<12+((n+i+2)%7);y++){
    put(o,x,z,i*2,y,0,paint(y%5?0x547931:0xb2c358,WOOD));
-   if(y>6&&y%3===0)for(let j=1;j<=3;j++)put(o,x,z,i*2,y,j,paint(0x468046,WOOD));
+   if(y>6&&y%3===0)for(const j of(y%2?[1,2]:[-1,-2]))put(o,x,z,i*2,y,j,paint(0x468046,WOOD));
   }
  }
  for(let i=0;i<8;i++){
@@ -4057,7 +4061,7 @@ function buildTownOuter(){
  for(const x of[-60,-50,-40,-30,-20,14,24,34,44,54]){house(x,59.5);butla(x+4.4,61);}
  cysterna(-10,61);fajerwerki(6,60);kiosk(-4,58.5);
  barn(18,-64);barn(-34,-64);zbiornik(44,-62);for(const x of[50,51.4,52.8])beczka(x,-58);butla(16,-60);butla(16.5,-60);
- for(let n=0;n<6;n++)hay(-60+Math.random()*30,-60+Math.random()*4);
+ for(let n=0;n<6;n++){const p=freeSpot(-60,30,-60,4,2.2);if(p)hay(p[0],p[1]);}
  for(const[x,z]of[[64,-64],[-64,-64],[64,64],[-64,64],[0.1+64,-40],[-62,-46]])tree(x,z);
  // trzecia obręcz (68–77): fabryka z kominami, bloki, kamienice, domy, druga stacja paliw
  for(const x of[-50,-20,30])magazyn(x,-77);komin(-38,-74);komin(10,-75);for(const x of[2,3.4,4.8,-26,-24.6])beczka(x,-70);cysterna(48,-73);
@@ -4102,8 +4106,8 @@ function buildTown(){
  for(const z of[-42,-34,-26,-18,-10,10,18,26,34,42]){lamp(4.3,z);lamp(-4.3,z);}
  for(const x of[-42,-34,-26,-18,-10,10,26,34,42])lamp(x,-4.3);for(const x of[-42,-34,-26,-18,-10,10,18,26,34,42])lamp(x,4.3);
  busStop(-7.5,24);busStop(4.6,-30);billboard(-34,-8);slide(-42,8);swing(-38,12);
- for(let n=0;n<9;n++)cow(-40+Math.random()*60,-44+Math.random()*11);
- for(let n=0;n<6;n++)hay(-42+Math.random()*80,-42+Math.random()*9);
+ for(let n=0;n<9;n++){const p=freeSpot(-40,60,-44,11,3.2);if(p)cow(p[0],p[1]);}
+ for(let n=0;n<6;n++){const p=freeSpot(-42,80,-42,9,2.2);if(p)hay(p[0],p[1]);}
  buildTownOuter();
 }
 const occ=new Map(),occKey=(ix,iy,iz)=>((iy+64)*1200+(ix+600))*1200+(iz+600);
@@ -7500,7 +7504,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1212172502';
+const BUILD='1213123152';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
