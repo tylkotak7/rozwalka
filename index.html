@@ -4163,33 +4163,12 @@ const voxelAtlas=makeVoxelAtlas();
 const voxelSurfaceId=new THREE.InstancedBufferAttribute(new Uint8Array(MAXV),1).setUsage(THREE.DynamicDrawUsage);
 vGeo.setAttribute('surfaceId',voxelSurfaceId);
 // Światło okien i kloszy trafia wyłącznie do shadera. Kolor odłamków pozostaje kolorem materiału.
-// Prześwit tylko przed graczem. Identyczny próg dla wszystkich warstw ściany.
-const sight={value:new THREE.Vector4()},sightTint={value:0};
+const sightTint={value:0};
 function playerVisibility(){
- const active=(state==='play'||state==='paused')&&cine<=0;
- const t=mode==='tornado',h=t?3+2.6*P.scale:1.75*P.scale;
- sightTint.value=active?(nightOn?.52:.22):0;
- if(!active){sight.value.w=0;return}
+ sightTint.value=(state==='play'||state==='paused')&&cine<=0?(nightOn?.52:.22):0;
  camera.updateMatrixWorld();
- const v=sight.value;
- v.set(P.x,(P.y||0)+h*.52,P.z,1).applyMatrix4(camera.matrixWorldInverse);
- const dist=-v.z;
- v.w=t?Math.max(h*.7,dist*.06):Math.max(1.95*P.scale,dist*.053);
 }
 vMat.onBeforeCompile=shader=>{
- shader.uniforms.sight=sight;
- shader.fragmentShader='uniform vec4 sight;\n'+shader.fragmentShader;
- shader.fragmentShader=shader.fragmentShader.replace('#include <clipping_planes_fragment>',`
-  #include <clipping_planes_fragment>
-  if(sight.w>0.0 && -vViewPosition.z>sight.z+0.12){
-   vec2 delta=vViewPosition.xy*sight.z/max(vViewPosition.z,.01)-sight.xy;
-   float r=dot(delta,delta)/(sight.w*sight.w);
-   if(r<2.1){
-    float fade=1.0-smoothstep(.86,2.1,r);
-    float grain=fract(52.982*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
-    if(grain<fade)discard;
-   }
-  }`);
  shader.uniforms.voxelGlow=voxelGlow;
  shader.vertexShader='attribute float lightAmount; varying float vLightAmount;\n'+shader.vertexShader
   .replace('#include <begin_vertex>','#include <begin_vertex>\n vLightAmount=lightAmount;');
@@ -4408,7 +4387,7 @@ function spinOrbit(i,dt){
   dvx[i]=speed*(x*.83-z*.72);dvz[i]=speed*(z*.83+x*.72);dvy[i]=3.5/mass;dkick[i]=clock;
  }
 }
-function clearDebris(){caught.fill(0);carried=0;deb.count=0;dHead=0;rN=0;rubble.count=0;rgrid.clear();hmap.clear();}
+function clearDebris(){roofPieces.length=0;roofFlight.count=sweepMesh.count=0;markRoofs();caught.fill(0);carried=0;deb.count=0;dHead=0;rN=0;rubble.count=0;rgrid.clear();hmap.clear();}
 const glint=new THREE.Color(),WHITE=new THREE.Color(0xffffff);
 function spawn(i,ax,ay,az,limit=99){
  const material=materials[vmat[i]];
@@ -5064,23 +5043,85 @@ function boarDust(x,y,z,material,count,radius,cloud=false){
  boarFx.dustSeed=fxSeed;fxSeed=worldFxSeed;
 }
 
-function swirlSnow(dt){
- if(quality===0||reducedMotion.matches||(mapId!=='poznan'&&mapId!=='zakopane'))return;
- snowSwirlIn-=dt;
- if(snowSwirlIn>0)return;
- snowSwirlIn=P.dash>0?0.065:0.13;
- const angle=clock*17,radius=(P.dash>0?1.38:0.93)*P.scale;
- const dx=Math.cos(angle),dz=Math.sin(angle);
- const x=P.x+dx*radius,z=P.z+dz*radius,surface=surfaceAt(x,z);
- if(surface?.kind!=='snow')return;
- const first=dustHead,count=P.dash>0?8:4;
- boarDust(x,surface.y+0.09,z,SNOW,count,0.27*P.scale);
- for(let n=0;n<count;n++){
-  const k=((first+n)%DUST_MAX)*3;
-  dustVelocity[k]+=-dx*1.8-dz*3.1;
-  dustVelocity[k+1]+=2.7;
-  dustVelocity[k+2]+=-dz*1.8+dx*3.1;
+// Po zniszczeniu sąsiednie dachówki przez chwilę lecą razem w jednej płaszczyźnie.
+const roofPieces=[],roofFlags=new Uint8Array(MAXV);
+const roofFlight=new THREE.InstancedMesh(new THREE.BoxGeometry(.49,.29,.49),new THREE.MeshLambertMaterial(),48);
+roofFlight.count=0;roofFlight.frustumCulled=false;scene.add(roofFlight);
+const roofPivot=new THREE.Object3D(),roofTile=new THREE.Matrix4();
+function markRoofs(){
+ roofFlags.fill(0);
+ if(mode!=='tornado')return;
+ for(const o of objs){
+  if(!o.room&&!/stragan|kram|dom|budka|chata|kawiarnia|pawilon|pagoda|stoisko|kamienica|sklep|bar ramen|domek|pensjonat|kiosk|hotel|świątynia|magazyn/i.test(o.name))continue;
+  const top=new Map();
+  for(const i of o.ids){
+   const key=cix[i]+1200*ciz[i],old=top.get(key);
+   if(old===undefined||vy[old]<vy[i])top.set(key,i);
+  }
+  for(const i of top.values())if(vy[i]>=1.95&&vmat[i]!==LIGHT&&vmat[i]!==GLASS)roofFlags[i]=1;
  }
+}
+function liftTile(i){
+ if(!roofFlags[i]||mode!=='tornado'||reducedMotion.matches||state!=='play')return false;
+ const x=vx[i],y=vy[i],z=vz[i];
+ for(const p of roofPieces){
+  if(p.o!==vobj[i]||p.age>.24||p.tiles.length>=12||Math.abs(p.y-y)>.51)continue;
+  if(Math.abs(x-p.x)>1.05||Math.abs(z-p.z)>1.05||!p.tiles.some(j=>Math.abs(x-vx[j])+Math.abs(z-vz[j])<.52))continue;
+  p.tiles.push(i);return true;
+ }
+ if(roofPieces.length>=4)return false;
+ roofPieces.push({o:vobj[i],tiles:[i],x,y,z,age:0,a:Math.atan2(z-P.z,x-P.x),r:Math.hypot(x-P.x,z-P.z)});
+ return true;
+}
+function flyRoofs(dt){
+ let count=0;
+ for(let j=roofPieces.length-1;j>=0;j--){
+  const p=roofPieces[j],u=Math.min(1,(p.age+=dt*(P.dash>0?1.32:1))/1.86);
+  const a=p.a+u*9.8+u*u*2.7,r=THREE.MathUtils.lerp(p.r,P.scale*(2.45+u*1.35),THREE.MathUtils.smoothstep(u,0,.34));
+  const x=Math.cos(a),z=Math.sin(a);
+  roofPivot.position.set(P.x+x*r,THREE.MathUtils.lerp(p.y,4+P.scale*2.9,u)+.4*Math.sin(u*11),P.z+z*r);
+  roofPivot.rotation.set(.62*Math.sin(u*9),-u*13,u*5.2);
+  roofPivot.updateMatrix();
+  for(const i of p.tiles){
+   roofTile.makeTranslation(vx[i]-p.x,vy[i]-p.y,vz[i]-p.z).premultiply(roofPivot.matrix);
+   if(u===1){
+    const e=roofTile.elements;
+    spawnRaw(e[12],e[13],e[14],vcol[i],vmat[i],x*6-z*7+fxRandom()*2,1+fxRandom()*3,z*6+x*7+fxRandom()*2);
+   }else{
+    roofFlight.setMatrixAt(count,roofTile);roofFlight.setColorAt(count++,tc.setHex(vcol[i]));
+   }
+  }
+  if(u===1)roofPieces.splice(j,1);
+ }
+ roofFlight.count=count;
+ if(count){roofFlight.instanceMatrix.needsUpdate=true;roofFlight.instanceColor.needsUpdate=true}
+}
+// Przy ziemi drobny pył, wyżej liście, ziarenka piasku, śnieg albo rozbryzgi.
+const sweepMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshLambertMaterial({transparent:true,opacity:.81,depthWrite:false}),88);
+sweepMesh.count=0;sweepMesh.frustumCulled=false;scene.add(sweepMesh);
+const sweepPose=new THREE.Object3D();
+const sweepPalette={
+ water:[0xb6f8ff,0x6ac4ed,0xe0ffff],snow:[0xffffff,0xb7d4ee,0xe2f3ff],
+ sand:[0xc78039,0xffcb76,0xe4ac61],leaf:[0x609838,0xc38932,0x98b743],dust:[0xa3937c,0x89765a,0xe4caa4]
+};
+function sweepTerrain(){
+ sweepMesh.count=0;
+ if(reducedMotion.matches||state!=='play')return;
+ const kind=surfaceAt(P.x,P.z)?.kind;
+ const type=inWater(P.x,P.z)?'water':kind==='snow'||mapId==='poznan'||mapId==='zakopane'?'snow':kind==='sand'||mapId==='egipt'?'sand':'leaf';
+ const n=quality===0?28:P.dash>0?88:60;
+ for(let i=0;i<n;i++){
+  const low=i%3===0,t=stormTime,u=(i*.618034+t*(low?.64:.43))%1,a=i*2.4+t*(low?3.4:5)+u*2.5;
+  const r=P.scale*(low?(.38+u*1.14):(2.9*(1-u)**2+.45+u*1.05));
+  const s=P.scale*(low?.19:type==='sand'?.076:.11)*Math.sin(Math.PI*u)*(.7+.6*(i%7)/6);
+  const leaf=!low&&type==='leaf';
+  sweepPose.position.set(P.x+r*Math.cos(a),.045+(low?.49*u:4.7*u*u)*P.scale-footDepth*(1-u),P.z+r*Math.sin(a));
+  sweepPose.scale.set(s*(leaf?1.85:1),s*(low?.52:leaf?.24:1),s);
+  sweepPose.rotation.set(a*.7,-a,t*3+i);sweepPose.updateMatrix();
+  sweepMesh.setMatrixAt(i,sweepPose.matrix);
+  sweepMesh.setColorAt(i,tc.setHex(sweepPalette[low&&type==='leaf'?'dust':type][(i*7+Math.floor(i/4))%3]));
+ }
+ sweepMesh.count=n;sweepMesh.instanceMatrix.needsUpdate=true;sweepMesh.instanceColor.needsUpdate=true;
 }
 
 const roofSnow=new THREE.InstancedMesh(new THREE.BoxGeometry(S*0.95,0.22,S*0.95),
@@ -5156,39 +5197,44 @@ const stormSkins=[
  {id:'magma',name:'Żar',colors:[0x260d20,0x591323,0xa62919,0xf34a0d,0xff9421,0xffdf62,0xffb20a]},
  {id:'frost',name:'Zamieć',colors:[0x081b50,0x123484,0x1362c0,0x28b7e5,0xa0faff,0xeaffff,0x00eeff]}
 ];
+const eyeFlare=(()=>{
+ const c=document.createElement('canvas');c.width=c.height=64;
+ const g=c.getContext('2d'),f=g.createRadialGradient(32,32,1,32,32,32);
+ f.addColorStop(0,'#fff');f.addColorStop(.38,'rgba(255,255,255,.52)');f.addColorStop(1,'rgba(255,255,255,0)');
+ g.fillStyle=f;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);
+})();
 function createStorm(){
  const root=new THREE.Group(),pose=new THREE.Object3D(),cube=new THREE.BoxGeometry();
- const cloud=new THREE.InstancedMesh(cube,new THREE.MeshLambertMaterial(),336);
+ const cloud=new THREE.InstancedMesh(cube,new THREE.MeshLambertMaterial(),412);
  const sparks=new THREE.InstancedMesh(cube,new THREE.MeshBasicMaterial({toneMapped:false}),66);
  for(const m of [cloud,sparks]){m.frustumCulled=false;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);root.add(m)}
  cloud.castShadow=true;cloud.material.onBeforeCompile=edgeLight;
  const face=new THREE.Group(),eyes=new THREE.Group();
  root.add(face);face.add(eyes);
  const ink=new THREE.MeshBasicMaterial({color:0x160f19}),tongue=new THREE.MeshBasicMaterial({color:0xff4439,toneMapped:false});
- const cheek=new THREE.MeshLambertMaterial(),brow=new THREE.MeshLambertMaterial();
+
  function part(parent,mat,x,y,z,w,h,d){
   const m=new THREE.Mesh(cube,mat);m.position.set(x,y,z);m.scale.set(w,h,d);parent.add(m);return m;
  }
- // Oczy osadzone pod grzbietem wiru, bez prostokątnych oprawek.
  const glow=new THREE.MeshBasicMaterial({toneMapped:false});
- const pupils=[];
+ const haloMat=new THREE.SpriteMaterial({map:eyeFlare,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false});
+ const pupils=[],sockets=[];
  for(const sign of [-1,1]){
   const eye=new THREE.Group();
-  eyes.add(eye);eye.position.set(sign*.37,.02,0);eye.rotation.y=sign*.29;
-  part(eye,glow,0,0,.01,.51,.31,.06).rotation.z=sign*.14;
-  pupils.push(part(eye,ink,-sign*.06,-.01,.066,.19,.28,.065));
-  part(eye,ink,0,.16,.08,.61,.09,.07).rotation.z=sign*.3;
-  part(face,brow,sign*.4,.335,-.08,.82,.24,.31).rotation.z=sign*.26;
-  part(face,cheek,sign*.62,-.19,-.18,.43,.19,.25).rotation.z=sign*.12;
+  eyes.add(eye);sockets.push(eye);eye.position.set(sign*.365,.04,0);eye.rotation.y=sign*.25;
+  part(eye,glow,0,0,.01,.46,.39,.065);
+  pupils.push(part(eye,ink,-sign*.06,-.015,.068,.205,.305,.057));
+  const halo=new THREE.Sprite(haloMat);halo.position.z=.095;halo.scale.set(1.42,1.15,1);eye.add(halo);
  }
- part(face,ink,0,-.31,-.02,.46,.15,.08);
- part(face,ink,0,-.4,-.02,.32,.11,.08);
- part(face,tongue,-.015,-.4,.035,.23,.09,.04);
+ const mouth=new THREE.Group();mouth.position.y=-.355;face.add(mouth);
+ part(mouth,ink,0,.045,-.02,.52,.155,.08);
+ part(mouth,ink,0,-.062,-.02,.36,.115,.08);
+ part(mouth,tongue,-.015,-.07,.035,.23,.09,.04);
  let skin,colors,dirty=true;
  function equip(id){
   const next=stormSkins.find(c=>c.id===id)||stormSkins[0];if(next===skin)return;
   skin=next;colors=skin.colors.map(c=>new THREE.Color(c));dirty=true;
-  glow.color.setHex(id==="magma"?0xffec8d:id==="frost"?0xbdffff:0xfff3cf);cheek.color.copy(colors[4]);brow.color.copy(colors[3]);
+  haloMat.color.setHex(next.id==="magma"?0xff6a14:next.id==="frost"?0x39eaff:0xffc548);
  }
  equip('storm');
  function block(mesh,x,y,z,w,h,d,a,b,c,k){
@@ -5197,17 +5243,25 @@ function createStorm(){
  }
  function animate(t,power,pitch){
   cloud.count=sparks.count=0;
-  const sway=.29*Math.sin(t*2.35),boost=power?1.18:1,lift=Math.sin(pitch);
+  const sway=.48*Math.sin(t*1.94),boost=power?1.18:1,lift=Math.sin(pitch);
   const frost=skin.id==='frost',fire=skin.id==='magma';
   // Trzy luźne smugi, każda z własnym obrotem i falowaniem.
   for(let i=0;i<276;i++){
    const j=i%3,u=(Math.floor(i/3)+.5)/92;
-   const a=j*2.094+u*12.7-t*(3.25+j*.25)+.12*Math.sin(i*7+t*2);
-   const r=(.14+1.66*u**1.25)*boost*(.94+.14*Math.sin(i*4.3+t*2));
+   const a=j*2.094+u*(11.7+j*.85)-t*(2.45+j*.89)+.14*Math.sin(i*7+t*2);
+   const r=(.13+1.73*u**1.46)*boost*(.84+j*.09+.14*Math.sin(3*a+u*7+t)+.055*Math.cos(i*3+t));
    const y=.18+u*5.35+.15*Math.sin(a*2+u*5)+.095*Math.sin(i*2.7+t*3);
    const v=(.14+u*.285)*(.92+.26*Math.cos(i*3.1+t*2));
-   const x=sway*u+.26*Math.sin(u*6-t*2)*(1-u)+Math.cos(a)*r;
-   block(cloud,x,y,Math.sin(a)*r,v*1.08,v,v*1.3,.09*Math.sin(i+t),-a,.18*Math.cos(a),Math.min(4,Math.floor(u*1.7)+(i*13%17<5?2:i%3)));
+   const bend=.68*Math.sin(u*6.28)*Math.sin(t*1.45+.7*u)+.23*Math.sin(u*9+t*2.1)*Math.sin(u*3.14);
+   const x=sway*u+bend+Math.cos(a)*r;
+   block(cloud,x,y,.43*Math.sin(u*6.28)*Math.cos(t*1.45)+Math.sin(a)*r,v*1.08,v,v*1.3,.09*Math.sin(i+t),-a,.18*Math.cos(a),Math.min(4,Math.floor(u*1.7)+(i*13%17<5?2:i%3)));
+  }
+  // Dwa niepełne pasma chmur nad węższym rdzeniem leja.
+  for(let i=0;i<72;i++){
+   const j=i%2,a=i*2.4-t*(1.9+j*1.43),r=(1.34+.42*j+.19*Math.sin(3*a+t))*boost;
+   const h=4.62+j*.72+.24*Math.sin(a*2+t)+.12*Math.cos(i*7);
+   const v=.23+.17*(.5+.5*Math.cos(i*4.2+t));
+   block(cloud,sway+r*Math.cos(a),h,r*Math.sin(a),v*1.32,v*.77,v,.13,-a,.12*Math.sin(a),2+(i%3));
   }
   for(let i=0;i<54;i++){
    const u=(i*.618034+t*.24)%1,a=i*2.4-t*(3+i%4);
@@ -5221,7 +5275,7 @@ function createStorm(){
    block(sparks,Math.cos(a)*r,.1+u*5.93,Math.sin(a)*r,v,v*(fire?2.45:frost?1.8:1),v,a,t*3,a,i%4?4:5);
   }
 
-  face.position.set(sway*.78,4.12+lift*1.52+.08*Math.sin(t*3),boost*(1.44*Math.cos(pitch)+lift*.32));
+  face.position.set(sway*.78-.43*Math.sin(t*1.45+.52),4.12+lift*1.52+.08*Math.sin(t*3),boost*(1.44*Math.cos(pitch)+lift*.32));
   face.rotation.set(-pitch,0,.09*Math.sin(t*2.35));
   face.scale.setScalar((power?1.09:1)*(1+lift*.1));
   // Niewielkie zagłębienie w wirze pozostawia oczy widoczne z góry.
@@ -5237,7 +5291,12 @@ function createStorm(){
    mesh.instanceMatrix.needsUpdate=true;if(dirty)mesh.instanceColor.needsUpdate=true;
   }
   dirty=false;
-  eyes.scale.y=(power?.76:1)*(1-.94*Math.pow(Math.max(0,Math.cos(t*1.91)),100));
+  eyes.scale.y=power?.75:1-.94*Math.pow(Math.max(0,Math.cos(t*1.91)),100);
+  sockets[0].rotation.z=power?-.34:0;sockets[1].rotation.z=power?.34:0;
+  mouth.scale.set(power?.9:1,power?1.66:1,1);
+  glow.color.setHex(power?0xffffff:fire?0xffec8d:frost?0xbdffff:0xfff3cf);
+  haloMat.opacity=power?.78+.12*Math.sin(t*6):0;
+  for(const p of pupils)p.visible=!power;
   pupils[0].position.x=.06+.045*Math.sin(t*1.7);
   pupils[1].position.x=pupils[0].position.x-.12;
  }
@@ -5789,7 +5848,9 @@ function scoreVoxel(i,w=1){
 }
 let netRemote=false;
 function breakV(i,ax,ay,az,direct=false){if(!alive[i])return;alive[i]=0;if(vy[i]<.51||voxelLight.array[i]>.4)fieldDirty=true;
- {const oo=objs[vobj[i]];if(netRemote)oo.hitBy='opp';else if(direct){oo.hitBy='me';if(NET.on&&state==='play')NET.out.push(i);}}stat.setMatrixAt(i,ZERO);statDirty=true;const first=dHead;spawn(i,ax,ay,az);if(direct&&first!==dHead)grabOrbit(first);
+ {const oo=objs[vobj[i]];if(netRemote)oo.hitBy='opp';else if(direct){oo.hitBy='me';if(NET.on&&state==='play')NET.out.push(i);}}stat.setMatrixAt(i,ZERO);statDirty=true;if(!direct||!liftTile(i)){
+  const first=dHead;spawn(i,ax,ay,az);if(direct&&first!==dHead)grabOrbit(first);
+ }
  impactDust(i,direct);materialSound(vmat[i]);
  const o=objs[vobj[i]];
  if(direct){haptic(18);shake=Math.max(shake,0.26);const l=Math.hypot(ax,az)||1;o.hx=ax/l;o.hz=az/l;}
@@ -6237,6 +6298,7 @@ function updPlayer(dt){
 function query(x,z,r,cb){const x0=Math.floor(x-r),x1=Math.floor(x+r),z0=Math.floor(z-r),z1=Math.floor(z+r);for(let cx=x0;cx<=x1;cx++)for(let cz=z0;cz<=z1;cz++){const a=grid.get(ck(cx,cz));if(!a)continue;for(let n=0;n<a.length;n++)if(alive[a[n]])cb(a[n]);}}
 
 function updDebris(dt){
+ if(roofPieces.length&&state==="play")flyRoofs(dt);
  const tw=mode==='tornado'&&state==='play';let R2=0,H=0;if(tw){R2=(0.7+P.scale*0.65)*2.6;H=2+P.scale*2.5;}
  let any=false,debBreaks=25;splashBudget=70;
  for(let i=0;i<deb.count;i++){
@@ -6332,7 +6394,7 @@ function updModels(dt){
   boarFx.moving=moving;
  }
  if(tv){
-  swirlSnow(dt);tor.position.set(P.x,-footDepth*.5,P.z);tor.scale.set(P.scale,(3+P.scale*2.6)/5.6,P.scale);
+  sweepTerrain();tor.position.set(P.x,-footDepth*.5,P.z);tor.scale.set(P.scale,(3+P.scale*2.6)/5.6,P.scale);
   const a=camera.position.x-P.x,b=camera.position.z-P.z;
   tor.rotation.y=Math.atan2(a,b);
   const pitch=Math.atan2((camera.position.y-4*tor.scale.y)/tor.scale.y,Math.hypot(a,b)/P.scale);
