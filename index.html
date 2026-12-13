@@ -3725,7 +3725,7 @@ function checkRobot(o){
 const china=new THREE.Group(),miniCN=document.createElement('canvas');
 scene.add(china);china.visible=false;miniCN.width=miniCN.height=200;
 const floodCN={open:false,t:-1,gate:null,queue:[],front:-60};
-const cnGoals={Stragan:[['Stragan',20],['Lampion',30]],Strażnica:[['Strażnica',3],['Mur',2]]};
+const cnGoals={};
 function cnMatch(o,m){
  if(m.name==='Tama')return o.dam&&!o.collapsed;
  if(mapId!=='chiny'||!cnGoals[m.name])return o.name===m.name;
@@ -3887,6 +3887,36 @@ function updateLeaks(dt){
  if(!hud.hidden)hud.textContent=f.t>=0?'Tama pęka!':'Tama  '+damPercent()+'% / 50%';
 }
 
+// Chiny: dodatkowe cele do misji (riksze, gongi, fajerwerki, armia z terakoty, brama paifang).
+function cnRiksza(x0,z0){const o=obj('Riksza',1,9,.35),red=0xb52e23;
+ for(const k of[0,3])for(const[i,j]of[[0,0],[0,1],[0,2],[1,1],[-1,1]])put(o,x0,z0,i+2,j,k,paint(0x2a2a2a,METAL));
+ for(let i=1;i<4;i++)for(let k=0;k<4;k++)put(o,x0,z0,i,2,k,paint(red,WOOD));
+ for(let k=0;k<4;k++)for(let j=3;j<5;j++)put(o,x0,z0,3,j,k,paint(red,WOOD));
+ for(let i=2;i<5;i++)for(let k=0;k<4;k++)put(o,x0,z0,i,5,k,paint(i===4?0xffbd38:0x203644,WOOD));
+ for(const k of[0,3])for(let i=-3;i<1;i++)put(o,x0,z0,i,2,k,paint(0x8a5a2a,WOOD));}
+function cnGong(x0,z0){const o=obj('Gong',1,10,.35);
+ for(const i of[0,6])for(let j=0;j<8;j++)put(o,x0,z0,i,j,0,paint(0x7a2a1e,WOOD));
+ for(let i=0;i<7;i++)put(o,x0,z0,i,8,0,paint(0xb52e23,WOOD));
+ for(let i=1;i<6;i++)for(let j=2;j<7;j++)if(Math.hypot(i-3,j-4.5)<2.6)put(o,x0,z0,i,j,0,paint(Math.hypot(i-3,j-4.5)<1?0xffd36a:0xc9902e,METAL));}
+function cnWarrior(x0,z0){const o=obj('Wojownik z terakoty',2,8,.3),c=0xa86a48,d=0x7e4b33;
+ for(let i=0;i<3;i++)for(let k=0;k<2;k++)put(o,x0,z0,i,0,k,paint(0x6b6358,BRICK));
+ for(const i of[0,2])for(let j=1;j<4;j++)put(o,x0,z0,i,j,0,paint(d,BRICK));
+ for(let j=4;j<7;j++)for(let i=0;i<3;i++)put(o,x0,z0,i,j,0,paint(j===5?d:c,BRICK));
+ for(const i of[-1,3])for(let j=4;j<6;j++)put(o,x0,z0,i,j,0,paint(c,BRICK));
+ put(o,x0,z0,1,7,0,paint(c,BRICK));put(o,x0,z0,1,8,0,paint(d,BRICK));}
+function cnPaifang(x0,z0){const o=obj('Brama paifang',3,6,.33),red=0xb52e23,gold=0xffbd38,ink=0x203644;
+ for(const i of[0,7,14,21])for(let j=0;j<16;j++)for(let k=0;k<2;k++)put(o,x0,z0,i,j,k,paint(j<2?0x6b6358:red,j<2?BRICK:WOOD));
+ for(let i=-2;i<24;i++)for(let k=-1;k<3;k++){put(o,x0,z0,i,16,k,paint(ink,WOOD));if(i>=0&&i<22)put(o,x0,z0,i,17,k,paint(gold,WOOD));}
+ for(let i=-3;i<25;i++)for(let k=-2;k<4;k++)put(o,x0,z0,i,18,k,paint((i===-3||i===24)?gold:0x236260,BRICK));
+ for(let i=6;i<16;i++)for(let j=13;j<16;j++)if(i!==7&&i!==14)put(o,x0,z0,i,j,0,paint(j===14&&i>8&&i<13?0xffe0a0:gold,j===14&&i>8&&i<13?LIGHT:WOOD));}
+function cnExtras(){
+ const at=(x,w,z,d,sz,fn)=>{const p=freeSpot(x,w,z,d,sz);if(p)fn(p[0],p[1]);return p;};
+ for(let n=0;n<6;n++)at(-30,52,-40,100,2.6,cnRiksza);
+ for(let n=0;n<4;n++)at(-26,46,-8,62,3.6,cnGong);
+ for(let n=0;n<5;n++)at(-30,52,-38,96,3.2,fajerwerki);
+ // Armia z terakoty i brama paifang na wolnym placu przed tamą.
+ for(let r=0;r<2;r++)for(let c=0;c<6;c++)cnWarrior(33+c*2.7,-49+r*2.6);
+ cnPaifang(-7,-48);}
 function buildChina(){
  const f=floodCN;jetsCN.count=poolsCN.count=0;Object.assign(f,{parts:[],loss:0,total:0,open:false,t:-1,front:-60,queue:[],rafts:[]});
  cnRafts.count=0;spill.visible=false;f.basin.position.y=20;cnWater.visible=false;cnUniform.wake.value.set(0,0,0);
@@ -3954,6 +3984,7 @@ function buildChina(){
   const z=-36+i*14;
   for(let j=0;j<4;j++)row(obj('Snop ryżu',1,4,.28),39+j*7,z,5,4,4,0xe3bc47);
  }
+ cnExtras();
  // Segmenty zapory i złota brama.
  for(let k=-6;k<=6;k++){
   const x=k*11,o=obj(k?'Zapora':'Tama',mode==='tornado'?4:6,6,.33);
@@ -6120,9 +6151,21 @@ const MISSIONS_EGYPT=[
  {t:'FINAŁ: zniszcz Złotego Dzika!',name:'Złoty Dzik',need:1,lvl:6}
 ];
 const MISSIONS_CN=[
- {name:'Stragan',need:50,lvl:1,t:'Targ · 20 straganów i 30 lampionów'},
- {name:'Strażnica',need:5,lvl:4,t:'Mur · 3 strażnice i 2 odcinki'},
- {name:'Tama',need:1,lvl:6,t:'Zniszcz 50% całej tamy'}
+ {name:'Lampion',need:10,lvl:1,t:'Strąć 10 lampionów na targu'},
+ {name:'Stragan',need:6,lvl:1,t:'Rozwal 6 straganów'},
+ {name:'Fajerwerki',need:3,lvl:1,t:'Wysadź 3 skrzynie fajerwerków'},
+ {name:'Riksza',need:4,lvl:1,t:'Rozwal 4 riksze'},
+ {name:'Gong',need:3,lvl:1,t:'Uderz w 3 gongi'},
+ {name:'Bambus',need:8,lvl:1,t:'Zetnij 8 kęp bambusa'},
+ {name:'Snop ryżu',need:10,lvl:1,t:'Rozrzuć 10 snopów ryżu na polach'},
+ {name:'Dom herbaciany',need:3,lvl:2,t:'Rozwal 3 domy herbaciane'},
+ {name:'Wojownik z terakoty',need:6,lvl:2,t:'Przewróć 6 wojowników z terakoty'},
+ {name:'Pawilon',need:2,lvl:3,t:'Rozwal 2 pawilony'},
+ {name:'Brama paifang',need:1,lvl:3,t:'Zburz bramę paifang'},
+ {name:'Strażnica',need:3,lvl:4,t:'Rozwal 3 strażnice na Wielkim Murze'},
+ {name:'Mur',need:2,lvl:4,t:'Zburz 2 odcinki Wielkiego Muru'},
+ {name:'Świątynia smoka',need:1,lvl:5,t:'Przewróć Świątynię smoka'},
+ {name:'Tama',need:1,lvl:6,t:'FINAŁ: zniszcz 50% całej tamy'}
 ];
 const MISSIONS_JP=[
  {name:'Lampion',need:5,lvl:1,t:'Strąć 5 lampionów'},
@@ -6167,7 +6210,6 @@ function missionProg(m){
  if(m.name==='Robot')return tokyoBoss?.robot.cut||0;
  if(mapId==='chiny'){
   if(m.name==='Tama')return +floodCN.open;
-  return cnGoals[m.name].reduce((n,[k,v])=>n+Math.min(v,destroyedBy[k]||0),0);
  }
  return Math.min(m.need,m.eiffel?(eiffelTower?.eiffel.cut||0):m.boss?boss.kills:m.scare?scared:m.chain?chainMax:(destroyedBy[m.name]||0));}
 // Za misję +6 s (wcześniej 12, przez co w Miasteczku zostawało ponad minutę). Po finale runda kończy się sama po 4,5 s,
@@ -6180,9 +6222,9 @@ function showMission(){const el=$('mission');
  if(isDemo()){const pc=demoPct();$('mText').textContent=mapId==='magia'?'Akademia · '+(pc<10?'Rozbij księgi i kryształy':'Obal wieże') :mapId==='mega'?'DEMOLKA XL! Rozwal całe miasto':'DEMOLKA! Rozwal całe miasteczko';$('mProg').textContent=(pc>=75?'★★★ ':pc>=55?'★★ ':pc>=35?'★ ':'')+pc+'%'+(pc>=75?'':' / '+(pc>=55?75:pc>=35?55:35)+'%');return;}
  if(mi>=MISSIONS.length){$('mText').textContent='Wszystkie misje zaliczone!';$('mProg').textContent='';return;}
  const m=MISSIONS[mi];$('mText').textContent=m.t;
- if(mapId==='chiny'){
-  $('mProg').textContent=cnGoals[m.name]?cnGoals[m.name].map(([k,n])=>k+' '+Math.min(destroyedBy[k]||0,n)+'/'+n).join(' · '):'Poziom '+P.level+'/'+roundLevelLimit();
-  if(m.name==='Tama'&&mode==='tornado')$('mText').textContent='Wir · zniszcz 50% całej tamy';
+ if(mapId==='chiny'&&m.name==='Tama'){
+  $('mProg').textContent='tama '+damPercent()+'%/50%  ·  misja '+(mi+1)+'/'+MISSIONS.length+(P.level<m.lvl?'  ·  łatwiej od poz. '+m.lvl:'');
+  if(mode==='tornado')$('mText').textContent='FINAŁ · Wir · zniszcz 50% całej tamy';
   return;
  }
  const hint=mode==='tornado'?(m.lvl>destructionLevel()?(P.level<2?'  ·  łatwiej od poz. 2':'  ·  użyj wiru'):''):(P.level<m.lvl?'  ·  łatwiej od poz. '+m.lvl:'');
@@ -6192,7 +6234,7 @@ function updMissions(){
  if(mi>=MISSIONS.length)return;
  const m=MISSIONS[mi];
  if(missionProg(m)>=m.need&&(m.name!=='Robot'||tokyoBoss?.robot.falling)&&(!m.eiffel||eiffelTower?.eiffel.falling)){
-  const bonus=150*(mi+1);score+=bonus;timeLeft+=mapId==='chiny'&&mi===2?30:MISSION_TIME;mDone++;mi++;
+  const bonus=150*(mi+1);score+=bonus;timeLeft+=mapId==='chiny'&&m.name==='Tama'?30:MISSION_TIME;mDone++;mi++;
   toast('Misja wykonana! +'+bonus+' zł, +'+MISSION_TIME+' s');noise(0.3,1600,0.25,'highpass');ring(880,0.08,0.25);haptic(80);
   const el=$('mission');el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');
   if(mi>=MISSIONS.length){score+=1500;finishT=mapId==='chiny'?30:m.eiffel||m.name==='Robot'||m.name==='Złoty Dzik'?8:4.5;if(m.eiffel||m.name==='Robot'||m.name==='Złoty Dzik')timeLeft=Math.max(timeLeft,finishT+.2);toast(mapId==='chiny'?'Powódź! 30 s na finał': 'Wszystkie misje! +1500 zł');}
@@ -7942,7 +7984,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1213223137';
+const BUILD='1213224403';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -8562,7 +8604,7 @@ function renderMaps(){
  renderStart();
 }
 function pickMap(id){mapId=id;renderMaps();}
-function roundStars(){if(mapId==='chiny')return mDone;if(isDemo()){const pc=demoPct();return (pc>=35?1:0)+(pc>=55?1:0)+(pc>=75?1:0);}const last=MISSIONS[MISSIONS.length-1];return (mDone>=3?1:0)+(mDone>=6?1:0)+((mode==='tornado'||last.eiffel||last.name==='Robot')?(mDone>=MISSIONS.length?1:0):((destroyedBy[last.name]||0)>=last.need?1:0));}
+function roundStars(){if(mapId==='chiny')return (mDone>=5?1:0)+(mDone>=10?1:0)+(mDone>=MISSIONS.length?1:0);if(isDemo()){const pc=demoPct();return (pc>=35?1:0)+(pc>=55?1:0)+(pc>=75?1:0);}const last=MISSIONS[MISSIONS.length-1];return (mDone>=3?1:0)+(mDone>=6?1:0)+((mode==='tornado'||last.eiffel||last.name==='Robot')?(mDone>=MISSIONS.length?1:0):((destroyedBy[last.name]||0)>=last.need?1:0));}
 $('mapZak').onclick=()=>pickMap('zakopane');$('mapSea').onclick=()=>pickMap('morze');$('mapPort').onclick=()=>pickMap('port');$('mapPoz').onclick=()=>pickMap('poznan');$('mapKrk').onclick=()=>pickMap('krakow');$('mapWaw').onclick=()=>pickMap('warszawa');$('mapEgypt').onclick=()=>pickMap('egipt');$('mapChina').onclick=()=>pickMap('chiny');$('mapJapan').onclick=()=>pickMap('japonia');$('mapFrance').onclick=()=>pickMap('francja');
 {const h=location.hash.slice(1);mapId=MAPS[h]&&mapUnlocked(h)?h:'zakopane';mapRegion=regionForMap(mapId);if(!isDemo())renderMaps();}
 const TUT=[
