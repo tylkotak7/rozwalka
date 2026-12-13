@@ -1406,6 +1406,7 @@ function render(){
  renderWeather();
  fitVoxelShadows();
  renderPoznanNeons();
+ animateNYSigns();
  renderNightLights();
  if(quality>=2&&!meadowReady&&roundSurfaces.length)buildMeadow();
  if(meadow){
@@ -4027,6 +4028,138 @@ function nyTaxi(x0,z0,alongZ){const o=obj('Taksówka',2,10,.5),c=0xf7c31b;
 function nyFoodTruck(x0,z0){const o=obj('Food truck',2,8,.4),c=pick([0xd8202e,0x2f9a4a,0x8c5ac8,0x2f6fa8]);o.explode={r:3.2,p:9,at:.05};
  for(let i=0;i<12;i++)for(let k=0;k<5;k++)for(let j=0;j<6;j++){const sh=i>0&&i<11&&k>0&&k<4&&j>0&&j<5;if(sh)continue;if(j===0&&!(i===2||i===9))continue;
   put(o,x0,z0,i,j,k,paint(j===0?0x1e1e1e:k===4&&j===3&&i>3&&i<10?0xfff1a0:j===2?c:i<3&&j>=3?0x9fd3ef:0xf2f2f2,k===4&&j===3&&i>3&&i<10?LIGHT:i<3&&j>=3?GLASS:METAL));}}
+// Nowy Jork: animujemy wyłącznie kolory istniejących klocków. Współrzędne
+// ekranu są lokalne, więc brakujący piksel pozostaje dziurą po uderzeniu.
+const nySigns=[],nyTint=new THREE.Color();
+let nyTick=-1,nyShine=null;
+const nyHeart=[12,30,15,30,12];
+const nyAds=[0xff257b,0x24cdff,0xff9832,0x49efb1,0x955aff];
+const nyLetters={N:[17,25,21,19,17],Y:[5,5,2,2,2],G:[7,4,5,5,7],O:[7,5,5,5,7],
+ D:[6,5,5,5,6],Z:[7,1,2,4,7],I:[7,2,2,2,7],K:[5,5,6,5,5],W:[5,5,7,7,5],R:[6,5,6,5,5]};
+function nyText(word){
+ const columns=[];
+ for(const letter of word){
+  for(let x=letter==='N'?4:2;x>=0;x--){
+   let bits=0;
+   for(const row of nyLetters[letter])bits=2*bits+((row>>x)&1);
+   columns.push(bits);
+  }
+  columns.push(0);
+ }
+ return columns.concat([0,0]);
+}
+const nyStrips=['NY','GO','DZIK','WIR'].map(nyText);
+function makeNYShine(){
+ // Jedna warstwa dla wszystkich reklam. Poszarpane pasma imitują mokry asfalt.
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=96;
+ const ctx=canvas.getContext('2d'),g=ctx.createRadialGradient(48,48,0,48,48,48);
+ g.addColorStop(0,'#fff');g.addColorStop(.48,'#ffffff68');g.addColorStop(1,'#ffffff00');
+ ctx.fillStyle=g;ctx.fillRect(0,0,96,96);
+ ctx.globalCompositeOperation='destination-out';
+ for(let y=0;y<96;y++){ctx.globalAlpha=.2+.55*Math.sin(y*17)**2;ctx.fillRect(0,y,96,1);}
+ const mat=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(canvas),transparent:true,
+  blending:THREE.AdditiveBlending,opacity:.32,depthWrite:false,toneMapped:false});
+ const mesh=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),mat,8);
+ mesh.frustumCulled=false;mesh.count=0;groundNY.add(mesh);return mesh;
+}
+function resetNYSigns(){
+ nySigns.length=0;nyTick=-1;
+ if(nyShine)nyShine.count=0;
+ if(mapId!=='nowyjork')return;
+ // Pula innych nocnych map może pamiętać intensywność z poprzedniej rundy.
+ for(const light of nightPool)light.intensity=0;
+ if(!nyShine)nyShine=makeNYShine();
+ const kinds={'Bilbord':'ad','Sygnalizator':'signal','Delikatesy':'shop','Biurowiec':'office'};
+ for(const o of objs){
+  const kind=o.nyPanel?'tower':kinds[o.name];
+  if(!kind||!o.ids.length)continue;
+  const first=o.ids[0],x0=vx[first],z0=vz[first],cells=[];
+  let width=0;
+  for(const id of o.ids){
+   const x=Math.round((vx[id]-x0)/S),y=Math.floor(vy[id]/S),z=Math.round((vz[id]-z0)/S);
+   if(kind==='office'){
+    // Sąsiednie szyby tego samego pokoju dostają ten sam zegar.
+    if(vmat[id]!==LIGHT&&vmat[id]!==GLASS)continue;
+    const room=Math.floor(x/3)*31+Math.floor(z/3)*17+Math.floor((y-1)/3)*13+o.id*7;
+    if(room%5===0)cells.push({id,room});
+   }else if(vmat[id]===LIGHT&&(kind!=='shop'||y===4)){
+    cells.push({id,x,y,z});width=Math.max(width,x);
+   }
+  }
+  if(!cells.length)continue;
+  const sign={kind,o,cells,phase:kind==='signal'?Number(Math.abs(x0)<10):o.id%13,step:-1};
+  // Kolorowy odblask na górnej krawędzi obudowy, widoczny także z góry.
+  if(kind==='signal')sign.cap=o.ids.find(id=>vy[id]===6.5*S&&vx[id]>x0+1.5*S);
+  if(kind==='ad'||kind==='tower'){
+   const cx=x0+width*S/2,cz=z0+(kind==='tower'?9*S:0);
+   // Północne reklamy stoją nad placem, południowe przy 12. ulicy.
+   const spillZ=kind==='tower'?cz+2:cz>0?10:cz+2;
+   sign.pool=new THREE.Matrix4().makeScale(kind==='tower'?8:5,1,6)
+    .setPosition(cx,.046,spillZ);
+  }
+  nySigns.push(sign);
+ }
+}
+function animateNYSigns(){
+ if(mapId!=='nowyjork'||!stat||!nyShine)return;
+ const tick=Math.floor(clock*8);
+ if(tick===nyTick)return;
+ nyTick=tick;
+ const t=reducedMotion.matches?0:tick,attr=stat.instanceColor;
+ let pools=0,changed=false;
+ for(const sign of nySigns){
+  const {kind,o,cells,phase}=sign;
+  if(o.collapsed||o.cracking||o.crackDone||o.done)continue;
+  const step=kind==='office'?Math.floor(t/12):kind==='signal'?Math.floor(t/8):kind==='shop'?Math.floor(t/3):t;
+  const ad=Math.floor(t/40)+phase,accent=nyAds[ad%nyAds.length],strip=nyStrips[ad%nyStrips.length];
+  if(!sign.pool&&kind!=='signal'&&step===sign.step)continue;
+  let lit=0,lo=Infinity,hi=-1,signalColor=0x2a2a2e;
+  for(const cell of cells){
+   const {id,x,y,z,room}=cell;
+   if(!alive[id]||vhp[id]<1)continue;
+   lit++;
+   if(step===sign.step&&kind!=='signal')continue;
+   let color;
+   if(kind==='signal'){
+    const second=(step+(phase%2)*6)%12;
+    const active=second<6?5:second<11?3:4;
+    color=y===active?vcol[id]:0x11111d;
+    if(y===active)signalColor=color;
+   }else if(kind==='office'){
+    color=(step+room*7)%(11+room%7)<4?(room%2?0xffce80:0xffe6be):0x253650;
+   }else if(kind==='shop'){
+    color=(x+step+phase)%8<2?0xffe6a3:x%2?0xed3548:0x833344;
+   }else if(kind==='ad'){
+    const bit=reducedMotion.matches||t%40>=30
+     ?(nyHeart[x-1]||0)&(1<<(y-11))
+     :strip[(x-1+t+phase)%strip.length]&(1<<(y-11));
+    color=bit?accent:0x150f29;
+   }else{
+    // Dwa piętra z ruchomym napisem, obie ściany wieży.
+    const u=z===9?x:20-z,v=y-3;
+    const bit=strip[(u+t+phase+(v>=10?4:0))%strip.length]&(1<<(v%10));
+    color=v%10===8?accent:v%10<5&&bit?0xfff0ce:(u+v+Math.floor(t/2))%13<3?0x47348c:0x12112c;
+   }
+   if(cell.color===color)continue;
+   cell.color=color;stat.setColorAt(id,nyTint.setHex(color));
+   lo=Math.min(lo,id);hi=Math.max(hi,id);
+  }
+  const cap=sign.cap;
+  if(cap!==undefined&&alive[cap]&&vhp[cap]===1&&sign.capColor!==signalColor){
+   sign.capColor=signalColor;stat.setColorAt(cap,nyTint.setHex(signalColor));
+   lo=Math.min(lo,cap);hi=Math.max(hi,cap);
+  }
+  sign.step=step;
+  if(hi>=lo){attr.addUpdateRange(lo*3,(hi-lo+1)*3);changed=true;}
+  if(sign.pool&&lit&&pools<nyShine.instanceMatrix.count){
+   nyShine.setMatrixAt(pools,sign.pool);
+   nyShine.setColorAt(pools++,nyTint.setHex(accent).multiplyScalar(lit/cells.length));
+  }
+ }
+ if(changed)attr.needsUpdate=true;
+ nyShine.count=pools;
+ if(pools){nyShine.instanceMatrix.needsUpdate=true;nyShine.instanceColor.needsUpdate=true;}
+}
 function nyBillboard(x0,z0,w){const o=obj('Bilbord',2,8,.35),cs=[0xff3aa8,0x3ad8ff,0xffd24a,0x5aff8a,0xff5a3a,0xa85aff],c1=pick(cs),c2=pick(cs);
  for(const i of[0,w-1])for(let j=0;j<10;j++)put(o,x0,z0,i,j,0,paint(0x2a2a30,METAL));
  for(let i=0;i<w;i++)for(let j=10;j<17;j++)put(o,x0,z0,i,j,0,paint(i===0||i===w-1||j===10||j===16?0x1a1a22:((i>>1)+(j>>1))%3?c1:c2,i===0||i===w-1||j===10||j===16?METAL:LIGHT));
@@ -4065,6 +4198,7 @@ function nyEmpire(cx,cz){const o=obj('Empire State Building',6,5,.3);o.toppleAt=
   for(let j=114;j<128;j++)put(o,x0,z0,1,j,1,paint(j===127?0xff3a3a:0xc8ccd2,j===127?LIGHT:METAL));}
  nightLight(o,cx,40,cz+8,0xfff0c8,false);}
 function nyLedTower(x0,z0,h){const W=12,D=10,o=obj('Wieżowiec',5,4,.3),cs=[0xff3aa8,0x3ad8ff,0xffd24a,0x5aff8a,0xff5a3a,0xa85aff,0xffffff];
+ o.nyPanel=true;
  box(o,x0,z0,W,h,D,(i,j,k)=>{if(j===h-1)return paint(0x2a2a30,METAL);if(j>2&&j<22&&(k===D-1||i===W-1)){const b=((i>>2)+(j>>2)+(k>>2))%cs.length;return paint(cs[b],LIGHT);}const e=(i===0||i===W-1)?k:i;return e%3===0?paint(0x4a4f58,METAL):paint(0x3a5a7a,GLASS);},true);
  nightLight(o,x0+W*S/2,8,z0+D*S+1,0xff8ad8,false);}
 function nyMidrise(x0,z0,h){const W=12,D=12,o=obj('Biurowiec',4,4,.33),c=pick([0xc8b89a,0xa89a8a,0x8a9aa8,0xb8a898,0x9a8a7a,0xd8c8b0]),win=pick([0x2a3550,0x3a4a5a,0x2a4a6a]);
@@ -4615,6 +4749,7 @@ function buildStatic(){furnish();if(stat){scene.remove(stat);stat.dispose();}
  stat.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
  for(let i=0;i<NV;i++){M.makeTranslation(vx[i],vy[i],vz[i]);stat.setMatrixAt(i,M);}
  bakeVoxelColors();
+ resetNYSigns();
  scene.add(stat);}
 
 // Oddzielny generator dla efektów, niezależny od losowań rozgrywki.
@@ -6704,7 +6839,7 @@ function startCrack(o,comp){o.cracking=true;const set=new Set(comp),paths=[],bas
  let cx=0,cz=0;for(const j of base){cx+=vx[j];cz+=vz[j];}const nb=base.length||1;
  cracking.push({o,paths,t:0,cx:cx/nb,cz:cz/nb,size:comp.length});creak(comp.length>400);noise(0.3,180,1.2,'lowpass');}
 function updCracks(dt){for(let n=cracking.length-1;n>=0;n--){const c=cracking[n];c.t+=dt;const k=Math.min(1,c.t/CRACK_T);
- for(const path of c.paths){const upto=Math.floor(path.length*k);for(let q=0;q<upto;q++){const j=path[q];if(!alive[j]||j<0)continue;stat.getColorAt(j,crackCol);if(crackCol.r+crackCol.g+crackCol.b>0.12){crackCol.multiplyScalar(0.35);stat.setColorAt(j,crackCol);stat.instanceColor.needsUpdate=true;
+ for(const path of c.paths){const upto=Math.floor(path.length*k);for(let q=0;q<upto;q++){const j=path[q];if(!alive[j]||j<0)continue;stat.getColorAt(j,crackCol);if(crackCol.r+crackCol.g+crackCol.b>0.12){crackCol.multiplyScalar(0.35);stat.setColorAt(j,crackCol);if(mapId==='nowyjork')stat.instanceColor.addUpdateRange(j*3,3);stat.instanceColor.needsUpdate=true;
    if(Math.random()<0.35){stat.getColorAt(j,tc);spawnRaw(vx[j]+(Math.random()-0.5)*0.4,vy[j],vz[j]+(Math.random()-0.5)*0.4,tc.getHex(),vmat[j],(Math.random()-0.5)*1.5,0.5,(Math.random()-0.5)*1.5);const d=(dHead-1+DN)%DN;dsize[d]*=0.5;}}}}
  if(Math.random()<dt*10)dustBurst(c.cx+(Math.random()-0.5)*3,0.3,c.cz+(Math.random()-0.5)*3,PLASTER,4,1.5+c.size/600,true);
  if(Math.random()<dt*4)noise(0.12,300+Math.random()*400,0.15,'bandpass');
@@ -6885,7 +7020,7 @@ function damageVoxel(i,amount,ax,ay,az){
  if(fixedDam(i))return;
  const before=vhp[i];vhp[i]-=amount;
  if(vhp[i]<=0){breakV(i,ax,ay,az,true);return;}
- if(Math.ceil(vhp[i]*3)<Math.ceil(before*3)){stat.getColorAt(i,tc);tc.multiplyScalar(0.76);stat.setColorAt(i,tc);stat.instanceColor.needsUpdate=true;}
+ if(Math.ceil(vhp[i]*3)<Math.ceil(before*3)){stat.getColorAt(i,tc);tc.multiplyScalar(0.76);stat.setColorAt(i,tc);stat.instanceColor.needsUpdate=true;if(mapId==='nowyjork')stat.instanceColor.addUpdateRange(i*3,3);}
 }
 // ===== POŚCIG: od poziomu 3 gonią cię służby (3 złapania = dzik się rozsypuje i składa z powrotem).
 // Od poziomu 5 rozwalasz ich samym dotknięciem, na poziomie 6 uciekają z mapy. =====
