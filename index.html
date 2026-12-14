@@ -5962,9 +5962,11 @@ function zakEffects(){
  };
 }
 let zakFx;
+// Efekty 4.0 (pękające szyby, drobny gruz, dym z kominów) – Zakopane i Kołobrzeg.
+const fxMap=()=>mapId==='zakopane'||mapId==='morze';
 function fitSkins(){
- if(mapId==='zakopane')zakFx??=zakEffects();
- if(mapId!=='zakopane')zakFx?.reset();
+ if(fxMap())zakFx??=zakEffects();
+ if(!fxMap())zakFx?.reset();
  for(const mesh of cityView.children)mesh.dispose();
  cityView.clear();
  const kit=STYLE3_KITS[mapId];
@@ -6024,7 +6026,7 @@ function fitSkins(){
   }
  };
  for(const o of objs)kit.fit(o,api);
- if(mapId==='zakopane')zakFx.reset();
+ if(fxMap())zakFx.reset();
  // Jeden draw call dla każdego typu, niezależnie od liczby kopii.
  for(const [geometry,skins] of batches){
   const pool=new THREE.InstancedMesh(geometry,cityMaterial(),skins.length);
@@ -6489,6 +6491,209 @@ function zakStreet(o,api,gfx){
  return true;
 }
 STYLE3_KITS.zakopane=cityKit({palette:{woodTile:CITY_TILE.wood},background:zakBackground,object:zakStreet});
+// ===== Kołobrzeg w stylu 4.0 (Claude) =====
+// Budynki: lista detali w układzie całego budynku, dzielona na piętra po 3 j. (środek detalu decyduje).
+// Początek modelu leży na siatce klocków obiektu, a dx/dz przesuwa detale na prawdziwy środek.
+const seaPyr=new THREE.ConeGeometry(1,1,4),seaCone=new THREE.ConeGeometry(1,1,10),seaCyl=new THREE.CylinderGeometry(1,1,1,10);
+function seaFrame(o){
+ let a=1e9,b=-1e9,c=1e9,d=-1e9,h=0;
+ for(const i of o.ids){a=Math.min(a,vx[i]);b=Math.max(b,vx[i]);c=Math.min(c,vz[i]);d=Math.max(d,vz[i]);h=Math.max(h,vy[i]);}
+ a-=.25;b+=.25;c-=.25;d+=.25;
+ const x=a+Math.floor(Math.round((b-a)*2)/2)*.5,z=c+Math.floor(Math.round((d-c)*2)/2)*.5;
+ return {x,z,dx:(a+b)/2-x,dz:(c+d)/2-z,W:b-a,D:d-c,top:h+.25};
+}
+const seaColor=(o,mat,skip=[])=>{for(const i of o.ids)if(vmat[i]===mat&&!skip.includes(vcol[i]))return vcol[i];return null;};
+const SEA_GLASS=0x8fc6e6,SEA_FRAME=0xf4f1ea,SEA_DARK=0x24323e,SEA_STONE=0xc9c2b2;
+// Ściany obwodowe z oknami dla jednego pasa wysokości [y0,y0+hh).
+function seaBand(parts,W,D,y0,hh,col,opt={}){
+ const T=CITY_TILE.concrete,G=CITY_TILE.glass;
+ for(const side of [-1,1])for(const alongX of [true,false]){
+  const span=alongX?W:D,r=(alongX?D:W)/2;
+  const put=(u,y,v,w,h,d,c,t=0)=>alongX?parts.push([u,y,side*(r+v),w,h,d,c,t]):parts.push([side*(r+v),y,u,d,h,w,c,t]);
+  put(0,y0+hh/2,-.25,span-(alongX?0:1),hh,.5,col,T);
+  if(opt.win){
+   const n=Math.max(1,Math.floor(span/opt.step)),gap=span/n;
+   for(let k=0;k<n;k++){
+    const u=-span/2+gap*(k+.5),front=alongX&&side===1;
+    if(opt.door&&front&&k===Math.floor(n/2)){
+     put(u,y0+.9,.02,1.1,1.8,.08,SEA_DARK);put(u,y0+.86,.06,.9,1.68,.06,opt.doorCol??0x5d8fb0,G);
+     put(u,y0+1.86,.2,1.5,.1,.45,opt.accent??0x2f6fa8);continue;
+    }
+    const wy=y0+(opt.wy??hh*.55),ww=opt.ww??gap*.62,wh=opt.wh??hh*.5;
+    put(u,wy,.02,ww+.14,wh+.14,.06,SEA_FRAME);
+    put(u,wy,.06,ww,wh,.04,(k*7+Math.round(y0*3)+(side+1)*5+(alongX?0:3))%11===2?0xffd18e:SEA_GLASS,G);
+    put(u,wy,.09,.05,wh,.04,SEA_FRAME);
+    put(u,wy-wh/2-.06,.13,ww+.24,.07,.2,SEA_FRAME);
+    if(opt.shutters)for(const s of [-1,1])put(u+s*(ww/2+.16),wy,.08,.22,wh,.05,opt.shutters);
+   }
+  }
+  if(opt.balcony&&alongX&&(opt.balconyBoth||side===1)){
+   put(0,y0+.06,.3,span-.4,.1,.7,SEA_FRAME);
+   put(0,y0+.42,.62,span-.4,.05,.05,opt.balcony);
+   put(0,y0+.26,.62,span-.4,.42,.03,opt.rail??0xb9dfef,G);
+   for(let u=-span/2+.4;u<=span/2-.3;u+=1)put(u,y0+.24,.62,.05,.4,.05,opt.balcony);
+  }
+ }
+ parts.push([0,y0+.04,0,W-1,.08,D-1,0xb59a78,CITY_TILE.wood]);
+}
+function seaParts(name,f,o){
+ const P=[],{W,D}=f;
+ const flat=(y,col,par=SEA_FRAME)=>{P.push([0,y+.12,0,W+.1,.24,D+.1,col,CITY_TILE.concrete]);
+  for(const s of [-1,1]){P.push([0,y+.42,s*(D/2-.08),W+.1,.36,.16,par]);P.push([s*(W/2-.08),y+.42,0,.16,.36,D+.1,par]);}};
+ if(name==='Grand Hotel'){
+  P.push([0,.25,0,W+.12,.5,D+.12,SEA_STONE,CITY_TILE.concrete]);
+  seaBand(P,W,D,.5,1,0xf6f2ea,{win:1,step:2,ww:1.4,wh:.75,wy:.48,door:1,doorCol:0xffe2a8,accent:0xd63c3c});
+  for(let k=1;k<8;k++)seaBand(P,W,D,k*1.5,1.5,k%2?0xf6f2ea:0xf1ebdf,{win:1,step:1.5,ww:.95,wh:.72,wy:.78,balcony:0x2f6fa8,balconyBoth:1});
+  seaBand(P,W,D,12,.5,0xe6dfd0,{});
+  flat(12.5,0x8d8d8d);
+  P.push([0,13.75,D/2-.4,4,1.4,.25,0x2f6fa8]);P.push([0,14.2,D/2-.25,3.7,.36,.06,0xd63c3c]);
+  for(let k=0;k<10;k++)P.push([-1.6+k*.355,13.55,D/2-.25,.22,.5,.06,0xfff6d8]);
+  for(const s of [-1,1])P.push([s*1.6,13.1,D/2-.4,.12,.8,.12,SEA_DARK]);
+ }else if(name==='Apartamentowiec'){
+  for(let k=0;k<8;k++){
+   const y=k*2;
+   seaBand(P,W,D,y,.5,0xf4f4f0,{});
+   seaBand(P,W,D,y+.5,1.5,0x9fc9e2,{win:1,step:2,ww:1.82,wh:1.38,wy:.72,balcony:k?0x6b7480:0,rail:0xcfe8f4});
+  }
+  seaBand(P,W,D,16,.5,0xf4f4f0,{});
+  flat(16.5,0x6b7480,0xdfe3e6);
+  P.push([1.2,17.3,-1,1.6,.9,1.4,0x9aa3ad,CITY_TILE.concrete]);
+ }else if(name==='Pensjonat'){
+  const col=seaColor(o,PLASTER)??0xf7e3b5;
+  P.push([0,.25,0,W+.1,.5,D+.1,0xa9a49a,CITY_TILE.concrete]);
+  for(let k=0;k<4;k++)seaBand(P,W,D,.5+k*1.375,1.375,col,{win:1,step:1.5,ww:.9,wh:.7,wy:.7,shutters:0x2f6fa8,door:!k,balcony:k?0xffffff:0,rail:0xffffff});
+  P.push([0,6.0,0,W+.5,.18,D+.5,0xb5452f,CITY_TILE.brick]);
+  for(const s of [-1,1]){P.push([0,6.25,s*(D/2-.1),W+.3,.32,.3,0xb5452f,CITY_TILE.brick]);P.push([s*(W/2-.1),6.25,0,.3,.32,D+.3,0xb5452f,CITY_TILE.brick]);}
+ }else if(name==='Dom'){
+  const col=seaColor(o,PLASTER)??seaColor(o,0)??0xf5e6c8,roof=seaColor(o,BRICK)??0xb5452f;
+  seaBand(P,W,D,0,1,col,{win:0,door:1});
+  P.push([0,.6,D/2+.05,1,1.2,.08,0x6b4a2a,CITY_TILE.wood]);
+  seaBand(P,W,D,1,2,col,{win:1,step:2,ww:.8,wh:.85,wy:.55,shutters:0x3c8c5a});
+  P.push([0,3.06,0,W+.3,.12,D+.3,0xe8e2d4]);
+  P.push([0,4.05,0,(W+.5)/1.414,2,(D+.5)/1.414,roof,CITY_TILE.brick,Math.PI/4,seaPyr]);
+  P.push([.8,4.3,-.6,.45,1.4,.45,0x8a4a2a,CITY_TILE.brick]);
+ }else if(name==='Smażalnia ryb'){
+  for(let k=0;k<3;k++)seaBand(P,W,D,k*.5,.5,k%2?0xe9f1f8:0xffffff,{});
+  P.push([0,.75,D/2+.04,3,.5,.06,0xfff1b0,CITY_TILE.glass]);P.push([0,.48,D/2+.3,3.4,.1,.5,0x8a5a32,CITY_TILE.wood]);
+  seaBand(P,W,D,1.5,.5,0x2f6fa8,{});
+  P.push([0,2.06,0,W+.3,.14,D+.3,0x2f6fa8]);
+  P.push([0,2.55,D/2-.25,3,.95,.2,0x2f6fa8]);P.push([0,2.55,D/2-.12,2.7,.7,.06,0xf0c040]);
+  P.push([-.4,2.55,D/2-.08,1.1,.36,.05,0x2f6fa8,0,0,seaCyl]);P.push([.35,2.55,D/2-.08,.3,.3,.05,0x2f6fa8,0,Math.PI/4]);
+ }else if(name==='Sklep z pamiątkami'){
+  const col=seaColor(o,PLASTER,[0xffffff,0xe23b2b])??0xe76fa3;
+  seaBand(P,W,D,0,1.5,col,{});
+  P.push([0,.75,D/2+.03,2,.55,.05,0xcfe9f6,CITY_TILE.glass]);P.push([0,.45,D/2+.06,2.1,.06,.06,SEA_FRAME]);
+  for(let k=0;k<6;k++)P.push([-1.25+k*.5,1.68,D/2+.2,.5,.12,.7,k%2?0xffffff:0xe23b2b,0,0,undefined]);
+  P.push([0,1.75,0,W+.1,.5,D+.1,col]);
+ }else if(name==='Kiosk'){
+  seaBand(P,W,D,0,2,0x3c8c5a,{});
+  P.push([0,1.25,D/2+.03,1.1,.5,.05,0xd6ecf5,CITY_TILE.glass]);P.push([0,.95,D/2+.18,1.3,.08,.32,0x2f6b45]);
+  P.push([0,2.25,0,W+.3,.5,D+.3,0x2f6b45]);P.push([0,2.58,0,W-.2,.16,D-.2,0xf0c040]);
+ }
+ return P;
+}
+const SEA_BUILDINGS=['Grand Hotel','Apartamentowiec','Pensjonat','Dom','Smażalnia ryb','Sklep z pamiątkami','Kiosk'];
+function seaBuilding(o,api,gfx){
+ const f=seaFrame(o),floors=Math.max(1,Math.ceil((f.top-.01)/3));
+ const parts=seaParts(o.name,f,o),key='sea:'+o.name+':'+f.W+'x'+f.D+':'+f.dx+','+f.dz+':'+parts.length+':'+(parts.find(p=>p[6]!==SEA_FRAME)?.[6]??0)+':'+(o.name==='Dom'||o.name==='Pensjonat'||o.name==='Sklep z pamiątkami'?seaColor(o,PLASTER):0);
+ o.facade={x:f.x+f.dx,z:f.z+f.dz,floors};
+ const width=Math.min(14,Math.ceil(Math.max(f.W/2+Math.abs(f.dx),f.D/2+Math.abs(f.dz))*2+.5));
+ api.floors(o,{x:f.x,z:f.z,floors,make:j=>{
+  const mesh=gfx.model(key+':'+j,(p,ball,cyl)=>{
+   for(const [x,y,z,w,h,d,c,t=0,turn=0,geo] of parts)if(y>=3*j&&(y<3*j+3||j===floors-1))p(x+f.dx,y-3*j,z+f.dz,w,h,d,c,t,turn,geo);
+  });
+  return {mesh,width,face:0};
+ }});
+}
+// Rekwizyty plażowe – kruszone lokalnie jak drzewa w Aurorze.
+function seaStreet(o,api,gfx){
+ if(SEA_BUILDINGS.includes(o.name)){seaBuilding(o,api,gfx);return true;}
+ const n=o.name,f=seaFrame(o),wood=CITY_TILE.wood,iron=0x3a3f45;
+ const alongX=f.W>=f.D,cols=[...new Set(o.ids.map(i=>vcol[i]))];
+ let kind=null;
+ if(n==='Parawan'||n==='Parasol'||n==='Leżak'||n==='Kosz plażowy'||n==='Zamek z piasku'||n==='Rower wodny'||n==='Bar plażowy'||n==='Wieża ratownika'||n==='Dmuchany zamek'||/^Budka z /.test(n))kind='prop';
+ else if(n==='Latarnia'||n==='Kosz'||n==='Ławka'||n==='Kasa biletowa')kind='model';
+ if(!kind)return false;
+ const plaster=cols.filter(c=>c!==0x8a5a32&&c!==0xd8d8d8&&c!==0x777777);
+ const c0=seaColor(o,PLASTER,[0xffffff])??plaster[0]??0xe23b2b,c1=seaColor(o,PLASTER,[c0])??0xffffff;
+ const L=alongX?f.W:f.D,variant=n+':'+c0+':'+c1+':'+(alongX?1:0)+':'+L+':'+f.dx+','+f.dz;
+ const mesh=gfx.model('sea:'+variant,(part,ball,cyl)=>{
+  // Model rysujemy wzdłuż osi X; obiekty ustawione wzdłuż Z obracamy przy wstawianiu.
+  // Przesunięcie na prawdziwy środek w układzie modelu (po obrocie o 90° osie się zamieniają).
+  const ox=alongX?f.dx:-f.dz,oz=alongX?f.dz:f.dx;
+  const p=(a,b,c,...r)=>part(a+ox,b,c+oz,...r);
+  if(n==='Parawan'){
+   const segs=Math.round(L/.5);
+   for(let s=0;s<segs;s++){
+    const x=-L/2+.25+s*.5;
+    if(s%3===0)p(x,1.05,0,.08,2.1,.08,0x8a5a32,wood,0,cyl);
+    else p(x,1.12,0,.5,1.55,.04,s%2?c0:c1);
+   }
+   p(0,.06,0,L,.08,.3,0xe8cf8c);
+  }else if(n==='Parasol'){
+   p(0,1.4,0,.05,2.8,.05,0xd8d8d8,0,0,cyl);
+   p(0,2.75,0,1.25,.55,1.25,c0,0,0,seaCone);
+   for(let k=0;k<10;k++){const a=k*Math.PI/5;p(Math.cos(a)*1.05,2.48,-Math.sin(a)*1.05,.34,.12,.05,k%2?c1:c0,0,a+Math.PI/2);}
+   p(0,3.06,0,.09,.09,.09,c1,0,0,ball);
+  }else if(n==='Leżak'){
+   for(const s of [-1,1]){p(-.1,.3,s*.42,1.7,.07,.07,0x8a5a32,wood);p(.55,.55,s*.42,.07,1.05,.07,0x8a5a32,wood,0,undefined,-.45);}
+   p(-.35,.38,0,1.2,.05,.8,c0,0,0,undefined,.08);p(.5,.75,0,.05,1,.8,c0,0,0,undefined,-.45);
+   for(let k=0;k<4;k++)p(-.8+k*.4,.41,0,.18,.04,.82,c1,0,0,undefined,.08);
+  }else if(n==='Kosz plażowy'){
+   p(0,.45,0,1.4,.9,.95,0xd9b77a,wood);p(0,.95,.05,1.2,.1,.8,c0);
+   p(0,1.55,-.2,1.42,1.1,.6,0xd9b77a,wood);
+   p(0,2.05,-.05,.72,.6,.5,c0,0,0,cyl,Math.PI/2);
+   for(let k=0;k<5;k++)p(-.56+k*.28,1.55,.12,.1,.95,.04,k%2?c1:c0);
+  }else if(n==='Zamek z piasku'){
+   p(0,.35,0,1.9,.7,1.9,0xe8cf8c,CITY_TILE.concrete);
+   for(const a of [-.7,.7])for(const b of [-.7,.7]){p(a,1.05,b,.3,.8,.3,0xdcc07a,CITY_TILE.concrete,0,seaCyl);p(a,1.55,b,.34,.25,.34,0xe8cf8c,0,0,seaCone);}
+   p(0,1.1,0,.45,.9,.45,0xe8cf8c,CITY_TILE.concrete,0,seaCyl);p(0,1.75,0,.03,.5,.03,iron);p(.14,1.9,0,.26,.16,.03,0xe23b2b);
+  }else if(n==='Rower wodny'){
+   for(const s of [-1,1])p(0,.32,s*.55,.32,1.9,.32,c0,0,0,seaCyl,Math.PI/2);
+   p(0,.62,0,1.3,.14,1.2,0xffffff);p(-.15,.95,0,.5,.55,1,c0);p(.45,.78,0,.06,.4,.06,iron);
+   p(-.75,1.05,0,.12,.9,.12,0xf0c040,0,0,undefined,.6);
+  }else if(/^Budka z /.test(n)){
+   const c=seaColor(o,WOOD,[0xffffff,0xfff1b0,0xf2e3c0])??0xe2a23b;
+   p(0,.95,0,L,1.9,1.4,c,wood);p(0,1.1,.71,L-.5,.5,.05,0xfff1b0,CITY_TILE.glass);
+   p(0,.55,.85,L,.1,.35,0xf2e3c0,wood);
+   for(let k=0;k<Math.round(L/.5);k++)p(-L/2+.25+k*.5,2.15,.25,.5,.14,2,k%2?0xffffff:c);
+   p(0,2.5,-.2,L*.8,.45,.06,0xffffff);p(0,2.5,-.16,L*.6,.25,.05,c);
+  }else if(n==='Bar plażowy'){
+   p(0,.6,.6,L-.4,1.2,.6,0x8a5a32,wood);p(0,1.24,.62,L-.2,.1,.75,0xd9b77a,wood);
+   for(const a of [-1,1])for(const b of [-1,1])p(a*(L/2-.25),1.2,b*.9,.1,2.4,.1,0x6b4a2a,wood,0,cyl);
+   p(0,2.55,0,L/1.3,.8,2.6/1.3,0xe0c060,CITY_TILE.wood,Math.PI/4,seaPyr);
+   for(let k=0;k<3;k++)p(-1.2+k*1.2,.45,1.45,.18,.9,.18,iron,0,0,cyl);
+  }else if(n==='Wieża ratownika'){
+   for(const a of [-.75,.75])for(const b of [-.75,.75])p(a,1.5,b,.12,3,.12,0xffffff,wood);
+   p(0,3.05,0,1.9,.12,1.9,0x8a5a32,wood);
+   for(let k=0;k<4;k++)p(0,3.3+k*.25,0,1.8,.25,1.8,k%2?0xe23b2b:0xffffff,wood);
+   p(0,3.75,.91,1.3,.4,.04,0xcfe9f6,CITY_TILE.glass);
+   p(0,4.4,0,1.6,.6,1.6,0xe23b2b,0,Math.PI/4,seaPyr);
+   p(-.8,5.3,-.8,.04,1.4,.04,0x777777);p(-.55,5.8,-.8,.5,.32,.03,0xe23b2b);
+   for(let k=0;k<6;k++)p(.95,.3+k*.5,.2,.5,.06,.12,0xffffff,wood);
+  }else if(n==='Dmuchany zamek'){
+   p(0,.3,0,3.8,.6,3.8,c0);p(0,.9,0,3.4,.6,3.4,c1);
+   for(const a of [-1.6,1.6])for(const b of [-1.6,1.6]){p(a,1.4,b,.45,2.6,.45,c1,0,0,seaCyl);p(a,2.85,b,.5,.5,.5,c0,0,0,seaCone);}
+   for(let k=0;k<7;k++)p(-1.5+k*.5,1.75,-1.6,.45,.5,.3,k%2?c0:c1);
+  }else if(n==='Latarnia'){
+   p(0,2.2,0,.08,4.4,.08,0xf4f1ea,0,0,cyl);p(0,.15,0,.18,.3,.18,0x2f6fa8,0,0,cyl);
+   p(.3,4.4,0,.65,.08,.08,0xf4f1ea);p(.55,4.25,0,.2,.2,.2,0xfff6d8,0,0,ball);
+  }else if(n==='Kosz'){
+   p(0,.45,0,.32,.9,.32,0x2f6fa8,0,0,seaCyl);p(0,.92,0,.36,.08,.36,0xf4f1ea,0,0,seaCyl);
+  }else if(n==='Ławka'){
+   for(const a of [-1,1])p(a*(L/2-.3),.3,0,.1,.6,.4,iron);
+   p(0,.48,0,L,.08,.42,0x8a5a32,wood);p(0,.78,-.2,L,.32,.06,0x8a5a32,wood);
+  }else if(n==='Kasa biletowa'){
+   p(0,.85,0,1.4,1.7,1.4,0xe23b2b,wood);p(0,1.05,.71,.9,.5,.05,0xcfe9f6,CITY_TILE.glass);
+   p(0,1.95,0,1.25,.55,1.25,0xffffff,0,Math.PI/4,seaPyr);
+  }
+ });
+ if(!alongX)mesh.rotation.y=Math.PI/2;
+ if(kind==='model')api.model(o,mesh,f.x,f.z);
+ else api.prop(o,mesh,f.x,f.z,false,i=>vcol[i]);
+ return true;
+}
+STYLE3_KITS.morze=cityKit({palette:{woodTile:CITY_TILE.wood,leaves:[0x3f7f32,0x4f9a3a,0x5fae45,0x7cc152]},object:seaStreet});
 
 function exposeCity(o,i){
  const skin=o.skin||cityPiece(o,i);
@@ -9094,7 +9299,7 @@ function breakV(i,ax,ay,az,direct=false){if(!alive[i])return;
   return;
  }
  alive[i]=0;
- if(mapId==='zakopane')zakFx?.hit(i,objs[vobj[i]]);
+ if(fxMap())zakFx?.hit(i,objs[vobj[i]]);
  if(style3())exposeCity(objs[vobj[i]],i);
  if(vy[i]<.51||voxelLight.array[i]>.4)fieldDirty=true;
  {const oo=objs[vobj[i]];if(netRemote)oo.hitBy='opp';else if(direct){oo.hitBy='me';if(NET.on&&!NET.race&&state==='play')NET.out.push(i);}}stat.setMatrixAt(i,ZERO);statDirty=true;if(!direct||!liftTile(i)){
@@ -9561,7 +9766,7 @@ function updPlayer(dt){
 function query(x,z,r,cb){const x0=Math.floor(x-r),x1=Math.floor(x+r),z0=Math.floor(z-r),z1=Math.floor(z+r);for(let cx=x0;cx<=x1;cx++)for(let cz=z0;cz<=z1;cz++){const a=grid.get(ck(cx,cz));if(!a)continue;for(let n=0;n<a.length;n++)if(alive[a[n]])cb(a[n]);}}
 
 function updDebris(dt){
- if(mapId==='zakopane')zakFx?.step(dt);
+ if(fxMap())zakFx?.step(dt);
  if(roofPieces.length&&state==="play")flyRoofs(dt);
  const tw=mode==='tornado'&&state==='play';let R2=0,H=0;if(tw){R2=(0.7+P.scale*0.65)*2.6;H=2+P.scale*2.5;}
  let any=false,debBreaks=25;splashBudget=70;
@@ -11095,7 +11300,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1215001528';
+const BUILD='1215002953';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;

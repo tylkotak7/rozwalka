@@ -461,3 +461,11 @@ Wymagania od strony rozgrywki:
   Pełna gałąź: +6% zasięgu i +0,2 s szarży/Wiru · +6% prędkości i −0,2 s odnowienia · +6 s rundy, +0,15 s combo, +10% monet. Bonusy liczy `treeBonus(postać)` na starcie rundy.
 - Migracja (`ECON_VERSION=2`): stare monety i ulepszenia = 0, lokalne rekordy (wynik, najlepsze na mapach) wyczyszczone. Gwiazdki/odblokowania i kupione futra zostają.
 - Ekran drzewka: na razie karty gałęzi w sklepie (węzeł x/5, następny efekt, cena) – do przerobienia graficznie przez Codexa.
+
+## Claude: Kołobrzeg 4.0 (v133)
+Zestaw `STYLE3_KITS.morze` (funkcje `sea*` obok zestawu Zakopanego), zrobiony bez nowych klocków – modele leżą na istniejących obiektach.
+- Budynki z kruszonymi fasadami (`seaBuilding`, lista detali dzielona na piętra po 3 j.): Grand Hotel (balkony, szyld), Apartamentowce (szklane), Pensjonaty (okiennice, balkony, czerwony gzyms), Domy (dach czterospadowy, komin), Smażalnia, Sklepy z pamiątkami, Kioski. Budżet: 40/81 pięter.
+- Rekwizyty kruszone lokalnie: parawany, parasole, leżaki, kosze plażowe, zamki z piasku, rowery wodne, budki, bary, wieże ratowników, dmuchany zamek (69/105). Latarnie uliczne, kosze, ławki, kasa: model znikający przy trafieniu.
+- Zostają voxelowe: Latarnia morska (finał), Statek Pirat, Molo, Diabelski młyn, Karuzela.
+- Efekty 4.0 (`zakEffects`: pękające szyby, drobny gruz) działają też w Kołobrzegu (`fxMap()`).
+- Misje bez zmian. Bot: Dzik 10/10 w 151 s, Tornado 10/10 w 127 s.
