@@ -2005,7 +2005,76 @@ function waterPlane({shore,direction,shallowWidth,shallow,deep,bottomColor,botto
  groundTarget.add(surface);
  waterSurfaces.push({surface,bottom,stillGeometry,wavesMaterial,wavesGeometry});
 }
-plane(240,240,0,0,0x8cc063,0,'grass');
+// Tylko Miasto. Dwie bezszwowe tekstury generowane raz przy pierwszym wejściu.
+function townTile(grass){
+ const n=512,c=document.createElement('canvas');c.width=c.height=n;
+ const ctx=c.getContext('2d');
+ let seed=grass?7621:441;
+ function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+ const noise=ctx.createImageData(n,n);
+ for(let i=0;i<noise.data.length;i+=4){
+  const v=rand()*255;noise.data.set([v,v,v,255],i);
+ }
+ ctx.putImageData(noise,0,0);
+ const src=document.createElement('canvas');src.width=src.height=n;
+ src.getContext('2d').drawImage(c,0,0);
+ ctx.fillStyle=grass?'#65a224':'#cf995e';ctx.fillRect(0,0,n,n);
+ ctx.globalCompositeOperation='overlay';
+ for(const [size,a] of [[5,.32],[15,.23],[38,.16],[110,.17],[256,.19],[512,.16]]){
+  ctx.globalAlpha=a;
+  // Powtórzenie pierwszego rzędu i kolumny zapobiega szwom na krawędziach.
+  const tile=document.createElement('canvas');tile.width=tile.height=size+1;
+  const g=tile.getContext('2d');
+  for(const x of [0,size])for(const y of [0,size])g.drawImage(src,x,y);
+  ctx.drawImage(tile,0,0,size+1,size+1,-n/(2*size),-n/(2*size),n+n/size,n+n/size);
+ }
+ ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
+ for(let i=0;i<(grass?16500:4600);i++){
+  const u=n*rand(),v=n*rand(),len=grass?3+rand()*9:1+5*rand()**4;
+  const bend=grass?Math.sin(u*.049+1.8*Math.sin(v*.037))*.72+rand()*.65-.32:0;
+  const light=rand();
+  const color=grass?(light<.44?'#26490866':light<.76?'#b3d73760':'#e6ed7055'):(light<.5?'#67371952':'#fff0ac85');
+  for(let x=u>n-15?u-n:u;x<n+15;x+=n)for(let y=v>n-15?v-n:v;y<n+15;y+=n){
+   if(grass){
+    ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(x,y);
+    ctx.quadraticCurveTo(x+bend*len*.75,y-len*.32,x+bend*len,y-len);
+    ctx.lineTo(x+2.2,y-.5);ctx.fill();
+   }else{
+    ctx.fillStyle='#653a244d';ctx.fillRect(x,y+1,len,1.3);
+    ctx.fillStyle=color;ctx.fillRect(x,y,len,1.25);
+   }
+  }
+ }
+ const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
+ tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
+ return tex;
+}
+function townLawn(){
+ const material=new THREE.MeshLambertMaterial({map:townTile(true)});
+ const dirt=townTile(false);
+ material.onBeforeCompile=shader=>{
+  shadeStreet(shader);
+  shader.uniforms.trailSoil={value:dirt};
+  shader.fragmentShader='uniform sampler2D trailSoil;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+   vec2 p=worldXZ;
+   vec3 turf=texture2D(map,p/11.).rgb;
+   vec3 soil=texture2D(trailSoil,p/13.).rgb;
+   float tuft=texture2D(map,vec2(p.y,-p.x)/38.).g;
+   float edge=(tuft-.34)*2.+(turf.g-.34)*.94;
+   float footway=abs(abs(p.x)-19.-1.65*sin(.43*(p.y-25.)));
+   float crossing=abs(abs(p.y)-35.+2.3*sin(p.x*.22));
+   float width=min(footway,crossing)+edge;
+   float path=(1.-smoothstep(.48,1.52,width))*smoothstep(3.8,7.,min(abs(p.x),abs(p.y)));
+   turf*=vec3(.63+tuft,.74+tuft,.69+tuft*.65);
+   turf+=vec3(.052,.022,0.)*smoothstep(.24,.54,tuft);
+   diffuseColor.rgb*=mix(turf,soil,path);
+  `);
+ };
+ return material;
+}
+const townBase=plane(240,240,0,0,0x8cc063,0,'grass');
+const originalLawn=townBase.material;
+let trialLawn;
 plane(96,16,0,-38,0xb3bf72,0.005,'grass');
 plane(17,13,12,11,0xd6c9aa,0.006,'stone');
 plane(8,172,0,0,0xbdb8ae,0.008,'stone');plane(172,8,0,0,0xbdb8ae,0.009,'stone');
@@ -2602,6 +2671,7 @@ applyWaterQuality();
 const terrainTail=new THREE.Mesh(new THREE.CircleGeometry(430,80),new THREE.MeshLambertMaterial({color:0x566859}));
 terrainTail.rotation.x=-Math.PI/2;terrainTail.position.y=-1.8;scene.add(terrainTail);
 function applyMapLook(){
+ townBase.material=mapId==='miasto'?(trialLawn??=townLawn()):originalLawn;
  liner.visible=mapId==='rejs';terrainTail.visible=!liner.visible;
  terrainTail.material.color.setHex(mapId==='nevada'&&nev.phase==='moon'?0x7a7a80:({nevada:0xc48656,nowyjork:0x6a6872,japonia:0x646079,chiny:0x69905a,egipt:0xe3b678,francja:0xc5b79e,zakopane:0xe4efff,magia:0x789080,port:0x286783,morze:0x3479a1})[mapId]||0x678069);
 
@@ -6497,13 +6567,14 @@ function buildMeadow(){
  for(let row=0;row<cells;row++)for(let col=0;col<cells;col++){
   const x=-extent+(col+.15+.7*random())*step,z=-extent+(row+.15+.7*random())*step;
   const s=surfaceAt(x,z);
+  if(s?.mesh===townBase&&mapId==='miasto'&&Math.min(Math.abs(Math.abs(x)-19-1.65*Math.sin(.43*(z-25))),Math.abs(Math.abs(z)-35+2.3*Math.sin(x*.22)))<1.08)continue;
   if(s?.kind!=='grass'||inWater(x,z)||covers.some(p=>p.y>=s.y&&Math.abs(x-p.x)<p.w+.2&&Math.abs(z-p.z)<p.d+.2))continue;
   const ix=Math.floor(x/S),iz=Math.floor(z/S);
   if(occ.has(occKey(ix,0,iz))||occ.has(occKey(ix,1,iz)))continue;
   const size=(.43+.61*random())*(mapId==='warszawa'?.55:1);
   matrix.makeRotationY(random()*6.283);matrix.scale(bladeScale.set(size*1.1,size,size));matrix.setPosition(x,s.y+.012,z);
   meadow.setMatrixAt(count,matrix);
-  color.copy(s.mesh.material.color).offsetHSL(.055*(random()-.5),.05,0).multiplyScalar(.79+.36*random());
+  color.copy(s.mesh===townBase?originalLawn.color:s.mesh.material.color).offsetHSL(.055*(random()-.5),.05,0).multiplyScalar(.79+.36*random());
   if(random()<.065)color.lerp(new THREE.Color(0xe4e373),.42);
   meadow.setColorAt(count++,color);
  }
