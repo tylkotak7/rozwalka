@@ -610,6 +610,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #characterMenu #startLabel{color:#ffe3a5}
 #characterMenu #startBtn:disabled::before{filter:grayscale(1) brightness(.65)}
 #demoMenu .map.mode-tile::before{filter:var(--slab-bronze)}
+#demoMenu .mode-tile.locked{opacity:.55;filter:grayscale(.6)}
 #demoMenu #demoMagic.mode-tile::before,#worldMenu #freeMagic::before{filter:sepia(.7) saturate(2) hue-rotate(220deg)}
 #demoMenu #demoMagic.mode-tile>span:first-child{font-size:clamp(14px,4.6vw,20px)}
 #demoMenu #demoBig.mode-tile::before{filter:sepia(.65) saturate(1.2) hue-rotate(-20deg) brightness(.83)}
@@ -848,9 +849,9 @@ body #toast{top:auto!important;bottom:calc(max(18px,env(safe-area-inset-bottom))
   <section id="demoMenu" class="card screen-card hide" aria-labelledby="demoTitle">
     <h2 id="demoTitle" tabindex="-1">Demolka: wybierz mapę</h2>
     <div class="demo-pick">
-      <button class="map mode-tile" id="demoSmall" type="button"><span>MIASTECZKO</span><span class="st" id="demoSmallSt">70 s</span></button>
-      <button class="map mode-tile" id="demoCity3" type="button"><span>MIASTO 3.0</span><span class="st" id="city3St">120 s · Aurora</span></button>
-      <button class="map mode-tile" id="demoBig" type="button"><span>DEMOLKA XL</span><span class="st" id="demoBigSt">120 s · 1,5× większe miasto</span></button>
+      <button class="map mode-tile hide" id="demoSmall" type="button"><span>MIASTECZKO</span><span class="st" id="demoSmallSt">70 s</span></button>
+      <button class="map mode-tile" id="demoCity3" type="button"><span>MIASTO 3.0</span><span class="st" id="city3St">60 s · Aurora</span></button>
+      <button class="map mode-tile hide" id="demoBig" type="button"><span>DEMOLKA XL</span><span class="st" id="demoBigSt">120 s · 1,5× większe miasto</span></button>
       <button class="map mode-tile" id="demoMagic" type="button"><span>BONUS · AKADEMIA</span><span class="st" id="magicStatus">150 s</span></button>
     </div>
     <button class="btn alt" id="backFromDemo" type="button">Wróć</button>
@@ -901,7 +902,7 @@ body #toast{top:auto!important;bottom:calc(max(18px,env(safe-area-inset-bottom))
   <section id="onlineMenu" class="card screen-card hide" aria-labelledby="onlineTitle">
     <h2 id="onlineTitle" tabindex="-1">Online</h2>
     <p class="small" id="netInfo">Wyścig zniszczeń: host wybiera mapę i postać, obaj gracie tym samym. Każdy ma własną kopię mapy, a przeciwnika widać jako ducha. Kto pierwszy zniszczy 70% mapy, wygrywa (limit 3 minuty).</p>
-    <div class="net-row net-pick"><select id="netMode" aria-label="Tryb"><option value="race">Wyścig zniszczeń (70%)</option><option value="duel">Pojedynek na wynik (Demolka, 70 s)</option></select></div>
+    <div class="net-row net-pick"><select id="netMode" aria-label="Tryb"><option value="race">Wyścig zniszczeń (70%)</option><option value="duel">Pojedynek na wynik (70 s)</option></select></div>
     <div class="net-row net-pick"><select id="netMap" aria-label="Mapa"></select><select id="netChar" aria-label="Postać"><option value="dzik">Dzik</option><option value="tornado">Tornado</option></select></div>
     <label class="net-row">Twój nick <input id="netNick" maxlength="14" autocomplete="off"></label>
     <button class="btn" id="netCreate" type="button">Stwórz pokój</button>
@@ -2837,7 +2838,7 @@ const colKey=i=>(Math.floor(vx[i]/S)+2000)*5000+(Math.floor(vz[i]/S)+2000);
 function obj(name,minLevel,val,collapseAt){const o={id:objs.length,name,minLevel,val,collapseAt,total:0,broken:0,earned:0,collapsed:false,done:false,ground0:0,hx:0,hz:1,ids:[]};objs.push(o);return o;}
 function put(o,x0,z0,i,j,k,c){if(NV>=MAXV||c==null)return;vx[NV]=x0+i*S+S/2;vy[NV]=j*S+S/2;vz[NV]=z0+k*S+S/2;vcol[NV]=c&0xffffff;vmat[NV]=c>>>24;vobj[NV]=o.id;alive[NV]=1;o.ids.push(NV);o.total++;NV++;}
 function box(o,x0,z0,w,h,d,cf,hollow){
- if(hollow&&w>=8&&d>=8&&h>=5&&/^(Wieżowiec|Chata góralska|Dom|Blok|Sklep|Pensjonat|Kamienica|Kamienica paryska|Dom z gliny|Magazyn|Kawiarnia|Apartamentowiec|Sklep na stacji|Sklep z pamiątkami)$/.test(o.name))
+ if(hollow&&w>=8&&d>=8&&h>=5&&/^(Wieżowiec|Chata góralska|Dom|Blok|Sklep|Pensjonat|Kamienica|Kamienica paryska|Dom z gliny|Magazyn|Kawiarnia|Apartamentowiec|Sklep na stacji|Sklep z pamiątkami|Grand Hotel)$/.test(o.name))
   o.room={x:x0+w*S/2,z:z0+d*S/2,w:(w-2)*S,d:(d-2)*S};
  for(let i=0;i<w;i++)for(let j=0;j<h;j++)for(let k=0;k<d;k++){if(hollow&&i>0&&i<w-1&&k>0&&k<d-1&&j<h-1)continue;put(o,x0,z0,i,j,k,cf(i,j,k));}}
 const pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -7236,6 +7237,26 @@ function zakRoom(block,w,d){
  block(w/2-.4,.1,z,.66,1.94,.57,oak);
  for(let k=0;k<3;k++)block(w/2-.4,.25+k*.56,z+.31,.52,.36,.06,0xd18d51);
 }
+// Kołobrzeg: stoły z krzesłami i kanapy na każdym piętrze (wysokości stropów jak w modelach seaBand).
+function seaRoom(block,w,d,o){
+ const n=o.name,levels=n==='Grand Hotel'?[.58,...[1,2,3,4,5,6,7].map(k=>k*1.5+.08)]:n==='Pensjonat'?[0,1,2,3].map(k=>.58+k*1.375)
+  :n==='Apartamentowiec'?[0,1,2,3,4,5,6,7].map(k=>k*2+.58):[.08];
+ const wood=0xc8955a,chairs=[0x2f6fa8,0xffffff,0x3c9ad6,0xe23b2b],sofa=[0x297979,0x4666a0,0xbe553b][o.id%3];
+ levels.forEach((y,L)=>{
+  const sets=Math.max(1,Math.floor(w/3.2)),span=w/sets,c=chairs[(o.id+L)%4];
+  for(let k=0;k<sets;k++){
+   const x=-w/2+span*(k+.5),z=d>3.5?.35:0;
+   block(x,y+.7,z,1.05,.06,.72,wood);
+   for(const a of [-.45,.45])for(const b of [-.28,.28])block(x+a,y,z+b,.06,.7,.06,0x7d4329);
+   for(const a of [-.28,.28])for(const s of [-1,1]){
+    block(x+a,y+.4,z+s*.62,.36,.05,.36,c);block(x+a,y+.42,z+s*.8,.36,.42,.05,c);block(x+a,y,z+s*.62,.06,.4,.06,0x5a5f66);
+   }
+   block(x+.2,y+.76,z,.12,.14,.12,0xfff6d8);
+  }
+  if(d>3.5){block(0,y,-d/2+.45,Math.min(2.4,w-.6),.42,.7,sofa);block(0,y+.42,-d/2+.15,Math.min(2.4,w-.6),.45,.18,sofa);}
+  block(w/2-.4,y,-d/2+.4,.4,.9,.4,0x548632);
+ });
+}
 function furnish(){
  rooms.length=0;furnishings.count=0;
  for(const o of objs){
@@ -7243,6 +7264,7 @@ function furnish(){
   if(!o.room||furnishings.count+(mapId==='zakopane'?40:18)>2400)continue;
   const {x,z,w,d}=o.room,parts=[];
   function block(dx,y,dz,width,height,depth,color){
+   if(furnishings.count>=2400)return;
    const p={id:furnishings.count++,x:x+dx,y:y+height/2+(mapId==='zakopane' ? .48 : 0),z:z+dz,w:width,h:height,d:depth};
    parts.push(p);roomPose(p,0);furnishings.setColorAt(p.id,partTint.setHex(color));
   }
@@ -7251,6 +7273,7 @@ function furnish(){
    for(let j=0;j<7;j++)block(0,.02,(j-3)*d/7,w,.06,d/7-.011,j%2?0xa96539:0xb27849);
   }else block(0,0,0,w,.08,d,0xaf794c);
   if(mapId==='zakopane'&&o.name!=='Stacja kolejki')zakRoom(block,w,d);
+  else if(mapId==='morze')seaRoom(block,w,d,o);
   else if(/Sklep|Magazyn|Kawiarnia|Stacja kolejki/.test(o.name)){
    for(let j=0;j<3;j++){
     block(0,.1+j*.48,-.9,2.1,.09,.55,0x71472e);
@@ -9205,6 +9228,7 @@ let demoTotal=1,demoShowT=0;
 function demoPct(){let b=0;for(const o of objs)b+=Math.min(o.broken,o.total);if(mapId==='nevada'&&nev.phase==='moon')return Math.min(100,Math.floor((b+nev.earthBroken)/(demoTotal+nev.earthTotal)*100));return Math.min(100,Math.floor(b/demoTotal*100));}
 function showMission(){const el=$('mission');
  if(NET.on&&NET.race){const o=NET.opp||{};$('mText').textContent='WYŚCIG: pierwszy do '+RACE_GOAL+'% mapy';$('mProg').textContent='Ty '+demoPct()+'% · '+(o.nick||'Przeciwnik')+' '+(o.pc||0)+'%';el.classList.remove('hide');return;}
+ if(NET.on){const o=NET.opp||{};$('mText').textContent='POJEDYNEK: rozwal więcej niż '+(o.nick||'przeciwnik');$('mProg').textContent='Ty '+fmt(score)+' zł · '+(o.nick||'Przeciwnik')+' '+fmt(o.sc||0)+' zł';el.classList.remove('hide');return;}
  if(isDemo()){const pc=demoPct();$('mText').textContent=mapId==='magia'?'Akademia · '+(pc<10?'Rozbij księgi i kryształy':'Obal wieże') :mapId==='mega'?'DEMOLKA XL! Rozwal całe miasto':'DEMOLKA! Rozwal całe miasteczko';$('mProg').textContent=(pc>=75?'★★★ ':pc>=55?'★★ ':pc>=35?'★ ':'')+pc+'%'+(pc>=75?'':' / '+(pc>=55?75:pc>=35?55:35)+'%');return;}
  if(mi>=MISSIONS.length){$('mText').textContent='Wszystkie misje zaliczone!';$('mProg').textContent='';return;}
  const m=MISSIONS[mi];$('mText').textContent=m.t;
@@ -10971,7 +10995,7 @@ const regionForMap=id=>worldCountries.polska.maps.includes(id)?'polska':'swiat';
 const regionMaps=region=>CAMPAIGN_MAPS.filter(id=>regionForMap(id)===region);
 let mapRegion='polska';
 function openWorldMenu(free=false){
- worldFree=free;$('freeMagic').classList.toggle('hide',!free);worldCountry=countryForMap(mapId);renderCampaignButtons();
+ worldFree=free;$('freeMagic').classList.toggle('hide',!free||!campaignDone());worldCountry=countryForMap(mapId);renderCampaignButtons();
  const label=free?'Tryb swobodny':'Kampania';
  $('worldContext').textContent=label+' · '+(selChar==='tornado'?'Tornado':'Dzik');
  for(const [region,element] of [['polska','polandStatus'],['swiat','worldStatus']]){
@@ -11331,7 +11355,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1215004550';
+const BUILD='1215005129';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -11396,14 +11420,14 @@ $('firstNick').onkeydown=e=>{if(e.key==='Enter')$('saveNick').click();};
 $('recNick').onchange=()=>{const n=($('recNick').value||'').trim().slice(0,14);try{localStorage.setItem('rozwalka_nick',n);}catch(e){}$('netNick').value=n;};
 // Wyścig zniszczeń: lista map do wyboru przez hosta.
 const RACE_GOAL=70,RACE_T=180;
-{const sel=$('netMap');for(const id of [...CAMPAIGN_MAPS,'miasto','mega']){const o=document.createElement('option');o.value=id;o.textContent=id==='nevada'?'Nevada':id==='nowyjork'?'Nowy Jork':MAPS[id].name.replace('DEMOLKA XL · Miasto','Demolka XL').replace('DEMOLKA · ','Demolka · ');sel.append(o);}sel.value='miasto';}
-const netModeSync=()=>{const race=$('netMode').value==='race';for(const id of ['netMap','netChar'])$(id).disabled=!race;$('netMap').parentElement.hidden=!race;$('netInfo').textContent=race?'Wyścig zniszczeń: host wybiera mapę i postać, obaj gracie tym samym. Każdy ma własną kopię mapy, a przeciwnika widać jako ducha. Kto pierwszy zniszczy 70% mapy, wygrywa (limit 3 minuty).':'Pojedynek: dwóch graczy, jedno miasteczko, 70 sekund. Widzisz dzika przeciwnika i to, co rozwala. Wygrywa większa rozwałka.';};
+{const sel=$('netMap');for(const id of [...CAMPAIGN_MAPS,'city3']){const o=document.createElement('option');o.value=id;o.textContent=id==='nevada'?'Nevada':id==='nowyjork'?'Nowy Jork':MAPS[id].name.replace('DEMOLKA XL · Miasto','Demolka XL').replace('DEMOLKA · ','Demolka · ');sel.append(o);}sel.value='city3';}
+const netModeSync=()=>{const race=$('netMode').value==='race';$('netInfo').textContent=race?'Wyścig zniszczeń: host wybiera mapę i postać, obaj gracie tym samym. Każdy ma własną kopię mapy, a przeciwnika widać jako ducha. Kto pierwszy zniszczy 70% mapy, wygrywa (limit 3 minuty).':'Pojedynek: host wybiera mapę i postać, obaj gracie na jednej, wspólnej mapie przez 70 sekund. Widzisz przeciwnika i to, co rozwala. Wygrywa większa rozwałka.';};
 $('netMode').onchange=netModeSync;netModeSync();
-function netRoomLabel(r){if(!r||r.mode!=='race')return 'Pojedynek na wynik · Demolka';return 'Wyścig · '+(MAPS[r.map]?MAPS[r.map].name.replace('DEMOLKA XL · Miasto','Demolka XL').replace('DEMOLKA · ','Demolka · '):r.map)+' · '+(r.char==='tornado'?'Tornado':'Dzik');}
+function netRoomLabel(r){if(!r)return 'Pojedynek';return (r.mode==='race'?'Wyścig · ':'Pojedynek · ')+(MAPS[r.map]?MAPS[r.map].name.replace('DEMOLKA XL · Miasto','Demolka XL').replace('DEMOLKA · ','Demolka · '):r.map)+' · '+(r.char==='tornado'?'Tornado':'Dzik');}
 function netNick(){const n=($('netNick').value||'').trim().slice(0,14)||'Dzik';try{localStorage.setItem('rozwalka_nick',n);}catch(e){}return n;}
 try{$('netNick').value=localStorage.getItem('rozwalka_nick')||'';}catch(e){}
 async function netCreate(){try{netStatus('Łączę…');const tr=await netTransport();const A='ABCDEFGHJKLMNPRSTUWXYZ';let code='';for(let n=0;n<4;n++)code+=A[Math.floor(Math.random()*A.length)];
-  NET.code=code;NET.host=true;const race=$('netMode').value==='race';await tr.set('rooms/'+code,{state:'waiting',seed:1+Math.floor(Math.random()*2e9),host:NET.uid,created:tr.now(),mode:race?'race':'duel',map:race?$('netMap').value:'miasto',char:race?$('netChar').value:'dzik',players:{[NET.uid]:{nick:netNick()}}});
+  NET.code=code;NET.host=true;const race=$('netMode').value==='race';await tr.set('rooms/'+code,{state:'waiting',seed:1+Math.floor(Math.random()*2e9),host:NET.uid,created:tr.now(),mode:race?'race':'duel',map:$('netMap').value,char:$('netChar').value,players:{[NET.uid]:{nick:netNick()}}});
   tr.onDisc('rooms/'+code+'/players/'+NET.uid);netListen();$('netShare').classList.remove('hide');netStatus('Pokój '+code+' · '+netRoomLabel({mode:race?'race':'duel',map:$('netMap').value,char:$('netChar').value})+'. Podaj kod znajomemu albo wyślij link. Czekam…');
  }catch(e){netStatus(e.message||String(e));}}
 async function netJoin(code){try{code=(code||$('netCode').value).trim().toUpperCase();if(code.length!==4){netStatus('Kod ma 4 litery.');return;}netStatus('Łączę…');const tr=await netTransport();
@@ -11419,13 +11443,15 @@ function netRoom(r){NET.room=r;if(!r)return;const ps=r.players||{},ids=Object.ke
   for(const[k,t]of[[3,wait-3000],[2,wait-2000],[1,wait-1000]])if(t>0)setTimeout(()=>netStatus(NET.opp?(NET.opp.nick+' gotowy! Start za '+k+'…'):'Start za '+k+'…'),t);
   setTimeout(netStart,wait);}
  if(state==='end'&&NET.on)netShowResult();}
+const DUEL_T=70;
 function netStart(){const r=NET.room||{};NET.on=true;NET.final=false;NET.out.length=0;NET.race=r.mode==='race';NET.raceDone=false;NET.myFin=null;NET.myPct=null;NET.raceChar=r.char||'dzik';
  if(NET.race){
   // Każdy gra na własnej kopii tej samej mapy (to samo ziarno). Bez misji, 3 minuty, cel: 50% mapy.
   mapId=MAPS[r.map]?r.map:'miasto';selChar=NET.raceChar;freeSelect=false;startGame(NET.raceChar);
   MISSIONS=[];mi=0;mDone=0;timeLeft=RACE_T;$('pause').classList.add('hide');showMission();
   toast('START! Pierwszy do '+RACE_GOAL+'% mapy wygrywa');return;}
- mapId='miasto';mode='dzik';startGame('dzik');$('pause').classList.add('hide');
+ mapId=MAPS[r.map]?r.map:'city3';selChar=NET.raceChar;freeSelect=false;startGame(NET.raceChar);
+ MISSIONS=[];mi=0;mDone=0;timeLeft=DUEL_T;$('pause').classList.add('hide');showMission();
  NET.tr.onAdd('rooms/'+NET.code+'/br/'+NET.oppId,ids=>{if(state!=='play'||!Array.isArray(ids))return;netRemote=true;for(const i of ids)if(i<NV&&alive[i])breakV(i,(Math.random()-0.5)*4,2+Math.random()*2,(Math.random()-0.5)*4,false);netRemote=false;});
  toast('START! Rozwal więcej niż '+(NET.opp?NET.opp.nick:'przeciwnik'));}
 function netLeave(){if(NET.tr&&NET.code){NET.tr.remove('rooms/'+NET.code+'/players/'+NET.uid);NET.tr.close();}
@@ -11454,10 +11480,11 @@ function updNet(dt){if(!NET.on)return;
  if(state!=='play'&&NET.tag)NET.tag.style.display='none';
  if(state!=='play')return;
  NET.sendT-=dt;if(NET.sendT<=0){NET.sendT=0.1;NET.tr.update('rooms/'+NET.code+'/players/'+NET.uid,{x:+P.x.toFixed(2),z:+P.z.toFixed(2),d:+P.dir.toFixed(2),s:+P.scale.toFixed(2),sc:Math.round(score),...(NET.race?{pc:demoPct()}:{})});if(NET.race)showMission();
-  if(!NET.race&&NET.out.length)NET.tr.push('rooms/'+NET.code+'/br/'+NET.uid,NET.out.splice(0,400));}
+  if(!NET.race&&NET.out.length)NET.tr.push('rooms/'+NET.code+'/br/'+NET.uid,NET.out.splice(0,400));
+  if(!NET.race&&state==='play')showMission();}
  const o=NET.opp;if(!o||o.x==null){if(NET.ghost)NET.ghost.visible=false;return;}
  if(!NET.ghost){
-  if(NET.race&&NET.raceChar==='tornado'){const g=new THREE.Group(),m=new THREE.MeshBasicMaterial({color:0x9fc0ff,transparent:true,opacity:.45,depthWrite:false});
+  if(NET.raceChar==='tornado'){const g=new THREE.Group(),m=new THREE.MeshBasicMaterial({color:0x9fc0ff,transparent:true,opacity:.45,depthWrite:false});
    for(let k=0;k<5;k++){const c=new THREE.Mesh(new THREE.CylinderGeometry(.4+k*.35,.25+k*.3,1,10,1,true),m);c.position.y=.5+k;g.add(c);}NET.ghost=g;}
   else{NET.ghost=boar.clone(true);NET.ghost.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.color.setHex(0x9fc0ff);}});}
   scene.add(NET.ghost);NET.gx=o.x;NET.gz=o.z;}
@@ -11591,7 +11618,7 @@ function startGame(m,free=false){
  if(mapId==='nowyjork'){P.x=P.px=-1;P.z=P.pz=30;}
  if(mapId==='nevada'){P.x=P.px=0;P.z=P.pz=46;}
  if(mapId==='francja'){P.x=P.px=46;P.z=P.pz=-50;P.dir=0;}
- cracking.length=0;bossReset();metro.x=-70;metro.dir=1;metro.wait=3;metro.dead=0;metro.on=true;score=0;combo=0;comboT=0;maxCombo=0;destroyed=0;timeLeft=mapId==='nevada'?170+roundUpgrades.time:mapId==='rejs'?140+roundUpgrades.time:mapId==='chiny'?180:mapId==='magia'?150:inAurora()?120:mapId==='mega'?DEMO_XL_T:mapId==='miasto'?70:GAME_T+roundUpgrades.time;xpBoost=mapId==='magia'?1.25:isDemo()?3.2:1;demoTotal=Math.max(1,objs.reduce((a,o)=>a+o.total,0));
+ cracking.length=0;bossReset();metro.x=-70;metro.dir=1;metro.wait=3;metro.dead=0;metro.on=true;score=0;combo=0;comboT=0;maxCombo=0;destroyed=0;timeLeft=mapId==='nevada'?170+roundUpgrades.time:mapId==='rejs'?140+roundUpgrades.time:mapId==='chiny'?180:mapId==='magia'?150:inAurora()?60:mapId==='mega'?DEMO_XL_T:mapId==='miasto'?70:GAME_T+roundUpgrades.time;xpBoost=mapId==='magia'?1.25:isDemo()?3.2:1;demoTotal=Math.max(1,objs.reduce((a,o)=>a+o.total,0));
  const fromMenu=state==='menu'||state==='end';
  state='play';$('menu').classList.add('hide');$('end').classList.add('hide');$('hud').classList.remove('hide');$('act').classList.remove('hide');$('mini').classList.remove('hide');$('zoom').classList.remove('hide');$('rotL').classList.remove('hide');$('rotR').classList.remove('hide');camYaw=camYawT=mapId==='francja'?Math.PI:0;
  lastCharge=-1;$('act').classList.remove('ready');
@@ -11626,12 +11653,12 @@ function endGame(){coachHide();if(coach.on&&coach.step>=3)coach.on=false;
   wallet.coins=Math.min(Number.MAX_SAFE_INTEGER,wallet.coins+coins);
   return true;
  }).then(()=>{if(shopDialog.open)renderShop();});
- const newScore=!roundFree&&!NET.race&&saveRoundRecords(roundScore).newScore;
+ const newScore=!roundFree&&!NET.on&&saveRoundRecords(roundScore).newScore;
  $('eScore').textContent=fmt(roundScore)+' zł';
- if(roundFree||NET.race){$('eRecord').textContent='–';$('eTop').textContent=NET.race?'Wyścig online':'Przejazd swobodny';$('eStars').textContent='';}
+ if(roundFree||NET.on){$('eRecord').textContent='–';$('eTop').textContent=NET.race?'Wyścig online':NET.on?'Pojedynek online':'Przejazd swobodny';$('eStars').textContent='';}
  else{$('eRecord').textContent=fmt(saveMapBest(mapId,roundScore,mode))+' zł';submitTop(mapId,roundScore,mode);}
  $('eMissionsLab').textContent=roundFree||isDemo()||NET.race?'Zniszczono':'Misje';$('eMissions').textContent=roundFree||isDemo()||NET.race?demoPct()+'%':mDone+'/'+MISSIONS.length;
- if(!roundFree&&!NET.race){const st=loadStars(mode),got=roundStars(),before=st[mapId]||0,lockedBefore=Object.keys(MAPS).filter(id=>!mapUnlocked(id,mode));
+ if(!roundFree&&!NET.on){const st=loadStars(mode),got=roundStars(),before=st[mapId]||0,lockedBefore=Object.keys(MAPS).filter(id=>!mapUnlocked(id,mode));
   if(got>before){st[mapId]=got;saveStars(st,mode);
    // Monety za nowe gwiazdki (+50 za każdą) i za pierwsze przejście mapy (+200).
    const starCoins=(got-before)*50+(before===0?200:0);
@@ -11943,6 +11970,8 @@ const postcardLandmarks=['Krupówki','Molo i Pirat','Portowe żurawie','Diabelsk
 function starsKey(character){return character==='tornado'?'rozwalka_kampania_tornado':'rozwalka_kampania';}
 function loadStars(character=selChar||'dzik'){try{return JSON.parse(localStorage.getItem(starsKey(character))||'{}')||{};}catch(e){return {};}}
 function saveStars(st,character=selChar||'dzik'){try{localStorage.setItem(starsKey(character),JSON.stringify(st));}catch(e){}}
+// Bonusowa Akademia: po przejściu wszystkich map kampanii (gwiazdka na każdej) dowolną postacią.
+function campaignDone(){if(location.search.includes('odblokuj'))return true;return ['dzik','tornado'].some(c=>{const st=loadStars(c);return CAMPAIGN_MAPS.every(id=>(st[id]||0)>=1);});}
 function mapUnlocked(id,character=selChar||'dzik'){if(location.search.includes('odblokuj'))return true;const n=MAPS[id].need;if(!n)return true;return (loadStars(character)[n[0]]||0)>=n[1];}
 const starStr=n=>{const s=Math.max(0,Math.min(3,Math.floor(Number(n)||0)));return '★'.repeat(s)+'☆'.repeat(3-s);};
 function campaignTarget(character=selChar||'dzik'){
@@ -12048,8 +12077,8 @@ $('startBtn').onclick=()=>{if(mapUnlocked(mapId))startChosen();};
 $('continueCampaign').onclick=()=>{freeSelect=false;mapId=campaignTarget();startChosen();};
 let demoFrom='modesMenu';
 $('freeMagic').onclick=()=>{freeSelect=true;mapId='magia';startChosen();};
-$('demoMagic').onclick=()=>{freeSelect=false;mapId='magia';startChosen();};
-function openDemo(from){demoFrom=from;const st=loadStars();$('city3St').textContent='120 s · Aurora · '+starStr(st.city3||0);$('magicStatus').textContent='150 s · '+starStr(st.magia||0);$('demoSmallSt').textContent='70 s · '+starStr(st.miasto||0);$('demoBigSt').textContent=`${DEMO_XL_T} s · 1,5× większe · ${starStr(st.mega||0)}`;showMenu('demoMenu','demoTitle');}
+$('demoMagic').onclick=()=>{if(!campaignDone())return;freeSelect=false;mapId='magia';startChosen();};
+function openDemo(from){demoFrom=from;const st=loadStars();$('city3St').textContent='60 s · Aurora · '+starStr(st.city3||0);{const ok=campaignDone();$('demoMagic').disabled=!ok;$('demoMagic').classList.toggle('locked',!ok);$('magicStatus').textContent=ok?'Bonus · 150 s · '+starStr(st.magia||0):'🔒 Przejdź całą kampanię';}$('demoSmallSt').textContent='70 s · '+starStr(st.miasto||0);$('demoBigSt').textContent=`${DEMO_XL_T} s · 1,5× większe · ${starStr(st.mega||0)}`;showMenu('demoMenu','demoTitle');}
 $('quickDemolition').onclick=()=>openDemo('modesMenu');
 $('demoSmall').onclick=()=>{freeSelect=false;mapId='miasto';startChosen();};
 $('demoCity3').onclick=()=>{freeSelect=false;mapId='city3';startChosen();};

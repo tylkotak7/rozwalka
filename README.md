@@ -473,3 +473,9 @@ Zestaw `STYLE3_KITS.morze` (funkcje `sea*` obok zestawu Zakopanego), zrobiony be
 ## Claude: Kołobrzeg – poprawki (v135)
 - Ściany budynków 4.0 pękają: modele `sea:` dostały kotwice maski (`cityCutBox` w `cityModel`) – detale na zewnątrz obrysu (lico ściany, okna, balkony) pękają razem z klockiem ściany pod nimi. Wcześniej leżały poza komórkami maski i nigdy nie znikały.
 - Nowy obiekt „Plac zabaw” (huśtawki, zjeżdżalnia, piaskownica, ważka; poziom 3, losowe miejsce w części miejskiej) i dwie misje przed statkiem: „Rozwal 3 domy” i „Rozwal plac zabaw” (12 misji). Bot Dzikiem: poziom 4 osiągnięty przed misją statku, 12/12 w 128 s.
+
+## Claude: menu, online, bonus i meble (v136)
+- Demolka: zostaje tylko Miasto 3.0 (60 s). Miasteczko i Demolka XL ukryte (kod zostaje).
+- Akademia Zaćmienia (magia) = mapa bonusowa: odblokowana po zdobyciu gwiazdki na każdej mapie kampanii (`campaignDone()`, dowolną postacią); wcześniej kafelek z kłódką.
+- Online: oba tryby (Wyścig i Pojedynek 70 s) na dowolnej mapie kampanii lub Mieście 3.0, z postacią wybraną przez hosta. Pojedynek: bez misji, wspólna mapa, licznik wyników w panelu misji. Wyniki online nie zapisują rekordów ani gwiazdek.
+- Kołobrzeg: meble (`seaRoom`) – stoły z krzesłami, kanapy, kwiaty na każdym piętrze hotelu, pensjonatów i apartamentowców oraz w domach (~1400 elementów).
