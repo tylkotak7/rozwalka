@@ -1085,7 +1085,7 @@ const skyColors={
  city2:{horizon:0xffebce,zenith:0x337cca,sun:0xffecbd,hemi:0xbad9ff,ground:0xab9083,light:0xffdfb8,hemiI:1.55,sunI:2.55,dir:[.67,.88,.36],exp:1},
  mega:{horizon:0xffc58e,zenith:0x5b8ed2,sun:0xffe0aa,hemi:0xb1cdf4,ground:0x8a9569,light:0xffcb91,hemiI:1.36,sunI:2.75,dir:[0.62,0.85,0.45],exp:1.0},
  miasto:{horizon:0xffc58e,zenith:0x5b8ed2,sun:0xffe0aa,hemi:0xb1cdf4,ground:0x8a9569,light:0xffcb91,hemiI:1.36,sunI:2.75,dir:[0.62,0.85,0.45],exp:1.0},
- zakopane:{horizon:0xf6d4c4,zenith:0x5c8ed2,sun:0xffe6d2,hemi:0xb5cff9,ground:0xd4dfec,light:0xffdfbc,hemiI:1.4,sunI:2.6,dir:[-0.6,0.8,0.5],exp:0.95},
+ zakopane:{horizon:0xffdebf,zenith:0x527ec0,sun:0xffe6d2,hemi:0xb4d5ff,ground:0xebd4df,light:0xffcd94,hemiI:1.68,sunI:2.57,dir:[.65,.61,.45],exp:1},
  morze:{horizon:0xc4e8f8,zenith:0x3584d4,sun:0xfff4d6,hemi:0xbcdcff,ground:0xd9c995,light:0xffeccd,hemiI:1.42,sunI:2.7,dir:[0.45,0.95,0.5],exp:1.0},
  warszawa:{horizon:0x8a5a9a,zenith:0x101838,sun:0xffb070,hemi:0x8a98d8,ground:0x4a4a58,light:0xffa868,hemiI:1.35,sunI:1.6,dir:[0.85,0.38,0.3],exp:1.2,night:0.6},
  krakow:{horizon:0xffae86,zenith:0x4d5f9e,sun:0xffd6a6,hemi:0xaabdeb,ground:0x988678,light:0xffbd85,hemiI:1.42,sunI:2.6,dir:[0.75,0.5,0.42],exp:1.05},
@@ -5490,7 +5490,7 @@ district.visible=false;scene.add(district);
 // Biblioteka grafiki 3.0. Wspólny atlas i geometrie, oddzielne od podłoża konkretnej mapy.
 const cityModels=new Map(),cityView=new THREE.Group(),cityBackdrops=new THREE.Group();
 scene.add(cityView,cityBackdrops);
-const CITY_TILE={plain:0,glass:1,brick:2,concrete:3,leaves:4,wood:5};
+const CITY_TILE={plain:0,glass:1,brick:2,concrete:3,leaves:4,wood:5,timber:6};
 const tileCount=Object.keys(CITY_TILE).length;
 let sharedCityMaterial;
 function cityMaterial(){
@@ -5531,6 +5531,18 @@ function cityMaterial(){
   }
  }
  const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;
+ // Wypukła krawędź bala, ciemna szczelina i pary jasnych/ciemnych włókien.
+ const tx=CITY_TILE.timber*256,grain=g.createLinearGradient(0,0,0,256);
+ for(const [t,col] of [[0,'#694631'],[.065,'#ffd9a1'],[.27,'#fff2dc'],[.69,'#e1c4aa'],[.96,'#82513b'],[1,'#412819']])grain.addColorStop(t,col);
+ g.fillStyle=grain;g.fillRect(tx,0,256,256);
+ for(let n=0;n<115;n++){
+  const y=rnd()*256,x0=rnd()*255-48;
+  for(let x=Math.max(x0,0);x<Math.min(255,x0+98);x++){
+   const v=y+3*Math.sin(.052*x+y)+Math.sin(.19*x);
+   if(v<2||v>253)continue;
+   g.fillStyle='#65371642';g.fillRect(tx+x,v,1,1);g.fillStyle='#fff9da55';g.fillRect(tx+x,v+1,1,1);
+  }
+ }
  sharedCityMaterial=new THREE.MeshLambertMaterial({map,vertexColors:true});
  return sharedCityMaterial;
 }
@@ -5797,7 +5809,113 @@ function movePanes(c){
 //   api.model(o,mesh,x,z)    – model, który znika w całości przy pierwszym trafieniu (zapory, latarnie),
 //   api.prop(o,mesh,x,z,tree,tint) – auto/drzewo kruszone lokalnie; tint(i) = kolor odłamka klocka i.
 const style3=()=>!!STYLE3_KITS[mapId];
+// Krótka faza spękania jest wizualna. Wynik i kolizje nadal liczy breakV.
+function zakEffects(){
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=96;
+ const g=canvas.getContext('2d');
+ g.fillStyle='#b57336';g.fillRect(0,0,96,96);
+ g.fillStyle='#62351c';g.fillRect(46,0,5,96);g.fillRect(0,46,96,5);
+ for(let i=0;i<9;i++){
+  const a=i*.698,x=41+Math.cos(a)*24,y=45+Math.sin(a)*24;
+  g.beginPath();g.moveTo(41,45);g.lineTo(x,y);g.lineTo(x+Math.cos(a+.24)*55,y+Math.sin(a+.24)*55);
+  g.moveTo(x,y);g.lineTo(x+Math.cos(a-.62)*21,y+Math.sin(a-.62)*21);
+  g.strokeStyle='#523945';g.lineWidth=3;g.stroke();g.strokeStyle='white';g.lineWidth=1.6;g.stroke();
+ }
+ const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;
+ const cracks=new THREE.InstancedMesh(new THREE.PlaneGeometry(.54,.54),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}),32);
+ const chips=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,0),new THREE.MeshLambertMaterial({flatShading:true}),224);
+ for(const m of [cracks,chips]){m.frustumCulled=false;m.count=0;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(m);}
+ const pose=new THREE.Object3D(),color=new THREE.Color(),panes=[],bits=[];
+ // Wspólny miękki profil dla poświaty na śniegu i dymu.
+ const soft=document.createElement('canvas');soft.width=soft.height=64;
+ const ctx=soft.getContext('2d'),grad=ctx.createRadialGradient(32,32,0,32,32,32);
+ grad.addColorStop(0,'white');grad.addColorStop(1,'transparent');ctx.fillStyle=grad;ctx.fillRect(0,0,64,64);
+ const falloff=new THREE.CanvasTexture(soft);
+ const lights=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:falloff,color:0xff9a32,transparent:true,opacity:.48,depthWrite:false}),20);
+ const pos=new THREE.BufferAttribute(new Float32Array(10*5*3),3);
+ const smokeGeo=new THREE.BufferGeometry();smokeGeo.setAttribute('position',pos);
+ const smoke=new THREE.Points(smokeGeo,new THREE.PointsMaterial({map:falloff,color:0xeeeaff,size:1.55,opacity:.34,transparent:true,depthWrite:false}));
+ lights.frustumCulled=smoke.frustumCulled=false;scene.add(lights,smoke);
+ let cabins=[];
+ function ambience(){
+  let n=0;
+  lights.count=0;
+  for(const o of cabins){
+   if(o.collapsed||o.done)continue;
+   const {x,z}=o.facade;
+   for(const side of [-1,1]){
+    if(!alive[o.lamps[side===1?1:0]])continue;
+    pose.position.set(x+side*1.5,.018,z+2.7);pose.rotation.set(-Math.PI/2,0,0);pose.scale.set(2.6,3.8,1);
+    pose.updateMatrix();lights.setMatrixAt(lights.count++,pose.matrix);
+   }
+   if(!quality||o.broken||reducedMotion.matches)continue;
+   for(let j=0;j<5;j++){
+    const t=(clock*.47+j*.2+o.id*.31)%1;
+    pos.setXYZ(n++,x+1+t*t*1.45,8.52+2.95*t,z-.25+Math.sin(5*t)*.15);
+   }
+  }
+  smokeGeo.setDrawRange(0,n);pos.needsUpdate=lights.instanceMatrix.needsUpdate=true;
+ }
+ let budget=0;
+ function scatter(x,y,z,c,glass){
+  const max=quality===0?64:quality===1?128:224;
+  for(let k=0;k<(glass?5:3)&&bits.length<max;k++){
+   bits.push({x,y,z,c,glass,t:0,vx:fxRandom()*6-3,vy:1+fxRandom()*3,vz:fxRandom()*6-3,r:.045+.09*fxRandom()});
+  }
+ }
+ return {
+  reset(){
+   bits.length=panes.length=budget=chips.count=cracks.count=0;
+   cabins=mapId==='zakopane'?objs.filter(o=>o.snowRoof):[];
+   for(const o of cabins)o.lamps=[-1,1].map(s=>o.ids.find(i=>vmat[i]===GLASS&&vz[i]>o.facade.z+1.6&&s*(vx[i]-o.facade.x)>0));
+   ambience();
+  },
+  hit(i,o){
+   if(!o.facade||reducedMotion.matches)return;
+   const x=vx[i],y=vy[i],z=vz[i];
+   if(vmat[i]===GLASS&&panes.length<32){
+    const dx=x-o.facade.x,dz=z-o.facade.z;
+    const edge=Math.abs(dx)-(o.x1-o.x0)/2>Math.abs(dz)-(o.z1-o.z0)/2;
+    const pane={x:x+(edge?Math.sign(dx)*.47:0),y,z:z+(edge?0:Math.sign(dz)*.47),t:0,edge,angle:(i%2)*Math.PI,w:1,h:1};
+    if(o.snowRoof){
+     // Trzy komórki w pionie reprezentują jedną szybę.
+     pane.y=2.24;pane.w=1.53;pane.h=2.45;
+     if(panes.some(b=>b.x===pane.x&&b.z===pane.z))return;
+    }
+    panes.push(pane);
+   }else if(budget++<14&&vmat[i]!==SNOW)scatter(x,y,z,vcol[i],false);
+  },
+  step(dt){
+   budget=0;ambience();
+   if(!bits.length&&!panes.length)return;
+   cracks.count=chips.count=0;
+   for(let j=panes.length-1;j>=0;j--){
+    const b=panes[j];
+    if(b.t>.145){scatter(b.x,b.y,b.z,0xaceaff,true);panes.splice(j,1);continue;}
+    b.t+=dt;pose.position.set(b.x,b.y,b.z);pose.rotation.set(0,b.edge?Math.PI/2:0,b.angle);
+    pose.scale.set(b.w,b.h,1);pose.updateMatrix();cracks.setMatrixAt(cracks.count++,pose.matrix);
+   }
+   for(let j=bits.length-1;j>=0;j--){
+    const b=bits[j];b.t+=dt;
+    if(b.t>1.65){bits.splice(j,1);continue;}
+    if(b.y>.04||b.vy>0){
+     b.vy-=17*dt;b.x+=b.vx*dt;b.z+=b.vz*dt;b.y+=b.vy*dt;
+     if(b.y<.04){b.y=.04;b.vy=b.vy< -3?-b.vy*.24:0;b.vx*=.55;b.vz*=.55;}
+    }
+    const r=b.r*Math.min(1,(1.65-b.t)*3),a=b.y>.04?b.t*8:0;
+    pose.position.set(b.x,b.y,b.z);pose.rotation.set(a,b.vx,a*.7);
+    pose.scale.set(1.48*r,b.glass ? .14*r : .58*r,.81*r);pose.updateMatrix();
+    chips.setMatrixAt(chips.count,pose.matrix);chips.setColorAt(chips.count++,color.setHex(b.c));
+   }
+   cracks.instanceMatrix.needsUpdate=chips.instanceMatrix.needsUpdate=true;
+   if(chips.instanceColor)chips.instanceColor.needsUpdate=true;
+  },chips,cracks
+ };
+}
+let zakFx;
 function fitSkins(){
+ if(mapId==='zakopane')zakFx??=zakEffects();
+ if(mapId!=='zakopane')zakFx?.reset();
  for(const mesh of cityView.children)mesh.dispose();
  cityView.clear();
  const kit=STYLE3_KITS[mapId];
@@ -5857,6 +5975,7 @@ function fitSkins(){
   }
  };
  for(const o of objs)kit.fit(o,api);
+ if(mapId==='zakopane')zakFx.reset();
  // Jeden draw call dla każdego typu, niezależnie od liczby kopii.
  for(const [geometry,skins] of batches){
   const pool=new THREE.InstancedMesh(geometry,cityMaterial(),skins.length);
@@ -6098,15 +6217,72 @@ function zakBackground(group){
 // Wymiary ścian bez wystających okapów. Oś X chaty przesunięta o pół klocka
 // względem siatki maski, bo ma nieparzystą liczbę kolumn.
 const zakWalls={'Chata góralska':[5.5,4,3.5],Pensjonat:[8,5,4],'Stacja kolejki':[8,5,4],'Wieża sędziowska':[2,2,11]};
+// Połać i ozdoby są przypisane do komórek źródłowych. Śnieg ma własne instancje.
+const zakPitch=Math.atan(.88),zakDrift=new THREE.IcosahedronGeometry(1,0);
+function zakAttic(p,j){
+ const wood=CITY_TILE.timber,trim=0x5c3022,base=j*3;
+ function detail(x,y,z,w,h,d,c,ax,ay,az,roll=0,tile=wood,glow=0){
+  if(Math.floor(ay/3)!==j)return;
+  p(x+.25,y-base,z,w,h,d,c,tile,0,undefined,roll,[ax==null?null:ax+.25,ay-base,az,glow]);
+ }
+ for(let n=-6;n<=6;n++){
+  const x=n*.5,s=Math.sign(n),a=-s*zakPitch,h=6.33-.88*Math.abs(x);
+  const row=3.75+Math.max(0,5-Math.abs(n))*.5;
+  for(let k=-1;k<=1;k++){
+   const edge=k!==0;
+   detail(x,h,k*2.325,.71,.32,edge ? .65 : 4,trim,x,row,edge?k*2.25:null,a);
+  }
+  for(const end of [-1,1]){
+   const z=end*2.25;
+   detail(x,h-.04,end*2.69,.71,.24,.14,0xbf7640,x,row,z,a);
+   detail(x,h-.04,end*2.77,.108,.108,.03,0xffd69a,x,row,z,.785,0);
+   for(let y=3.75;y<row;y+=.5){
+    detail(x,y,end*1.79,.5,.5,.46,n%2?0xa35d33:0x894327,x,y,end*1.75);
+   }
+  }
+  if(Math.abs(n)===6)for(let k=0;k<11;k++){
+   const z=(k-5)*.46,len=.17+.32*Math.abs(Math.sin(k*43));
+   if(j===1)p(x+.25+s*.24,h-base-.12-len/2,z,.06,len,.06,0xb4e3fa,0,0,zakCone,Math.PI,[x+.25,row-base,z]);
+  }
+ }
+ for(const s of [-1,1]){
+  const z=s*1.75;
+  detail(0,3.54,s*2.08,5.5,.19,.23,trim,null,3.25,z);
+  detail(0,4.52,s*2.08,1.31,1.28,.17,trim,0,4.25,z);
+  detail(0,4.52,s*2.2,1.1,1.07,.08,0xffcc74,0,4.25,z,0,0,.62);
+  detail(0,4.52,s*2.27,.09,1.08,.08,trim,0,4.25,z);
+  detail(0,4.52,s*2.27,1.14,.085,.08,trim,0,4.25,z);
+  detail(0,3.69,s*2.39,3.56,.16,.9,trim,null,3.75,z);
+  for(let k=-6;k<=6;k++){
+   const x=k*.27;
+   detail(x,4.1,s*2.8,.09,.8,.1,0x98502a,x,3.75,z);
+   detail(x,4.12,s*2.8,.17,.17,.13,0xe29b54,x,3.75,z,.785);
+  }
+  detail(0,4.52,s*2.8,3.56,.14,.17,trim,null,3.75,z);
+  detail(0,4.63,s*2.8,3.57,.1,.2,0xf5fbff,null,3.75,z,0,0);
+ }
+ for(let k=0;k<5;k++)detail(1,6.25+k*.5,-.25,.62,.5,.62,0x935243,1,6.25+k*.5,-.25,0,CITY_TILE.brick);
+ detail(1,8.48,-.25,.84,.13,.84,trim,1,8.25,-.25);
+ detail(1,8.59,-.25,.84,.12,.84,0xffffff,1,8.25,-.25,0,0);
+}
 function zakBuilding(o,api,gfx){
  const [w,d,h]=zakWalls[o.name],hut=!!o.snowRoof,station=o.name==='Stacja kolejki',tower=w===2;
- const x=vx[o.ids[0]]-.25+w/2,z=vz[o.ids[0]]-.25+d/2,floors=Math.ceil(h/3);
+ const x=vx[o.ids[0]]-.25+w/2,z=vz[o.ids[0]]-.25+d/2,floors=hut?3:Math.ceil(h/3);
  o.facade={x,z,floors};
- o.raw=new Set(o.ids.filter(i=>vy[i]>=h));
+ o.raw=new Set(hut?o.snowRoof:o.ids.filter(i=>vy[i]>=h));
  api.floors(o,{x:x-(hut ? .25 : 0),z,floors,make:j=>{
   const base=j*3,H=Math.min(3,h-base),W=tower&&j===3?3:w,D=tower&&j===3?3:d;
   const mesh=gfx.model('zak:'+o.name+j,p=>{
-   const wood=CITY_TILE.wood,dark=0x523222,snow=0xf5fbff;
+   if(hut&&j)zakAttic(p,j);
+   if(hut&&!j){
+    for(let k=0;k<9;k++){
+     const a=k*.59-2.36;
+     if(Math.abs(a)<1.15)continue;
+     p(a+.25,.01,2.4+.12*Math.sin(k),.5,.23,.47,0xf5fbff,0,0,zakDrift,0,[a+.25,.25,1.75]);
+    }
+   }
+   if(hut&&j===2)return;
+   const wood=CITY_TILE.timber,dark=0x523222,snow=0xf5fbff;
    const box=(a,b,c,u,v,t,col,tile=0,anchor=[])=>p(a+(hut ? .25 : 0),b,c,u,v,t,col,tile,0,undefined,0,anchor);
    if(!j||tower)box(0,.24,0,W,.48,D,0x898c92,CITY_TILE.concrete);
    if(base+H===h)box(0,H-.24,0,W,.48,D,station?snow:tower?0x346995:dark,wood);
@@ -6125,6 +6301,14 @@ function zakBuilding(o,api,gfx){
       stone?(hut?0x8b8886:0xd9d3c7):row%2?0xa3693e:0x87512f;
      wall(0,k*.5+.25,-.23,span-(end?0:.96),.493,.48,color,stone?CITY_TILE.concrete:wood);
     }
+    if(hut&&j===1&&end&&side===1)for(const s of [-1,1])wall(s*1.25,.25,.61,.17,.5,.18,dark,wood);
+    if(hut&&!j&&end&&side===1){
+     for(const s of [-1,1]){
+      wall(s*1.25,1.5,.61,.17,3,.18,dark,wood);
+      for(const y of [.42,2.51,2.8])wall(s*1.25,y,.61,.29,.12,.29,0xc17a45,wood);
+     }
+     for(let k=0;k<3;k++)wall(0,.35-k*.14,.38+k*.33,2.4,.15,.37,0x84472b,wood);
+    }
     if(tower&&j<3)continue;
     for(const s of [-1,1])wall(s*(span/2-.15),H/2,.016,.23,H,.15,tower?0x374662:dark,wood);
     if(j&&!(tower&&j===3))continue;
@@ -6134,12 +6318,14 @@ function zakBuilding(o,api,gfx){
      const u=tower?2.54:station&&end?3:.82,v=tower?1:hut?1.35:1,y=tower?1:station&&end?1.9:2.24;
      wall(a,y,.05,u+.17,v+.14,.14,dark,wood);
      wall(a,y,.13,u,v,.05,tower||station?0x8ac5e0:0xffbb60,CITY_TILE.glass,.58);
+     wall(a,y+v*.54,.12,u+.24,.11,.24,0xc78446,wood);
      wall(a,y,.17,.07,v,.06,dark);wall(a,y,.17,u,.07,.06,dark);
      wall(a,y-v/2-.04,.16,u+.28,.08,.29,snow);
     }
     if(end&&side===1&&!tower){
      wall(0,1.12,.08,1.28,2.24,.19,dark,wood);
      wall(0,1.04,.2,1.02,2.08,.09,station?0x286481:0x925833,wood);
+     if(hut)for(let k=-2;k<=2;k++)wall(k*.19,1.04,.254,.178,2,.03,0xa15730,wood);
      wall(.34,1,.28,.12,.12,.12,0xffcb70);
     }
     if(!hut&&!tower&&!station){
@@ -6149,10 +6335,10 @@ function zakBuilding(o,api,gfx){
     }
    }
   });
-  return {mesh,width:Math.ceil(W),face:0};
+  return {mesh,width:hut?7:Math.ceil(W),face:0};
  }});
 }
-const zakCone=new THREE.ConeGeometry(1,1,8);
+const zakCone=new THREE.ConeGeometry(1,1,8),zakBough=new THREE.ConeGeometry(1,1,5);
 function zakChristmas(o,api,gfx){
  const x=(o.x0+o.x1)/2,z=(o.z0+o.z1)/2;
  // Bombki pozostają oryginalnymi, losowanymi klockami szkła.
@@ -6189,12 +6375,21 @@ function zakStreet(o,api,gfx){
  const variant=pine?o.id%3:o.name==='Budka'?vcol[o.ids.find(i=>vy[i]===1.75)]:0;
  // Nieparzysty wymiar tylko na jednej osi wymaga przesunięcia siatki o ćwierć metra.
  const dx=stall ? .25 : 0,dz=o.name==='Budka' ? .25 : 0;
- const mesh=gfx.model('zak:'+o.name+variant,(part,ball,cyl)=>{
+ const sparse=pine&&quality===0;
+ const mesh=gfx.model('zak:'+o.name+variant+(sparse?':low':''),(part,ball,cyl)=>{
   const p=(a,b,c,...args)=>part(a+dx,b,c+dz,...args);
   if(pine){
    p(0,.9,0,.24,1.8,.24,bark,wood,0,cyl);
    for(let k=0;k<4;k++){
-    const r=1.68-.29*k,y=2.57+k*.91,angle=.41*k+variant;
+    const r=1.35-.23*k,y=2.57+k*.91,angle=.41*k+variant;
+    for(let n=0;n<(sparse?4:7);n++){
+     const a=angle+n*(sparse?1.571:.898),len=(r+.28)*(.92+.09*Math.sin(n*17+angle));
+     for(const top of [0,1]){
+      const b=len*(.48+top*.04);
+      p(Math.cos(a)*b,y-.25+top*.18,-Math.sin(a)*b,.32-top*.11,len*1.19,.51-top*.1,
+       top?snow:0x154738,0,a,zakBough,-2.05);
+     }
+    }
     p(0,y,0,r,2.14,r,[0x174735,0x20503d,0x245b48][variant],CITY_TILE.leaves,angle,zakCone);
     p(0,y+.36,0,r*.81,1.75,r*.81,snow,0,angle+.13,zakCone);
    }
@@ -6740,18 +6935,45 @@ function roomPose(p,t){
  partPose.scale.set(p.w*k,p.h*k,p.d*k);partPose.updateMatrix();
  furnishings.setMatrixAt(p.id,partPose.matrix);
 }
+function zakRoom(block,w,d){
+ const oak=0x7d4329,cloth=0xa62c32;
+ block(0,.09,.1,2.8,.045,2.15,cloth);
+ for(const s of [-1,1]){
+  block(0,.14,s*.79+.1,2.73,.02,.1,0xffdb94);
+  block(s*1.12,.52,0,.54,.11,.65,oak);
+  block(s*1.35,.61,0,.1,.75,.65,oak);
+  for(const k of [-1,1]){
+   block(s*1.12,.12,k*.23,.26,.4,.1,oak);
+   block(s*.49,.14,k*.34,.12,.7,.12,oak);
+  }
+ }
+ block(0,.84,0,1.5,.12,1,0xc88048);
+ block(0,.96,0,.38,.025,1.03,0xffefd0);
+ for(const s of [-1,1])block(s*.46,.96,0,.28,.05,.28,0xfff9d9);
+ const x=1-w/2,z=.33-d/2;
+ block(x,.08,z,1.26,1.42,.61,0x615052);block(x,1.5,z,1.45,.12,.71,oak);
+ block(x,.21,z+.32,.94,.88,.08,0x291e24);
+ block(x,.27,z+.38,.71,.31,.06,0xff7425);
+ block(x,1.62,z,.55,.88,.51,0x574646);
+ block(w/2-.4,.1,z,.66,1.94,.57,oak);
+ for(let k=0;k<3;k++)block(w/2-.4,.25+k*.56,z+.31,.52,.36,.06,0xd18d51);
+}
 function furnish(){
  rooms.length=0;furnishings.count=0;
  for(const o of objs){
-  if(!o.room||furnishings.count+18>2400)continue;
+  if(mapId==='zakopane'&&o.name==='Stacja kolejki')o.room={x:vx[o.ids[0]]+3.75,z:vz[o.ids[0]]+2.25,w:7,d:4};
+  if(!o.room||furnishings.count+(mapId==='zakopane'?40:18)>2400)continue;
   const {x,z,w,d}=o.room,parts=[];
   function block(dx,y,dz,width,height,depth,color){
-   const p={id:furnishings.count++,x:x+dx,y:y+height/2,z:z+dz,w:width,h:height,d:depth};
+   const p={id:furnishings.count++,x:x+dx,y:y+height/2+(mapId==='zakopane' ? .48 : 0),z:z+dz,w:width,h:height,d:depth};
    parts.push(p);roomPose(p,0);furnishings.setColorAt(p.id,partTint.setHex(color));
   }
   const fabric=[0xbe553b,0x297979,0x4666a0][o.id%3];
-  block(0,0,0,w,.08,d,0xaf794c);
-  if(/Sklep|Magazyn|Kawiarnia/.test(o.name)){
+  if(mapId==='zakopane'){
+   for(let j=0;j<7;j++)block(0,.02,(j-3)*d/7,w,.06,d/7-.011,j%2?0xa96539:0xb27849);
+  }else block(0,0,0,w,.08,d,0xaf794c);
+  if(mapId==='zakopane'&&o.name!=='Stacja kolejki')zakRoom(block,w,d);
+  else if(/Sklep|Magazyn|Kawiarnia|Stacja kolejki/.test(o.name)){
    for(let j=0;j<3;j++){
     block(0,.1+j*.48,-.9,2.1,.09,.55,0x71472e);
     for(let i=-1;i<=1;i++)block(i*.62,.19+j*.48,-.9,.45,.34,.4,[0xffba39,0xad4030,0x438997][i+1]);
@@ -7856,7 +8078,11 @@ function resetRoofSnow(){
   const cap={o,start:roofSnow.count,time:-1,done:false,hadCloud:false,uncovered:false,tint,active:o.snowRoof.map(()=>true)};
   o.snowCap=cap;snowCaps.push(cap);
   for(const id of o.snowRoof){
-   roofPose.position.set(vx[id],vy[id]+0.32,vz[id]);roofPose.rotation.set(0,0,0);roofPose.updateMatrix();
+   const dx=vx[id]-o.facade.x,y=6.68-.88*Math.abs(dx);
+   roofPose.rotation.set(0,0,-Math.sign(dx)*zakPitch);
+   roofPose.position.set(vx[id],y,vz[id]);roofPose.scale.set(1.38,.68,1.05);roofPose.updateMatrix();
+   stat.setMatrixAt(id,roofPose.matrix);
+   roofPose.position.y+=.31;roofPose.scale.set(1.46,1.18,1.13);roofPose.updateMatrix();
    roofSnow.setMatrixAt(roofSnow.count++,roofPose.matrix);
   }
  }
@@ -8020,8 +8246,8 @@ function updRoofSnow(dt){
    if(!alive[id]||time>0.97){roofSnow.setMatrixAt(cap.start+n,ZERO);cap.active[n]=false;changed=true;continue;}
    if(time<0)continue;
    const side=vx[id]<o.cx?-1:1,fall=Math.max(0,time-0.20);
-   roofPose.position.set(vx[id]+side*(time*2.25+fall*1.6),vy[id]+0.32-7.5*fall*fall,vz[id]+((n%3)-1)*time*0.30);
-   roofPose.rotation.set(time*0.45,0,-side*time*0.55);roofPose.updateMatrix();
+   roofPose.position.set(vx[id]+side*(time*2.25+fall*1.6),6.99-.88*Math.abs(vx[id]-o.facade.x)-7.5*fall*fall,vz[id]+((n%3)-1)*time*0.30);
+   roofPose.rotation.set(time*0.45,0,-Math.sign(vx[id]-o.facade.x)*zakPitch-side*time*0.55);roofPose.updateMatrix();
    roofSnow.setMatrixAt(cap.start+n,roofPose.matrix);changed=true;
   }
   if(time>0.97)cap.done=true;
@@ -8819,6 +9045,7 @@ function breakV(i,ax,ay,az,direct=false){if(!alive[i])return;
   return;
  }
  alive[i]=0;
+ if(mapId==='zakopane')zakFx?.hit(i,objs[vobj[i]]);
  if(style3())exposeCity(objs[vobj[i]],i);
  if(vy[i]<.51||voxelLight.array[i]>.4)fieldDirty=true;
  {const oo=objs[vobj[i]];if(netRemote)oo.hitBy='opp';else if(direct){oo.hitBy='me';if(NET.on&&!NET.race&&state==='play')NET.out.push(i);}}stat.setMatrixAt(i,ZERO);statDirty=true;if(!direct||!liftTile(i)){
@@ -9285,6 +9512,7 @@ function updPlayer(dt){
 function query(x,z,r,cb){const x0=Math.floor(x-r),x1=Math.floor(x+r),z0=Math.floor(z-r),z1=Math.floor(z+r);for(let cx=x0;cx<=x1;cx++)for(let cz=z0;cz<=z1;cz++){const a=grid.get(ck(cx,cz));if(!a)continue;for(let n=0;n<a.length;n++)if(alive[a[n]])cb(a[n]);}}
 
 function updDebris(dt){
+ if(mapId==='zakopane')zakFx?.step(dt);
  if(roofPieces.length&&state==="play")flyRoofs(dt);
  const tw=mode==='tornado'&&state==='play';let R2=0,H=0;if(tw){R2=(0.7+P.scale*0.65)*2.6;H=2+P.scale*2.5;}
  let any=false,debBreaks=25;splashBudget=70;
