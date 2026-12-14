@@ -800,6 +800,7 @@ body #toast{top:auto!important;bottom:calc(max(18px,env(safe-area-inset-bottom))
     <h2 id="demoTitle" tabindex="-1">Demolka: wybierz mapę</h2>
     <div class="demo-pick">
       <button class="map mode-tile" id="demoSmall" type="button"><span>MIASTECZKO</span><span class="st" id="demoSmallSt">70 s</span></button>
+      <button class="map mode-tile" id="demoCity2" type="button"><span>MIASTO 2.0</span><span class="st" id="city2St">120 s · Aurora</span></button>
       <button class="map mode-tile" id="demoBig" type="button"><span>DEMOLKA XL</span><span class="st" id="demoBigSt">120 s · 1,5× większe miasto</span></button>
       <button class="map mode-tile" id="demoMagic" type="button"><span>BONUS · AKADEMIA</span><span class="st" id="magicStatus">150 s</span></button>
     </div>
@@ -1077,6 +1078,7 @@ const skyColors={
  japonia:{night:1,horizon:0x604983,zenith:0x110e33,sun:0xff9dda,hemi:0xbdd5ff,ground:0xb079ba,light:0x91bcff,hemiI:1.04,sunI:1.34,dir:[-.6,.7,.4],exp:1.12},
  francja:{horizon:0xf5cbb4,zenith:0x769bd2,sun:0xffe4ad,hemi:0xb6d1f3,ground:0xa79c80,light:0xffd3a0,hemiI:1.42,sunI:2.6,dir:[-.72,.62,.38],exp:1.0},
  egipt:{horizon:0xffc28c,zenith:0x6399d1,sun:0xffd697,hemi:0xb4cdf2,ground:0xb69662,light:0xffcd86,hemiI:1.28,sunI:2.9,dir:[-0.64,0.53,0.55],exp:0.97},
+ city2:{horizon:0xffebce,zenith:0x337cca,sun:0xffecbd,hemi:0xbad9ff,ground:0xab9083,light:0xffdfb8,hemiI:1.55,sunI:2.55,dir:[.67,.88,.36],exp:1},
  mega:{horizon:0xffc58e,zenith:0x5b8ed2,sun:0xffe0aa,hemi:0xb1cdf4,ground:0x8a9569,light:0xffcb91,hemiI:1.36,sunI:2.75,dir:[0.62,0.85,0.45],exp:1.0},
  miasto:{horizon:0xffc58e,zenith:0x5b8ed2,sun:0xffe0aa,hemi:0xb1cdf4,ground:0x8a9569,light:0xffcb91,hemiI:1.36,sunI:2.75,dir:[0.62,0.85,0.45],exp:1.0},
  zakopane:{horizon:0xf6d4c4,zenith:0x5c8ed2,sun:0xffe6d2,hemi:0xb5cff9,ground:0xd4dfec,light:0xffdfbc,hemiI:1.4,sunI:2.6,dir:[-0.6,0.8,0.5],exp:0.95},
@@ -1109,7 +1111,7 @@ function paintHorizon(id){
  }
  g.clearRect(0,0,W,H);g.save();g.translate(0,H-52);g.scale(1,-1);
  const coast=id==='morze'||id==='port',desert=id==='egipt'||id==='nevada',alps=id==='zakopane';
- const tokyo=id==='japonia',high=tokyo||id==='warszawa'||id==='mega'||id==='nowyjork';
+ const tokyo=id==='japonia',high=id==='city2'||tokyo||id==='warszawa'||id==='mega'||id==='nowyjork';
  const village=id==='miasto',dark=skyColors[id].night>0;
  const sea=x=>coast&&Math.cos(x*2*Math.PI/W)>.03;
  const palette=alps?['#a7b6d2','#728bad','#425c78']:desert?['#edb974','#d38b54','#ae6244']:dark?['#574975','#35375b','#1d2241']:village?['#9aa78a','#748b72','#426458']:['#ac93a0','#827992','#535475'];
@@ -1369,7 +1371,7 @@ for(const [pass,material] of [[focusScene,focusMaterial],[bloomScene,bloomMateri
  const quad=new THREE.Mesh(screenGeometry,material);quad.frustumCulled=false;pass.add(quad);
 }
 const bufferSize=new THREE.Vector2();
-const voxelGlow={value:0};
+const districtGlass={value:0},voxelGlow={value:0};
 const qualityModes=[
  {ratio:0.8,shadowSize:0,focus:false},
  {ratio:1,shadowSize:512,focus:false},
@@ -1462,6 +1464,10 @@ function fitVoxelShadows(){
  sun.shadow.radius=quality===3?2.35:1.55;sun.shadow.normalBias=quality===3?0.025:0.035;
 }
 function render(){
+ if(mapId==='city2')for(const sign of districtSigns){
+  const o=sign.userData.owner;
+  sign.visible=!!o&&!o.collapsed&&o.broken===0;
+ }
  playerVisibility();
  if(fieldDirty&&clock>=nextField)paintField();
  if(pitsDirty)rebuildPits();
@@ -2706,10 +2712,10 @@ const terrainTail=new THREE.Mesh(new THREE.CircleGeometry(430,80),new THREE.Mesh
 terrainTail.rotation.x=-Math.PI/2;terrainTail.position.y=-1.8;scene.add(terrainTail);
 function applyMapLook(){
  liner.visible=mapId==='rejs';terrainTail.visible=!liner.visible;
- terrainTail.material.color.setHex(mapId==='nevada'&&nev.phase==='moon'?0x7a7a80:({nevada:0xc48656,nowyjork:0x6a6872,japonia:0x646079,chiny:0x69905a,egipt:0xe3b678,francja:0xc5b79e,zakopane:0xe4efff,magia:0x789080,port:0x286783,morze:0x3479a1})[mapId]||0x678069);
+ terrainTail.material.color.setHex(mapId==='nevada'&&nev.phase==='moon'?0x7a7a80:({city2:0x75797d,nevada:0xc48656,nowyjork:0x6a6872,japonia:0x646079,chiny:0x69905a,egipt:0xe3b678,francja:0xc5b79e,zakopane:0xe4efff,magia:0x789080,port:0x286783,morze:0x3479a1})[mapId]||0x678069);
 
  china.visible=mapId==='chiny';groundTokyo.visible=mapId==='japonia';groundEgypt.visible=mapId==='egipt';groundFrance.visible=mapId==='francja';groundNY.visible=mapId==='nowyjork';groundNev.visible=mapId==='nevada'&&nev.phase!=='moon';groundMoon.visible=mapId==='nevada'&&nev.phase==='moon';earthBall.visible=groundMoon.visible;rocketG.visible=mapId==='nevada';if(mapId!=='nevada')ufoG.visible=false;
- const z=mapId==='zakopane',pt=mapId==='port',m=mapId==='morze'||pt;groundPoz.visible=mapId==='poznan';groundKrk.visible=mapId==='krakow';snowFx.visible=mapId==='poznan';for(const L of nightPool)L.visible=mapId==='poznan'||mapId==='warszawa'||mapId==='japonia'||mapId==='magia'||mapId==='nowyjork';groundWaw.visible=mapId==='warszawa';metro.g.visible=mapId==='warszawa';groundTown.visible=isDemo()&&mapId!=='magia';academy.visible=mapId==='magia';for(const m of townDecor)m.visible=mapId==='miasto';groundMega.visible=mapId==='mega';groundZak.visible=z;groundSea.visible=mapId==='morze';groundPort.visible=pt;
+ const z=mapId==='zakopane',pt=mapId==='port',m=mapId==='morze'||pt;groundPoz.visible=mapId==='poznan';groundKrk.visible=mapId==='krakow';snowFx.visible=mapId==='poznan';for(const L of nightPool)L.visible=mapId==='poznan'||mapId==='warszawa'||mapId==='japonia'||mapId==='magia'||mapId==='nowyjork';groundWaw.visible=mapId==='warszawa';metro.g.visible=mapId==='warszawa';districtGlass.value=mapId==='city2'?1:0;district.visible=mapId==='city2';groundTown.visible=!district.visible&&isDemo()&&mapId!=='magia';academy.visible=mapId==='magia';for(const m of townDecor)m.visible=mapId==='miasto';groundMega.visible=mapId==='mega';groundZak.visible=z;groundSea.visible=mapId==='morze';groundPort.visible=pt;
  setSkyLook(mapId==='nevada'&&nev.phase==='moon'?'ksiezyc':mapId);nightOn=mapId==='poznan'||mapId==='warszawa'||mapId==='japonia'||mapId==='magia'||mapId==='nowyjork';applyGlow();scene.fog.far=mapId==='chiny'?246:z||m?220:mapId==='poznan'?153:182;scene.fog.near=scene.fog.far*0.6;
  if(typeof birdMesh!=='undefined')birdMesh.material.color.setHex(m?0xf4f4f4:0x8a8f98);
 }
@@ -2725,7 +2731,7 @@ const groundWaw=new THREE.Group();scene.add(groundWaw);groundWaw.visible=false;
  groundTarget=prev;}
 decorRing(groundWaw,{seed:61,houses:120,trees:60,treeH:5,walls:[0x4a4e5e,0x6a7080,0x5a6478,0x7a8090,0x3e4458],roofs:[0x2e3038,0x3a3a40],leaves:[0x2a4a3a,0x23402f],hedge:0x3a3e48,tall:true});
 const MAXV=150000;
-const isDemo=()=>mapId==='miasto'||mapId==='mega'||mapId==='magia',DX=()=>mapId==='mega'?1.5:1;
+const isDemo=()=>mapId==='city2'||mapId==='miasto'||mapId==='mega'||mapId==='magia',DX=()=>mapId==='city2' ? .65 : mapId==='mega'?1.5:1;
 const abroad=()=>mapId==='egipt'||mapId==='francja'||mapId==='japonia'||mapId==='chiny'||mapId==='nowyjork'||mapId==='nevada',worldHalf=()=>mapId==='nevada'&&nev.phase==='moon'?58:mapId==='rejs'?Math.round(64*LK):mapId==='chiny'?76:isDemo()?79*DX():abroad()?62:48;
 const PLASTER=0,GLASS=1,BRICK=2,WOOD=3,METAL=4,LEAVES=5,SNOW=6,SAND=7,LIGHT=8,WATER=9;
 const materials=[
@@ -5440,9 +5446,129 @@ function updCoach(dt){if(!coach.on||state!=='play')return;coach.t+=dt;const c=co
  else if(c.step===3){coachSay('🐗','Rozwalaj małe rzeczy, rośnij i bierz się za coraz większe!');if(c.t>5){coachHide();c.step=4;c.t=0;}}
  else if(c.step===4){if(P.level>=3){coachSay('🚓','Od poziomu 3 goni cię policja. Szarżą ich ogłuszysz!');c.step=5;c.t=0;}}
  else if(c.step===5){if(c.t>5.5){coachHide();c.on=false;}}}
+// Miasto 2.0 — cztery kwartały z wewnętrznymi skwerami.
+const districtSigns=[];
+const district=new THREE.Group(),avenues=[-26,0,26];
+district.visible=false;scene.add(district);
+function districtGround(){
+ if(district.children.length)return;
+ const prev=groundTarget;groundTarget=district;
+ plane(110,110,0,0,0xcac1ae,0,'stone','sidewalk');
+ for(const x of [-39,-13,13,39])for(const z of [-39,-13,13,39])
+  if(Math.abs(x)===39&&Math.abs(z)===39)plane(17,17,x,z,0x93b75e,.01,'grass');
+ // Oznakowanie wszystkich skrzyżowań w jednym wywołaniu.
+ const lines=[];
+ for(const a of avenues)for(const ns of [true,false]){
+  plane(ns?9:108,ns?108:9,ns?a:0,ns?0:a,0x545861,ns?.012:.018,'asphalt');
+  const mark=(u,v,w,d,c=0xfff6dc)=>lines.push(ns?[a+u,v,w,d,c]:[v,a+u,d,w,c]);
+  for(const b of avenues)for(const side of [-1,1])
+   for(let n=-5;n<=5;n++)mark(n*.72,b+side*5.6,.38,1.45);
+  for(const b of [-39,-13,13,39]){
+   for(const side of [-1,1])mark(side*4.18,b,.12,13);
+   for(let n=-2;n<=2;n++)mark(0,b+n*2.7,.15,1.5,0xffbc47);
+  }
+ }
+ const stripes=new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshLambertMaterial(),lines.length);
+ lines.forEach(([x,z,w,d,c],i)=>{stripes.setMatrixAt(i,new THREE.Matrix4().makeScale(w,.01,d).setPosition(x,.033,z));stripes.setColorAt(i,new THREE.Color(c));});
+ district.add(stripes);groundTarget=prev;
+ decorRing(district,{seed:94,noRoads:true,r:4,houses:175,trees:60,treeH:5,walls:[0x657484,0x89959f,0x967f70],roofs:[0x404550],leaves:[0x427844],hedge:0x416343,tall:true});
+}
+function buildDistrict(){
+ districtGround();
+ let signIndex=0;
+ function marquee(o,x,z,text,color){
+  let sign=districtSigns[signIndex++];
+  if(!sign){
+   const panel=document.createElement('canvas');panel.width=512;panel.height=96;
+   const g=panel.getContext('2d');g.fillStyle=color;g.fillRect(0,0,512,96);
+   g.fillStyle='#ffedcd';g.fillRect(8,6,496,3);g.fillRect(8,87,496,3);
+   g.textAlign='center';g.font='900 62px sans-serif';g.fillText(text,256,70,480);
+   const tex=new THREE.CanvasTexture(panel);tex.colorSpace=THREE.SRGBColorSpace;
+   sign=new THREE.Mesh(new THREE.PlaneGeometry(7.5,1.4),new THREE.MeshBasicMaterial({map:tex}));
+   sign.position.set(x,3.3,z);sign.rotation.y=z>0?Math.PI:0;
+   district.add(sign);districtSigns.push(sign);
+  }
+  sign.userData.owner=o;
+ }
+ function linden(x,z){
+  const o=obj('Drzewo',1,3,.08);
+  for(let j=0;j<6;j++)put(o,x-.25,z-.25,0,j,0,paint(0x76513d,WOOD));
+  for(let i=-3;i<=3;i++)for(let k=-3;k<=3;k++)for(let j=5;j<=12;j++){
+   const r=(i+1.4)**2+k*k+(j-8)**2,top=i*i+(k-.6)**2+(j-10)**2;
+   if(Math.min(r,top,(i-1.6)**2+(k+1)**2+(j-7)**2)>5.8+Math.random()*1.7)continue;
+   put(o,x-.25,z-.25,i,j,k,paint(pick(j>9?[0x90b84d,0x78a637]:j>7?[0x518537,0x659939]:[0x346543,0x467535]),LEAVES));
+  }
+ }
+ function tower(x,z,floors,style,lvl){
+  const crown=lvl===6,w=crown?20:16,h=floors*6;
+  const o=obj(crown?'Iglica Aurory':['Galeria','Tarasy','Hotel Orion'][style],lvl,5,.34);
+  o.toppleAt=.52;if(crown)o.finale=true;
+  if(Math.abs(x)===13)marquee(o,x,z-Math.sign(z)*(w/4+.03),crown?'A U R O R A':['M E T R O','B I S T R O','O R I O N'][style],['#126860','#af3322','#143355'][style]);
+  const set=(i,j,k,c,m=METAL)=>put(o,x-w/4,z-w/4,i,j,k,paint(c,m));
+  const trim=[0xefe6d5,0x923f32,0x344354][style],glass=[0x498397,0x405668,0x266583][style];
+  for(let j=0;j<=h;j++){
+   const off=crown?(j>h-6?4:j>h-18?2:0):0,end=w-1-off,r=j%6;
+   for(let i=off;i<=end;i++)for(let k=off;k<=end;k++){
+    const edge=i===off||k===off||i===end||k===end,t=i===off||i===end?k:i;
+    if(!edge){
+     if(j===h||(!r&&j>0))set(i,j,k,0x7d848a,PLASTER);
+     else if(i===w/2&&k===w/2)set(i,j,k,0x525b65);
+     else if(r===1&&k===3&&i%5===2)set(i,j,k,0xb88559,WOOD);
+     continue;
+    }
+    const rib=t===off||t===end||t%5===0;
+    if(rib)set(i,j,k,style===2?0xc1ced0:trim,style===1?BRICK:METAL);
+    else if(!r||r===5)set(i,j,k,crown&&r===5&&j>=h-19?0xffce70:!r?0x293342:trim,crown&&r===5&&j>=h-19?LIGHT:METAL);
+    else if((Math.floor(j/6)*7+Math.floor(t/5)*3+x+z)%13===0)set(i,j,k,0xffce87,LIGHT);
+    else set(i,j,k,r===4?0x779fae:glass,GLASS);
+   }
+   if(style===1&&j>=6&&j<h&&(r===0||r===1))for(let i=1;i<w-1;i++)if(i<6||i>=10){
+    set(i,j,z<0?w:-1,r?0x475465:0xf5dfc4);
+   }
+  }
+  for(let i=0;i<w;i++)for(let k=0;k<3;k++)set(i,4,z<0?w+k:-1-k,style===1&&i%2?0xffefcf:[0x009b94,0xdf4828,0xf5ab33][style]);
+  if(crown)for(let j=1;j<=16;j++)set(10,h+j,10,j===16?0xff5533:0x86909b,j===16?LIGHT:METAL);
+  else for(let i=3;i<10;i++)for(let k=4;k<8;k++)for(let r=1;r<=2;r++)set(i,h+r,k,r===2&&i%3?0x48535e:0xabb2b2);
+ }
+ // Skrzynie z targu na wyłączonym z ruchu odcinku alei.
+ for(const z of [4,5.5,-5,-6.5,16,-17]){
+  const o=obj('Dostawa',1,5,.3);
+  box(o,-1,z,4,4,3,(i,j,k)=>paint(j===3?(i%2?0xef7621:0xffb629):k===0&&i%3?0xb17037:0xe6b165,WOOD));
+ }
+ tower(-13,-13,7,1,4);tower(13,-13,10,2,5);
+ tower(-13,13,4,0,3);tower(13,13,3,1,3);
+ tower(-13,-39,14,2,6);tower(13,-39,8,0,5);
+ tower(13,39,6,2,4);tower(-13,39,4,1,3);
+ for(const side of [-1,1]){
+  tower(side*39,-13,5,0,4);tower(side*39,13,3,1,3);
+  for(const z of [-39,39]){
+   for(const dx of [-5,0,5])for(const dz of [-5,0,5])if(dx||dz)linden(side*39+dx,z+dz);
+   stall(side*39-1,z);bench(side*39-1,z-2);
+  }
+  for(const b of [-39,-13,13,39]){
+   linden(side*7,b-4);lamp(side*5,b+5);bin(side*6,b+3);
+   const auto=obj('Auto',2,9,.45),body=b<0?0xf9aa24:side>0?0x218490:0xb93539;
+   box(auto,side*3-1,b-2.5,4,4,10,(i,j,k)=>{
+    const rim=i===0||i===3,end=k===0||k===9;
+    if(!j)return paint(rim&&(k===1||k===8)?0x161a20:0x363c45,METAL);
+    if(j===1&&end)return paint(rim?(k?0xff4029:0xffefb7):0x24303a,rim?LIGHT:METAL);
+    if(j===2&&(k<2||k>8)||j===3&&(k<3||k>7))return null;
+    return j===2&&(k===2||k===8||rim&&k!==5)?paint(0x2a455a,GLASS):paint(body,METAL);
+   });kiosk(side*19-1,b-1);
+   bench(b-1,side*6);linden(b+4,side*7);lamp(b-5,side*5);
+   car(b-2,side*29-1,false);
+   for(const a of [-26,26]){linden(a+side*6,b);lamp(a+side*5,b-5);bench(b-1,a+side*6);}
+  }
+  stall(side*6-1,8);stall(side*6-1,-11);
+  for(const z of [7,-8,18,-19]){
+   const o=obj('Zapora',1,7,.35);
+   box(o,side*1.65-1.25,z,5,2,1,(i,j)=>paint(!j?0x474852:i%2?0x21242a:0xffae22,METAL));
+  }
+ }
+}
 function genWorld(){
  eiffelTower=null;NV=0;objs.length=0;nightSrc.length=0;grid.clear();cols.clear();cellMap.clear();
- if(mapId==='nevada'){if(nev.phase==='moon')buildMoon();else buildNevada();}else if(mapId==='rejs')buildLiner();else if(mapId==='nowyjork')buildNewYork();else if(mapId==='chiny')buildChina();else if(mapId==='magia')buildAcademy();else if(mapId==='japonia')buildTokyo();else if(mapId==='francja')buildFrance();else if(mapId==='egipt')buildEgypt();else if(mapId==='zakopane')buildZakopane();else if(mapId==='morze')buildSea();else if(mapId==='port')buildPort();else if(mapId==='poznan')buildPoznan();else if(mapId==='krakow')buildKrakow();else if(mapId==='warszawa')buildWarszawa();else if(mapId==='mega')buildMega();else buildTown();
+ if(mapId==='city2')buildDistrict();else if(mapId==='nevada'){if(nev.phase==='moon')buildMoon();else buildNevada();}else if(mapId==='rejs')buildLiner();else if(mapId==='nowyjork')buildNewYork();else if(mapId==='chiny')buildChina();else if(mapId==='magia')buildAcademy();else if(mapId==='japonia')buildTokyo();else if(mapId==='francja')buildFrance();else if(mapId==='egipt')buildEgypt();else if(mapId==='zakopane')buildZakopane();else if(mapId==='morze')buildSea();else if(mapId==='port')buildPort();else if(mapId==='poznan')buildPoznan();else if(mapId==='krakow')buildKrakow();else if(mapId==='warszawa')buildWarszawa();else if(mapId==='mega')buildMega();else buildTown();
  coachStarters();
  indexWorld();
 }
@@ -5635,10 +5761,11 @@ vMat.onBeforeCompile=shader=>{
  shader.fragmentShader='uniform float voxelGlow; varying float vLightAmount;\n'+shader.fragmentShader
   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*vLightAmount*voxelGlow;');
  if(vMat.defines?.VOXEL_SURFACE_DETAIL){
+  shader.uniforms.districtGlass=districtGlass;
   shader.uniforms.voxelDetailMap={value:voxelAtlas};
   shader.vertexShader='attribute float surfaceId; varying float vSurfaceId; varying vec2 vVoxelDetailUv;\n'+shader.vertexShader
    .replace('#include <uv_vertex>','#include <uv_vertex>\n vVoxelDetailUv=uv; vSurfaceId=surfaceId;');
-  shader.fragmentShader='uniform sampler2D voxelDetailMap; varying float vSurfaceId; varying vec2 vVoxelDetailUv;\n'+shader.fragmentShader
+  shader.fragmentShader='uniform float districtGlass; uniform sampler2D voxelDetailMap; varying float vSurfaceId; varying vec2 vVoxelDetailUv;\n'+shader.fragmentShader
    .replace('#include <lights_lambert_fragment>',`
     vec2 cell=min(floor(vVoxelDetailUv*16.0),vec2(15.0));
     float tile=floor(vSurfaceId+0.5);
@@ -5648,7 +5775,15 @@ vMat.onBeforeCompile=shader=>{
      float seam=smoothstep(.0,.062,min(bevel.x,bevel.y));
      diffuseColor.rgb*=grain*1.09*mix(.73,1.,seam);
     }
-    if(tile==1.0){
+    if(tile==1.0&&districtGlass>.5){
+     // Odbicie nieba i uproszczonej panoramy bez dodatkowej kamery.
+     vec3 ray=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
+     float a=(ray.x+ray.z)*12.;
+     float skyline=.09+.26*fract(sin(floor(a)*23.31)*951.12);
+     float sky=smoothstep(skyline-.015,skyline+.015,ray.y);
+     float glint=pow(max(0.,dot(ray,normalize(vec3(.67,.88,.36)))),40.);
+     totalEmissiveRadiance+=mix(vec3(.013,.025,.04),vec3(.22,.37,.49),sky)+glint*vec3(.95,.74,.5);
+    }else if(tile==1.0){
      // Pikselowe refleksy w szybach, zależne od powierzchni okna.
      float stripe=step(0.0,cell.x-cell.y)*step(cell.x-cell.y,2.0);
      float rim=step(14.0,cell.y)+step(cell.x,0.0);
@@ -7286,8 +7421,8 @@ function resetLife(){
  const town=mapId!=='magia'&&mapId!=='chiny'&&mapId!=='rejs'&&!(mapId==='nevada'&&nev.phase==='moon');
  for(const mesh of [birdMesh,pplMesh,accents,bulbs,contacts,beams])mesh.visible=town;
  ppl.length=0;ppl.push(...peoplePool.slice(0,abroad()?48:PN));pplMesh.count=ppl.length*PK;
- ZONES=mapId==='nevada'?[[-40,40,18,56],[-60,60,9,15],[-30,30,20,30],[-55,-10,-8,2],[8,55,-6,2],[-20,20,40,56]]:mapId==='nowyjork'?[[-60,60,5,7.5],[-60,60,16.5,19],[-7.5,-4.5,-60,60],[4.5,7.5,-60,8],[-14,14,-3,3],[12,56,24,56]]:mapId==='japonia'?[[-6,6,18,53],[-12,12,-19,-3],[-14,14,-30,4],[-25,27,15,30],[-31,31,-40,-32],[-37,37,2,6]]:mapId==='francja'?ZONES_FRANCE:mapId==='egipt'?ZONES_EGYPT:mapId==='zakopane'?ZONES_ZAK:mapId==='morze'?ZONES_SEA:mapId==='port'?ZONES_PORT:mapId==='poznan'?ZONES_POZ:mapId==='krakow'?ZONES_KRK:mapId==='warszawa'?ZONES_WAW:ZONES_TOWN;
- traffic.forEach((c,n)=>{c.lane=mapId==='japonia'&&n<4?LANES[n%2]:abroad()?{ax:mapId==='francja'?'z':'x',c:(mapId==='francja'?23:12)+(n%2?1.4:-1.4),d:n%2?1:-1}:!isDemo()?LANES[2+(n%2)]:LANES[n%4];c.t=(abroad()?-60:-46)+n*(abroad()?20:15)+Math.random()*6;});
+ ZONES=mapId==='city2'?[[-45,45,5,7],[-45,45,-7,-5],[5,7,-45,45],[-7,-5,-45,45],[-44,-34,-44,-34],[34,44,34,44]]:mapId==='nevada'?[[-40,40,18,56],[-60,60,9,15],[-30,30,20,30],[-55,-10,-8,2],[8,55,-6,2],[-20,20,40,56]]:mapId==='nowyjork'?[[-60,60,5,7.5],[-60,60,16.5,19],[-7.5,-4.5,-60,60],[4.5,7.5,-60,8],[-14,14,-3,3],[12,56,24,56]]:mapId==='japonia'?[[-6,6,18,53],[-12,12,-19,-3],[-14,14,-30,4],[-25,27,15,30],[-31,31,-40,-32],[-37,37,2,6]]:mapId==='francja'?ZONES_FRANCE:mapId==='egipt'?ZONES_EGYPT:mapId==='zakopane'?ZONES_ZAK:mapId==='morze'?ZONES_SEA:mapId==='port'?ZONES_PORT:mapId==='poznan'?ZONES_POZ:mapId==='krakow'?ZONES_KRK:mapId==='warszawa'?ZONES_WAW:ZONES_TOWN;
+ traffic.forEach((c,n)=>{c.lane=mapId==='city2'?(n%4<2?{...LANES[n%2],c:(n%8<4?26:-26)+LANES[n%2].c}:LANES[n%4]):mapId==='japonia'&&n<4?LANES[n%2]:abroad()?{ax:mapId==='francja'?'z':'x',c:(mapId==='francja'?23:12)+(n%2?1.4:-1.4),d:n%2?1:-1}:!isDemo()?LANES[2+(n%2)]:LANES[n%4];c.t=(abroad()?-60:-46)+n*(abroad()?20:15)+Math.random()*6;});
  resetStreet();dressPeople();for(const p of ppl){p.lift=p.rest=p.air=p.down=p.gone=0;p.y=0;p.tilt=0;const[a,b]=rz();p.x=a;p.z=b;const[c,d]=rz();p.tx=c;p.tz=d;p.flee=0;p.scaredT=0;}
  for(const b of birds){const z=mapId==='port'?pick([ZONES[0],ZONES[0],ZONES[4]]):mapId==='morze'?pick([ZONES[0],ZONES[0],ZONES[4]]):mapId==='zakopane'?pick([ZONES[0],ZONES[3],ZONES[4]]):pick([ZONES[4],ZONES[5],[-40,40,-44,-32]]);b.x=z[0]+Math.random()*(z[1]-z[0]);b.z=z[2]+Math.random()*(z[3]-z[2]);b.y=0.1;b.st=0;b.vx=b.vy=b.vz=0;}
  for(const c of traffic){c.dead=0;c.mesh.visible=town;c.cur=c.sp;}
@@ -7627,6 +7762,7 @@ const MAPS={zakopane:{name:'Zakopane',m:()=>MISSIONS_ZAK,need:null,story:'Rozdzi
  japonia:{name:'Tokio',m:()=>MISSIONS_JP,need:['francja',2],story:'Rozdział II · Japonia. Przejdź przez tory, zgaś neony i obal giganta Tokio.'},
  francja:{name:'Paryż',m:()=>MISSIONS_FRANCE,need:['egipt',2],story:'Rozdział II · Francja. Od bagietek i kawiarni przez Łuk Triumfalny i Luwr, aż do trzech podpór Wieży Eiffla.'},
  magia:{name:'Akademia Zaćmienia',m:()=>[],need:null,demolka:true,story:'Miasteczko, stadion i zamek.'},
+ city2:{name:'Miasto 2.0',m:()=>[],need:null,demolka:true,story:'Rozbij zapory, rozkręć demolkę i przewróć Iglicę Aurory na północnym zachodzie.'},
  mega:{name:'DEMOLKA XL · Miasto',m:()=>[],need:null,demolka:true,story:`DEMOLKA XL: półtora raza większe miasto, ${DEMO_XL_T} sekund. Fabryki, osiedla bloków, zbiorniki paliwa i dwa wieżowce na obrzeżach.`},
  miasto:{name:'DEMOLKA · Miasteczko',m:()=>[],need:null,demolka:true,story:'Tryb DEMOLKA: 70 sekund i całe miasteczko do rozwalenia. Bez misji, rośniesz szybciej, a stacja paliw, butle z gazem, fajerwerki i auta wybuchają. ★ za 35%, ★★ za 55%, ★★★ za 75% zniszczeń.'}};
 let MISSIONS=MISSIONS_TOWN;
@@ -7737,7 +7873,7 @@ function collapseEffects(o,x,z){
  const radius=Math.min(5.5,Math.sqrt(o.total)*0.15);
  const material=building?BRICK:vmat[o.ids[0]];
  stampDamage(x,z,material,Math.max(1.2,radius),o.id);
- dustBurst(x,0.22,z,material,(building?76:48)+quality*12,radius,true);
+ dustBurst(x,0.22,z,material,(building||mapId==='city2'&&o.total>1000?76:48)+quality*12,radius,true);
  haptic(building?170:105);
  shake=Math.max(shake,building?1.35:0.98);
  if(building){
@@ -8499,6 +8635,10 @@ const miniBgPort=document.createElement('canvas');miniBgPort.width=miniBgPort.he
 {const g=miniBgPort.getContext('2d');g.fillStyle='#7f9a68';g.fillRect(0,0,MS,MS);g.fillStyle='#2c5f7c';g.fillRect(0,0,MS,mpx(-22));g.fillStyle='#8f8f8a';g.fillRect(0,mpx(-22),MS,18*mk);
  g.fillStyle='#5d5d59';g.fillRect(0,mpx(-3),MS,6*mk);g.fillStyle='#b9a68e';g.fillRect(mpx(-47),mpx(6),40*mk,38*mk);g.fillStyle='#9a9890';g.fillRect(mpx(14),mpx(18),30*mk,26*mk);
  g.fillStyle='#ffffff';g.font='bold 11px Rubik,sans-serif';g.fillText('Port',mpx(-40),mpx(-34));g.fillText('Stocznia',mpx(16),mpx(46));}
+const miniDistrict=document.createElement('canvas');miniDistrict.width=miniDistrict.height=MS;
+{const g=miniDistrict.getContext('2d'),s=MS/(164*.65);g.fillStyle='#b8aa96';g.fillRect(0,0,MS,MS);
+ g.fillStyle='#6b9742';for(const x of [-39,39])for(const z of [-39,39])g.fillRect(MS/2+(x-8.5)*s,MS/2+(z-8.5)*s,17*s,17*s);
+ g.fillStyle='#414956';for(const a of avenues){const b=MS/2+(a-4.5)*s;g.fillRect(b,0,9*s,MS);g.fillRect(0,b,MS,9*s);}}
 const miniBgMega=document.createElement('canvas');miniBgMega.width=miniBgMega.height=MS;
 {const g=miniBgMega.getContext('2d');g.fillStyle='#7fae55';g.fillRect(0,0,MS,MS);g.fillStyle='#6e6e6a';g.fillRect(MS/2-2,0,4,MS);g.fillRect(0,MS/2-2,MS,4);const sc=1/1.5,o=MS*(1-sc)/2;g.drawImage(miniBg,o,o,MS*sc,MS*sc);}
 const miniBgWaw=document.createElement('canvas');miniBgWaw.width=miniBgWaw.height=MS;
@@ -8588,7 +8728,7 @@ function updMapPct(){const pc=demoPct(),el=$('mapPct');if(el._pc===pc)return;el.
 function updMini(dt){
  miniT-=dt;if(miniT>0)return;miniT=0.12;updMapPct();mH=isDemo()?82*DX():worldHalf();mk=MS/(2*mH);
  const RZ=$('mini').classList.contains('big')?1.25:2.3;mctx.setTransform(1,0,0,1,0,0);mctx.fillStyle='#3a4a3a';mctx.fillRect(0,0,MS,MS);mctx.translate(MS/2,MS/2);mctx.scale(RZ,RZ);mctx.rotate(camYaw);mctx.translate(-mpx(P.x),-mpx(P.z));
- mctx.drawImage(mapId==='nevada'?(nev.phase==='moon'?miniMoon:miniNev):mapId==='rejs'?miniLiner:mapId==='nowyjork'?miniNY:mapId==='chiny'?miniCN:mapId==='magia'?miniMagic:mapId==='japonia'?miniTokyo:mapId==='francja'?miniBgFrance:mapId==='egipt'?miniBgEgypt:mapId==='zakopane'?miniBgZak:mapId==='morze'?miniBgSea:mapId==='port'?miniBgPort:mapId==='poznan'?miniBgPoz:mapId==='krakow'?miniBgKrk:mapId==='warszawa'?miniBgWaw:mapId==='mega'?miniBgMega:miniBg,0,0);
+ mctx.drawImage(mapId==='city2'?miniDistrict:mapId==='nevada'?(nev.phase==='moon'?miniMoon:miniNev):mapId==='rejs'?miniLiner:mapId==='nowyjork'?miniNY:mapId==='chiny'?miniCN:mapId==='magia'?miniMagic:mapId==='japonia'?miniTokyo:mapId==='francja'?miniBgFrance:mapId==='egipt'?miniBgEgypt:mapId==='zakopane'?miniBgZak:mapId==='morze'?miniBgSea:mapId==='port'?miniBgPort:mapId==='poznan'?miniBgPoz:mapId==='krakow'?miniBgKrk:mapId==='warszawa'?miniBgWaw:mapId==='mega'?miniBgMega:miniBg,0,0);
  if(mapId==='chiny'&&floodCN.open){
   mctx.save();mctx.beginPath();mctx.rect(0,0,MS,MS);mctx.clip();mctx.fillStyle='rgba(20,164,218,.56)';
   mctx.beginPath();mctx.ellipse(mpx(0),mpx(-55),floodCN.front*mk/.83,floodCN.front*mk,0,0,Math.PI*2);mctx.fill();mctx.restore();
@@ -8666,10 +8806,11 @@ function followPlayer(dt,snap=false){
  const dist=((mode==='dzik'?10:12.5)+P.scale*3.6)*zoom;
  const py=P.y||0,sy=Math.sin(camYaw),cy=Math.cos(camYaw);
  const tilt=0.055*follow.dash;
- const trail=dist*(0.78+tilt);
- camPos.lerp(camTarget.set(P.x+sy*trail,dist*(1.05-tilt)+py,P.z+cy*trail),snap?1:1-Math.exp(-dt*7));
+ const street=mapId==='city2'&&zoomI===0;
+ const trail=dist*(street?(mode==='tornado'?.65:.52):0.78+tilt);
+ camPos.lerp(camTarget.set(P.x+sy*trail,dist*(street?(mode==='tornado'?.32:.245):1.05-tilt)+py,P.z+cy*trail),snap?1:1-Math.exp(-dt*7));
  const lead=moving?follow.speed*.95:0;
- camLook.lerp(camTarget.set(P.x-sy+Math.sin(P.dir)*lead,0.6+py,P.z-cy+Math.cos(P.dir)*lead),snap?1:1-Math.exp(-dt*7));
+ camLook.lerp(camTarget.set(P.x-sy+Math.sin(P.dir)*lead,(street?1.94:.6)+py,P.z-cy+Math.cos(P.dir)*lead),snap?1:1-Math.exp(-dt*7));
 }
 function updCamera(dt){updCameraBase(dt);if(mapId==='nevada'&&nev.launch)nevLaunchCamera();}
 function updCameraBase(dt){
@@ -9564,6 +9705,10 @@ function beginFlyover(){
  const side=P.x>0?-1:1;
  flyover={age:0,start,side,extent,notice:'',origin:new THREE.Vector3(
   start.x+side*extent*.64,extent*(innerWidth<innerHeight?1.26:1.04),start.z+extent*.84)};
+ if(mapId==='city2'){
+  flyover.origin.set(20,49,12);flyover.start.set(-5,12,-22);
+  flyover.side=0; // Przelot środkiem alei, bez przecinania fasad.
+ }
  $('arrivalTitle').textContent=MAPS[mapId].name;
  $('arrivalMode').textContent=(roundFree?'Tryb swobodny':isDemo()?'Demolka':'Kampania')+' · '+(mode==='dzik'?'Dzik':'Tornado');
  $('arrival').style.opacity='1';document.body.classList.add('arriving');
@@ -9686,7 +9831,7 @@ async function netTransport(){if(NET.tr)return NET.tr;
  NET.uid=NET.tr.uid;return NET.tr;}
 const netStatus=t=>{$('netStatus').textContent=t;};
 // ===== Rekordy na mapach: twój (lokalnie) i top online (Firebase: top/{mapa}) =====
-const REC_MAPS=[['zakopane','Zakopane'],['morze','Kołobrzeg'],['port','Port Gdańsk'],['poznan','Poznań nocą'],['krakow','Kraków'],['warszawa','Warszawa'],['egipt','Egipt'],['francja','Paryż'],['japonia','Tokio'],['chiny','Chiny'],['nowyjork','Nowy Jork'],['nevada','Nevada'],...(LINER_ON?[['rejs','Wycieczkowiec']]:[]),['miasto','DEMOLKA'],['mega','DEMOLKA XL'],['magia','Akademia']];
+const REC_MAPS=[['zakopane','Zakopane'],['morze','Kołobrzeg'],['port','Port Gdańsk'],['poznan','Poznań nocą'],['krakow','Kraków'],['warszawa','Warszawa'],['egipt','Egipt'],['francja','Paryż'],['japonia','Tokio'],['chiny','Chiny'],['nowyjork','Nowy Jork'],['nevada','Nevada'],...(LINER_ON?[['rejs','Wycieczkowiec']]:[]),['miasto','DEMOLKA'],['city2','Miasto 2.0'],['mega','DEMOLKA XL'],['magia','Akademia']];
 function mapBestKey(character){return character==='tornado'?'rozwalka_mapy_tornado':'rozwalka_mapy';}
 function loadMapBest(character='dzik'){try{return JSON.parse(localStorage.getItem(mapBestKey(character))||'{}')||{};}catch(e){return {};}}
 function saveMapBest(id,sc,character='dzik'){const b=loadMapBest(character);if(sc>(b[id]||0)){b[id]=sc;try{localStorage.setItem(mapBestKey(character),JSON.stringify(b));}catch(e){}}return Math.max(sc,b[id]||0);}
@@ -9918,7 +10063,7 @@ function startGame(m,free=false){
  if(mapId==='nowyjork'){P.x=P.px=-1;P.z=P.pz=30;}
  if(mapId==='nevada'){P.x=P.px=0;P.z=P.pz=46;}
  if(mapId==='francja'){P.x=P.px=46;P.z=P.pz=-50;P.dir=0;}
- cracking.length=0;bossReset();metro.x=-70;metro.dir=1;metro.wait=3;metro.dead=0;metro.on=true;score=0;combo=0;comboT=0;maxCombo=0;destroyed=0;timeLeft=mapId==='nevada'?170+5*roundUpgrades.time:mapId==='rejs'?140+5*roundUpgrades.time:mapId==='chiny'?180:mapId==='magia'?150:mapId==='mega'?DEMO_XL_T:mapId==='miasto'?70:GAME_T+5*roundUpgrades.time;xpBoost=mapId==='magia'?1.25:isDemo()?3.2:1;demoTotal=Math.max(1,objs.reduce((a,o)=>a+o.total,0));
+ cracking.length=0;bossReset();metro.x=-70;metro.dir=1;metro.wait=3;metro.dead=0;metro.on=true;score=0;combo=0;comboT=0;maxCombo=0;destroyed=0;timeLeft=mapId==='nevada'?170+5*roundUpgrades.time:mapId==='rejs'?140+5*roundUpgrades.time:mapId==='chiny'?180:mapId==='magia'?150:mapId==='city2'?120:mapId==='mega'?DEMO_XL_T:mapId==='miasto'?70:GAME_T+5*roundUpgrades.time;xpBoost=mapId==='magia'?1.25:isDemo()?3.2:1;demoTotal=Math.max(1,objs.reduce((a,o)=>a+o.total,0));
  const fromMenu=state==='menu'||state==='end';
  state='play';$('menu').classList.add('hide');$('end').classList.add('hide');$('hud').classList.remove('hide');$('act').classList.remove('hide');$('mini').classList.remove('hide');$('zoom').classList.remove('hide');$('rotL').classList.remove('hide');$('rotR').classList.remove('hide');camYaw=camYawT=mapId==='francja'?Math.PI:0;
  lastCharge=-1;$('act').classList.remove('ready');
@@ -9932,7 +10077,7 @@ function startGame(m,free=false){
  $('mission').classList.toggle('hide',roundFree);
  updHud();
  syncAudio();syncGameplay();
- toast(mapId==='rejs'?(roundFree?'Zburz mostek, aby zatopić statek':'M/S Laguna · Zacznij od leżaków na rufie'):mapId==='nowyjork'?'Nowy Jork! Times Square przed tobą':mapId==='chiny'?(roundFree?'Zniszcz 50% tamy na północy':'Zacznij na targu pod lampionami'):mapId==='magia'?'Złoty krąg odnawia moc • kolory łączą portale':roundFree?'Tryb swobodny · bez limitu czasu':mapId==='japonia'?'Tokio! Zacznij od lampionów':mapId==='francja'?'Paryż! Zacznij od bagietek nad Sekwaną':mapId==='egipt'?'Egipt! Zacznij od dzbanów w osadzie':mapId==='warszawa'?'Warszawa! Uważaj na metro':mapId==='krakow'?'Kraków! Uważaj na smoka nad Wisłą':mapId==='poznan'?'Betlejem Poznańskie! Rozwalaj kramy i gaś światła':mapId==='mega'?`DEMOLKA XL! ${DEMO_XL_T} sekund, całe miasto do rozwalenia!`:mapId==='miasto'?'DEMOLKA! 70 sekund, rozwal wszystko!':mapId==='port'?'Port! Beczki z paliwem wybuchają, uważaj na reakcje łańcuchowe':mapId==='morze'?(m==='dzik'?'Plaża! Zacznij od parawanów':'Plaża! Porwij parawany i leżaki'):mapId==='zakopane'?(m==='dzik'?'Krupówki! Zacznij od oscypków':'Krupówki! Zacznij od bałwanów i straganów'):(m==='dzik'?'Taranuj stragany i płoty!':'Zacznij od drzew i straganów!'));
+ toast(mapId==='city2'?'Aurora · Rozbij zapory! Widok ulicy pod zoomem 1×':mapId==='rejs'?(roundFree?'Zburz mostek, aby zatopić statek':'M/S Laguna · Zacznij od leżaków na rufie'):mapId==='nowyjork'?'Nowy Jork! Times Square przed tobą':mapId==='chiny'?(roundFree?'Zniszcz 50% tamy na północy':'Zacznij na targu pod lampionami'):mapId==='magia'?'Złoty krąg odnawia moc • kolory łączą portale':roundFree?'Tryb swobodny · bez limitu czasu':mapId==='japonia'?'Tokio! Zacznij od lampionów':mapId==='francja'?'Paryż! Zacznij od bagietek nad Sekwaną':mapId==='egipt'?'Egipt! Zacznij od dzbanów w osadzie':mapId==='warszawa'?'Warszawa! Uważaj na metro':mapId==='krakow'?'Kraków! Uważaj na smoka nad Wisłą':mapId==='poznan'?'Betlejem Poznańskie! Rozwalaj kramy i gaś światła':mapId==='mega'?`DEMOLKA XL! ${DEMO_XL_T} sekund, całe miasto do rozwalenia!`:mapId==='miasto'?'DEMOLKA! 70 sekund, rozwal wszystko!':mapId==='port'?'Port! Beczki z paliwem wybuchają, uważaj na reakcje łańcuchowe':mapId==='morze'?(m==='dzik'?'Plaża! Zacznij od parawanów':'Plaża! Porwij parawany i leżaki'):mapId==='zakopane'?(m==='dzik'?'Krupówki! Zacznij od oscypków':'Krupówki! Zacznij od bałwanów i straganów'):(m==='dzik'?'Taranuj stragany i płoty!':'Zacznij od drzew i straganów!'));
 }
 function endGame(){coachHide();if(coach.on&&coach.step>=3)coach.on=false;
  if(state!=='play')return;
@@ -9973,7 +10118,7 @@ function endGame(){coachHide();if(coach.on&&coach.step>=3)coach.on=false;
 }
 // Trasa rysuje się w przyspieszeniu (3 s), z kropką dzika na czele.
 function drawRoute(canvas,upto=routeCount){const g=canvas.getContext('2d'),size=canvas.width;
- const backgrounds={rejs:miniLiner,nowyjork:miniNY,chiny:miniCN,magia:miniMagic,miasto:miniBg,mega:miniBgMega,zakopane:miniBgZak,morze:miniBgSea,port:miniBgPort,poznan:miniBgPoz,krakow:miniBgKrk,warszawa:miniBgWaw,egipt:miniBgEgypt,francja:miniBgFrance,japonia:miniTokyo};
+ const backgrounds={city2:miniDistrict,rejs:miniLiner,nowyjork:miniNY,chiny:miniCN,magia:miniMagic,miasto:miniBg,mega:miniBgMega,zakopane:miniBgZak,morze:miniBgSea,port:miniBgPort,poznan:miniBgPoz,krakow:miniBgKrk,warszawa:miniBgWaw,egipt:miniBgEgypt,francja:miniBgFrance,japonia:miniTokyo};
  const half=isDemo()?82*DX():worldHalf(),screen=n=>(n+half)*size/(2*half),n=Math.max(1,Math.min(routeCount,Math.floor(upto)));
  g.drawImage(mapId==='nevada'?(nev.phase==='moon'?miniMoon:miniNev):backgrounds[mapId],0,0,size,size);
  g.fillStyle='#24293365';
@@ -10372,9 +10517,10 @@ $('continueCampaign').onclick=()=>{freeSelect=false;mapId=campaignTarget();start
 let demoFrom='modesMenu';
 $('freeMagic').onclick=()=>{freeSelect=true;mapId='magia';startChosen();};
 $('demoMagic').onclick=()=>{freeSelect=false;mapId='magia';startChosen();};
-function openDemo(from){demoFrom=from;const st=loadStars();$('magicStatus').textContent='150 s · '+starStr(st.magia||0);$('demoSmallSt').textContent='70 s · '+starStr(st.miasto||0);$('demoBigSt').textContent=`${DEMO_XL_T} s · 1,5× większe · ${starStr(st.mega||0)}`;showMenu('demoMenu','demoTitle');}
+function openDemo(from){demoFrom=from;const st=loadStars();$('city2St').textContent='120 s · Aurora · '+starStr(st.city2||0);$('magicStatus').textContent='150 s · '+starStr(st.magia||0);$('demoSmallSt').textContent='70 s · '+starStr(st.miasto||0);$('demoBigSt').textContent=`${DEMO_XL_T} s · 1,5× większe · ${starStr(st.mega||0)}`;showMenu('demoMenu','demoTitle');}
 $('quickDemolition').onclick=()=>openDemo('modesMenu');
 $('demoSmall').onclick=()=>{freeSelect=false;mapId='miasto';startChosen();};
+$('demoCity2').onclick=()=>{freeSelect=false;mapId='city2';startChosen();};
 $('demoBig').onclick=()=>{freeSelect=false;mapId='mega';startChosen();};
 $('backFromDemo').onclick=()=>{showMenu('modesMenu','modesTitle');};
 $('nextMap').onclick=()=>{
