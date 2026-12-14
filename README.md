@@ -388,3 +388,6 @@ Lokalny mnożnik EXP to 1,25. Zdobyte doświadczenie przechodzi na pasek w tempi
 
 ## Claude: 2× więcej klocków w wirze Tornada (v116)
 - Limit niesionych klocków (v117): 216 (Wir 360) × (1+0,6×(poziom−1)), wcześniej 72/120. Pula odłamków (4200) bez zmian.
+
+## Claude: Miasto 3.0 zastępuje 2.0 (v118)
+- Scalony PR 74; kafelek Miasto 2.0 usunięty z Demolki i z rekordów. Kod city2 zostaje (wspólny z city3 przez inAurora()).
