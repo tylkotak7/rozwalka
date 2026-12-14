@@ -7395,7 +7395,7 @@ boarHead.position.set(0,0.86,0.45);
 
 // Model dzika z małych klocków. Oś +Z wskazuje przód dzika.
 const BV=0.1,boarStages=[];
-const BC={darkFur:0x3b2119,fur:0x75432f,snout:0xb87750,nose:0xd4867f,mane:0x281916,tusk:0xfff0d7,red:0xcf3032,hoof:0x151315};
+const BC={darkFur:0x421f18,fur:0x713828,snout:0x93492e,nose:0xf28269,mane:0x331915,tusk:0xfff0d7,red:0xcf3032,hoof:0x151315};
 const defaultCoat='brown',coatPrice=2000;
 const boarCoats=[
  {id:defaultCoat,name:'Brązowy',colors:[BC.darkFur,BC.fur,BC.snout,BC.mane]},
@@ -7422,7 +7422,7 @@ function applyBoarCoat(id){
 const seamSize=32,seamPixels=new Uint8Array(seamSize*seamSize*4);
 for(let y=0;y<seamSize;y++)for(let x=0;x<seamSize;x++){
  const shadow=Math.min(y,seamSize-1-x),highlight=Math.min(x,seamSize-1-y);
- const value=shadow===0?156:shadow===1?202:shadow===2?232:highlight<2?255:244;
+ const value=shadow===0?199:shadow===1?224:shadow===2?237:highlight<2?255:244;
  const i=(y*seamSize+x)*4;
  seamPixels.set([value,value,value,255],i);
 }
@@ -7482,14 +7482,15 @@ function voxMesh(cells,yOffset=0,details=[]){
    }
   }
  }
- for(const {center:[cx,cy,cz],half:[hx,hy,hz],roll,tone,shade} of details){
+ for(const {center:[cx,cy,cz],half:[hx,hy,hz],roll,tone,shade,tip=1} of details){
   tint.setHex(tone).multiplyScalar(shade);
   const c=Math.cos(roll),s=Math.sin(roll);
   for(const [n,u,v] of boarFaces){
    const start=position.length/3,faceShade=n[1]>0?1.12:n[1]<0?0.76:1;
    for(const [a,b] of boarCorners){
-    const x=(n[0]+a*u[0]+b*v[0])*hx,y=(n[1]+a*u[1]+b*v[1])*hy;
-    position.push(cx+x*c-y*s,cy+x*s+y*c+yOffset,cz+(n[2]+a*u[2]+b*v[2])*hz);
+    const y=(n[1]+a*u[1]+b*v[1])*hy,scale=y>0?tip:1;
+    const x=(n[0]+a*u[0]+b*v[0])*hx*scale;
+    position.push(cx+x*c-y*s,cy+x*s+y*c+yOffset,cz+(n[2]+a*u[2]+b*v[2])*hz*scale);
     normal.push(n[0]*c-n[1]*s,n[0]*s+n[1]*c,n[2]);
     putColor(tone,shade,faceShade);uv.push((a+1)*0.5,(b+1)*0.5);
    }
@@ -7523,13 +7524,13 @@ function voxMesh(cells,yOffset=0,details=[]){
   for(let row=0;row<profile.length;row++){
    const y=row+3,w=profile[row];
    for(let x=-w;x<=w;x++){
-    const shade=0.93+(y-3)*0.075+((x*13+y*7+z*11)&3)*0.032;
+    const shade=.78+(y-3)*.094+((x*13+y*7+z*11)&3)*.038;
     setBoarVoxel(body,x,y,z,y===3?BC.darkFur:BC.fur,shade);
    }
   }
  }
  // Grzywa ma szeroką nasadę przy łopatkach i nierówną krawędź grzebienia.
- const crest=[10,10,11,11,12,12,12,13,13,14,14,13,13,12];
+ const crest=[9,10,10,11,11,12,12,13,12,14,13,14,13,12];
  for(let slice=0;slice<crest.length;slice++){
   const z=slice-7,top=crest[slice],base=bodySlices[slice].length+2;
   for(let y=base;y<=top;y++){
@@ -7546,51 +7547,41 @@ function voxMesh(cells,yOffset=0,details=[]){
    for(let x=-width;x<=width;x++){
     if(y<=-2&&z>=3&&Math.abs(x)<=2)continue;
     const cheek=Math.abs(x)>=3&&z>=2&&y>=-3&&y<=1;
-    const tint=cheek?BC.snout:y<=-3?BC.darkFur:BC.fur;
+    const tint=y<=-3?BC.darkFur:BC.fur;
     const shade=cheek?0.69+z*0.047:1.19+(y+4)*0.044;
     setBoarVoxel(head,x,y,z,tint,shade);
    }
   }
  }
  for(let x=-2;x<=2;x++)for(let y=-4;y<=-2;y++)setBoarVoxel(head,x,y,3,BC.hoof,0.72);
- for(let z=2;z<=8;z++)for(let x=-2;x<=2;x++){
-  if(z>=7&&Math.abs(x)===2)continue;
-  setBoarVoxel(head,x,-5,z,z===8?BC.snout:BC.fur,z===8?0.76:1.2);
- }
+ // Detale są częścią tej samej siatki, w lokalnych jednostkach łba.
+ const detail=(list,x,y,z,w,h,d,tone,shade=1,roll=0,tip=1)=>list.push({center:[x,y,z],half:[w/2,h/2,d/2],tone,shade,roll,tip});
+ const chin=[];
+ detail(brows,0,-.297,.433,.398,.212,.242,0x270f13);
+ for(const side of [-1,1])detail(brows,side*.223,-.295,.437,.066,.235,.205,BC.darkFur,1.3,side*.08);
+ detail(chin,0,-.074,.295,.46,.115,.56,BC.fur,1.15);
+ detail(chin,0,-.007,.267,.399,.06,.47,0x390f14);
+ detail(chin,0,.033,.39,.244,.092,.35,0xc93232);
+ detail(chin,0,.036,.535,.21,.069,.095,0xf35649);
+ detail(brows,0,-.067,.602,.495,.262,.376,BC.fur,1.24);
+ detail(brows,0,-.074,.807,.437,.301,.116,BC.nose);
+ detail(brows,0,-.074,.807,.547,.198,.115,BC.nose);
  for(const side of[-1,1]){
-  for(const z of[5,6,7])setBoarVoxel(head,side*2,-4,z,BC.fur,1.17);
-  for(const z of[6,7])setBoarVoxel(head,side,-4,z,BC.red,1.16);
-  setBoarVoxel(head,side,-4,8,BC.fur,1.23);
- }
- setBoarVoxel(head,0,-4,5,BC.red,0.8);
- for(const z of[6,7,8])setBoarVoxel(head,0,-4,z,BC.red,z===8?1.09:1.29);
-
- for(let x=-2;x<=2;x++)for(let y=-1;y<=0;y++)for(let z=4;z<=7;z++){
-  setBoarVoxel(head,x,y,z,BC.snout,z>=6?0.96:0.76);
- }
- for(let z=7;z<=9;z++)for(let y=-2;y<=0;y++)for(let x=-2;x<=2;x++){
-  if(z===9&&Math.abs(x)===2&&y===-2)continue;
-  const nostril=Math.abs(x)===1&&y===-1;
-  if(nostril&&z===9)continue;
-  setBoarVoxel(head,x,y,z,nostril&&z===8?BC.hoof:BC.nose,y===0?1.23:1.05);
- }
- for(const side of[-1,1]){
-  for(const [y,z] of [[-2,3],[-1,2],[-1,3],[-1,4],[0,2],[0,3],[0,4],[1,3]]){
-   setBoarVoxel(head,side*5,y,z,y===-2?BC.darkFur:BC.fur,1.38);
-  }
-  // Brwi opadają do środka. Są scalone z siatką łba jak pozostałe detale.
-  brows.push({center:[side*0.215,0.227,0.51],half:[0.163,0.05,0.115],roll:side*0.3,tone:BC.darkFur,shade:1.58});
-  for(const [x,y,z] of [[3,-3,4],[3,-3,5],[2,-3,6],[3,-3,6],[3,-3,7],[3,-3,8],[4,-3,8],[4,-2,8],[4,-1,8],[4,0,8]]){
-   setBoarVoxel(head,side*x,y,z,BC.tusk,y>=0?1.08:0.91);
-  }
-  for(const [x,y,z] of [[4,-3,7],[4,-2,7],[5,-2,8],[5,-1,8],[5,0,8],[5,0,7],[6,-1,8],[6,0,8],[6,1,8],[6,2,7],[6,1,7]])
-   setBoarVoxel(head,side*x,y,z,BC.tusk,1.12);
+  for(const s of [-1,1])detail(brows,side*.206,-.074+s*.084,.807,.096,.096,.115,BC.nose,1,.785);
+  detail(brows,side*.111,-.073,.87,.086,.14,.015,0x58231d);
+  detail(brows,side*.111,-.071,.879,.071,.124,.006,0x180d10);
+  detail(chin,side*.15,.028,.503,.072,.089,.092,BC.tusk,1,0,.68);
+  for(const [y,z] of [[-2,3],[-1,2],[-1,3],[-1,4],[0,2],[0,3],[0,4],[1,3]])
+   setBoarVoxel(head,side*5,y,z,BC.fur,y===-2?.86:1.26);
+  detail(brows,side*.219,.271,.543,.343,.103,.179,BC.darkFur,1.28,side*.31);
+  detail(brows,side*.459,-.047,.426,.165,.265,.193,BC.fur,1.3,side*.17);
+  detail(brows,side*.132,.39,.36,.15,.25,.19,BC.darkFur,1.35,side*.36);
   const ear=ears[side>0?1:0];
-  for(const [x,y] of [[3,2],[4,2],[3,3],[4,3],[5,3],[3,4],[4,4],[5,4],[5,5]]){
-   setBoarVoxel(ear,side*(x-3),y-2,1,BC.darkFur,1.17);
-   setBoarVoxel(ear,side*(x-3),y-2,2,BC.fur,y===5?1.31:1.08);
+  for(const [x,y] of [[3,2],[4,2],[3,3],[4,3],[5,3],[3,4],[4,4],[5,4],[6,4],[5,5],[6,5],[6,3]]){
+   setBoarVoxel(ear,side*(x-3),y-2,1,BC.darkFur,1.35);
+   setBoarVoxel(ear,side*(x-3),y-2,2,BC.fur,1.14);
   }
-  for(const [x,y] of [[3,3],[4,3],[4,4]])setBoarVoxel(ear,side*(x-3),y-2,3,BC.nose,y===4?1.14:1.02);
+  for(const [x,y] of [[3,3],[4,3],[4,4],[5,4]])setBoarVoxel(ear,side*(x-3),y-2,3,BC.nose,.8);
  }
  for(const [z,top] of [[-2,4],[-1,5],[0,5],[1,6],[2,5],[3,6],[4,5]]){
   for(let y=4;y<=top;y++){
@@ -7601,24 +7592,23 @@ function voxMesh(cells,yOffset=0,details=[]){
    }
   }
  }
- for(const [key,c] of head)if(c.y===-5||c.y===-4&&c.z>=5){
-  head.delete(key);setBoarVoxel(jaw,c.x,c.y+4,c.z-2,c.tint,c.shade);
- }
  // Każdy etap podmienia tylko geometrię. Łeb i nogi zachowują animowane osie.
  for(let level=1;level<=6;level++){
-  const b=new Map(body),h=new Map(head);
+  const b=new Map(body),h=new Map(head),face=brows.slice(),shoulders=[];
   if(level===1){
    for(const [key,c] of b)if(c.y>=12&&Math.abs(c.x)<=1)b.delete(key);
-   for(const [key,c] of h)if(c.tint===BC.tusk&&(Math.abs(c.x)===6||c.y>=0))h.delete(key);
    for(const c of b.values())if(c.y===10&&Math.abs(c.x)===2&&c.z<2)setBoarVoxel(b,c.x,c.y,c.z,BC.snout,1.3);
   }
   for(const side of [-1,1]){
+   const size=[0,.73,1,1.14,1.29,1.48,1.78][level],root=.31+.025*size;
+   detail(face,side*root,-.194,.633,.175,.145,.218,BC.tusk,.94);
+   detail(face,side*(root+.076),-.167,.68,.143,.143,.168,BC.tusk,1,side*.26);
+   const length=.205*size;
+   detail(face,side*(root+.116),-.191+length/2,.686,.138,length,.158,BC.tusk,1.04,-side*.14,.83);
+   detail(face,side*(root+.116+.063*length),-.2+length+.048*size,.686,.116,.115*size,.133,BC.tusk,1.1,side*.1,.11);
+   for(let j=0;j<3;j++)
+    detail(shoulders,side*(.42+.03*(level>=3)),.91-j*.072,.28-j*.145,.135,.39-j*.035,.2,j===1?BC.darkFur:BC.fur,1.52,side*.21,.65);
    if(level>=3){
-    for(let j=0;j<level;j++){
-     const x=side*(j<2?5:6),z=j<3?8:7;
-     setBoarVoxel(h,x,j-1,z,BC.tusk,1.18);
-     setBoarVoxel(h,x,j-1,z+1,BC.tusk,1.08);
-    }
     for(let z=0;z<=3;z++)for(let y=7;y<=10;y++)setBoarVoxel(b,side*5,y,z,BC.darkFur,1.55);
    }
    if(level>=4&&level<6){
@@ -7637,11 +7627,6 @@ function voxMesh(cells,yOffset=0,details=[]){
      for(let y=10;y<=top;y++)setBoarVoxel(b,side*2,y,z,y===top?BC.darkFur:BC.mane,1.42);
 
     }
-    if(level===6){
-     for(let y=-2;y<=1;y++)setBoarVoxel(h,side*5,y,8,BC.tusk,1.12);
-     setBoarVoxel(h,side*5,4,7,BC.tusk,1.15);
-     setBoarVoxel(h,side*5,5,7,BC.tusk,1.15);
-    }
    }
   }
   // Seven overlapping sections pivot at the roots, two rows per section.
@@ -7657,7 +7642,7 @@ function voxMesh(cells,yOffset=0,details=[]){
    const height=crest[i*2+1]-8+(level>=4?1:0);
    for(let y=1;y<=height;y++)setBoarVoxel(locks[i],0,y,1,y===height?BC.darkFur:BC.mane,1.55);
   }
-  boarStages[level]={locks:locks.map(c=>voxMesh(c,BV/2).geometry),body:level===6?boarStages[5].body:voxMesh(b,BV/2).geometry,head:voxMesh(h,0,brows).geometry};
+  boarStages[level]={locks:locks.map(c=>voxMesh(c,BV/2).geometry),body:level===6?boarStages[5].body:voxMesh(b,BV/2,shoulders).geometry,head:voxMesh(h,0,face).geometry};
  }
 
  boarBody.add(new THREE.Mesh(boarStages[2].body,boarMaterial));
@@ -7667,36 +7652,33 @@ function voxMesh(cells,yOffset=0,details=[]){
   mesh.name=name;mesh.castShadow=false;mesh.position.set(x,y,z);parent.add(mesh);return mesh;
  }
  for(let i=0;i<7;i++)part(boarBody,'crest'+i,new THREE.Mesh(boarStages[2].locks[i],boarMaterial),0,.9,(2*i-7)*BV);
- part(boarHead,'jaw',voxMesh(jaw),0,-.4,.2);
+ part(boarHead,'jaw',voxMesh(jaw,0,chin),0,-.366,.197);
  let link=boarBody;
  for(let i=0;i<4;i++){
   const cells=new Map();setBoarVoxel(cells,0,0,0,i===3?BC.mane:BC.fur,1.24);
   link=part(link,'tail'+i,voxMesh(cells),0,i?0:.79,i?-.092:-.77);
+  if(i===3)link.scale.set(1.37,1.25,1.5);
  }
  const cube=new THREE.BoxGeometry();
  const black=new THREE.MeshBasicMaterial({color:BC.hoof,toneMapped:false});
  const red=new THREE.MeshBasicMaterial({color:0xe75a39,transparent:true,opacity:.46,depthWrite:false,toneMapped:false});
  const halo=new THREE.MeshBasicMaterial({color:0xff793e,transparent:true,opacity:.095,depthWrite:false,toneMapped:false,blending:THREE.AdditiveBlending});
  for(const sign of [-1,1]){
-  part(boarHead,'ear'+sign,voxMesh(ears[sign>0?1:0]),sign*.32,.24,0).rotation.z=-sign*.19;
-  const socket=part(boarHead,'eye'+sign,new THREE.Group(),sign*.2,.15,.5);
-  // Original five-voxel eye, with a separate pupil for the dizzy animation.
-  const cells=new Map();
-  for(const [x,y] of [[1,1],[2,1],[3,1],[2,2],[3,2]])
-   setBoarVoxel(cells,sign*(x-2),y-1,0,x===1?BC.red:BC.tusk);
-  const normal=part(socket,'sclera'+sign,voxMesh(cells),0,-.05,0);
-  setBoarVoxel(cells,-sign,0,0,0xc34234,1.55);
-  const bright=voxMesh(cells).geometry;
+  part(boarHead,'ear'+sign,voxMesh(ears[sign>0?1:0]),sign*.32,.225,.02).rotation.z=-sign*.19;
+  const socket=part(boarHead,'eye'+sign,new THREE.Group(),sign*.21,.14,.5);
+  const whites=[];
+  detail(whites,0,0,0,.227,.19,.085,0xfff6d5,1.25,sign*.08);
+  const normal=part(socket,'sclera'+sign,voxMesh(new Map(),0,whites),0,0,0);
   for(let level=1;level<=6;level++){
    const stage=boarStages[level];
-   (stage.iris??=[]).push(level>=5?bright:normal.geometry);
+   (stage.iris??=[]).push(normal.geometry);
   }
   const block=(parent,mat,w,h,d,x,y,z)=>{
    const m=part(parent,'',new THREE.Mesh(cube,mat),x,y,z);m.scale.set(w,h,d);return m;
   };
-  const pupil=part(socket,'pupil'+sign,new THREE.Group(),0,0,.066);
-  block(pupil,black,.038,.048,.001,0,0,0);
-  const fire=part(socket,'fire'+sign,new THREE.Group(),-sign*.1,-.05,.055);
+  const pupil=part(socket,'pupil'+sign,new THREE.Group(),0,0,.051);
+  block(pupil,black,.091,.137,.012,0,0,0);
+  const fire=part(socket,'fire'+sign,new THREE.Group(),-sign*.059,-.024,.061);
   block(fire,red,.096,.096,.004,0,0,0);
   block(fire,halo,.15,.14,.003,0,0,.005);
   block(fire,halo,.21,.19,.002,0,0,.009);
@@ -7739,7 +7721,7 @@ function poseDetails(r,t,speed,dash,chain,dizzy,hit,level,turn=0){
  r.sway=quiet?0:THREE.MathUtils.lerp(r.sway||0,steer,1-Math.exp(-elapsed*9));
  const recoil=quiet?0:hit+.48*pulse(t-r.release-.11,.11);
  const wind=quiet?0:speed*(.6+.4*focus);
- r.jaw.rotation.x=.58*open;
+ r.jaw.rotation.x=.095+.35*open+(quiet?0:.018*idle*Math.sin(t*3.1));
  r.body.scale.y=1+(quiet?0:.016*idle*Math.sin(t*3.1)+.075*proud-.09*dip);
  for(let i=0;i<7;i++){
   const m=r.locks[i],wave=quiet?0:speed*Math.sin(t*12-(6-i)*.94);
@@ -7756,11 +7738,11 @@ function poseDetails(r,t,speed,dash,chain,dizzy,hit,level,turn=0){
   ear.rotation.x=.25*r.lift-.27*speed-.62*dash+(quiet||u<0||u>1?0:idle*.38*Math.sin(2*Math.PI*u));
   ear.rotation.x+=.41*recoil;
   ear.rotation.z=-s*(.19+.23*recoil+.09*wind)+.16*r.sway;
-  eye.position.z=.5+.054*focus;eye.scale.y=(1-.14*focus)*(1-.97*blink);
+  eye.position.z=.529+.006*focus;eye.scale.y=(1-.14*focus)*(1-.97*blink);
   fire.visible=focus>.02;fire.scale.set(focus,focus,1);
   pupil.visible=true;
-  pupil.position.x=-s*.1+(dizzy&&!quiet?.028*Math.cos(t*12):0);
-  pupil.position.y=-.038+(dizzy&&!quiet?.022*Math.sin(t*12):0);
+  pupil.position.x=-s*.059+(dizzy&&!quiet?.028*Math.cos(t*12):0);
+  pupil.position.y=-.024+(dizzy&&!quiet?.022*Math.sin(t*12):0);
  }
  const curl=1-dash;
  r.phase=(r.phase||0)+Math.min(.1,Math.max(0,t-(r.prev??t)))*(4+Math.min(12,chain)*.65);r.prev=t;
@@ -7782,7 +7764,8 @@ const legs=[[-0.3,0.5],[0.3,0.5],[-0.3,-0.5],[0.3,-0.5]].map(([x,z])=>{
   const hoof=y===-5;
   setBoarVoxel(cells,a,y,b,hoof?BC.hoof:BC.fur,hoof&&a===0&&b===1?0.76:1.09+(y+5)*0.06);
  }
- leg.add(voxMesh(cells,BV/2));
+ const toes=[-1,1].map(s=>({center:[s*.078,-.48,.104],half:[.071,.068,.106],roll:0,tone:0x302325,shade:1.17,tip:.84}));
+ leg.add(voxMesh(cells,BV/2,toes));
  return leg;
 });
 const BOAR_WINDUP=0.15,BOAR_BRACE=0.20;
