@@ -6997,7 +6997,7 @@ function makeZadzior(face){
  const geo=new THREE.PlaneGeometry(1.7,1.19,24,1),p=geo.attributes.position;
  for(let i=0;i<p.count;i++)p.setZ(i,-.54*p.getX(i)**2);
  const mask=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:tex,transparent:true,opacity:.94,depthWrite:false,toneMapped:false}));
- mask.position.set(0,-.055,-.045);mask.scale.setScalar(.86);mask.renderOrder=2;face.add(mask);
+ mask.position.set(0,-.055,-.045);mask.scale.setScalar(.86);mask.renderOrder=2;face.add(mask);face.userData.mask=mask;
  function shape(points,color,width=0){
   g.beginPath();
   for(let i=0;i<points.length;i+=2)g.lineTo(points[i],points[i+1]);
@@ -8329,7 +8329,9 @@ function updModels(dt){
   // Tornado płynnie obraca się w stronę ruchu o pełne 360°, a twarz jedzie razem z nim po obwodzie leja.
   // Gdy twarz jest z tyłu (odwrócona od kamery), chowamy ją, żeby nie prześwitywała przez chmury.
   {let d=P.dir-torYaw;while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;torYaw+=d*Math.min(1,dt*7);tor.rotation.y=torYaw;
-   const cy=Math.atan2(camera.position.x-P.x,camera.position.z-P.z);storm.face.visible=Math.cos(torYaw-cy)>-.2;}
+   const cy=Math.atan2(camera.position.x-P.x,camera.position.z-P.z),c=Math.cos(torYaw-cy),mk=storm.face.userData.mask;
+   // Z tyłu oczy delikatnie prześwitują przez lej (ok. 20%), z przodu pełna widoczność.
+   if(mk){mk.material.side=THREE.DoubleSide;mk.material.opacity=.2+.74*THREE.MathUtils.smoothstep(c,-.35,.25);}}
   const pitch=.29;
   const active=P.dash>0;
   if(!reducedMotion.matches)stormTime+=dt*(active?2.1:1);
@@ -9656,7 +9658,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1214140229';
+const BUILD='1214141001';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;

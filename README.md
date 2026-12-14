@@ -384,4 +384,4 @@ Lokalny mnożnik EXP to 1,25. Zdobyte doświadczenie przechodzi na pasek w tempi
 
 ## Claude: twarz Tornada obraca się z ruchem (v113)
 - Tornado płynnie skręca w kierunek jazdy o pełne 360°; twarz siedzi na przodzie leja.
-- Gdy twarz jest odwrócona od kamery (jazda „plecami”), jest ukrywana, żeby oczy nie prześwitywały.
+- Gdy twarz jest odwrócona od kamery (jazda „plecami”), oczy delikatnie prześwitują przez lej (~20%, v114).
