@@ -387,4 +387,4 @@ Lokalny mnożnik EXP to 1,25. Zdobyte doświadczenie przechodzi na pasek w tempi
 - Gdy twarz jest odwrócona od kamery (jazda „plecami”), oczy delikatnie prześwitują przez lej (~20%, v114).
 
 ## Claude: 2× więcej klocków w wirze Tornada (v116)
-- Limit niesionych klocków: 144 (Wir 240) × (1+0,6×(poziom−1)), wcześniej 72/120. Pula odłamków (4200) bez zmian.
+- Limit niesionych klocków (v117): 216 (Wir 360) × (1+0,6×(poziom−1)), wcześniej 72/120. Pula odłamków (4200) bez zmian.
