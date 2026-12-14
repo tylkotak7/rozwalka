@@ -680,6 +680,15 @@ body #toast{top:auto!important;bottom:calc(max(18px,env(safe-area-inset-bottom))
 #arrival small{font:700 12px Rubik,sans-serif;border:1px solid #fff6;background:#13111b99;border-radius:20px;padding:7px 14px}
 #damageMeter{flex-basis:100%;font:800 11px/1.35 Rubik,sans-serif;color:#ffd565}
 #damageBonus{font:700 12px Rubik,sans-serif;color:#ffda70;margin:0 0 6px}
+/* Procent zniszczonej mapy: plakietka pod radarem i pasek na ekranie końca rundy. */
+#mapPct{pointer-events:none;min-width:58px;padding:3px 8px;border-radius:10px;border:2px solid #1d1b19;box-shadow:0 0 0 1px #f2b705;font:800 12px/1.1 Rubik,sans-serif;color:#fff;text-align:center;text-shadow:0 1px 2px #000;background:linear-gradient(90deg,rgba(242,183,5,.9) var(--p,0%),rgba(0,0,0,.6) var(--p,0%))}
+#mapPct small{font-size:9px;font-weight:700;opacity:.85}
+#mini.hide~#mapPct{display:none}
+#damageBox{margin:2px auto 8px;max-width:300px}
+#damageHead{font:800 15px Rubik,sans-serif;color:#fff;margin-bottom:4px}#damageHead b{color:#ffd565;font-size:20px}
+#damageBar{position:relative;height:9px;border-radius:5px;background:rgba(0,0,0,.45);overflow:hidden}
+#damageFill{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#f2b705,#ff7a2a)}
+#damageBar span{position:absolute;top:0;bottom:0;width:2px;background:rgba(255,255,255,.55)}
 @media(prefers-reduced-motion:no-preference){#damageMeter.earned{animation:cashPulse .7s ease-out}}
 @keyframes cashPulse{0%{color:white;text-shadow:0 0 9px gold}}
 </style>
@@ -718,6 +727,7 @@ body #toast{top:auto!important;bottom:calc(max(18px,env(safe-area-inset-bottom))
 <div id="coach" class="hide" role="status" aria-live="polite"><span id="coachIcon"></span><span id="coachText"></span></div>
 <div id="cameraTools">
   <button id="mini" class="hide" type="button" aria-label="Minimapa, dotknij aby powiększyć"><canvas id="miniC" width="200" height="200"></canvas></button>
+  <span id="mapPct" aria-live="off"><span id="mapPctN">0%</span> <small>mapy</small></span>
   <button id="camToggle" aria-label="Kamera" aria-controls="cameraControls" aria-expanded="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 7h5l2-3h6l2 3h5v13H2Z"/><circle cx="12" cy="13" r="4"/></svg></button>
   <div id="cameraControls"  role="group" aria-label="Sterowanie kamerą">
     <button id="rotL" class="hide" type="button" aria-label="Obróć kamerę w lewo">⟲</button>
@@ -858,6 +868,7 @@ body #toast{top:auto!important;bottom:calc(max(18px,env(safe-area-inset-bottom))
     <h2 id="rank" tabindex="-1">Koniec rundy</h2>
     <p id="netResult" class="net-result hide"></p>
     <dl class="round-score"><dt>Szkody</dt><dd id="eScore">0 zł</dd></dl>
+    <div id="damageBox"><div id="damageHead"><b id="damagePct">0%</b> mapy zniszczone</div><div id="damageBar"><i id="damageFill"></i><span style="left:25%"></span><span style="left:50%"></span><span style="left:75%"></span><span style="left:95%"></span></div></div>
     <div class="end-visuals">
       <canvas class="round-hero hide" id="roundHero" width="360" height="144" aria-label="Kadr z rundy"></canvas>
       <button class="route-link hide" id="showRoute" type="button" aria-label="Trasa dzika, dotknij, żeby powiększyć"><canvas id="endRoute" width="300" height="300"></canvas><span>Trasa dzika</span></button>
@@ -8057,8 +8068,9 @@ for(const [names,d] of [
  ['Robot|Złoty Dzik|Stadion Narodowy|Diabelski młyn|Smok Wawelski','M0 -10L3 -3L10 -3L5 2L6 9L0 5L-6 9L-5 2L-10 -3L-3 -3Z']
 ])for(const name of names.split('|'))landmarks.set(name,new Path2D(d));
 let miniT=0;
+function updMapPct(){const pc=demoPct(),el=$('mapPct');if(el._pc===pc)return;el._pc=pc;$('mapPctN').textContent=pc+'%';el.style.setProperty('--p',pc+'%');}
 function updMini(dt){
- miniT-=dt;if(miniT>0)return;miniT=0.12;mH=isDemo()?82*DX():worldHalf();mk=MS/(2*mH);
+ miniT-=dt;if(miniT>0)return;miniT=0.12;updMapPct();mH=isDemo()?82*DX():worldHalf();mk=MS/(2*mH);
  const RZ=$('mini').classList.contains('big')?1.25:2.3;mctx.setTransform(1,0,0,1,0,0);mctx.fillStyle='#3a4a3a';mctx.fillRect(0,0,MS,MS);mctx.translate(MS/2,MS/2);mctx.scale(RZ,RZ);mctx.rotate(camYaw);mctx.translate(-mpx(P.x),-mpx(P.z));
  mctx.drawImage(mapId==='rejs'?miniLiner:mapId==='nowyjork'?miniNY:mapId==='chiny'?miniCN:mapId==='magia'?miniMagic:mapId==='japonia'?miniTokyo:mapId==='francja'?miniBgFrance:mapId==='egipt'?miniBgEgypt:mapId==='zakopane'?miniBgZak:mapId==='morze'?miniBgSea:mapId==='port'?miniBgPort:mapId==='poznan'?miniBgPoz:mapId==='krakow'?miniBgKrk:mapId==='warszawa'?miniBgWaw:mapId==='mega'?miniBgMega:miniBg,0,0);
  if(mapId==='chiny'&&floodCN.open){
@@ -9036,7 +9048,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1214005319';
+const BUILD='1214010142';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -9294,7 +9306,8 @@ function endGame(){coachHide();if(coach.on&&coach.step>=3)coach.on=false;
  updateMapRewards(true);
  const coins=roundFree?0:Math.round(score/100)+rewardCoins;
  $('damageBonus').hidden=roundFree||NET.on;
- $('damageBonus').textContent='Zniszczono '+demoPct()+'% mapy · '+(rewardCoins?'w tym +'+rewardCoins+' monet premii':'pierwsza premia od 25%');
+ $('damageBonus').textContent=rewardCoins?'W tym +'+rewardCoins+' monet premii za zniszczenia':'Pierwsza premia za zniszczenie 25% mapy';
+ {const pc=demoPct();$('damagePct').textContent=pc+'%';$('damageFill').style.width=pc+'%';}
  $('eCoins').textContent='+'+fmt(coins);
  if(coins>0)updateWallet(()=>{
   wallet.coins=Math.min(Number.MAX_SAFE_INTEGER,wallet.coins+coins);

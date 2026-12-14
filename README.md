@@ -362,3 +362,4 @@ Lokalny mnożnik EXP to 1,25. Zdobyte doświadczenie przechodzi na pasek w tempi
 - Więcej celów: trzeci rząd leżaków (30), szalupy wzdłuż całej burty (14), drugi rząd stołów w kasynie (16). Misje wymagają więcej: 12 leżaków, 8 parasoli, 5 barów, 6 szalup, 8 stołów, 8 stolików.
 - Balans: wolniejsze rośnięcie na statku (wcześniej najszybsze ze wszystkich map) i 140 s na start zamiast 160 s.
 - Tokio: neony, szyldy MANGA/GAME, okna wieżowców, automaty, lampiony i pagoda świecą ruchomymi kolorami (`animateTokyoNeons`). Kolory biegną po szyldach, napisy zapalają się litera po literze, po wieżowcach jedzie fala jasnych pięter, a stare świetlówki czasem się zająkną. Przy ograniczonym ruchu kolory stoją.
+- Procent zniszczenia mapy: w trakcie gry plakietka pod radarem (wypełnia się na złoto, `updMapPct` razem z radarem co 0,12 s), a na ekranie końca rundy duży napis „X% mapy zniszczone” z paskiem i znacznikami premii 25/50/75/95%.
