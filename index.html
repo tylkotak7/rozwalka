@@ -6532,6 +6532,36 @@ const eyeFlare=(()=>{
 // Mina tornada sterowana z gry: chrupanie przy wciąganiu, radość przy combo, zawroty po złapaniu, wzrok w stronę skrętu.
 const stormFace={chomp:0,happy:0,dizzy:0,look:0};
 const mistTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,2,32,32,31);r.addColorStop(0,'rgba(255,255,255,.95)');r.addColorStop(.55,'rgba(255,255,255,.45)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);})();
+// Wspólne dla gry, garażu i menu. Ścięte rogi nawiązują do klocków leja.
+const stormEyeMaps=(()=>{
+ function tile(draw){
+  const c=document.createElement('canvas');c.width=c.height=128;
+  const g=c.getContext('2d');
+  function shape(inset,cut,fill){
+   const a=inset,b=128-a;
+   g.beginPath();g.moveTo(a+cut,a);g.lineTo(b-cut,a);g.lineTo(b,a+cut);g.lineTo(b,b-cut);
+   g.lineTo(b-cut,b);g.lineTo(a+cut,b);g.lineTo(a,b-cut);g.lineTo(a,a+cut);g.closePath();
+   g.fillStyle=fill;g.fill();
+  }
+  draw(g,shape);
+  const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;return texture;
+ }
+ const white=tile((g,shape)=>{
+  shape(1,21,'#140f21');shape(11,16,'#a8b8da');
+  const light=g.createLinearGradient(0,20,0,110);
+  light.addColorStop(0,'#c6d3e6');light.addColorStop(.38,'white');light.addColorStop(1,'#fff6dc');
+  shape(12,15,light);
+ });
+ const iris=tile((g,shape)=>{
+  const glass=g.createLinearGradient(0,10,0,116);
+  glass.addColorStop(0,'#454565');glass.addColorStop(.78,'white');glass.addColorStop(1,'#bbc7df');
+  shape(1,27,glass);
+ });
+ const pupil=tile((g,shape)=>{
+  shape(0,24,'#0c0a1c');g.fillStyle='white';g.fillRect(6,7,49,43);g.fillRect(86,84,20,20);
+ });
+ return {white,iris,pupil};
+})();
 function createStorm(){
  const root=new THREE.Group(),cube=new THREE.BoxGeometry();
  const cloud=new THREE.InstancedMesh(cube,new THREE.MeshLambertMaterial({transparent:true,opacity:.58,depthWrite:false}),288);
@@ -6549,28 +6579,28 @@ function createStorm(){
  const haloMat=new THREE.SpriteMaterial({map:eyeFlare,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false});
  // Oczy z klocków: ciemny obrys, białko z zaokrąglonymi rogami, kolorowa tęczówka, źrenica z dwoma odblaskami,
  // brew i powieka. Na Wirze brwi ściągają się, powieka opada, tęczówka świeci, a źrenica robi się szparką.
- const white=new THREE.MeshBasicMaterial({color:0xfbf8f2}),shine=new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false});
- const irisMat=new THREE.MeshBasicMaterial({toneMapped:false}),lidMat=new THREE.MeshBasicMaterial({color:0x6f6680});
- const pupils=[],sockets=[],irises=[],brows=[],lids=[],halos=[],slits=[];
+ const plane=new THREE.PlaneGeometry();
+ const enamel=map=>new THREE.MeshBasicMaterial({map,alphaTest:.45,toneMapped:false,side:THREE.DoubleSide});
+ const white=enamel(stormEyeMaps.white),irisMat=enamel(stormEyeMaps.iris),dark=enamel(stormEyeMaps.pupil);
+ function layer(parent,material,w,h,z){
+  const m=new THREE.Mesh(plane,material);m.position.z=z;m.scale.set(w,h,1);parent.add(m);return m;
+ }
+ const pupils=[],sockets=[],brows=[],halos=[],slits=[];
  for(const sign of [-1,1]){
   const eye=new THREE.Group();
-  eyes.add(eye);sockets.push(eye);eye.position.set(sign*.36,.035,0);eye.rotation.y=sign*.25;
-  part(eye,ink,0,0,-.01,.36,.47,.04);part(eye,ink,0,0,-.01,.43,.38,.04);
-  part(eye,white,0,0,.02,.3,.41,.05);part(eye,white,0,0,.02,.37,.33,.05);
-  const look=new THREE.Group();look.position.z=.05;eye.add(look);irises.push(look);
-  part(look,irisMat,0,0,0,.19,.23,.02);part(look,irisMat,0,0,0,.23,.17,.02);
-  const pupil=part(look,ink,0,0,.012,.11,.14,.02);slits.push(pupil);
-  part(look,shine,-.045,.055,.025,.055,.06,.01);part(look,shine,.04,-.045,.025,.028,.03,.01);
-  pupils.push(look);
-  const lid=part(eye,lidMat,0,.36,.07,.46,.2,.03);lids.push(lid);
-  const brow=new THREE.Group();brow.position.set(0,.33,.08);eye.add(brow);brows.push(brow);
-  part(brow,ink,0,0,0,.36,.075,.03);
+  eyes.add(eye);sockets.push(eye);eye.position.set(sign*.342,.045,0);eye.rotation.y=sign*.19;
+  layer(eye,white,.485,.49,.038);
+  const look=layer(eye,irisMat,.283,.302,.048);pupils.push(look);
+  slits.push(layer(look,dark,.68,.71,.009));
+  const brow=new THREE.Group();brow.position.set(0,.27,.078);eye.add(brow);brows.push(brow);
+  part(brow,ink,0,0,0,.393,.082,.026);
+  part(brow,ink,sign*.204,-.018,0,.076,.055,.025).rotation.z=-sign*.39;
   const halo=new THREE.Sprite(haloMat);halo.visible=false;halo.position.z=.095;halo.scale.set(1.05,.94,1);eye.add(halo);halos.push(halo);
  }
  const mouth=new THREE.Group();mouth.position.y=-.32;face.add(mouth);
  // Miękka mgła wewnątrz leja: wygładza kanciaste zwoje.
  const mist=[];for(let i=0;i<14;i++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:mistTex,transparent:true,depthWrite:false,opacity:.3}));root.add(sp);mist.push(sp);}
- let blinkAt=2,blinkT=0;
+ let blinkAt=2;
  part(mouth,ink,0,.045,-.02,.52,.155,.08);
  part(mouth,ink,0,-.062,-.02,.36,.115,.08);
  part(mouth,tongue,-.035,-.054,.035,.26,.12,.04);
@@ -6579,7 +6609,7 @@ function createStorm(){
   const next=stormSkins.find(c=>c.id===id)||stormSkins[0];if(next===skin)return;
   skin=next;colors=skin.colors.map(c=>new THREE.Color(c));dirty=true;
   haloMat.color.setHex(next.id==="magma"?0xff6a14:next.id==="frost"?0x39eaff:0xffc548);
-  lidMat.color.copy(colors[2]).lerp(colors[3],.4);
+
  }
  equip('storm');
  // Trzy łańcuchy chmur. Środkowy obraca się pod prąd.
@@ -6651,8 +6681,7 @@ function createStorm(){
   }
   face.position.applyAxisAngle(tiltAxis,-tilt);face.rotation.x=-pitch;
   dirty=false;
-  eyes.scale.y=power?.75:1-.94*Math.pow(Math.max(0,Math.cos(t*1.91)),100);
-  sockets[0].rotation.z=0;sockets[1].rotation.z=0;
+  eyes.scale.y=power?.82:1;
   mouth.scale.set(power?.9:1,power?1.66:1,1);
   // Tęczówka: spokojny kolor skórki, a na Wirze jaskrawy i świecący.
   irisMat.color.setHex(power?(skin.id==='magma'?0xffe14a:skin.id==='frost'?0xbffcff:0xff3d35):(skin.id==='magma'?0xff8a1c:skin.id==='frost'?0x29d9ff:0x4f8dff));
@@ -6661,26 +6690,30 @@ function createStorm(){
    const m=mist[i];m.material.color.copy(mc);m.position.set(drift*h+curl*Math.sin(h*5.45)+Math.cos(a)*r,.3+5.2*h,Math.sin(a)*r);m.position.applyAxisAngle(tiltAxis,-tilt);
    const sc=(.45+1.6*h**1.2)*boost*(1+.08*Math.sin(t*3+i));m.scale.set(sc*1.4,sc*1.1,1);m.material.opacity=(.18+.2*h)*(detail?1:.7);}}
   if(!power){const F=stormFace;
-   if(t>blinkAt){blinkT=.14;blinkAt=t+1.6+Math.random()*3.2;}if(blinkT>0)blinkT-=1/60;
-   const squint=1-.45*F.happy;eyes.scale.y=(blinkT>0?.08:1)*squint;
+   if(t>blinkAt+.16)blinkAt=t+1.6+Math.random()*3.2;
+   const blink=1-THREE.MathUtils.smoothstep(Math.abs(t-blinkAt-.08),0,.08);
+   eyes.scale.y=(1-.91*blink)*(1-.29*F.happy);
    mouth.scale.set(1+.15*F.chomp+.38*F.happy,1+.95*F.chomp*Math.abs(Math.sin(t*15))+.25*F.happy,1);mouth.position.y=-.32+.03*F.happy;
    for(let i=0;i<2;i++){const p=pupils[i],d=F.dizzy,sign=i?1:-1;
     // Wzrok w stronę skrętu, kręcące się oczy po złapaniu, a co jakiś czas szybkie spojrzenie w bok.
     const dart=Math.sin(t*.7+1.3)>.93?.05*Math.sign(Math.sin(t*.31)):0;
-    p.position.x=THREE.MathUtils.clamp(.06*F.look+dart+.06*d*Math.cos(t*11+i*3.1),-.075,.075);
-    p.position.y=-.015+.03*F.happy+.06*d*Math.sin(t*11+i*3.1);
+    p.position.x=THREE.MathUtils.clamp(.049*F.look+dart-.031*sign+.048*d*Math.cos(t*11+i*3.1),-.06,.06);
+    p.position.y=-.009+.024*F.happy+.038*d*Math.sin(t*11+i*3.1);
     // Brwi: unoszą się przy radości, przy zawrotach falują.
-    brows[i].position.y=.33+.05*F.happy+.03*F.chomp;brows[i].rotation.z=sign*(.12*F.happy)+.25*d*Math.sin(t*7+i*2);
-    lids[i].position.y=.4;slits[i].scale.set(.11,.14,.02);}
+    brows[i].position.y=.265+.056*F.happy+.035*F.chomp+.017*sign*Math.sin(t*2);
+    brows[i].rotation.z=sign*(.15-.31*F.happy)+.25*d*Math.sin(t*7+i*2);
+   }
    face.rotation.z+=.12*F.dizzy*Math.sin(t*9);}
   for(let i=0;i<2;i++){
-   halos[i].visible=power;lids[i].visible=power;
-   sockets[i].scale.x=power?1.18:1;
-   if(power){const sign=i?1:-1;
-    // Złość: brwi w dół do środka, powieka przykrywa górę oka, źrenica jak szparka.
-    brows[i].position.y=.25;brows[i].rotation.z=-sign*.5;lids[i].position.y=.22;lids[i].rotation.z=-sign*.32;
-    slits[i].scale.set(.042,.175,.02);pupils[i].position.set(0,-.03,pupils[i].position.z);}
-   else lids[i].rotation.z=0;
+   const sign=i?1:-1;
+   halos[i].visible=power;
+   sockets[i].scale.x=power?1.08:1;
+   sockets[i].rotation.z=power?sign*.23:0;
+   slits[i].scale.set(power?.41:.68,power?.81:.71,1);
+   if(power){
+    brows[i].position.y=.186;brows[i].rotation.z=sign*.21;
+    pupils[i].position.set(-sign*.032,-.023,.048);
+   }
   }
  }
  return {root,equip,animate};
