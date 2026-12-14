@@ -277,7 +277,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #hud #combo{text-shadow:1px 2px 2px #000,0 0 8px currentColor;transition:color .18s}
 #cameraTools{position:fixed;right:max(10px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 101px);display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}
 #cameraTools #mini{position:static;pointer-events:auto}
-#mini.hide~#camToggle,#cameraControls:not(.open){display:none}
+#mini.hide~.pct-row,#cameraControls:not(.open){display:none}
+.pct-row{display:flex;align-items:center;gap:6px;pointer-events:none}
 #camToggle{pointer-events:auto;width:42px;height:42px;border:1px solid #ba9961;border-radius:11px;background:#1e1e20ed;color:#ffe4a3;display:grid;place-items:center;padding:0}
 #camToggle[aria-expanded=true]{background:#704719}
 #cameraControls{position:absolute;bottom:1px;right:49px;display:flex;gap:4px;pointer-events:none}
@@ -683,7 +684,6 @@ body #toast{top:auto!important;bottom:calc(max(18px,env(safe-area-inset-bottom))
 /* Procent zniszczonej mapy: plakietka pod radarem i pasek na ekranie końca rundy. */
 #mapPct{pointer-events:none;min-width:58px;padding:3px 8px;border-radius:10px;border:2px solid #1d1b19;box-shadow:0 0 0 1px #f2b705;font:800 12px/1.1 Rubik,sans-serif;color:#fff;text-align:center;text-shadow:0 1px 2px #000;background:linear-gradient(90deg,rgba(242,183,5,.9) var(--p,0%),rgba(0,0,0,.6) var(--p,0%))}
 #mapPct small{font-size:9px;font-weight:700;opacity:.85}
-#mini.hide~#mapPct{display:none}
 #damageBox{margin:2px auto 8px;max-width:300px}
 #damageHead{font:800 15px Rubik,sans-serif;color:#fff;margin-bottom:4px}#damageHead b{color:#ffd565;font-size:20px}
 #damageBar{position:relative;height:9px;border-radius:5px;background:rgba(0,0,0,.45);overflow:hidden}
@@ -751,8 +751,8 @@ body #toast{top:auto!important;bottom:calc(max(18px,env(safe-area-inset-bottom))
 <div id="coach" class="hide" role="status" aria-live="polite"><span id="coachIcon"></span><span id="coachText"></span></div>
 <div id="cameraTools">
   <button id="mini" class="hide" type="button" aria-label="Minimapa, dotknij aby powiększyć"><canvas id="miniC" width="200" height="200"></canvas></button>
-  <span id="mapPct" aria-live="off"><span id="mapPctN">0%</span> <small>mapy</small></span>
-  <button id="camToggle" aria-label="Kamera" aria-controls="cameraControls" aria-expanded="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 7h5l2-3h6l2 3h5v13H2Z"/><circle cx="12" cy="13" r="4"/></svg></button>
+  <div class="pct-row"><span id="mapPct" aria-live="off"><span id="mapPctN">0%</span> <small>mapy</small></span>
+  <button id="camToggle" aria-label="Kamera" aria-controls="cameraControls" aria-expanded="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 7h5l2-3h6l2 3h5v13H2Z"/><circle cx="12" cy="13" r="4"/></svg></button></div>
   <div id="cameraControls"  role="group" aria-label="Sterowanie kamerą">
     <button id="rotL" class="hide" type="button" aria-label="Obróć kamerę w lewo">⟲</button>
     <button id="zoom" class="hide" type="button" aria-label="Zmień przybliżenie kamery">1x</button>
@@ -9070,32 +9070,14 @@ function gainPoints(value){
  $('gain').hidden=false;
  $('gain').textContent='+'+fmt(gainTotal)+' zł'+(gainCount>1?' · ×'+gainCount:'');
 }
-// Progi dotyczą całej rundy. Wypłata trafia do istniejącej transakcji portfela.
-const mapRewards=[[25,25],[50,50],[75,100],[95,250]];
-let rewardTier=0,rewardCoins=0,lastDamagePct=-1,damagePoll=0;
-function resetMapRewards(){
- rewardTier=rewardCoins=damagePoll=0;lastDamagePct=-1;
- $('damageMeter').hidden=roundFree||NET.on;
- $('damageMeter').classList.remove('earned');
-}
+// Premia za zniszczenia: 1000 zł za każdy procent mapy (100% = 100 000 zł), doliczana do wyniku na końcu rundy.
+// Bez premii w trybie swobodnym i online. Monety liczą się potem normalnie z wyniku.
+const DAMAGE_ZL=1000;let damageBonusZl=0,rewardCoins=0;
+function resetMapRewards(){damageBonusZl=0;rewardCoins=0;$('damageMeter').hidden=true;}
 function updateMapRewards(final=false){
- if(roundFree||NET.on)return;
- if(!final&&clock<damagePoll)return;
- damagePoll=clock+.15;
- const pct=demoPct();
- if(pct===lastDamagePct)return;
- lastDamagePct=pct;
- const before=rewardCoins;
- while(rewardTier<mapRewards.length&&pct>=mapRewards[rewardTier][0]){
-  rewardCoins+=mapRewards[rewardTier++][1];
- }
- const next=mapRewards[rewardTier],meter=$('damageMeter');
- meter.textContent=(isDemo()?'Premia':pct+'% mapy')+' · '+(next?next[0]+'% → +'+next[1]+' monet':'+'+rewardCoins+' monet ✓');
- if(!final&&before!==rewardCoins){
-  meter.classList.remove('earned');void meter.offsetWidth;meter.classList.add('earned');
-  toast(mapRewards[rewardTier-1][0]+'% mapy! +'+(rewardCoins-before)+' monet');
-  ring(990,.12,.17);
- }
+ if(!final)return;
+ if(roundFree||NET.on){damageBonusZl=0;return;}
+ damageBonusZl=demoPct()*DAMAGE_ZL;score+=damageBonusZl;
 }
 
 // Przelot omija pętlę fizyki. Nie zmienia zegara, kierunku ani wyboru kamery.
@@ -9209,7 +9191,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1214012545';
+const BUILD='1214013616';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -9461,13 +9443,13 @@ function endGame(){coachHide();if(coach.on&&coach.step>=3)coach.on=false;
  $('showRoute').classList.toggle('hide',mode!=='dzik'||routeCount<2);if(mode==='dzik'&&routeCount>=2){drawRoute($('endRoute'),2);setTimeout(()=>animateRoute($('endRoute')),350);}
  state='end';stopInput();syncAudio();syncGameplay();
  hideRoundUi();if(!roundFree&&mode==='dzik'&&boss.won&&mapId==='warszawa')setTimeout(()=>{if(state==='end'&&mapId==='warszawa')showStory('outro');},700);
+ updateMapRewards(true);
  const ranks=mode==='dzik'?['Prosiaczek','Dzik z lasu','Postrach osiedla','Burmistrz rozwałki','Legenda powiatu']:['Wietrzyk','Wichura','Trąba','Huragan','Kataklizm'];
  $('rank').textContent=ranks[Math.min(4,Math.floor(Math.log2(1+score/1500)))];
  const roundScore=Math.round(score);
- updateMapRewards(true);
  const coins=roundFree?0:Math.round(score/100)+rewardCoins;
  $('damageBonus').hidden=roundFree||NET.on;
- $('damageBonus').textContent=rewardCoins?'W tym +'+rewardCoins+' monet premii za zniszczenia':'Pierwsza premia za zniszczenie 25% mapy';
+ $('damageBonus').textContent='Premia za '+demoPct()+'% mapy: +'+fmt(damageBonusZl)+' zł';
  {const pc=demoPct();$('damagePct').textContent=pc+'%';$('damageFill').style.width=pc+'%';}
  $('eCoins').textContent='+'+fmt(coins);
  if(coins>0)updateWallet(()=>{
