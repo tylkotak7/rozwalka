@@ -2682,7 +2682,6 @@ const groundNY=new THREE.Group();groundNY.visible=false;scene.add(groundNY);
  plane(28,6,0,0,0xc23a3a,.02,'stone');
  plane(56,38,34,41,0x5d9a4a,.012,'grass');pond(groundNY,36,.07,38,12,8,0x58b9c9,0x1b4779);
  groundTarget=prev;}
-decorRing(groundNY,{r:14,seed:83,houses:120,trees:40,treeH:4,walls:[0x8a6a5a,0x9a8a7a,0x6a7a8a,0xb0a090,0x5a5a6a],roofs:[0x3a3a42,0x4a4a52],leaves:[0x4f8a46],hedge:0x4a5a4a,tall:true});
 const groundTokyo=new THREE.Group();groundTokyo.visible=false;scene.add(groundTokyo);
 {
  const prev=groundTarget;groundTarget=groundTokyo;
@@ -3267,6 +3266,7 @@ function kolumnaZygmunta(x0,z0){const o=obj('Kolumna Zygmunta',3,6,0.3);o.topple
  for(let j=26;j<28;j++)for(let i=0;i<4;i++)for(let k=0;k<4;k++)put(o,x0,z0,i,j,k,paint(0xc8b890,PLASTER));
  for(let j=28;j<32;j++)for(const[i,k]of[[1,1],[2,1],[1,2],[2,2]])put(o,x0,z0,i,j,k,paint(j===31?0xffd24a:0x5a7a5a,METAL));put(o,x0,z0,3,30,1,paint(0x5a7a5a,METAL));put(o,x0,z0,3,31,1,paint(0x5a7a5a,METAL));put(o,x0,z0,3,32,1,paint(0xffd24a,METAL));}
 function wiezowiecWaw(x0,z0,h,name){const w=10,d=10,o=obj(name,5,4,0.3);
+ if(mapId==='nowyjork')o.nyHeight=h;
  box(o,x0,z0,w,h,d,(i,j,k)=>{if(j===h-1)return paint(0x3a3f45,METAL);const e=(i===0||i===w-1)?k:i;if(e%3===0)return paint(0x6b7480,METAL);return (j+e)%7===0?paint(0xffe2a0,LIGHT):paint(0x5a8ab0,GLASS);},true);
  for(let j=h;j<h+8;j++)put(o,x0,z0,5,j,5,paint(j===h+7?0xff3a3a:0xd8d8d8,j===h+7?LIGHT:METAL));}
 function kioskRuchu(x0,z0){const o=obj('Kiosk Ruchu',1,8,0.4);box(o,x0,z0,4,4,4,(i,j,k)=>{if(j===3)return paint(0xd8202e,PLASTER);if(k===3&&j===1&&i>0&&i<3)return paint(0xfff1b0,LIGHT);return paint(j===2?0xf2f2f2:0x2f6fa8,METAL);},false);}
@@ -4378,6 +4378,7 @@ function nyFoodTruck(x0,z0){const o=obj('Food truck',2,8,.4),c=pick([0xd8202e,0x
 // Nowy Jork: animujemy wyłącznie kolory istniejących klocków. Współrzędne
 // ekranu są lokalne, więc brakujący piksel pozostaje dziurą po uderzeniu.
 const nySigns=[],nyTint=new THREE.Color();
+const nyRoomTime={value:0};
 let nyTick=-1,nyShine=null;
 const nyHeart=[12,30,15,30,12];
 const nyAds=[0xff257b,0x24cdff,0xff9832,0x49efb1,0x955aff];
@@ -4419,7 +4420,7 @@ function resetNYSigns(){
  const kinds={'Bilbord':'ad','Sygnalizator':'signal','Delikatesy':'shop','Biurowiec':'office'};
  for(const o of objs){
   const kind=o.nyPanel?'tower':kinds[o.name];
-  if(!kind||!o.ids.length)continue;
+  if(!kind||!o.ids.length||kind==='office'&&o.skins)continue;
   const first=o.ids[0],x0=vx[first],z0=vz[first],cells=[];
   let width=0;
   for(const id of o.ids){
@@ -4453,6 +4454,7 @@ function animateNYSigns(){
  if(tick===nyTick)return;
  nyTick=tick;
  const t=reducedMotion.matches?0:tick,attr=stat.instanceColor;
+ nyRoomTime.value=Math.floor(t/12);
  let pools=0,changed=false;
  for(const sign of nySigns){
   const {kind,o,cells,phase}=sign;
@@ -4609,10 +4611,11 @@ function nyEmpire(cx,cz){const o=obj('Empire State Building',6,5,.3);o.toppleAt=
   for(let j=114;j<128;j++)put(o,x0,z0,1,j,1,paint(j===127?0xff3a3a:0xc8ccd2,j===127?LIGHT:METAL));}
  nightLight(o,cx,40,cz+8,0xfff0c8,false);}
 function nyLedTower(x0,z0,h){const W=12,D=10,o=obj('Wieżowiec',5,4,.3),cs=[0xff3aa8,0x3ad8ff,0xffd24a,0x5aff8a,0xff5a3a,0xa85aff,0xffffff];
- o.nyPanel=true;
+ o.nyPanel=true;o.nyHeight=h;
  box(o,x0,z0,W,h,D,(i,j,k)=>{if(j===h-1)return paint(0x2a2a30,METAL);if(j>2&&j<22&&(k===D-1||i===W-1)){const b=((i>>2)+(j>>2)+(k>>2))%cs.length;return paint(cs[b],LIGHT);}const e=(i===0||i===W-1)?k:i;return e%3===0?paint(0x4a4f58,METAL):paint(0x3a5a7a,GLASS);},true);
  nightLight(o,x0+W*S/2,8,z0+D*S+1,0xff8ad8,false);}
 function nyMidrise(x0,z0,h){const W=12,D=12,o=obj('Biurowiec',4,4,.33),c=pick([0xc8b89a,0xa89a8a,0x8a9aa8,0xb8a898,0x9a8a7a,0xd8c8b0]),win=pick([0x2a3550,0x3a4a5a,0x2a4a6a]);
+ if(mapId==='nowyjork')o.nyHeight=h;
  box(o,x0,z0,W,h,D,(i,j,k)=>{if(j===h-1)return paint(0x4a4a50,BRICK);if(j===h-2)return paint(0xe0d8c8,PLASTER);if(j<2)return paint(0x5a5a62,BRICK);const e=(i===0||i===W-1)?k:i;if(j%3!==0&&e%3!==0)return Math.random()<.22?paint(0xffe0a0,LIGHT):paint(win,GLASS);return paint(c,BRICK);},true);
  for(const[i,k]of[[2,2],[3,2],[2,3],[3,3]])for(let j=h;j<h+2;j++)put(o,x0,z0,i,j,k,paint(0x9aa0a8,METAL));
  if(Math.random()<.6){for(const[i,k]of[[7,7],[10,7],[7,10],[10,10]])for(let j=h;j<h+3;j++)put(o,x0,z0,i,j,k,paint(0x3a3a40,METAL));for(let j=h+3;j<h+7;j++)for(let i=7;i<11;i++)for(let k=7;k<11;k++){if(i>7&&i<10&&k>7&&k<10&&j<h+6)continue;put(o,x0,z0,i,j,k,paint(j%2?0x8a6040:0x6a4a30,WOOD));}}}
@@ -5526,15 +5529,17 @@ function cityMaterial(){
 // Łączenie detali w jedną geometrię na model. Części o tym samym kluczu współdzielą bufory.
 function cityModel(key,draw){
  if(!cityModels.has(key)){
+  const cuts=key.startsWith('ny:')?[]:null;
   const pos=[],rgb=[],uv=[],indices=[],color=new THREE.Color(),point=new THREE.Vector3();
   const cube=new THREE.BoxGeometry(),ball=new THREE.IcosahedronGeometry(1,key.startsWith('tree')?0:1),wheel=new THREE.CylinderGeometry(1,1,1,16);
-  function part(x,y,z,w,h,d,c,tile=0,turn=0,geo=cube,roll=0){
+  function part(x,y,z,w,h,d,c,tile=0,turn=0,geo=cube,roll=0,anchor=[]){
    const base=pos.length/3,attr=geo.attributes,cs=Math.cos(turn),sn=Math.sin(turn);
    color.setHex(c);
    for(let i=0;i<attr.position.count;i++){
     point.fromBufferAttribute(attr.position,i);point.set(point.x*w,point.y*h,point.z*d);
     if(roll)point.applyAxisAngle(new THREE.Vector3(0,0,1),roll);
     pos.push(x+cs*point.x+sn*point.z,y+point.y,z+cs*point.z-sn*point.x);
+    if(cuts)cuts.push(anchor[0]??pos.at(-3),anchor[1]??pos.at(-2),anchor[2]??pos.at(-1),anchor[3]||0);
     rgb.push(color.r,color.g,color.b);
     uv.push((tile+.015+.97*(attr.uv.getX(i)%1.001))/tileCount,.015+.97*attr.uv.getY(i));
    }
@@ -5544,6 +5549,7 @@ function cityModel(key,draw){
   draw(part,ball,wheel);
   const geom=new THREE.BufferGeometry();
   for(const [name,data,size] of [['position',pos,3],['color',rgb,3],['uv',uv,2]])geom.setAttribute(name,new THREE.Float32BufferAttribute(data,size));
+  if(cuts)geom.setAttribute('nyAnchor',new THREE.Float32BufferAttribute(cuts,4));
   geom.setIndex(indices);geom.computeVertexNormals();cityModels.set(key,geom);
  }
  const mesh=new THREE.Mesh(cityModels.get(key),cityMaterial());mesh.castShadow=mesh.receiveShadow=true;
@@ -5595,12 +5601,22 @@ function cityGraphics(options={}){
    }
   });
  }
- function sedan(col){
-  return model('sedan'+col,(p,ball,wheel)=>{
+ function sedan(col,taxi=false){
+  return model((taxi?'cab':'sedan')+col,(p,ball,wheel)=>{
    p(0,.51,0,1.88,.42,4.14,col);
    p(0,.83,0,.99,.42,2.15,col,0,0,ball);
    p(0,1.02,-.16,.89,.64,1.52,palette.windshield,0,0,ball);
    p(0,1.53,-.19,.73,.14,1.02,col,0,0,ball);
+   if(taxi){
+    p(0,1.77,-.2,.87,.23,.37,0xffedb5);
+    p(0,1.67,-.2,1.02,.08,.42,0x151820);
+    // Cztery litery na świetliku taksówki.
+    const letters=['111010010','010101111','101010101','111010111'];
+    for(let i=0;i<4;i++)for(let k=0;k<9;k++)if(letters[i][k]==='1')
+     p((i-1.5)*.188+(k%3-1)*.045,1.78+(1-Math.floor(k/3))*.055,-.007,.048,.057,.022,0x171e25);
+    for(const side of [-1,1])for(let n=0;n<10;n++)
+     p(.948*side,.59,(n-4.5)*.16,.025,.15,.16,n%2?0x15181e:0xfff9d3);
+   }
    p(0,.57,2.09,.94,.22,.07,0x15222a);
    for(const s of [-1,1]){
     p(s*.68,.73,2.06,.43,.16,.12,0xfff9d6);
@@ -5658,14 +5674,17 @@ function cityGraphics(options={}){
  return {palette,model,floor:cityFloor,car:sedan,tree:avenueTree,prop:avenueProp};
 }
 // Jedna kolumna 0,5 × 0,5 m na piksel. Sześć bitów odpowiada wysokościom w obrębie piętra.
-const paneCuts=new THREE.DataTexture(new Uint8Array(256*384),256,384,THREE.RedFormat);
-let floorSurface,floorDepth;
+// Aurora zachowuje małą maskę. NY: 23 × 23 zwykłe segmenty i 12 szerokich (podstawa Empire).
+const paneAtlas=(w,h)=>new THREE.DataTexture(new Uint8Array(w*h),w,h,THREE.RedFormat);
+const compactCuts=paneAtlas(256,384),cutMap={value:compactCuts},cutSize={value:new THREE.Vector2(256,384)};
+let metroCuts,paneCuts=compactCuts;
+let floorSurface,floorDepth,nySurface,nyDepth;
 function cutShader(shader){
- shader.uniforms.paneCuts={value:paneCuts};
+ shader.uniforms.paneCuts=cutMap;shader.uniforms.cutSize=cutSize;
  shader.vertexShader='attribute vec4 floorTile; varying vec3 localPane; varying vec4 tileInfo;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
   #include <begin_vertex>
   localPane=position;tileInfo=floorTile;`);
- shader.fragmentShader='uniform sampler2D paneCuts; varying vec3 localPane; varying vec4 tileInfo;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`
+ shader.fragmentShader='uniform vec2 cutSize; uniform sampler2D paneCuts; varying vec3 localPane; varying vec4 tileInfo;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`
   #include <clipping_planes_fragment>
   vec2 cell=clamp(floor(localPane.xz*2.),vec2(-tileInfo.z),vec2(tileInfo.z-1.));
   // Daszek i balkony zajmują oddzielne komórki przed ścianą.
@@ -5674,15 +5693,29 @@ function cutShader(shader){
    cell.y=sign(tileInfo.w)*(tileInfo.z+.5+(abs(tileInfo.w)>1.5?min(floor(outward),2.):0.))-.5;
   }
   float level=clamp(floor(localPane.y*2.),0.,5.);
-  if(tileInfo.y>=256.){
+  if(tileInfo.y>=cutSize.y-128.){
    // Osobne pola na dolną i górną część drzewa.
    float row=clamp(floor(localPane.y*2.),0.,11.);
    cell=clamp(floor(localPane.xz*2.+tileInfo.w),vec2(-5.),vec2(4.));
    cell.y+=12.*floor(row/6.);
    level=mod(row,6.);
   }else if(abs(tileInfo.w)>1.5&&outward>.48)level=4.;
-  float bits=floor(texture2D(paneCuts,(tileInfo.xy+cell+.5)/vec2(256.,384.)).r*255.+.5);
+  float bits=floor(texture2D(paneCuts,(tileInfo.xy+cell+.5)/cutSize).r*255.+.5);
   if(mod(floor(bits/exp2(level)),2.)>.5)discard;`);
+}
+// Pozycja otworu pochodzi z klocka pod detalem. Ramy, szkło i gzyms pękają razem.
+function nyCutShader(shader){
+ cutShader(shader);
+ shader.uniforms.nyRoomTime=nyRoomTime;
+ shader.vertexShader='attribute vec4 nyAnchor; uniform float nyRoomTime; varying float nyGlow;\n'+shader.vertexShader.replace('localPane=position;',`
+  localPane=nyAnchor.xyz;nyGlow=nyAnchor.w;
+  if(nyGlow<0.){
+   float room=dot(floorTile.xy,vec2(13.,7.))-nyGlow;
+   nyGlow=mod(nyRoomTime+room,13.+mod(room,11.))<4.?-1.:.09;
+  }`);
+ shader.fragmentShader='varying float nyGlow;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>',`
+  #include <emissivemap_fragment>
+  totalEmissiveRadiance+=nyGlow<0.?vec3(.95,.61,.27):diffuseColor.rgb*nyGlow;`);
 }
 function setupPanes(pool,skins){
  if(!floorSurface){
@@ -5691,6 +5724,13 @@ function setupPanes(pool,skins){
   floorSurface.onBeforeCompile=floorDepth.onBeforeCompile=cutShader;
  }
  pool.material=floorSurface;pool.customDepthMaterial=floorDepth;
+ if(pool.geometry.hasAttribute('nyAnchor')){
+  if(!nySurface){
+   nySurface=floorSurface.clone();nyDepth=floorDepth.clone();
+   nySurface.onBeforeCompile=nyDepth.onBeforeCompile=nyCutShader;
+  }
+  pool.material=nySurface;pool.customDepthMaterial=nyDepth;
+ }
  pool.geometry.setAttribute('floorTile',new THREE.InstancedBufferAttribute(Float32Array.from(skins.flatMap(s=>s.tile)),4));
 
 }
@@ -5704,14 +5744,14 @@ function chipPane(s,i){
   x=Math.floor(2*(dx*m[0]+dz*m[2])+s.tile[3]);
   z=Math.floor(2*(dx*m[8]+dz*m[10])+s.tile[3])+12*Math.floor(row/6);
  }
- paneCuts.image.data[(v+z)*256+u+x]|=1<<(row%6);
+ paneCuts.image.data[(v+z)*paneCuts.image.width+u+x]|=1<<(row%6);
  paneCuts.needsUpdate=true;
  if(--s.left===0){
   s.visible=false;s.pool.setMatrixAt(s.index,ZERO);s.pool.instanceMatrix.needsUpdate=true;
  }
 }
 // Zachowaj model odrywającego się piętra. Drobne odłamki korzystają z normalnej fizyki klocków.
-function cityPiece(o,i){return o.skin?.prop?o.skin:o.skins?.[Math.floor(vy[i]/3)];}
+function cityPiece(o,i){if(o.raw?.has(i))return;return o.skin?.prop?o.skin:o.skins?.[Math.floor(vy[i]/3)];}
 function carryPanes(c){
  const counts=new Map();
  for(const i of c.ids){
@@ -5764,8 +5804,11 @@ function fitSkins(){
   if(c.detail)for(const child of c.mesh.children)child.visible=(child===c.detail)===on;
  }
  if(!kit)return;
+ const metro=mapId==='nowyjork';
+ paneCuts=metro?(metroCuts??=paneAtlas(512,640)):compactCuts;
+ cutMap.value=paneCuts;cutSize.value.set(paneCuts.image.width,paneCuts.image.height);
  paneCuts.image.data.fill(0);paneCuts.needsUpdate=true;
- let tile=0,propIndex=0;
+ let tile=0,wide=0,propIndex=0;
  const batches=new Map();
  function attachModel(mesh,x,y,z,ids){
   mesh.position.set(x,y,z);mesh.updateMatrix();
@@ -5778,13 +5821,21 @@ function fitSkins(){
  const api={
   floors(o,{x,z,floors,make}){
    // Po wyczerpaniu atlasu pozostaw model voxelowy zamiast nakładać maski na inne obiekty.
-   if(tile+floors>81)return;
-   o.skins=Array.from({length:floors},(_,j)=>{
-    const {mesh,width,face}=make(j);
-    const floor=attachModel(mesh,x,3*j,z,o.ids.filter(i=>Math.floor(vy[i]/3)===j));
-    // Siatka 9 × 9 dla maksymalnie 81 pięter, po 28 × 28 kolumn z zapasem na daszki.
-    floor.tile=[(tile%9)*28+14,Math.floor(tile/9)*28+14,width,face];
-    tile++;floor.left=floor.ids.length;
+   const layers=Array.from({length:floors},(_,j)=>make(j));
+   const large=layers.filter(l=>l.width>11).length;
+   if(metro ? tile+floors-large>529||wide+large>12 : tile+floors>81)return;
+   const rows=layers.map(()=>[]);
+   for(const i of o.ids)if(!o.raw?.has(i))rows[Math.floor(vy[i]/3)]?.push(i);
+   o.skins=layers.map(({mesh,width,face},j)=>{
+    const floor=attachModel(mesh,x,3*j,z,rows[j]);
+    if(metro&&width>11){
+     floor.tile=[wide*40+20,482,width,face];wide++;
+    }else{
+     floor.tile=metro?[(tile%23)*22+11,Math.floor(tile/23)*20+10,width,face]
+                     :[(tile%9)*28+14,Math.floor(tile/9)*28+14,width,face];
+     tile++;
+    }
+    floor.left=floor.ids.length;
     return floor;
    });
   },
@@ -5792,7 +5843,7 @@ function fitSkins(){
   prop(o,mesh,x,z,tree,tint){
    const s=o.skin=attachModel(mesh,x,0,z,o.ids);
    s.prop=true;s.rotation=mesh.quaternion.clone();s.left=o.ids.length;
-   s.tile=[6+12*(propIndex%21),262+24*Math.floor(propIndex/21),5,tree ? .5:0];
+   s.tile=[6+12*(propIndex%21),paneCuts.image.height-122+24*Math.floor(propIndex/21),5,tree ? .5:0];
    propIndex++;
    for(const i of o.ids)stat.setColorAt(i,tc.setHex(tint(i)).multiplyScalar(tree ? .82:1));
   }
@@ -5854,8 +5905,157 @@ STYLE3_KITS.city3=cityKit({
  },
  background:outskirts
 });
+// Midtown. Przekroje [pierwszy rząd, koniec, szerokość, głębokość] w klockach.
+// Segment maski może przecinać dwa uskoki wieży, więc każdy dostaje własny obrys.
+const nyEmpireTiers=[[0,10,34,26],[10,60,26,20],[60,90,20,16],[90,102,14,12],[102,108,8,8],[108,114,4,4]];
+const nyChryslerTiers=[[0,50,14,14],[50,60,12,12],[60,66,10,10],[66,71,8,8],[71,76,6,6],[76,81,4,4],[81,86,2,2]];
+function nyFacade(o){
+ const first=o.ids[0],x0=vx[first]-.25,z0=vz[first]-.25;
+ let kind,w,d,h,tiers;
+ switch(o.name){
+  case 'Empire State Building':kind='empire';tiers=nyEmpireTiers;break;
+  case 'Chrysler Building':kind='chrysler';tiers=nyChryslerTiers;break;
+  case 'Wieżowiec':kind=o.nyPanel?'led':'glass';w=o.nyPanel?12:10;d=10;h=o.nyHeight;break;
+  case 'Biurowiec':kind='office';w=d=12;h=o.nyHeight;break;
+  case 'Kamienica z cegły':kind='brick';w=12;d=10;h=14;break;
+  case 'Delikatesy':kind='shop';w=8;d=6;h=8;break;
+  case 'Teatr na Broadwayu':kind='theatre';w=20;d=12;h=14;break;
+  case 'Bilbord':kind='ad';w=Math.round((o.x1-o.x0)*2);d=1;h=17;break;
+  default:return;
+ }
+ if(tiers){w=tiers[0][2];d=tiers[0][3];h=tiers.at(-1)[1];}
+ else tiers=[[0,h,w,d]];
+ // Instalacje dachowe, ruchome piksele LED, daszki i stopnie zachowują własne animacje i kolizje.
+ o.raw=new Set();
+ for(const i of o.ids){
+  const y=Math.floor(vy[i]*2);
+  if(y>=h||(kind==='led'&&vmat[i]===LIGHT)||(kind==='ad'&&vmat[i]===LIGHT)||
+    (kind==='shop'&&(y===4||vz[i]>=z0+d*S))||
+    (kind==='theatre'&&vmat[i]===LIGHT)||(kind==='brick'&&vz[i]>=z0+d*S))o.raw.add(i);
+ }
+ const shape={kind,x:x0+w*.25,z:z0+d*.25,floors:Math.ceil(h/6),tiers};
+ if(kind!=='ad')o.facade=shape;
+ return shape;
+}
+function nySection(gfx,shape,j){
+ const {kind,tiers}=shape,lo=j*6;
+ const spans=tiers.filter(([a,b])=>a<lo+6&&b>lo).map(([a,b,w,d])=>[Math.max(0,a-lo),Math.min(6,b-lo),w,d]);
+ const variant=kind==='brick'||kind==='ad'?j:kind==='office'?0:j%3;
+ const key='ny:'+kind+':'+variant+':'+(j===0)+':'+(kind==='led'&&j<4)+':'+spans.flat().join(',');
+ const mesh=gfx.model(key,part=>{
+  const ink=0x1b2537,cream=0xe6cf9e,steel=0xa7c3d6;
+  for(const [a,b,W,D] of spans){
+   const bottom=a*.5,top=b*.5,H=top-bottom,mid=(top+bottom)/2,X=W*.25,Z=D*.25;
+   if(kind==='ad'){
+    for(const s of [-1,1]){
+     part(s*(X-.25),mid,0,.25,H,.27,ink);
+     part(s*(X-.25),mid,.155,.07,H,.05,0xff5585,0,0,undefined,0,[null,null,0,1.1]);
+    }
+    for(const y of [5.25,8.25])if(y>=3*j&&y<3*j+top){
+     part(0,y-3*j,0,2*X,.49,.5,ink);
+     part(0,y-3*j,.266,2*X-.1,.07,.04,0x55eaff,0,0,undefined,0,[null,null,0,1.4]);
+    }
+    continue;
+   }
+   const empire=kind==='empire',chrome=kind==='chrysler',brick=kind==='brick';
+   const deco=empire||chrome,stone=chrome?steel:empire?0xd4c3a8:brick?0xffffff:kind==='office'?0x928e8b:0x344962;
+   part(0,top-.065,0,2*X,.13,2*Z,deco?stone:0x485261,CITY_TILE.concrete);
+   for(let f=0;f<4;f++){
+    const angle=f*Math.PI/2,cs=Math.round(Math.cos(angle)),sn=Math.round(Math.sin(angle));
+    const r=f%2?X:Z,len=2*(f%2?Z:X);
+    const panel=(kind==='led'&&f<2&&j<4)||(kind==='shop'&&f===0)||(kind==='theatre'&&f===0);
+    const inset=panel ? .52 : 0;
+    function face(u,y,v,w,h,d,c,t=0,glow=0){
+     const dist=r+v-inset;
+     part(cs*u+sn*dist,y,cs*dist-sn*u,w,h,d,c,t,angle,undefined,0,
+       [sn?sn*(r-.25):null,null,cs?cs*(r-.25):null,glow]);
+    }
+    const bays=Math.max(1,Math.round(len/(deco?1:brick?1.55:1.32))),span=len/bays;
+    const cap=chrome&&lo+a>=66||empire&&lo+a>=90;
+    face(0,mid,-.115,len,H,.21,stone,brick?CITY_TILE.brick:CITY_TILE.concrete);
+    face(0,top-.09,.02,len,.15,.15,cap?cream:deco?stone:ink,0,cap ? .65 : 0);
+    for(let i=0;i<bays;i++){
+     const u=(i+.5)*span-len/2,office=kind==='office';
+     const lit=!office&&(i*5+variant*3+f*2)%7<2;
+     const win=span*(deco ? .56 : brick ? .61 : .87),wh=H*(brick ? .64 : .76);
+     if(H>.65){
+      face(u,mid,.012,win+.075,wh+.1,.055,ink);
+      face(u,mid,.055,win,wh,.04,lit?gfx.palette.lit:gfx.palette.glass[(i+f+variant)%4],lit?0:1,office?-(1+i*31+f*17):lit ? .68 : .075);
+      face(u,mid+.12*wh,.09,win,.049,.036,ink);
+     }
+     if(brick)face(u,mid-wh/2,.095,win+.17,.115,.22,cream,3);
+     else face(u-span/2+.065,mid,.06,deco ? .16 : .085,H,.19,deco?stone:steel,3);
+     if(cap)face(u,mid,.14,.08,H*.86,.06,chrome?0xb7eaff:0xffbb4e,0,1.1);
+     if(empire&&i%3===0)face(u-span/2+.065,mid,.18,.085,H,.13,0xffdb9c,0,.24);
+     if(chrome&&cap)face(u,mid,.18,.32,.13,.06,0xeafcff,0,1.3);
+    }
+    if(kind==='led'&&f<2&&j<4){
+     for(const side of [-1,1])face((len/2-.07)*side,mid,.61,.14,H,.13,side<0?0xff3784:0x56e5ff,0,1.22);
+    }
+    if(!j&&f===0&&kind!=='led'){
+     face(0,.98,.15,1.47,1.96,.14,ink);
+     for(const side of [-1,1])face(side*.34,.97,.24,.59,1.8,.05,0x9caabb,1);
+     face(0,2.1,.29,1.95,.16,.64,cream,0,.24);
+    }
+   }
+   if(brick){
+    // Stalowe podesty i ukośne biegi po wschodniej stronie kamienicy.
+    for(const y of [2.25,3.75,5.25])if(y>=3*j&&y<3*j+top){
+     const local=y-3*j;
+     part(X+.5,local,0,1,.12,3,ink);
+     part(X+.93,local+.69,0,.06,.065,3,ink,0,0,undefined,0,[null,local,null]);
+     for(let k=-4;k<=4;k++)part(X+.93,local+.34,k*.35,.045,.68,.045,ink,0,0,undefined,0,[null,local,null]);
+    }
+    for(let k=0;k<14;k++){
+     const y=2.25+k*1.5/7-3*j;
+     if(y>=0&&y<top)part(X+.48,y,(k<7?k-3:10-k)*.31,.72,.07,.32,0x394251);
+    }
+   }
+  }
+ });
+ return {mesh,width:kind==='brick'?8:spans[0][2]/2,face:0};
+}
+function nyBackground(group,gfx){
+ const towers=[[],[],[]],blocks=[],trees=[];
+ for(const side of [-1,1])for(const ns of [true,false])for(let i=-5;i<=5;i++){
+  const t=i*14+5,k=(i+7)*7+(side+1)*2+Number(ns);
+  const x=ns?t:side*76,z=ns?side*76:t;
+  if(Math.abs(x)<4||Math.abs(z-12)<5)continue;
+  const h=7+k%22;
+  towers[k%3].push([x,h/2,z,9,h,9]);
+  blocks.push([x,h+.2,z,9.3,.4,9.3,0x29354a],[x+1,h+1,z,3,1.7,2,0x55657a]);
+  trees.push([ns?x:side*66,.04,ns?side*66:z,.9,.9,.9]);
+ }
+ // Drugi rząd zamyka luki między dzielnicą a odległą panoramą.
+ for(const side of [-1,1])for(const ns of [true,false])for(let n=-7;n<=7;n++){
+  const t=n*13,k=(n+8)*11+Number(ns)*5+(side+1)*3;
+  const x=ns?t:side*96,z=ns?side*96:t,h=22+k%23;
+  towers[k%3].push([x,h/2,z,12,h,12]);
+  blocks.push([x,h+.25,z,12.3,.5,12.3,0x263345]);
+ }
+ drawCityBackground(group,gfx,{blocks,towers,trees});
+}
+STYLE3_KITS.nowyjork=cityKit({
+ palette:{glass:[0x74afd8,0x99a6de,0xc0d4ff,0x739add],lit:0xffc887,woodTile:CITY_TILE.wood,
+  distant:['#394863','#864c43','#8a817e'],leaves:[0x285a46,0x46833f,0x658d36,0x93af45]},
+ background:nyBackground,
+ car:(col,gfx)=>gfx.car(col,col===0xf0c040),
+ object(o,api,gfx){
+  if(o.name==='Taksówka'){
+   const mesh=gfx.car(0xf7c31b,true),alongX=o.x1-o.x0>o.z1-o.z0;
+   if(alongX)mesh.rotation.y=Math.PI/2;
+   api.prop(o,mesh,(o.x0+o.x1)/2,(o.z0+o.z1)/2,false,i=>vmat[i]===GLASS?gfx.palette.windshield:vy[i]<.5?gfx.palette.tyre:vcol[i]);
+   return true;
+  }
+  const shape=nyFacade(o);
+  if(!shape)return false;
+  api.floors(o,{...shape,make:j=>nySection(gfx,shape,j)});
+  return true;
+ }
+});
+
 function exposeCity(o,i){
- const skin=o.skin||o.skins?.[Math.floor(vy[i]/3)];
+ const skin=o.skin||cityPiece(o,i);
  if(!skin?.visible)return;
  if(skin.tile){chipPane(skin,i);return;}
  skin.visible=false;
