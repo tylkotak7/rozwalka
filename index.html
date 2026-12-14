@@ -1399,16 +1399,12 @@ function resize(){
  }
 }
 let qualityGlow=0,nightOn=false;function applyGlow(){voxelGlow.value=nightOn?Math.max(1.1,qualityGlow):qualityGlow;}
-const texturedGround=[];
-const waterSurfaces=[];
+
+const waterSurfaces=[],ponds=[];
 const waterTime={value:0};
 let meadow=null,meadowReady=false;
 let voxelSurfaceMaterial=null;
 function applyTextureQuality(){
- for(const {material,texture} of texturedGround){
-  const map=quality===0&&!texture.userData.natural&&!texture.userData.paving?null:texture;
-  if(material.map!==map){material.map=map;material.needsUpdate=true;}
- }
  if(voxelSurfaceMaterial){
   const detail=quality>=2;
   if(detail!==Boolean(voxelSurfaceMaterial.defines?.VOXEL_SURFACE_DETAIL)){
@@ -1495,9 +1491,10 @@ function render(){
     motion&&!(P.y>0.6)?(mode==='tornado'?2:1):0);
   }
  }
- if(groundSea.visible||groundPort.visible||groundKrk.visible||groundFrance.visible){
+ updatePonds();
+ {
   waterTime.value=reducedMotion.matches?0:clock+seaPhase+(flyover?.age||0);
-  wakeSpot.value.set(P.x,P.z,!reducedMotion.matches&&inWater(P.x,P.z)?Math.min(.86,Math.abs(P.spd)*.15):0,Math.min(2,P.scale));
+  wakeSpot.value.set(P.x,P.z,!reducedMotion.matches?Math.min(.86,Math.abs(P.spd)*.15):0,Math.min(2,P.scale));
  }
  renderMirror();
  if(!focusTarget){renderer.render(scene,camera);return;}
@@ -1507,123 +1504,70 @@ function render(){
 }
 addEventListener('resize',resize);applyQualityPreference();
 
-// Jeden piksel kafelka odpowiada ćwierci klocka. Kolor materiału nadaje teksturze kolor mapy.
-const GROUND_TEXTURE_SIZE=64,GROUND_TILE=GROUND_TEXTURE_SIZE*S/4;
-function makeGroundTexture(seed,base,paint){
- const canvas=document.createElement('canvas');
- canvas.width=canvas.height=GROUND_TEXTURE_SIZE;
- const ctx=canvas.getContext('2d',{alpha:false}),size=GROUND_TEXTURE_SIZE;
- ctx.fillStyle=base;ctx.fillRect(0,0,size,size);
- const roll=(max=size)=>{
-  seed=(Math.imul(seed,1664525)+1013904223)>>>0;
-  return Math.floor(seed/4294967296*max);
- };
- // Detale przechodzą przez brzeg kafelka.
- const rect=(color,x,y,w=1,h=1)=>{
-  x=(x+size)%size;y=(y+size)%size;ctx.fillStyle=color;
-  ctx.fillRect(x,y,w,h);
-  if(x+w>size)ctx.fillRect(x-size,y,w,h);
-  if(y+h>size){
-   ctx.fillRect(x,y-size,w,h);
-   if(x+w>size)ctx.fillRect(x-size,y-size,w,h);
-  }
- };
- paint(rect,roll);
- const texture=new THREE.CanvasTexture(canvas);
- texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
- texture.magFilter=THREE.NearestFilter;
- texture.minFilter=THREE.LinearMipmapLinearFilter;
- return texture;
-}
-function paving(seed,warm){
- const tile=makeGroundTexture(seed,warm?'#b8a892':'#b0aead',(rect,roll)=>{
-  const palette=warm?['#e1cfb9','#ede2ce','#efe8d8','#e5d7c3']:['#e1deda','#e9e9e7','#f2efeb','#e3e5e9'];
-  for(let y=0;y<64;y+=8)for(let x=(y%16?8:0);x<64;x+=16){
-   rect(palette[roll(4)],x,y,15,7);
-   rect('#ffffff65',x,y,14);rect('#594c4036',x,y+6,15);
-   for(let i=0;i<9;i++)rect(i%2?'#ffffff49':'#625c530e',x+roll(15),y+roll(7));
-   if(!roll(4)){rect('#776f6240',x,y+5,2);rect('#897d7244',x+2,y+4);}
-  }
- });
- tile.userData.paving=true;
- return tile;
-}
-const groundTextures={
- sidewalk:paving(908,false),market:paving(439,true),
- stone:makeGroundTexture(88,'#c7c5c1',(rect,roll)=>{
-  const stones=['#ededea','#e4e6e9','#e6e1d9','#f3f0e9'];
-  for(let y=0;y<GROUND_TEXTURE_SIZE;y+=4)for(let x=(y/4%2)*4;x<GROUND_TEXTURE_SIZE;x+=8){
-   rect(stones[roll(stones.length)],x,y,7,3);rect('#f7f6f1',x+1,y,5);
-   rect('#d2d0cb',x+6,y+2);
-  }
- }),
- asphalt:makeGroundTexture(101,'#f4f4f4',(rect,roll)=>{
-  for(let i=0;i<2;i++){
-   const x=roll(),y=roll(),w=9+roll(10),h=5+roll(5);
-   rect('#d2d3d5',x,y,w,h);rect('#e3e4e6',x+1,y+1,w-2,h-2);
-   rect('#bdbec1',x-1,y+2,2,h-3);
-  }
-  for(let i=0;i<3;i++){
-   let x=roll(),y=roll();
-   for(let j=0;j<13;j++){rect('#949599',x,y);if(j===5)rect('#a5a6a7',x,y-2,1,3);x+=roll(2);y+=roll(3)-1;}
-  }
-  const grit=['#c3c3c3','#d6d6d6','#e4e4e4','#ffffff'];
-  for(let i=0;i<560;i++)rect(grit[roll(grit.length)],roll(),roll(),1+roll(2));
- })
-};
-// Seamless patches at three scales, with short blades and embedded stones.
-function naturalTile(kind){
- const turf=kind==='grass',sand=kind==='sand',snow=kind==='snow';
- const canvas=document.createElement('canvas'),N=256;
- canvas.width=canvas.height=N;
- const ctx=canvas.getContext('2d'),img=ctx.createImageData(N,N);
- let seed=5013;
+// Jedna tekstura na rodzaj nawierzchni. Kolor pochodzi z materiału mapy.
+function mineralTile(kind){
+ const n=512,canvas=document.createElement('canvas');canvas.width=canvas.height=n;
+ const ctx=canvas.getContext('2d');
+ let seed=903;
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
- function field(n){
-  const grid=Float32Array.from({length:n*n},()=>rand()-.5);
-  return (x,y)=>{
-   x*=n/N;y*=n/N;
-   const i=x|0,j=y|0,a=x-i,b=y-j,k=(i+1)%n,h=(j+1)%n;
-   return (grid[j*n+i]*(1-a)+grid[j*n+k]*a)*(1-b)+(grid[h*n+i]*(1-a)+grid[h*n+k]*a)*b;
-  };
- }
- const large=field(5),mid=field(18),fine=field(57);
- for(let y=0;y<N;y++)for(let x=0;x<N;x++){
-  const i=4*(y*N+x),a=large(x,y),b=mid(x,y),c=fine(x,y);
-  const v=(snow?241:217)+(snow?.35:1)*(63*a+45*b+31*c+22*(rand()-.5));
-  img.data[i]=v+(turf?32*b:snow?-7:11);
-  img.data[i+1]=v+(turf?14:0);img.data[i+2]=v+(turf?-29:snow?14:-15);
-  img.data[i+3]=255;
- }
- ctx.putImageData(img,0,0);
- for(let i=0;i<(turf?3150:1650);i++){
-  const x=rand()*N|0,y=rand()*N|0;
-  if(turf){
-   const h=1+(rand()*3|0),d=rand()<.5?-1:1;
-   ctx.fillStyle='rgba(62,103,34,.34)';ctx.fillRect(x,y,2,1);ctx.fillRect(x+d,y-h,1,h);
-   ctx.fillStyle='rgba(255,255,190,.56)';ctx.fillRect(x+d,y-h,1,1);
-   if(i%57===0){ctx.fillStyle=i%2?'#ffdb71':'#fffde5';ctx.fillRect(x,y-1,2,2)}
-  }else{
-   const w=1+(rand()**5*(sand||snow?2:5)|0);
-   ctx.fillStyle=snow?'#86acda55':'#654e363e';ctx.fillRect(x,y,w,1);
-   ctx.fillStyle='#fffced91';ctx.fillRect(x,y-1,Math.max(1,w-1),1);
+ const road=kind==='asphalt',snow=kind==='snow',sand=kind==='sand',moon=kind==='moon';
+ const paved=!road&&!snow&&!sand&&!moon;
+ ctx.fillStyle=paved?'#938d85':snow?'#ebeef5':'#e5e3e1';ctx.fillRect(0,0,n,n);
+ if(paved){
+  const w=kind==='sidewalk'?64:kind==='market'?32:64,h=kind==='sidewalk'?64:kind==='market'?16:32;
+  for(let y=0;y<n;y+=h)for(let x=-(y/h%2)*w/2;x<n;x+=w){
+   const b=205+rand()*44|0;
+   ctx.fillStyle='rgba(0,0,0,.24)';ctx.fillRect(x+1,y+1,w-1,h-1);
+   ctx.fillStyle='rgb('+b+','+(b-2)+','+(b-(kind==='market'?15:4))+')';
+   ctx.beginPath();ctx.roundRect(x+1,y+1,w-2,h-2,2+rand()*2);ctx.fill();
+   ctx.fillStyle='#ffffff88';ctx.fillRect(x+3,y+1,w-7,1.3);
+   ctx.fillStyle='#50493c33';ctx.fillRect(x+3,y+h-3,w-7,1.3);
   }
  }
- if(turf||snow){
-  for(let i=0;i<48;i++){
-   const x=5+rand()*245|0,y=4+rand()*247|0;
-   ctx.fillStyle=snow?'#7197c02e':i%3?'#54753d80':'#eec1649c';
-   ctx.fillRect(x-2,y,4,2);ctx.fillRect(x+1,y-1,2,1);
-   ctx.fillStyle=snow?'#ffffffcc':'#fff0a85e';ctx.fillRect(x-1,y-1,2,1);
+ if(kind==='sakura')for(let j=0;j<28;j++){
+  const x=rand()*n,y=rand()*n;
+  ctx.fillStyle=j%2?'#ff8db9':'#ffd2ed';
+  for(let k=0;k<4;k++){
+   ctx.beginPath();ctx.ellipse(x+rand()*39-18,y+rand()*21-10,3.8,1.9,rand()*3,0,Math.PI*2);ctx.fill();
   }
  }
- const tex=new THREE.CanvasTexture(canvas);
- tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.magFilter=THREE.NearestFilter;
- tex.minFilter=THREE.LinearMipmapLinearFilter;tex.userData.natural=true;
+ if(road)for(let j=0;j<5;j++){
+  let x=40+rand()*330,y=40+rand()*420;
+  ctx.beginPath();ctx.moveTo(x,y);
+  for(let i=0;i<18;i++){x+=rand()*7;y+=rand()*12-6;ctx.lineTo(x,y)}
+  ctx.strokeStyle='#493f394d';ctx.lineWidth=1.6;ctx.stroke();
+ }
+ if(moon)for(let i=0;i<54;i++){
+  const x=24+rand()*464,y=24+rand()*464,r=2+rand()**3*20;
+  const ring=ctx.createRadialGradient(x,y,0,x,y,r);
+  ring.addColorStop(0,'#2f324466');ring.addColorStop(.65,'#29233638');ring.addColorStop(.79,'#ffffffaa');ring.addColorStop(1,'#ffffff00');
+  ctx.fillStyle=ring;ctx.fillRect(x-r,y-r,2*r,2*r);
+ }
+ const pixels=ctx.getImageData(0,0,n,n),a=pixels.data;
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+  const u=x*Math.PI*2/n,v=y*Math.PI*2/n;
+  const broad=Math.sin(u*2+Math.cos(v*3))+Math.cos(v*4+Math.sin(3*u));
+  const dune=sand?Math.cos(14*v+3*Math.sin(u*2+Math.sin(v*3))+Math.sin(8*u))**5:0;
+  const grain=(rand()-.5)*(road?70:snow?14:29)+broad*(paved?4:8)+dune*17;
+  const i=(x+y*n)*4;
+  a[i]+=grain;a[i+1]+=grain;a[i+2]+=snow?grain*.44:grain;
+ }
+ ctx.putImageData(pixels,0,0);
+ for(let i=0;i<(sand?1800:650);i++){
+  const x=rand()*n,y=rand()*n,w=1+rand()**6*(sand?6:2);
+  ctx.fillStyle=snow?'#95b0dc44':'#45372844';ctx.fillRect(x,y,w,1.3);
+  ctx.fillStyle=snow?'white':'#fffde6aa';ctx.fillRect(x,y-1,w*.82,1);
+ }
+ const tex=new THREE.CanvasTexture(canvas);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
+ tex.userData.span=sand||snow||moon?17:road?12:9;
  return tex;
 }
-for(const type of ['soil','grass','sand','snow'])groundTextures[type]=naturalTile(type);
-
+const groundTextures={};
+function terrainTexture(kind){
+ if(!kind)return null;
+ if(!groundTextures[kind])groundTextures[kind]=kind==='grass'||kind==='soil'?meadowTile(kind==='grass'):mineralTile(kind);
+ return groundTextures[kind];
+}
 // Jedna komórka terenu na klocek. Kanały: głębokość, kontakt, światło, pęknięcia.
 const fieldN=512,fieldData=new Uint8Array(fieldN*fieldN*4);
 const fieldTex=new THREE.DataTexture(fieldData,fieldN,fieldN);
@@ -1767,6 +1711,53 @@ function rebuildPits(){
 }
 const pitSides=[[-4,0,0,0,.5],[4,.5,.5,.5,0],[-2048,.5,0,0,0],[2048,0,.5,.5,.5]];
 function shadeStreet(shader){
+ if(this.defines?.EARTH){
+  shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
+   diffuseColor.rgb=sqrt(diffuseColor.rgb*texture2D(map,vMapUv).rgb);
+  `);
+ }
+ if(this.defines?.LAWN){
+  if(this.defines.TRACKS)shader.uniforms.trailSoil={value:terrainTexture('soil')};
+  if(this.defines.OASIS)shader.uniforms.trailSoil={value:terrainTexture('sand')};
+  shader.fragmentShader='uniform sampler2D trailSoil;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+   vec2 p=worldXZ;
+   vec3 turf=texture2D(map,p/11.).rgb;
+   float tuft=texture2D(map,vec2(p.y,-p.x)/38.).g;
+   float edge=(tuft-.34)*2.+(turf.g-.34)*.94;
+   turf*=vec3(.63+tuft,.74+tuft,.69+tuft*.65);
+   turf+=vec3(.052,.022,0.)*smoothstep(.24,.54,tuft);
+   #ifdef TRACKS
+    float footway=abs(abs(p.x)-19.-1.65*sin(.43*(p.y-25.)));
+    float crossing=abs(abs(p.y)-35.+2.3*sin(p.x*.22));
+    float path=(1.-smoothstep(.48,1.52,min(footway,crossing)+edge))*smoothstep(3.8,7.,min(abs(p.x),abs(p.y)));
+    turf=mix(turf,texture2D(trailSoil,p/13.).rgb,path);
+   #endif
+   #ifdef OASIS
+    float rim=length((p-vec2(39.,25.))/vec2(15.5,12.5))+.17*edge;
+    if(rim>1.)discard;
+    vec3 desert=texture2D(trailSoil,vec2(p.x,-p.y)/17.).rgb*vec3(.77,.47,.19);
+    turf=mix(turf,desert,smoothstep(.64,.99,rim));
+   #else
+    turf*=clamp(sqrt(diffuseColor.rgb/vec3(.262,.527,.125)),vec3(.45),vec3(1.48));
+   #endif
+   diffuseColor.rgb=turf;
+  `);
+ }else if(this.defines?.DRIFTS||this.defines?.DUNES){
+  shader.uniforms.bladeMap={value:terrainTexture('grass')};
+  shader.fragmentShader='uniform sampler2D bladeMap;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+   #include <map_fragment>
+   vec3 blade=texture2D(bladeMap,worldXZ/11.).rgb;
+   float margin=texture2D(bladeMap,worldXZ/28.).g+.44*blade.g;
+   #ifdef DRIFTS
+    float amount=smoothstep(.65,.94,margin)*.59;
+    diffuseColor.rgb=mix(diffuseColor.rgb,blade*vec3(.8,.72,.92),amount);
+   #else
+    float amount=smoothstep(-6.3,-4.05,worldXZ.y+margin*1.35);
+    diffuseColor.rgb=mix(diffuseColor.rgb,blade,amount);
+   #endif
+  `);
+ }
+
  shader.uniforms.field={value:fieldTex};
  shader.vertexShader='varying vec2 worldXZ;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
  #include <begin_vertex>
@@ -1816,7 +1807,7 @@ const mirrorShader=`
 function renderMirror(){
  const flood=mapId==='chiny'&&cnWater.visible&&floodCN.open;
  if(quality<3||!stat){mirrorOn.value=0;return}
- const wet=flood||waterSurfaces.some(({surface,wavesMaterial})=>surface.parent.visible&&Math.abs(camLook.z-wavesMaterial.uniforms.shoreZ.value)<camera.position.distanceTo(camLook)*1.25+8);
+ const wet=flood||ponds.some(({mesh,dam,bowl})=>!dam&&!bowl&&mesh.parent.visible&&camLook.distanceTo(mesh.position)<camera.position.distanceTo(camLook)+18)||waterSurfaces.some(({surface,wavesMaterial})=>surface.parent.visible&&Math.abs(camLook.z-wavesMaterial.uniforms.shoreZ.value)<camera.position.distanceTo(camLook)*1.25+8);
  mirrorOn.value=0;
  if(!wet)return;
  mirrorOn.value=1;
@@ -1842,18 +1833,22 @@ function renderMirror(){
 const surfacePlanes=[],plainGroundCovers=[];
 function makeGroundPlane(w,d,x,z,c,y,kind,finish=kind){
  const geometry=new THREE.PlaneGeometry(w,d);
- const texture=groundTextures[finish];
- const material=new THREE.MeshLambertMaterial({color:c,map:quality>0||texture?.userData.natural||texture?.userData.paving?texture||null:null});
+ const texture=terrainTexture(({trails:'grass',drifts:'snow',beach:'sand',pitch:'grass',oasis:'grass'})[finish]||finish);
+ const material=new THREE.MeshLambertMaterial({color:c,map:texture});
  if(y>=-.18&&y<.12){
   material.onBeforeCompile=shadeStreet;
+  if(finish==='grass'||finish==='trails'||finish==='pitch')material.defines=finish==='trails'?{LAWN:1,TRACKS:1}:{LAWN:1};
+  if(finish==='oasis')material.defines={LAWN:1,OASIS:1};
+  if(finish==='soil')material.defines={EARTH:1};
+  if(finish==='drifts')material.defines={DRIFTS:1};
+  if(finish==='beach')material.defines={DUNES:1};
   if(kind==='asphalt')material.defines=d>w?{ROAD_TEXTURE:1,ROAD_NS:1}:{ROAD_TEXTURE:1};
  }
  if(texture){
   const uv=geometry.attributes.uv;
   for(let i=0;i<uv.count;i++){
-   const span=texture.userData.natural?19:GROUND_TILE;uv.setXY(i,(x+(uv.getX(i)-0.5)*w)/span,(-z+(uv.getY(i)-0.5)*d)/span);
+   const span=texture.userData.span;uv.setXY(i,(x+(uv.getX(i)-0.5)*w)/span,(-z+(uv.getY(i)-0.5)*d)/span);
   }
-  texturedGround.push({material,texture});
  }
  const mesh=new THREE.Mesh(geometry,material);
  mesh.rotation.x=-Math.PI/2;mesh.position.set(x,y,z);mesh.receiveShadow=true;
@@ -1864,13 +1859,29 @@ function makeGroundPlane(w,d,x,z,c,y,kind,finish=kind){
 const groundTown=new THREE.Group(),groundZak=new THREE.Group();scene.add(groundTown,groundZak);groundZak.visible=false;let groundTarget=groundTown;
 function plane(w,d,x,z,c,y=0,kind,finish){const mesh=makeGroundPlane(w,d,x,z,c,y,kind,finish);groundTarget.add(mesh);return mesh;}
 const wakeSpot={value:new THREE.Vector4()};
+const inlandEdge=`
+ #ifdef INLAND
+ uniform vec4 bounds;
+ float bankDistance(vec2 pt){
+  #ifdef RESERVOIR
+   return min(68.5-abs(pt.x),min(-55.5-pt.y,pt.y+118.+9.*cos(pt.x*.12)));
+  #else
+   vec2 local=(pt-bounds.xy)/bounds.zw;
+   return (1.-length(local))*min(bounds.z,bounds.w);
+  #endif
+ }
+ #endif`;
 const waterVertex=`
+ ${inlandEdge}
  #include <fog_pars_vertex>
  varying vec3 waterPosition;
  uniform float time,shoreZ,shoreDirection,foamStrength;
  void main(){
   waterPosition=(modelMatrix*vec4(position,1.0)).xyz;
   float d=(waterPosition.z-shoreZ)*shoreDirection;
+  #ifdef INLAND
+   d=bankDistance(waterPosition.xz);
+  #endif
   float swell=sin(d*.87+time*1.6+sin(waterPosition.x*.28))+.4*sin(waterPosition.x*.64+d*1.6-time);
   // Dołek fali musi pozostać powyżej geometrii dna.
   waterPosition.y+=smoothstep(.2,3.8,d)*(swell+1.4)*mix(.022,.076,foamStrength);
@@ -1879,6 +1890,7 @@ const waterVertex=`
   #include <fog_vertex>
  }`;
 const waterFragment=`
+ ${inlandEdge}
  ${mirrorShader}
  #include <fog_pars_fragment>
  varying vec3 waterPosition;
@@ -1889,7 +1901,11 @@ const waterFragment=`
  void main(){
   vec2 p=waterPosition.xz;
   float shoreDistance=(p.y-shoreZ)*shoreDirection;
-  if(foamStrength>0.0)shoreDistance+=0.19*sin(p.x*0.69)+0.085*sin(p.x*2.6+time);
+  #ifdef INLAND
+   shoreDistance=bankDistance(p);
+  #else
+   if(foamStrength>0.0)shoreDistance+=0.19*sin(p.x*0.69)+0.085*sin(p.x*2.6+time);
+  #endif
   if(shoreDistance<0.0)discard;
   float depthMix=smoothstep(0.35,shallowWidth,shoreDistance);
   vec3 color=mix(shallowColor,deepColor,depthMix);
@@ -1912,13 +1928,22 @@ const waterFragment=`
    foam=clamp(edge+curl,0.0,1.0)*foamStrength;
   }
   color=mix(color*(0.88+ripple*0.16),skyColor,min(0.5,fresnel*0.35+crest*mix(0.09,0.2,foamStrength)));
-  color=mirrorCity(color,waterPosition,vec2(a,b),.32+.36*fresnel);
+  #ifndef RESERVOIR
+   color=mirrorCity(color,waterPosition,vec2(a,b),.32+.36*fresnel);
+  #endif
   foam=max(foam,(1.-smoothstep(.05,.34,abs(shoreDistance-.46-.23*sin(time*1.65+p.x*.72))))*(.26+.23*ripple));
   // Dwie przesuwające się grzywy fal. Drobne przerwy rozbijają pas piany.
   float phase=shoreDistance*1.32+time*2.15+.56*sin(p.x*.62+time*.41)+.2*b;
   float breaker=smoothstep(.71,.99,sin(phase))*(.36+.64*smoothstep(-.4,.77,a+b*.37));
   float surf=(1.-smoothstep(2.,11.,shoreDistance))*mix(.32,.89,foamStrength);
   foam=max(foam,breaker*surf+.22*crest);
+  #ifdef INLAND
+   foam*=.56;
+   opacity=max(.83,opacity);
+  #endif
+  #ifdef BOWL
+   foam+=.25*smoothstep(.72,1.,sin(shoreDistance*8.+time*4.+a*.5));
+  #endif
   vec2 rel=p-wakeSpot.xy;
   float radius=length(rel);
   float rings=sin(9.*radius-6.*time+a*.5);
@@ -1934,8 +1959,44 @@ const waterFragment=`
   #include <colorspace_fragment>
   #include <fog_fragment>
  }`;
+// Mniejsze akweny korzystają z tych samych fal co morze. Brzeg jest zamknięty.
+function pond(parent,x,y,z,w,d,shallow,deep,shape='oval',mesh=null){
+ const dam=shape==='dam',bowl=shape==='fountain';
+ const material=new THREE.ShaderMaterial({
+  transparent:true,depthWrite:false,fog:true,side:THREE.DoubleSide,forceSinglePass:true,
+  defines:{INLAND:1,...(quality===3?{WATER_REFLECTION:1}:{}),...(dam?{RESERVOIR:1}:{}),...(bowl?{BOWL:1}:{})},
+  uniforms:{
+   ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
+   mirrorMap,mirrorPV,mirrorOn,shallowColor:{value:new THREE.Color(shallow)},deepColor:{value:new THREE.Color(deep)},
+   skyColor:skyUniforms.horizon,sunColor:{value:sun.color},sunDirection:{value:sunDir},
+   time:waterTime,wakeSpot,flow:{value:new THREE.Vector2(.29,.17)},
+   shoreZ:{value:z},shoreDirection:{value:1},shallowWidth:{value:Math.min(w,d)*.32},
+   foamStrength:{value:bowl?.16:.36},bounds:{value:new THREE.Vector4(x,z,w/2,d/2)}
+  },vertexShader:waterVertex,fragmentShader:waterFragment
+ });
+ if(!mesh){
+  mesh=new THREE.Mesh(new THREE.PlaneGeometry(w,d,Math.ceil(w*2),Math.ceil(d*2)).rotateX(-Math.PI/2),material);
+  parent.add(mesh);
+ }else{mesh.material.dispose();mesh.material=material}
+ mesh.position.set(x,y,z);
+ ponds.push({mesh,bowl,dam});
+ return mesh;
+}
+function updatePonds(){
+ for(const {mesh,bowl} of ponds){
+  if(!mesh.parent.visible)continue;
+  if(bowl)mesh.visible=!!mesh.userData.owner&&!mesh.userData.owner.broken&&!mesh.userData.owner.collapsed;
+ }
+}
 function applyWaterQuality(){
  const waves=quality>0,reflection=quality===3;
+ for(const {mesh} of ponds){
+  const mat=mesh.material;
+  if(Boolean(mat.defines.WATER_REFLECTION)!==reflection){
+   if(reflection)mat.defines.WATER_REFLECTION=1;else delete mat.defines.WATER_REFLECTION;
+   mat.needsUpdate=true;
+  }
+ }
  for(const {surface,bottom,stillGeometry,wavesMaterial,wavesGeometry} of waterSurfaces){
   bottom.visible=waves;
   surface.material=waves?wavesMaterial:stillWaterMaterial;
@@ -2005,7 +2066,51 @@ function waterPlane({shore,direction,shallowWidth,shallow,deep,bottomColor,botto
  groundTarget.add(surface);
  waterSurfaces.push({surface,bottom,stillGeometry,wavesMaterial,wavesGeometry});
 }
-plane(240,240,0,0,0x8cc063,0,'grass');
+function meadowTile(grass){
+ const n=512,c=document.createElement('canvas');c.width=c.height=n;
+ const ctx=c.getContext('2d');
+ let seed=grass?7621:441;
+ function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+ const noise=ctx.createImageData(n,n);
+ for(let i=0;i<noise.data.length;i+=4){
+  const v=rand()*255;noise.data[i]=noise.data[i+1]=noise.data[i+2]=v;noise.data[i+3]=255;
+ }
+ ctx.putImageData(noise,0,0);
+ const src=document.createElement('canvas');src.width=src.height=n;
+ src.getContext('2d').drawImage(c,0,0);
+ ctx.fillStyle=grass?'#65a224':'#cf995e';ctx.fillRect(0,0,n,n);
+ ctx.globalCompositeOperation='overlay';
+ for(const [size,a] of [[5,.32],[15,.23],[38,.16],[110,.17],[256,.19],[512,.16]]){
+  ctx.globalAlpha=a;
+  // Powtórzenie pierwszego rzędu i kolumny zapobiega szwom na krawędziach.
+  const tile=document.createElement('canvas');tile.width=tile.height=size+1;
+  const g=tile.getContext('2d');
+  for(const x of [0,size])for(const y of [0,size])g.drawImage(src,x,y);
+  ctx.drawImage(tile,0,0,size+1,size+1,-n/(2*size),-n/(2*size),n+n/size,n+n/size);
+ }
+ ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
+ for(let i=0;i<(grass?16500:4600);i++){
+  const u=n*rand(),v=n*rand(),len=grass?3+rand()*9:1+5*rand()**4;
+  const bend=grass?Math.sin(u*.049+1.8*Math.sin(v*.037))*.72+rand()*.65-.32:0;
+  const light=rand();
+  const color=grass?(light<.44?'#26490866':light<.76?'#b3d73760':'#e6ed7055'):(light<.5?'#67371952':'#fff0ac85');
+  for(let x=u>n-15?u-n:u;x<n+15;x+=n)for(let y=v>n-15?v-n:v;y<n+15;y+=n){
+   if(grass){
+    ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(x,y);
+    ctx.quadraticCurveTo(x+bend*len*.75,y-len*.32,x+bend*len,y-len);
+    ctx.lineTo(x+2.2,y-.5);ctx.fill();
+   }else{
+    ctx.fillStyle='#653a244d';ctx.fillRect(x,y+1,len,1.3);
+    ctx.fillStyle=color;ctx.fillRect(x,y,len,1.25);
+   }
+  }
+ }
+ const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
+ tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
+ tex.userData.span=grass?11:13;
+ return tex;
+}
+plane(240,240,0,0,0x8cc063,0,'grass','trails');
 plane(96,16,0,-38,0xb3bf72,0.005,'grass');
 plane(17,13,12,11,0xd6c9aa,0.006,'stone');
 plane(8,172,0,0,0xbdb8ae,0.008,'stone');plane(172,8,0,0,0xbdb8ae,0.009,'stone');
@@ -2015,11 +2120,11 @@ plane(13,10,52.5,10.5,0x8f8f8a,0.007,'asphalt');plane(14,6,53,-14,0x9a9890,0.007
 for(let i=-84;i<84;i+=4){plane(0.25,1.8,0,i+1,0xf1efe8,0.016);plane(1.8,0.25,i+1,0,0xf1efe8,0.017);}
 // ===== Zakopane: podłoże i Tatry w tle =====
 groundTarget=groundZak;
-plane(260,260,0,0,0xf2f5f9,0,'snow');
+plane(260,260,0,0,0xf2f5f9,0,'snow','drifts');
 plane(8,44,0,25,0xbdb3a3,0.008,'stone','sidewalk');plane(1,44,-4.5,25,0xe4e7ec,0.009,'snow');plane(1,44,4.5,25,0xe4e7ec,0.009,'snow');
 plane(100,8,0,0,0xc9cdd3,0.008,'stone');plane(100,6,0,0,0x6e6e6a,0.012,'asphalt');
 for(let i=-48;i<48;i+=4)plane(1.8,0.25,i+1,0,0xf1efe8,0.017);
-plane(17,9,-32,-22,0xa07850,0.007);
+plane(17,9,-32,-22,0xa07850,0.007,null,'soil');
 plane(1.3,24,-22.5,-18,0x4a4440,0.0075);
 plane(11,12,31,-14,0xffffff,0.009,'snow');
 for(const z of[-18,-15,-12])plane(11,0.18,31,z,0x3c78d6,0.011);
@@ -2032,8 +2137,8 @@ const jumpPad=new THREE.Mesh(new THREE.RingGeometry(1.1,1.8,24),new THREE.MeshBa
 jumpPad.rotation.x=-Math.PI/2;jumpPad.position.set(37.5,0.03,-40);groundZak.add(jumpPad);
 // ===== Kołobrzeg (mapa nad morzem): plaża, morze, deptak =====
 const groundSea=new THREE.Group();scene.add(groundSea);groundSea.visible=false;groundTarget=groundSea;
-plane(260,260,0,40,0x8cc063,0,'grass');
-plane(110,17,0,-11.5,0xf0dca0,0.006,'sand');
+plane(260,260,0,40,0x8cc063,0,'grass','trails');
+plane(110,17,0,-11.5,0xf0dca0,0.006,'sand','beach');
 plane(100,8,0,0,0xd8d2c4,0.008,'stone');plane(100,6,0,0,0x6e6e6a,0.012,'asphalt');for(let i=-48;i<48;i+=4)plane(1.8,0.25,i+1,0,0xf1efe8,0.017);
 waterPlane({shore:-20,direction:-1,shallowWidth:9.3,shallow:0x56cfbd,deep:0x175e87,bottomColor:0xdbbc80,bottomTexture:'sand',flow:[0.13,0.53],foamStrength:1});
 groundTarget=groundTown;
@@ -2105,7 +2210,7 @@ const townDecor=[];{const n0=groundTown.children.length;townDecor.n0=n0;}
 decorRing(groundTown,{r:32,seed:7,houses:110,trees:170,treeH:5,walls:[0xeadfc6,0xe0d0ae,0xf5e6c8,0xd8e8d0,0xf0d0d0,0xd8dcef],roofs:[0xb5452f,0x8a4a2a,0x5a5a62],leaves:[0x4f9a3a,0x5fae45,0x3f8a30],hedge:0x3f7f32,tall:true});
 townDecor.push(...groundTown.children.slice(townDecor.n0));
 const groundMega=new THREE.Group();scene.add(groundMega);groundMega.visible=false;
-{const prev=groundTarget;groundTarget=groundMega;plane(380,380,0,0,0x8cc063,-0.01,'grass');
+{const prev=groundTarget;groundTarget=groundMega;plane(380,380,0,0,0x8cc063,-0.01,'grass','trails');
  for(const sg of[-1,1]){plane(6,40,0,sg*104,0x6e6e6a,0.012,'asphalt');plane(40,6,sg*104,0,0x6e6e6a,0.013,'asphalt');plane(8,40,0,sg*104,0xbdb8ae,0.008,'stone');plane(40,8,sg*104,0,0xbdb8ae,0.009,'stone');
   for(let i=86;i<122;i+=4){plane(0.25,1.8,0,sg*(i+1),0xf1efe8,0.016);plane(1.8,0.25,sg*(i+1),0,0xf1efe8,0.017);}}
  groundTarget=prev;}
@@ -2127,7 +2232,7 @@ const groundKrk=new THREE.Group();scene.add(groundKrk);groundKrk.visible=false;
  plane(260,260,0,0,0x7fae55,0,'grass');
  plane(48,44,22,-24,0xb9a68e,0.006,'stone');
  plane(100,8,0,0,0xbdb8ae,0.007,'stone');plane(100,5,0,0,0x5d5d59,0.012,'asphalt');for(let i=-48;i<48;i+=4)plane(1.8,0.25,i+1,0,0xf1efe8,0.017);
- plane(32,22,-30,16,0x6f9a48,0.006,'grass');plane(100,3,0,31,0xc9c0ae,0.008,'stone');
+ plane(32,22,-30,16,0x6f9a48,0.006,'grass','trails');plane(100,3,0,31,0xc9c0ae,0.008,'stone');
  waterPlane({shore:33,direction:1,shallowWidth:6.1,shallow:0x759d9a,deep:0x355d6a,bottomColor:0x8e8368,bottomTexture:'sand',flow:[0.55,-0.06],foamStrength:0});
  groundTarget=groundTown;}
 applyWaterQuality();
@@ -2150,8 +2255,8 @@ const groundEgypt=new THREE.Group();groundEgypt.visible=false;scene.add(groundEg
  plane(8,27,-34,28,0xd6b080,.006,'stone');
  plane(52,7,-6,30,0xcfaa77,.006,'sand');
  plane(226,6,0,12,0xc4a075,.005,'sand');
- plane(31,25,39,25,0xa2b786,.007,'grass');
- plane(15,10,39,24,0x4e9c9d,.009,'water');
+ plane(31,25,39,25,0xa2b786,.007,'grass','oasis');
+ pond(groundEgypt,39,.065,24,15,10,0x6fe3c7,0x126677);
  plane(34,34,-16,-39,0xcfa46e,.005,'stone');
  plane(13,24,-24,-5,0xd4ad78,.006,'stone');
  plane(8,61,11,-15,0xc49b70,.006,'stone');
@@ -2224,25 +2329,23 @@ const spell=halo(0,.15,0,3.8,0xffdf74);
  const old=groundTarget;groundTarget=academy;
 // Dolina, śnieg w osadzie i bruk na dziedzińcu.
  plane(340,340,0,0,0x344c61,-.15,'stone');
- plane(490,490,0,0,0x789080,.01);
- plane(115,100,-34.5,73,0xd7e3eb,.02);
- plane(38,58,-49,0,0xd7e3eb,.02);
+ plane(490,490,0,0,0x789080,.01,null,'pitch');
+ plane(115,100,-34.5,73,0xd7e3eb,.02,null,'snow');
+ plane(38,58,-49,0,0xd7e3eb,.02,null,'snow');
  plane(76,89,0,-63.5,0x928e97,.02,'stone');
  for(const [w,d,x,z] of [[9,120,0,0],[94,8,0,0],[52,7,-24,48],[7,65,-48,20],[40,6,-17,32]])
   plane(w,d,x,z,0xb39c89,.03,'stone');
- plane(46,102,-71.5,74,0xd7e3eb,.021);
- plane(23,23,-25,15,0xd7e3eb,.021);
+ plane(46,102,-71.5,74,0xd7e3eb,.021,null,'snow');
+ plane(23,23,-25,15,0xd7e3eb,.021,null,'snow');
  plane(6,68,-63,36,0x514745,.04,'stone');
  for(const s of [-1,1])plane(.36,68,-63+s*1.35,36,0xafaca3,.06);
  for(let j=0;j<34;j++)plane(4.5,.55,-63,3+j*2,0x885031,.05);
- for(const [r,c,y] of [[1.05,0xe3c996,.04],[1,0x37879b,.05],[.91,0x295880,.06],[.72,0x173867,.07]]){
-  const water=halo(46,y,52,1,c);
-  water.geometry.dispose();water.geometry=new THREE.CircleGeometry(1,28);water.scale.set(21*r,16*r,1);
- }
- for(let i=0;i<26;i++)plane(1+i%3,.16,46+Math.sin(i*7)*15,52+Math.cos(i*5)*9,0x89b6eb,.08);
+ const shore=halo(46,.04,52,1,0xe3c996);
+ shore.geometry.dispose();shore.geometry=new THREE.CircleGeometry(1,64);shore.scale.set(22,16.8,1);
+ pond(academy,46,.07,52,42,32,0x48a8b5,0x173867);
  // Pasiaste boisko, obrys owalu i linia środkowa.
- plane(40,66,48,0,0x26604b,.035);
- for(let i=0;i<10;i++)plane(32,5.6,48,i*5.6-25.2,i%2?0x47975e:0x549f67,.04);
+ plane(40,66,48,0,0x26604b,.035,null,'pitch');
+ for(let i=0;i<10;i++)plane(32,5.6,48,i*5.6-25.2,i%2?0x47975e:0x549f67,.04,null,'pitch');
  const outline=halo(48,.065,0,1,0xfff4ce);
  outline.geometry.dispose();outline.geometry=new THREE.RingGeometry(.984,1,80);
  outline.scale.set(15,27,1);
@@ -2546,13 +2649,13 @@ const groundNY=new THREE.Group();groundNY.visible=false;scene.add(groundNY);
  for(let i=-60;i<60;i+=4){plane(1.8,.22,i+1,12,0xffd24a,.03);plane(.22,1.8,0,i+1,0xffd24a,.031);}
  for(const z of[7.4,16.6])for(let i=-6;i<=6;i++)plane(.6,1.8,i*1.1,z-(z>10?-1:1),0xf2f2f2,.034);
  plane(28,6,0,0,0xc23a3a,.02,'stone');
- plane(56,38,34,41,0x5d9a4a,.012,'grass');plane(12,8,36,38,0x3d6fa8,.02);
+ plane(56,38,34,41,0x5d9a4a,.012,'grass');pond(groundNY,36,.07,38,12,8,0x58b9c9,0x1b4779);
  groundTarget=prev;}
 decorRing(groundNY,{r:14,seed:83,houses:120,trees:40,treeH:4,walls:[0x8a6a5a,0x9a8a7a,0x6a7a8a,0xb0a090,0x5a5a6a],roofs:[0x3a3a42,0x4a4a52],leaves:[0x4f8a46],hedge:0x4a5a4a,tall:true});
 const groundTokyo=new THREE.Group();groundTokyo.visible=false;scene.add(groundTokyo);
 {
  const prev=groundTarget;groundTarget=groundTokyo;
- plane(520,520,0,0,0x646079,0,'stone');
+ plane(520,520,0,0,0x646079,0,'stone','sakura');
  for(const z of [-11,12])plane(255,7,0,z,0x313344,.014,'asphalt');
  plane(9,256,0,0,0x343448,.016,'asphalt');
  plane(24,22,0,-11,0x313344,.02,'asphalt');
@@ -2573,7 +2676,7 @@ decorRing(groundTokyo,{r:14,seed:47,houses:95,trees:50,treeH:4,walls:[0x34446b,0
 const groundFrance=new THREE.Group();groundFrance.visible=false;scene.add(groundFrance);
 {
  const previous=groundTarget;groundTarget=groundFrance;
- plane(520,520,0,0,0x8eaf75,0,'grass');
+ plane(520,520,0,0,0x8eaf75,0,'grass','trails');
  plane(238,188,0,32,0xc5b79e,.003,'stone');
  // Paryż: bulwar północ–południe, kamienice wzdłuż ulic i osobny park Wieży Eiffla.
  plane(47,49,-31,35,0x80b879,.006,'grass');
@@ -2617,7 +2720,7 @@ const groundWaw=new THREE.Group();scene.add(groundWaw);groundWaw.visible=false;
  plane(100,8,0,0,0x8a8c94,0.006,'stone');plane(100,5,0,0,0x3e4048,0.012,'asphalt');for(let i=-48;i<48;i+=4)plane(1.8,0.25,i+1,0,0xd8dce4,0.017);
  plane(100,2.4,0,8.5,0x6a5a48,0.008,'stone');for(let x=-48;x<48;x+=1.2)plane(0.25,2.2,x,8.5,0x3a2a20,0.012);plane(100,0.18,0,7.8,0xb0b0b8,0.016);plane(100,0.18,0,9.2,0xb0b0b8,0.016);
  plane(42,34,-25,29,0x6a6c72,0.006,'asphalt');plane(40,4,-25,34,0x2e2e32,0.009,'asphalt');for(let x=-44;x<-6;x+=3)plane(1.6,0.3,x,34,0xf2f2f2,0.014);
- plane(42,34,25,29,0x4f7a3e,0.006,'grass');for(let n=0;n<6;n++)plane(4,20,16+n*4+2,30,n%2?0x3c9a3a:0x4aa84a,0.01,'grass');plane(46,30,0,-28,0x8a8478,0.006,'stone');
+ plane(42,34,25,29,0x4f7a3e,0.006,'grass','trails');for(let n=0;n<6;n++)plane(4,20,16+n*4+2,30,n%2?0x3c9a3a:0x4aa84a,0.01,'grass');plane(46,30,0,-28,0x8a8478,0.006,'stone');
  for(const x of[-47.5,47.5]){const m=new THREE.Mesh(new THREE.BoxGeometry(2,3.4,4),new THREE.MeshLambertMaterial({color:0x2a2a2e}));m.position.set(x,1.7,8.5);groundWaw.add(m);}
  groundTarget=prev;}
 decorRing(groundWaw,{seed:61,houses:120,trees:60,treeH:5,walls:[0x4a4e5e,0x6a7080,0x5a6478,0x7a8090,0x3e4458],roofs:[0x2e3038,0x3a3a40],leaves:[0x2a4a3a,0x23402f],hedge:0x3a3e48,tall:true});
@@ -3685,8 +3788,17 @@ function parisHouse(x,z){
   if(l>0)put(o,x,z,i,13+l,k,paint(0x4c5b68,METAL));
  }
 }
+const bowls=[];
+function fountainSurface(o,x,y,z){
+ let mesh=bowls.find(m=>m.parent===(mapId==='francja'?groundFrance:groundNY)&&m.position.x===x);
+ if(!mesh){
+  mesh=pond(mapId==='francja'?groundFrance:groundNY,x,y,z,5.1,5.1,0x72e0df,0x2285b4,'fountain');
+  bowls.push(mesh);
+ }
+ mesh.userData.owner=o;
+}
 function parisFountain(x,z){
- const o=obj('Fontanna',3,8,.32);
+ const o=obj('Fontanna',3,8,.32);fountainSurface(o,x+3.25,1.015,z+3.25);
  for(let i=0;i<13;i++)for(let k=0;k<13;k++){
   const d=Math.hypot(i-6,k-6);
   if(d>6.2)continue;
@@ -3961,7 +4073,7 @@ function cnMatch(o,m){
   const kind=z< -55||d<1?null:(y<0||y===.03||y===.016||w===26?'grass':'soil');
   plane(w,d,x,z,c,y,kind,kind==='soil'&&(y===.02||y===.025)?'market':kind);g.fillStyle='#'+c.toString(16).padStart(6,'0');g.fillRect(x-w/2,z-d/2,w,d);
  }
- land(612,612,0,0,0x79b878,-.06);
+ land(612,612,0,0,0x53985b,-.06);
  land(150,106,0,-108,0x227e94,.01);
  land(86,102,-9,14,0xbeb39b,.01);
  land(12,120,0,4,0x927c68,.02);
@@ -4009,9 +4121,9 @@ function cnMatch(o,m){
   }
  }
  rocks.count=count;china.add(rocks);
- const basin=new THREE.Mesh(new THREE.PlaneGeometry(137,39,48,1).rotateX(-Math.PI/2),new THREE.MeshPhongMaterial({color:0x337f92,shininess:85,side:THREE.DoubleSide}));
+ const basin=new THREE.Mesh(new THREE.PlaneGeometry(137,39,96,44).rotateX(-Math.PI/2));
  const bp=basin.geometry.attributes.position;
- for(let i=0;i<bp.count;i++)if(bp.getZ(i)<0)bp.setZ(i,-43-9*Math.cos(bp.getX(i)*.12));
+ for(let i=0;i<bp.count;i++)bp.setZ(i,19.5-(.5-bp.getZ(i)/39)*(62.5+9*Math.cos(bp.getX(i)*.12)));
  // A continuous wet rock shelf descends from the reservoir to the toe of the dam.
  const shelfGeo=new THREE.PlaneGeometry(137,1,137,12);
  const sp=shelfGeo.attributes.position;
@@ -4034,7 +4146,8 @@ function cnMatch(o,m){
    }`
  }));
  shelf.frustumCulled=false;china.add(shelf);floodCN.shelf=shelf;
- basin.position.set(0,20,-75);china.add(basin);floodCN.basin=basin;
+ china.add(basin);
+ pond(china,0,20,-75,137,39,0x6ac4b2,0x226377,'dam',basin);floodCN.basin=basin;
  groundTarget=old;
 }
 const cnUniform={mirrorMap,mirrorPV,mirrorOn,t:{value:0},front:{value:-60},wake:{value:new THREE.Vector3()},twist:{value:0}};
@@ -4479,7 +4592,7 @@ function nyTrafficLight(x0,z0){const o=obj('Sygnalizator',1,12,.4);for(let i=1;i
 function nyMailbox(x0,z0){const o=obj('Skrzynka pocztowa',1,12,.4);for(let i=0;i<2;i++)for(let j=0;j<3;j++)put(o,x0,z0,i,j,0,paint(j===0?0x1a2a5a:0x1f4fa8,METAL));}
 function nySteam(x0,z0){const o=obj('Komin parowy',1,12,.4);for(let j=0;j<5;j++)for(let i=0;i<2;i++)for(let k=0;k<2;k++)put(o,x0,z0,i,j,k,paint(j%2?0xff7a1a:0xf2f2f2,PLASTER));}
 function nyBench(x0,z0){const o=obj('Ławka',1,10,.4);for(let i=0;i<5;i++){put(o,x0,z0,i,1,0,paint(0x6a4a2a,WOOD));put(o,x0,z0,i,2,1,paint(0x6a4a2a,WOOD));put(o,x0,z0,i,1,1,paint(0x6a4a2a,WOOD));}for(const i of[0,4])put(o,x0,z0,i,0,0,paint(0x2a2a2e,METAL));}
-function nyFountain(cx,cz){const o=obj('Fontanna',2,6,.35);
+function nyFountain(cx,cz){const o=obj('Fontanna',2,6,.35);fountainSurface(o,cx+.25,.515,cz+.25);
  for(let i=-6;i<=6;i++)for(let k=-6;k<=6;k++){const d=Math.hypot(i,k);if(d<=6.3){if(d>5.2)for(let j=0;j<2;j++)put(o,cx,cz,i,j,k,paint(0xb8b0a0,BRICK));else put(o,cx,cz,i,0,k,paint(0x5ab0e0,GLASS));}}
  for(let j=1;j<6;j++)put(o,cx,cz,0,j,0,paint(0xb8b0a0,BRICK));for(let i=-1;i<=1;i++)for(let k=-1;k<=1;k++)put(o,cx,cz,i,6,k,paint(0xc8c0b0,BRICK));put(o,cx,cz,0,7,0,paint(0x6a8a7a,METAL));put(o,cx,cz,0,8,0,paint(0x6a8a7a,METAL));}
 function nyStairs(x0,z0){const o=obj('Czerwone schody',3,6,.35);for(let s=0;s<6;s++)for(let i=0;i<12;i++)for(let k=s;k<8;k++)put(o,x0,z0,i,s,k,paint(s%2?0xd8202e:0xc01a26,PLASTER));
@@ -4538,7 +4651,13 @@ function setupLiner(){
    if(deckPosition.y>.082&&deckPosition.y<.09&&diffuseColor.g>diffuseColor.r*1.5){
     vec2 p=deckPosition.xz;
     float ripple=sin(p.x*3.+sin(p.y*2.+deckTime))+cos(p.y*4.-deckTime*2.+sin(p.x+deckTime));
-    outgoingLight+=vec3(.39,.58,.61)*smoothstep(1.48,2.,ripple);
+    float crest=smoothstep(1.1,2.,ripple);
+    outgoingLight*=.92+.11*ripple;
+    outgoingLight+=vec3(.43,.64,.65)*crest;
+   }else if(abs(deckPosition.y)<.002){
+    vec2 planks=deckPosition.xz;
+    outgoingLight*=.93+.055*sin(planks.x*29.+sin(planks.y*2.))+.03*cos(planks.x*78.);
+    outgoingLight*=.75+.25*smoothstep(.0,.046,abs(fract(planks.x*1.6)-.5));
    }
    #include <opaque_fragment>`);
  };
@@ -4832,10 +4951,10 @@ const groundNev=new THREE.Group();groundNev.visible=false;scene.add(groundNev);
  groundTarget=prev;}
 const groundMoon=new THREE.Group();groundMoon.visible=false;scene.add(groundMoon);
 {const prev=groundTarget;groundTarget=groundMoon;
- plane(520,520,0,0,0x8d8d93,0,'stone');
+ plane(520,520,0,0,0x8d8d93,0,'stone','moon');
  for(const[x,z,r]of[[-22,8,7],[18,-6,9],[-8,-30,6],[26,22,5],[-28,-16,5],[6,14,4],[44,40,8],[-24,48,7],[50,12,6],[-40,-30,8],[24,-22,7],[8,44,6]]){
-  for(let a=0;a<20;a++){const u=a/20*6.283;plane(1.6,1.6,x+Math.cos(u)*r,z+Math.sin(u)*r,0xa6a6ad,.006,'stone');}
-  plane(r*1.3,r*1.3,x,z,0x77777e,.004,'stone');}
+  for(let a=0;a<20;a++){const u=a/20*6.283;plane(1.6,1.6,x+Math.cos(u)*r,z+Math.sin(u)*r,0xa6a6ad,.006,'stone','moon');}
+  plane(r*1.3,r*1.3,x,z,0x77777e,.004,'stone','moon');}
  groundTarget=prev;}
 // Ziemia widziana z Księżyca.
 const earthBall=new THREE.Mesh(new THREE.SphereGeometry(26,24,16),new THREE.MeshBasicMaterial({color:0x3f86d8,toneMapped:false}));
@@ -6449,6 +6568,7 @@ function surfaceAt(x,z){
 // Jedna siatka instancjonowana. Wierzchołki przy ziemi są nieruchome.
 const grassTime={value:0},grassActor={value:new THREE.Vector4()};
 function buildMeadow(){
+ const banks=ponds.filter(p=>!p.bowl&&!p.dam&&p.mesh.parent.visible).map(p=>p.mesh.material.uniforms.bounds.value);
  meadowReady=true;
  if(!roundSurfaces.some(s=>s.kind==='grass'))return;
  const covers=plainGroundCovers.filter(s=>s.mesh.parent?.visible);
@@ -6497,6 +6617,9 @@ function buildMeadow(){
  for(let row=0;row<cells;row++)for(let col=0;col<cells;col++){
   const x=-extent+(col+.15+.7*random())*step,z=-extent+(row+.15+.7*random())*step;
   const s=surfaceAt(x,z);
+  if(banks.some(b=>((x-b.x)/(b.z+.24))**2+((z-b.y)/(b.w+.24))**2<1))continue;
+  if(s?.mesh.material.defines?.OASIS&&Math.hypot((x-39)/15.5,(z-25)/12.5)>.84)continue;
+  if(s?.mesh.material.defines?.TRACKS&&Math.min(Math.abs(Math.abs(x)-19-1.65*Math.sin(.43*(z-25))),Math.abs(Math.abs(z)-35+2.3*Math.sin(x*.22)))<1.08)continue;
   if(s?.kind!=='grass'||inWater(x,z)||covers.some(p=>p.y>=s.y&&Math.abs(x-p.x)<p.w+.2&&Math.abs(z-p.z)<p.d+.2))continue;
   const ix=Math.floor(x/S),iz=Math.floor(z/S);
   if(occ.has(occKey(ix,0,iz))||occ.has(occKey(ix,1,iz)))continue;
