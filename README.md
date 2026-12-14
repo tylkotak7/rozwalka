@@ -394,3 +394,7 @@ Lokalny mnożnik EXP to 1,25. Zdobyte doświadczenie przechodzi na pasek w tempi
 
 ## Claude: licznik FPS (v121)
 - Mały pasek na dole ekranu: średnie FPS z 0,5 s, najdłuższa klatka (ms), liczba wywołań rysowania (dc) i poziom jakości (q0–q3). Zielony ≥50, żółty 30–49, czerwony <30.
+
+## Claude: bez zwalniania postaci (v123)
+- Slow-mo po trafieniu budynku najwyżej co 2,5 s; postać ignoruje slow-mo (poza filmikami zawaleń).
+- Limit kroku czasu 0,05 s: gra nie zwalnia przy 20–30 FPS.
