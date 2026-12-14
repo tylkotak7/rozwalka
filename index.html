@@ -2620,7 +2620,7 @@ const groundWaw=new THREE.Group();scene.add(groundWaw);groundWaw.visible=false;
 decorRing(groundWaw,{seed:61,houses:120,trees:60,treeH:5,walls:[0x4a4e5e,0x6a7080,0x5a6478,0x7a8090,0x3e4458],roofs:[0x2e3038,0x3a3a40],leaves:[0x2a4a3a,0x23402f],hedge:0x3a3e48,tall:true});
 const MAXV=150000;
 const isDemo=()=>mapId==='miasto'||mapId==='mega'||mapId==='magia',DX=()=>mapId==='mega'?1.5:1;
-const abroad=()=>mapId==='egipt'||mapId==='francja'||mapId==='japonia'||mapId==='chiny'||mapId==='nowyjork'||mapId==='nevada',worldHalf=()=>mapId==='nevada'&&nev.phase==='moon'?40:mapId==='rejs'?Math.round(64*LK):mapId==='chiny'?76:isDemo()?79*DX():abroad()?62:48;
+const abroad=()=>mapId==='egipt'||mapId==='francja'||mapId==='japonia'||mapId==='chiny'||mapId==='nowyjork'||mapId==='nevada',worldHalf=()=>mapId==='nevada'&&nev.phase==='moon'?58:mapId==='rejs'?Math.round(64*LK):mapId==='chiny'?76:isDemo()?79*DX():abroad()?62:48;
 const PLASTER=0,GLASS=1,BRICK=2,WOOD=3,METAL=4,LEAVES=5,SNOW=6,SAND=7,LIGHT=8,WATER=9;
 const materials=[
  {mass:1.0,fragments:2,extra:true,size:0.62,spread:0.22,bounce:0.19,drag:0.67,dust:0xd9c4a4,noise:630,volume:0.24,duration:0.12,filter:'bandpass'},
@@ -4830,7 +4830,7 @@ const groundNev=new THREE.Group();groundNev.visible=false;scene.add(groundNev);
 const groundMoon=new THREE.Group();groundMoon.visible=false;scene.add(groundMoon);
 {const prev=groundTarget;groundTarget=groundMoon;
  plane(520,520,0,0,0x8d8d93,0,'stone');
- for(const[x,z,r]of[[-22,8,7],[18,-6,9],[-8,-30,6],[26,22,5],[-28,-16,5],[6,14,4]]){
+ for(const[x,z,r]of[[-22,8,7],[18,-6,9],[-8,-30,6],[26,22,5],[-28,-16,5],[6,14,4],[44,40,8],[-24,48,7],[50,12,6],[-40,-30,8],[24,-22,7],[8,44,6]]){
   for(let a=0;a<20;a++){const u=a/20*6.283;plane(1.6,1.6,x+Math.cos(u)*r,z+Math.sin(u)*r,0xa6a6ad,.006,'stone');}
   plane(r*1.3,r*1.3,x,z,0x77777e,.004,'stone');}
  groundTarget=prev;}
@@ -4851,10 +4851,11 @@ rocketFlame.rotation.x=Math.PI;rocketFlame.position.y=-6.5;rocketFlame.visible=f
 // UFO nad Strefą 51: talerz, kopuła, światełka i zielony promień.
 const ufoG=new THREE.Group();ufoG.visible=false;scene.add(ufoG);
 const ufoLights=[];
-{const body=new THREE.MeshLambertMaterial({color:0x9ea6b0}),dark=new THREE.MeshLambertMaterial({color:0x50565e});
+const ufoMats=[];
+{const body=new THREE.MeshLambertMaterial({color:0x9ea6b0,transparent:true}),dark=new THREE.MeshLambertMaterial({color:0x50565e,transparent:true});ufoMats.push(body,dark);
  const disc=(r,h,y,m)=>{const g=new THREE.Mesh(new THREE.CylinderGeometry(r,r*.92,h,24),m);g.position.y=y;ufoG.add(g);return g;};
  disc(7,1,0,body);disc(5.4,1,.9,dark);disc(4.2,.8,-.8,dark);
- const dome=new THREE.Mesh(new THREE.SphereGeometry(2.6,16,10,0,6.283,0,1.5),new THREE.MeshBasicMaterial({color:0x7dffb0,transparent:true,opacity:.75,toneMapped:false}));dome.position.y=1.3;ufoG.add(dome);
+ const dome=new THREE.Mesh(new THREE.SphereGeometry(2.6,16,10,0,6.283,0,1.5),new THREE.MeshBasicMaterial({color:0x7dffb0,transparent:true,opacity:.75,toneMapped:false}));dome.position.y=1.3;ufoG.add(dome);ufoMats.dome=dome.material;
  for(let k=0;k<12;k++){const a=k/12*6.283,m=new THREE.Mesh(new THREE.BoxGeometry(.6,.4,.6),new THREE.MeshBasicMaterial({color:k%2?0x7dff9a:0xfff27a,toneMapped:false}));m.position.set(Math.cos(a)*6.6,0,Math.sin(a)*6.6);ufoG.add(m);ufoLights.push(m);}}
 const ufoBeam=new THREE.Mesh(new THREE.CylinderGeometry(1.2,3.6,16,20,1,true),new THREE.MeshBasicMaterial({color:0x7dff9a,transparent:true,opacity:.28,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,toneMapped:false}));
 ufoBeam.position.y=-8.5;ufoG.add(ufoBeam);
@@ -4982,35 +4983,47 @@ function buildNevada(){
  for(let n=0;n<6;n++){const p=freeSpot(-60,120,-60,120,2.2);if(p)nevCactus(p[0]+1,p[1]+1);}
 }
 // ----- Księżyc -----
-function moonFlag(x0,z0){const o=obj('Flaga',1,10,.4),c=pick([0xd8202e,0x2f6fa8,0xf2f2f2,0xf0c040]);
- for(let j=0;j<7;j++)put(o,x0,z0,0,j,0,paint(0xd8dce0,METAL));
- for(let i=1;i<5;i++)for(let j=4;j<7;j++)put(o,x0,z0,i,j,0,paint(j===5?0xf2f2f2:c,PLASTER));}
-function moonRover(x0,z0){const o=obj('Łazik księżycowy',1,9,.4);
- for(let i=0;i<7;i++)for(let k=0;k<4;k++){const wheel=(i===0||i===6)&&(k===0||k===3);put(o,x0,z0,i,0,k,paint(wheel?0x2a2a2e:0x9aa0a8,METAL));if(!wheel)put(o,x0,z0,i,1,k,paint(0xd8b04a,METAL));}
- for(let j=2;j<5;j++)put(o,x0,z0,5,j,1,paint(0x9aa0a8,METAL));for(let i=4;i<7;i++)for(let k=0;k<3;k++)put(o,x0,z0,i,5,k,paint(0xf2f2f2,METAL));}
-function moonDome(cx,cz){const o=obj('Kopuła bazy',2,6,.32),R=5;
- for(let i=-R;i<=R;i++)for(let k=-R;k<=R;k++)for(let j=0;j<=R;j++){const d=Math.hypot(i,k,j);if(d>R+.4||d<R-.8)continue;put(o,cx,cz,i,j,k,paint(j<2?0xc8ccd2:(i+k+j)%3?0x9fe0ff:0xd8f4ff,j<2?METAL:GLASS));}
- put(o,cx,cz,0,R+1,0,paint(0x7dff9a,LIGHT));nightLight(o,cx,2,cz,0x9fe0ff,false);}
-function moonLander(x0,z0){const o=obj('Lądownik',2,6,.35);
- for(const[i,k]of[[0,0],[6,0],[0,6],[6,6]])for(let j=0;j<4;j++)put(o,x0,z0,i,j,k,paint(0xc8ccd2,METAL));
- for(let i=1;i<6;i++)for(let k=1;k<6;k++)for(let j=3;j<7;j++)put(o,x0,z0,i,j,k,paint((i+k+j)%2?0xf0c040:0xd8a830,METAL));
- for(const[i,k]of[[1,0],[0,1],[5,0],[6,1],[0,5],[1,6],[6,5],[5,6]])put(o,x0,z0,i,3,k,paint(0xc8ccd2,METAL));
- for(let i=2;i<5;i++)for(let k=2;k<5;k++)for(let j=7;j<10;j++)put(o,x0,z0,i,j,k,paint(j===8&&k===4?0x2a3550:0xe8e8e8,j===8&&k===4?GLASS:METAL));}
-function moonRock(x0,z0){const o=obj('Skała',1,6,.4),s=1+Math.floor(Math.random()*2);
- for(let i=0;i<=s;i++)for(let k=0;k<=s;k++)for(let j=0;j<=s-Math.abs(i-k);j++)put(o,x0,z0,i,j,k,paint((i+j+k)%2?0x7a7a80:0x6a6a70,BRICK));}
-function moonMothership(cx,cz){const o=obj('UFO-matka',4,5,.3);o.toppleAt=.55;o.finale=true;const R=12;
- for(const[i,k]of[[-7,-7],[7,-7],[-7,7],[7,7]])for(let j=0;j<6;j++)for(let a=0;a<2;a++)for(let b=0;b<2;b++)put(o,cx,cz,i+a,j,k+b,paint(0x50565e,METAL));
+// Księżyc dla dużego dzika: same duże cele (spodki UFO, baza księżycowa, reaktory, radary) i ogromna UFO-matka.
+function moonSaucer(cx,cz){const o=obj('Spodek UFO',5,6,.3);o.toppleAt=.5;const R=9,body=pick([0x9ea6b0,0xb0b6c0,0x8a929c]),glow=pick([0x7dff9a,0x6ad3ff,0xff6fae]);
+ // Trzy nogi z płozami, talerz, pas świateł i szklana kopuła.
+ for(let n=0;n<3;n++){const a=n/3*6.283+.5,i=Math.round(Math.cos(a)*5),k=Math.round(Math.sin(a)*5);for(let j=0;j<5;j++)for(let u=0;u<2;u++)for(let v=0;v<2;v++)put(o,cx,cz,i+u,j,k+v,paint(0x50565e,METAL));}
  for(let i=-R;i<=R;i++)for(let k=-R;k<=R;k++){const d=Math.hypot(i,k);if(d>R+.4)continue;
-  for(let j=6;j<9;j++){if(j===7&&d<R-1.5&&d>2)continue;if(j===8&&d>R-2)continue;put(o,cx,cz,i,j,k,paint(d>R-1?((Math.round(Math.atan2(k,i)*4))%2?0x7dff9a:0xfff27a):0x9ea6b0,d>R-1?LIGHT:METAL));}
-  if(d<5)for(let j=9;j<9+Math.round(5-d);j++)put(o,cx,cz,i,j,k,paint(0x7dff9a,GLASS));}
- nightLight(o,cx,4,cz,0x7dff9a,false);}
+  for(let j=5;j<8;j++){if(j===7&&d>R-2)continue;put(o,cx,cz,i,j,k,paint(j===6?(Math.round(Math.atan2(k,i)*3)%2?glow:0xfff27a):body,j===6?LIGHT:METAL));}
+  if(j0(d))for(let j=8;j<8+Math.round(4-d*.8);j++)put(o,cx,cz,i,j,k,paint(glow,GLASS));}
+ function j0(d){return d<4.6;}
+ nightLight(o,cx,3,cz,glow,false);}
+function moonModule(x0,z0,alongZ){const W=alongZ?12:20,D=alongZ?20:12,H=9,o=obj('Moduł bazy',5,4,.3);
+ box(o,x0,z0,W,H,D,(i,j,k)=>{if(j===H-1)return paint(0xc8ccd2,METAL);const e=(i===0||i===W-1)?k:i;if(j>=3&&j<=5&&e%4===2)return paint(0x6fd8ff,GLASS);if(j===1)return paint(0x2f6fa8,METAL);return paint(0xe8ebee,METAL);},true);
+ // Panele słoneczne na wysięgnikach z dachu.
+ const cx=Math.floor(W/2),cz=Math.floor(D/2);for(let j=H;j<H+4;j++)put(o,x0,z0,cx,j,cz,paint(0x9aa0a8,METAL));
+ for(let a=-8;a<=8;a++)for(let b=-2;b<=2;b++){const i=alongZ?cx+b:cx+a,k=alongZ?cz+a:cz+b;put(o,x0,z0,i,H+4,k,paint(b===0||a===0?0x9aa0a8:0x1f3f8a,b===0||a===0?METAL:GLASS));}}
+function moonReactor(cx,cz){const o=obj('Reaktor',5,5,.3);o.explode={r:7,p:14,at:.08};const R=6,H=12;
+ for(let j=0;j<=H;j++)for(let i=-R;i<=R;i++)for(let k=-R;k<=R;k++){const d=Math.hypot(i,k);if(d>R+.4)continue;
+  if(j<H&&d<R-.8){if(d<2.2&&j>1)put(o,cx,cz,i,j,k,paint(0x7dff9a,LIGHT));continue;}
+  put(o,cx,cz,i,j,k,paint(j===H?0x9aa0a8:j%4===2?0xf0c040:0xdfe3e7,j%4===2&&d>R-.6&&Math.round(Math.atan2(k,i)*4)%2?LIGHT:METAL));}
+ nightLight(o,cx,3,cz,0x7dff9a,false);}
+function moonRadar(x0,z0){const o=obj('Wieża radarowa',5,5,.3);o.toppleAt=.5;const H=34;
+ for(let j=0;j<H;j++)for(let i=0;i<4;i++)for(let k=0;k<4;k++){if(i>0&&i<3&&k>0&&k<3)continue;put(o,x0,z0,i,j,k,paint(j%6===0?0xd8202e:0xe8ebee,METAL));}
+ for(let i=-5;i<9;i++)for(let k=-5;k<9;k++){const d=Math.hypot(i-1.5,k-1.5);if(d>6.6)continue;for(let j=H;j<=H+Math.round(d*.45);j++)put(o,x0,z0,i,j,k,paint(j===H+Math.round(d*.45)?0xf4f6f8:0xc8ccd2,METAL));}
+ for(let j=H;j<H+5;j++)put(o,x0,z0,1,j,1,paint(0x9aa0a8,METAL));put(o,x0,z0,1,H+5,1,paint(0xff3a3a,LIGHT));}
+function moonMothership(cx,cz){const o=obj('UFO-matka',6,5,.3);o.toppleAt=.55;o.finale=true;const R=22;
+ // Sześć grubych nóg: podetnij je, a matka runie.
+ for(let n=0;n<6;n++){const a=n/6*6.283,i0=Math.round(Math.cos(a)*14),k0=Math.round(Math.sin(a)*14);
+  for(let j=0;j<9;j++)for(let u=0;u<3;u++)for(let v=0;v<3;v++)put(o,cx,cz,i0+u-1,j,k0+v-1,paint(j<1?0x2a2d33:0x50565e,METAL));}
+ for(let i=-R;i<=R;i++)for(let k=-R;k<=R;k++){const d=Math.hypot(i,k);if(d>R+.4)continue;
+  for(let j=9;j<14;j++){if((j===10||j===11)&&d<R-1.5)continue;if(j===13&&d>R-3)continue;const rim=j===11&&d>R-1.5;
+   put(o,cx,cz,i,j,k,paint(rim?((Math.round(Math.atan2(k,i)*6))%2?0x7dff9a:0xfff27a):j===9&&d<6?0x7dff9a:0x8f98a3,rim||(j===9&&d<6)?LIGHT:METAL));}
+  if(d<8)for(let j=14;j<14+Math.round(8-d);j++)put(o,cx,cz,i,j,k,paint(d>6.5?0x8f98a3:0x7dff9a,d>6.5?METAL:GLASS));}
+ nightLight(o,cx,4,cz,0x7dff9a,false);o.mother={x:cx,z:cz};}
 function buildMoon(){
- moonMothership(0,-22);
- moonLander(-20,6);moonLander(16,8);
- for(const[x,z]of[[-24,-14],[22,-12],[-10,20],[26,-30],[-28,24]])moonDome(x,z);
- for(const[x,z]of[[-4,10],[4,12],[-14,-4],[12,-4],[-30,0],[30,4],[0,32]])moonFlag(x,z);
- for(let n=0;n<5;n++){const p=freeSpot(-36,72,-36,72,4);if(p)moonRover(p[0],p[1]);}
- for(let n=0;n<22;n++){const p=freeSpot(-38,76,-38,76,2);if(p)moonRock(p[0],p[1]);}
+ moonMothership(0,-36);
+ // Baza księżycowa na zachodzie: moduły, reaktory i radar.
+ moonModule(-50,-6,false);moonModule(-50,14,false);moonModule(-26,-2,true);moonModule(-48,34,false);
+ moonModule(28,26,false);moonModule(36,-4,true);
+ moonReactor(-16,30);moonReactor(-34,-16);moonReactor(18,10);
+ moonRadar(-8,-12);moonRadar(46,-36);moonRadar(-50,-44);
+ // Spodki UFO rozsiane po kraterach.
+ for(const[x,z]of[[24,-22],[44,40],[-24,48],[8,44],[-40,-30],[50,12]])moonSaucer(x,z);
 }
 const MISSIONS_NEV=[
  {name:'Kaktus',need:6,lvl:1,t:'Zetnij 6 kaktusów'},
@@ -5027,11 +5040,11 @@ const MISSIONS_NEV=[
  {name:'Wieża startowa',need:1,lvl:6,t:'FINAŁ NEVADY: zburz wieżę startową, rakieta startuje!'}
 ];
 const MISSIONS_MOON=[
- {name:'Flaga',need:4,lvl:1,t:'KSIĘŻYC: przewróć 4 flagi'},
- {name:'Łazik księżycowy',need:3,lvl:1,t:'KSIĘŻYC: rozwal 3 łaziki księżycowe'},
- {name:'Kopuła bazy',need:3,lvl:2,t:'KSIĘŻYC: rozbij 3 kopuły bazy'},
- {name:'Lądownik',need:1,lvl:2,t:'KSIĘŻYC: zniszcz lądownik'},
- {name:'UFO-matka',need:1,lvl:4,t:'FINAŁ: zniszcz UFO-matkę'}
+ {name:'Spodek UFO',need:4,lvl:5,t:'KSIĘŻYC: rozbij 4 spodki UFO'},
+ {name:'Moduł bazy',need:4,lvl:5,t:'KSIĘŻYC: zburz 4 moduły bazy księżycowej'},
+ {name:'Reaktor',need:2,lvl:5,t:'KSIĘŻYC: wysadź 2 reaktory'},
+ {name:'Wieża radarowa',need:2,lvl:5,t:'KSIĘŻYC: przewróć 2 wieże radarowe'},
+ {name:'UFO-matka',need:1,lvl:6,t:'FINAŁ: podetnij nogi UFO-matki i ją zniszcz'}
 ];
 function startNevLaunch(){
  nev.launch={t:0,puff:0};
@@ -5044,11 +5057,13 @@ function goMoon(){
  applyMapLook();genWorld();buildStatic();resetBoarGroundFx();resetRoofSnow();clearDebris();clearDust();
  collapseQ.length=0;chunks.length=0;dirtyObjs.clear();resetBooms();cracking.length=0;resetLife();resetChase();chaseFled=true;
  demoTotal=Math.max(1,objs.reduce((a,o)=>a+o.total,0));
- Object.assign(P,{x:0,z:26,px:0,pz:26,dir:Math.PI,spd:0,dash:0,jump:null});
- rocketG.position.set(7,0,32);rocketG.rotation.set(0,0,0);rocketFlame.visible=false;ufoG.visible=false;
- if(!roundFree)timeLeft+=45;
+ Object.assign(P,{x:0,z:40,px:0,pz:40,dir:Math.PI,spd:0,dash:0,jump:null});
+ rocketG.position.set(9,0,48);rocketG.rotation.set(0,0,0);rocketFlame.visible=false;
+ // Na Księżycu UFO czeka od razu, a UFO-matka strzela.
+ nev.ufoOn=true;ufoG.visible=true;ufoG.position.set(20,30,10);nev.motherT=6;nev.shots=[];
+ if(!roundFree)timeLeft+=60;
  followPlayer(0,true);nev.launch=null;$('film').classList.add('hide');
- showMission();toast(roundFree?'KSIĘŻYC! Niska grawitacja':'KSIĘŻYC! Niska grawitacja · +45 s');
+ showMission();toast(roundFree?'KSIĘŻYC! Uwaga na UFO':'KSIĘŻYC! Uwaga na UFO · +60 s');
  setTimeout(()=>$('nevFade').classList.remove('on'),120);
 }
 function updNevada(dt,roundDt){
@@ -5058,21 +5073,44 @@ function updNevada(dt,roundDt){
   if(!nev.launch&&(roundFree||!MISSIONS.length?(destroyedBy['Wieża startowa']||0)>0:mi>=MISSIONS_NEV.length))startNevLaunch();
   // W połowie rundy nad Strefę 51 nadlatuje UFO, a zachód słońca zmienia się w zielone światło.
   if(!nev.ufoOn&&!nev.launch&&(mDone>=6||playT>70||(roundFree&&playT>40))){nev.ufoOn=true;ufoG.visible=true;ufoG.position.set(-34,40,-30);toast('UFO nad Strefą 51!');}
-  if(nev.ufoOn&&!nev.launch){
-   nev.ufo=Math.min(1,nev.ufo+dt/4);nevSky(nev.ufo);
+  if(nev.ufoOn&&!nev.launch){nev.ufo=Math.min(1,nev.ufo+dt/4);nevSky(nev.ufo);nevUfo(dt,.45);}
+ }else if(nev.phase==='moon'){
+  if(nev.ufoOn)nevUfo(dt,.75);
+  nevMother(dt);
+ }
+ nevLaunchStep(dt,roundDt);
+}
+function nevUfo(dt,speed){
    const t=playT;nev.ufoAway=Math.max(0,nev.ufoAway-dt);
-   const tx=P.x+Math.sin(t*.4)*(nev.ufoAway>0?26:5),tz=P.z+Math.cos(t*.4)*(nev.ufoAway>0?26:5),ty=14+2*Math.sin(t*.9);
-   ufoG.position.x+=(tx-ufoG.position.x)*Math.min(1,dt*.45);ufoG.position.z+=(tz-ufoG.position.z)*Math.min(1,dt*.45);ufoG.position.y+=(ty-ufoG.position.y)*Math.min(1,dt*.8);
+   // Krąży wokół dzika (ok. 12 m), co 9 s nalatuje nad niego na ~2,2 s i wciąga promieniem.
+   const swoop=nev.ufoAway<=0&&(t%9)<2.2,r=nev.ufoAway>0?26:swoop?0:12;
+   const tx=P.x+Math.sin(t*.4)*r,tz=P.z+Math.cos(t*.4)*r,ty=14+2*Math.sin(t*.9);
+   // Nad samym dzikiem talerz jest półprzezroczysty, żeby nie zasłaniał gry.
+   // Gdy talerz wchodzi między kamerę a dzika (albo jest tuż przy kamerze), robi się półprzezroczysty.
+   {const c=camera.position,ax=P.x-c.x,ay=1-c.y,az=P.z-c.z,L=ax*ax+ay*ay+az*az||1,u=THREE.MathUtils.clamp(((ufoG.position.x-c.x)*ax+(ufoG.position.y-c.y)*ay+(ufoG.position.z-c.z)*az)/L,0,1);
+    const off=Math.hypot(c.x+ax*u-ufoG.position.x,c.y+ay*u-ufoG.position.y,c.z+az*u-ufoG.position.z),op=THREE.MathUtils.clamp((off-4)/7,.18,1);for(const m of ufoMats)m.opacity=op;ufoMats.dome.opacity=.75*op;}
+   ufoG.position.x+=(tx-ufoG.position.x)*Math.min(1,dt*speed);ufoG.position.z+=(tz-ufoG.position.z)*Math.min(1,dt*speed);ufoG.position.y+=(ty-ufoG.position.y)*Math.min(1,dt*.8);
    ufoG.rotation.y+=dt*1.4;for(let k=0;k<ufoLights.length;k++)ufoLights[k].visible=((k+Math.floor(t*8))%3)!==0;
-   ufoBeam.material.opacity=.18+.1*Math.sin(t*7);
+   ufoBeam.material.opacity=(.18+.1*Math.sin(t*7))*Math.max(.35,ufoMats[0].opacity);
    const bx=P.x-ufoG.position.x,bz=P.z-ufoG.position.z,bd=Math.hypot(bx,bz);
    if(bd<3.6&&!P.jump&&state==='play'){
     if(P.dash>0&&nev.beamT>.3){nev.beamT=0;nev.ufoAway=7;score+=500;popup('WYRWAŁEŚ SIĘ! +500',P.x,3,P.z,'gold');haptic(120);}
     else{nev.beamT+=dt;P.x-=bx*dt*1.3;P.z-=bz*dt*1.3;P.spd*=1-Math.min(.6,dt*3);
      if(nev.beamT>1&&clock>nev.beamMsg){nev.beamMsg=clock+5;toast('UFO cię wciąga! Szarża!');}}
    }else nev.beamT=Math.max(0,nev.beamT-dt);
-  }
- }
+}
+// UFO-matka ostrzeliwuje dzika seriami zielonych wybuchów (jak smok w Krakowie). Trafienie liczy się jak w walce z bossem.
+function nevMother(dt){
+ const o=objs.find(q=>q.mother);if(!o||o.done||o.collapsed||state!=='play')return;
+ const M=o.mother,dx=P.x-M.x,dz=P.z-M.z,d=Math.hypot(dx,dz);
+ nev.motherT-=dt;
+ if(d<42&&nev.motherT<=0){nev.motherT=3.4+Math.random()*1.2;const tx=P.x+Math.sin(P.dir)*P.spd*.5,tz=P.z+Math.cos(P.dir)*P.spd*.5;
+  for(let k=1;k<=4;k++){const u=k/4;queueBoom(M.x+(tx-M.x)*u,1+(1-u)*7,M.z+(tz-M.z)*u,1.5+u*.8,6,.12*k,true);}
+  nev.shots.push({x:tx,z:tz,t:clock+.5});popup('UFO-MATKA STRZELA!',M.x,12,M.z,'red');noise(.35,900,.5,'bandpass');}
+ for(let n=nev.shots.length-1;n>=0;n--){const sh=nev.shots[n];if(clock<sh.t)continue;nev.shots.splice(n,1);
+  if(Math.hypot(P.x-sh.x,P.z-sh.z)<2.4+P.scale*.4)bossHitPlayer('Trafił cię laser UFO-matki!');}
+}
+function nevLaunchStep(dt,roundDt){
  const L=nev.launch;
  if(L){
   L.t+=dt;timeLeft+=roundDt;P.spd=0;input.x=input.z=0;
@@ -8402,7 +8440,7 @@ const miniNev=document.createElement('canvas'),miniMoon=document.createElement('
 {const draw=(cv,H,bg,rects,labels,lc)=>{const g=cv.getContext('2d'),m=v=>(v+H)*MS/(2*H),k=MS/(2*H);g.fillStyle=bg;g.fillRect(0,0,MS,MS);
   for(const[x,z,w,d,c]of rects){g.fillStyle=c;g.fillRect(m(x),m(z),w*k,d*k);}g.fillStyle=lc;g.font='bold 10px Rubik,sans-serif';for(const[t,x,z]of labels)g.fillText(t,m(x),m(z));};
  draw(miniNev,62,'#c98a58',[[5,-61,54,62,'#b9b2a6'],[-61,-61,56,62,'#a9805a'],[-30,23,60,30,'#d9a874'],[33,-55,22,22,'#8f8a84'],[-62,8.5,124,7,'#3d3a3c'],[19,-59,6,70,'#4a4446'],[-25,-59,6,70,'#4a4446']],[['Kosmodrom',8,-2],['Strefa 51',-56,2],['Rakieta',34,-57]],'#3a2416');
- draw(miniMoon,40,'#8d8d93',[[-13,-35,26,26,'#6a6a70']],[['UFO-matka',-16,-36]],'#202024');}
+ draw(miniMoon,58,'#8d8d93',[[-12,-48,24,24,'#6a6a70'],[-54,-10,36,52,'#a2a2a8']],[['UFO-matka',-14,-50],['Baza',-46,-12]],'#202024');}
 const miniNY=document.createElement('canvas');miniNY.width=miniNY.height=MS;
 {const g=miniNY.getContext('2d'),H=62,m=v=>(v+H)*MS/(2*H),k=MS/(2*H);g.fillStyle='#5a5862';g.fillRect(0,0,MS,MS);
  g.fillStyle='#4f8a46';g.fillRect(m(8),m(22),54*k,38*k);g.fillStyle='#3d6fa8';g.fillRect(m(30),m(34),12*k,8*k);
@@ -9516,7 +9554,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1214021847';
+const BUILD='1214023449';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
