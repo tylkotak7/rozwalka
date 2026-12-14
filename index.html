@@ -6546,17 +6546,26 @@ function createStorm(){
  function part(parent,mat,x,y,z,w,h,d){
   const m=new THREE.Mesh(cube,mat);m.position.set(x,y,z);m.scale.set(w,h,d);parent.add(m);return m;
  }
- const glow=new THREE.MeshBasicMaterial({toneMapped:false});
  const haloMat=new THREE.SpriteMaterial({map:eyeFlare,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false});
- const pupils=[],sockets=[];
+ // Oczy z klocków: ciemny obrys, białko z zaokrąglonymi rogami, kolorowa tęczówka, źrenica z dwoma odblaskami,
+ // brew i powieka. Na Wirze brwi ściągają się, powieka opada, tęczówka świeci, a źrenica robi się szparką.
+ const white=new THREE.MeshBasicMaterial({color:0xfbf8f2}),shine=new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false});
+ const irisMat=new THREE.MeshBasicMaterial({toneMapped:false}),lidMat=new THREE.MeshBasicMaterial({color:0x6f6680});
+ const pupils=[],sockets=[],irises=[],brows=[],lids=[],halos=[],slits=[];
  for(const sign of [-1,1]){
   const eye=new THREE.Group();
-  eyes.add(eye);sockets.push(eye);eye.position.set(sign*.355,.035,0);eye.rotation.y=sign*.25;
-  part(eye,glow,0,0,.01,.255,.37,.095);
-  pupils.push(part(eye,new THREE.MeshBasicMaterial({color:0xffffff}),-.04,.088,.07,.093,.106,.02));
-  const halo=new THREE.Sprite(haloMat);halo.visible=false;halo.position.z=.095;halo.scale.set(1.05,.94,1);eye.add(halo);
-  // Ciemna oprawa pozostaje w tej samej lokalnej płaszczyźnie co obracające się oko.
-  part(eye,ink,0,0,-.055,.33,.46,.03).visible=false;
+  eyes.add(eye);sockets.push(eye);eye.position.set(sign*.36,.035,0);eye.rotation.y=sign*.25;
+  part(eye,ink,0,0,-.01,.36,.47,.04);part(eye,ink,0,0,-.01,.43,.38,.04);
+  part(eye,white,0,0,.02,.3,.41,.05);part(eye,white,0,0,.02,.37,.33,.05);
+  const look=new THREE.Group();look.position.z=.05;eye.add(look);irises.push(look);
+  part(look,irisMat,0,0,0,.19,.23,.02);part(look,irisMat,0,0,0,.23,.17,.02);
+  const pupil=part(look,ink,0,0,.012,.11,.14,.02);slits.push(pupil);
+  part(look,shine,-.045,.055,.025,.055,.06,.01);part(look,shine,.04,-.045,.025,.028,.03,.01);
+  pupils.push(look);
+  const lid=part(eye,lidMat,0,.36,.07,.46,.2,.03);lids.push(lid);
+  const brow=new THREE.Group();brow.position.set(0,.33,.08);eye.add(brow);brows.push(brow);
+  part(brow,ink,0,0,0,.36,.075,.03);
+  const halo=new THREE.Sprite(haloMat);halo.visible=false;halo.position.z=.095;halo.scale.set(1.05,.94,1);eye.add(halo);halos.push(halo);
  }
  const mouth=new THREE.Group();mouth.position.y=-.32;face.add(mouth);
  // Miękka mgła wewnątrz leja: wygładza kanciaste zwoje.
@@ -6570,6 +6579,7 @@ function createStorm(){
   const next=stormSkins.find(c=>c.id===id)||stormSkins[0];if(next===skin)return;
   skin=next;colors=skin.colors.map(c=>new THREE.Color(c));dirty=true;
   haloMat.color.setHex(next.id==="magma"?0xff6a14:next.id==="frost"?0x39eaff:0xffc548);
+  lidMat.color.copy(colors[2]).lerp(colors[3],.4);
  }
  equip('storm');
  // Trzy łańcuchy chmur. Środkowy obraca się pod prąd.
@@ -6642,9 +6652,10 @@ function createStorm(){
   face.position.applyAxisAngle(tiltAxis,-tilt);face.rotation.x=-pitch;
   dirty=false;
   eyes.scale.y=power?.75:1-.94*Math.pow(Math.max(0,Math.cos(t*1.91)),100);
-  sockets[0].rotation.z=power?-.34:0;sockets[1].rotation.z=power?.34:0;
+  sockets[0].rotation.z=0;sockets[1].rotation.z=0;
   mouth.scale.set(power?.9:1,power?1.66:1,1);
-  glow.color.setHex(power?0xffffff:0x140e1b);
+  // Tęczówka: spokojny kolor skórki, a na Wirze jaskrawy i świecący.
+  irisMat.color.setHex(power?(skin.id==='magma'?0xffe14a:skin.id==='frost'?0xbffcff:0xff3d35):(skin.id==='magma'?0xff8a1c:skin.id==='frost'?0x29d9ff:0x4f8dff));
   haloMat.opacity=power?.29+.06*Math.sin(t*6):0;
   {const mc=colors[2]||colors[0];for(let i=0;i<mist.length;i++){const u=(i+.5)/mist.length*.68,h=u,a=i*2.1-t*(2.2+u),r=(.05+1.5*h**1.5)*boost*.55;
    const m=mist[i];m.material.color.copy(mc);m.position.set(drift*h+curl*Math.sin(h*5.45)+Math.cos(a)*r,.3+5.2*h,Math.sin(a)*r);m.position.applyAxisAngle(tiltAxis,-tilt);
@@ -6653,12 +6664,23 @@ function createStorm(){
    if(t>blinkAt){blinkT=.14;blinkAt=t+1.6+Math.random()*3.2;}if(blinkT>0)blinkT-=1/60;
    const squint=1-.45*F.happy;eyes.scale.y=(blinkT>0?.08:1)*squint;
    mouth.scale.set(1+.15*F.chomp+.38*F.happy,1+.95*F.chomp*Math.abs(Math.sin(t*15))+.25*F.happy,1);mouth.position.y=-.32+.03*F.happy;
-   for(let i=0;i<2;i++){const p=pupils[i],d=F.dizzy;p.position.x=-.04+.05*F.look+.055*d*Math.cos(t*11+i*3.1);p.position.y=.088-.03*F.happy+.055*d*Math.sin(t*11+i*3.1);}
+   for(let i=0;i<2;i++){const p=pupils[i],d=F.dizzy,sign=i?1:-1;
+    // Wzrok w stronę skrętu, kręcące się oczy po złapaniu, a co jakiś czas szybkie spojrzenie w bok.
+    const dart=Math.sin(t*.7+1.3)>.93?.05*Math.sign(Math.sin(t*.31)):0;
+    p.position.x=THREE.MathUtils.clamp(.06*F.look+dart+.06*d*Math.cos(t*11+i*3.1),-.075,.075);
+    p.position.y=-.015+.03*F.happy+.06*d*Math.sin(t*11+i*3.1);
+    // Brwi: unoszą się przy radości, przy zawrotach falują.
+    brows[i].position.y=.33+.05*F.happy+.03*F.chomp;brows[i].rotation.z=sign*(.12*F.happy)+.25*d*Math.sin(t*7+i*2);
+    lids[i].position.y=.4;slits[i].scale.set(.11,.14,.02);}
    face.rotation.z+=.12*F.dizzy*Math.sin(t*9);}
   for(let i=0;i<2;i++){
-   pupils[i].visible=!power;sockets[i].children[2].visible=power;
-   sockets[i].children[3].visible=power;
-   sockets[i].scale.x=power?1.57:1;
+   halos[i].visible=power;lids[i].visible=power;
+   sockets[i].scale.x=power?1.18:1;
+   if(power){const sign=i?1:-1;
+    // Złość: brwi w dół do środka, powieka przykrywa górę oka, źrenica jak szparka.
+    brows[i].position.y=.25;brows[i].rotation.z=-sign*.5;lids[i].position.y=.22;lids[i].rotation.z=-sign*.32;
+    slits[i].scale.set(.042,.175,.02);pupils[i].position.set(0,-.03,pupils[i].position.z);}
+   else lids[i].rotation.z=0;
   }
  }
  return {root,equip,animate};
@@ -9187,7 +9209,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1214012105';
+const BUILD='1214012545';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
