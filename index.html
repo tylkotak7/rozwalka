@@ -304,6 +304,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 .net-row{display:flex;gap:8px;align-items:center;margin:10px 0;color:var(--cream);font-size:14px}
 .net-row .btn{flex:0 0 52%;width:auto;margin:0}
 .net-row input{flex:1;min-width:90px;letter-spacing:.2em;text-align:center;height:44px;border-radius:8px;border:2px solid #735b3d;background:#1d1b19;color:#fff;font:700 18px Rubik,sans-serif;padding:0 10px;text-transform:uppercase}
+.net-pick select{flex:1;min-width:0;height:40px;border-radius:8px;border:2px solid #735b3d;background:#1d1b19;color:#fff;font:700 13px Rubik,sans-serif;padding:0 6px}
 #netNick{text-transform:none;letter-spacing:0;text-align:left}
 .net-result{margin:8px 0;padding:8px 10px;border-radius:10px;text-align:center;background:#1d1b19;border:3px solid #7fd6ff}
 .net-result b{display:block;font:400 30px Bungee,Rubik,sans-serif;line-height:1.1;color:#7fd6ff;text-shadow:0 3px 0 #000}
@@ -848,8 +849,10 @@ body #toast{top:auto!important;bottom:calc(max(18px,env(safe-area-inset-bottom))
     <button class="btn" id="saveNick" type="button">Gotowe</button>
   </section>
   <section id="onlineMenu" class="card screen-card hide" aria-labelledby="onlineTitle">
-    <h2 id="onlineTitle" tabindex="-1">Online: pojedynek</h2>
-    <p class="small">Dwóch graczy, jedno miasteczko, 70 sekund. Widzisz dzika przeciwnika i to, co rozwala. Wygrywa większa rozwałka.</p>
+    <h2 id="onlineTitle" tabindex="-1">Online</h2>
+    <p class="small" id="netInfo">Wyścig zniszczeń: host wybiera mapę i postać, obaj gracie tym samym. Każdy ma własną kopię mapy, a przeciwnika widać jako ducha. Kto pierwszy zniszczy 50% mapy, wygrywa (limit 3 minuty).</p>
+    <div class="net-row net-pick"><select id="netMode" aria-label="Tryb"><option value="race">Wyścig zniszczeń (50%)</option><option value="duel">Pojedynek na wynik (Demolka, 70 s)</option></select></div>
+    <div class="net-row net-pick"><select id="netMap" aria-label="Mapa"></select><select id="netChar" aria-label="Postać"><option value="dzik">Dzik</option><option value="tornado">Tornado</option></select></div>
     <label class="net-row">Twój nick <input id="netNick" maxlength="14" autocomplete="off"></label>
     <button class="btn" id="netCreate" type="button">Stwórz pokój</button>
     <div class="net-row"><input id="netCode" maxlength="4" placeholder="KOD" autocomplete="off" autocapitalize="characters"><button class="btn alt" id="netJoin" type="button">Dołącz</button></div>
@@ -7545,6 +7548,7 @@ function resetMissions(){mi=0;mDone=0;finishT=0;timeBonus=0;$('mission').classLi
 let demoTotal=1,demoShowT=0;
 function demoPct(){let b=0;for(const o of objs)b+=Math.min(o.broken,o.total);if(mapId==='nevada'&&nev.phase==='moon')return Math.min(100,Math.floor((b+nev.earthBroken)/(demoTotal+nev.earthTotal)*100));return Math.min(100,Math.floor(b/demoTotal*100));}
 function showMission(){const el=$('mission');
+ if(NET.on&&NET.race){const o=NET.opp||{};$('mText').textContent='WYŚCIG: pierwszy do '+RACE_GOAL+'% mapy';$('mProg').textContent='Ty '+demoPct()+'% · '+(o.nick||'Przeciwnik')+' '+(o.pc||0)+'%';el.classList.remove('hide');return;}
  if(isDemo()){const pc=demoPct();$('mText').textContent=mapId==='magia'?'Akademia · '+(pc<10?'Rozbij księgi i kryształy':'Obal wieże') :mapId==='mega'?'DEMOLKA XL! Rozwal całe miasto':'DEMOLKA! Rozwal całe miasteczko';$('mProg').textContent=(pc>=75?'★★★ ':pc>=55?'★★ ':pc>=35?'★ ':'')+pc+'%'+(pc>=75?'':' / '+(pc>=55?75:pc>=35?55:35)+'%');return;}
  if(mi>=MISSIONS.length){$('mText').textContent='Wszystkie misje zaliczone!';$('mProg').textContent='';return;}
  const m=MISSIONS[mi];$('mText').textContent=m.t;
@@ -7668,7 +7672,7 @@ function breakV(i,ax,ay,az,direct=false){if(!alive[i])return;
   return;
  }
  alive[i]=0;if(vy[i]<.51||voxelLight.array[i]>.4)fieldDirty=true;
- {const oo=objs[vobj[i]];if(netRemote)oo.hitBy='opp';else if(direct){oo.hitBy='me';if(NET.on&&state==='play')NET.out.push(i);}}stat.setMatrixAt(i,ZERO);statDirty=true;if(!direct||!liftTile(i)){
+ {const oo=objs[vobj[i]];if(netRemote)oo.hitBy='opp';else if(direct){oo.hitBy='me';if(NET.on&&!NET.race&&state==='play')NET.out.push(i);}}stat.setMatrixAt(i,ZERO);statDirty=true;if(!direct||!liftTile(i)){
   const first=nextDebris();spawn(i,ax,ay,az);if(direct&&first!==dHead)grabOrbit(first);
  }
  impactDust(i,direct);materialSound(vmat[i]);
@@ -9554,7 +9558,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1214023449';
+const BUILD='1214024812';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -9617,15 +9621,21 @@ $('recDzik').onclick=()=>{recChar='dzik';renderMapRecords();};$('recTornado').on
 $('saveNick').onclick=()=>{const n=($('firstNick').value||'').trim().slice(0,14);if(n.length<2){$('nickErr').textContent='Nick musi mieć co najmniej 2 znaki.';return;}try{localStorage.setItem('rozwalka_nick',n);}catch(e){}$('netNick').value=n;showMenu('mainMenu','showCharacters');};
 $('firstNick').onkeydown=e=>{if(e.key==='Enter')$('saveNick').click();};
 $('recNick').onchange=()=>{const n=($('recNick').value||'').trim().slice(0,14);try{localStorage.setItem('rozwalka_nick',n);}catch(e){}$('netNick').value=n;};
+// Wyścig zniszczeń: lista map do wyboru przez hosta.
+const RACE_GOAL=50,RACE_T=180;
+{const sel=$('netMap');for(const id of [...CAMPAIGN_MAPS,'miasto','mega']){const o=document.createElement('option');o.value=id;o.textContent=id==='nevada'?'Nevada':id==='nowyjork'?'Nowy Jork':MAPS[id].name.replace('DEMOLKA XL · Miasto','Demolka XL').replace('DEMOLKA · ','Demolka · ');sel.append(o);}sel.value='miasto';}
+const netModeSync=()=>{const race=$('netMode').value==='race';for(const id of ['netMap','netChar'])$(id).disabled=!race;$('netMap').parentElement.hidden=!race;$('netInfo').textContent=race?'Wyścig zniszczeń: host wybiera mapę i postać, obaj gracie tym samym. Każdy ma własną kopię mapy, a przeciwnika widać jako ducha. Kto pierwszy zniszczy 50% mapy, wygrywa (limit 3 minuty).':'Pojedynek: dwóch graczy, jedno miasteczko, 70 sekund. Widzisz dzika przeciwnika i to, co rozwala. Wygrywa większa rozwałka.';};
+$('netMode').onchange=netModeSync;netModeSync();
+function netRoomLabel(r){if(!r||r.mode!=='race')return 'Pojedynek na wynik · Demolka';return 'Wyścig · '+(MAPS[r.map]?MAPS[r.map].name.replace('DEMOLKA XL · Miasto','Demolka XL').replace('DEMOLKA · ','Demolka · '):r.map)+' · '+(r.char==='tornado'?'Tornado':'Dzik');}
 function netNick(){const n=($('netNick').value||'').trim().slice(0,14)||'Dzik';try{localStorage.setItem('rozwalka_nick',n);}catch(e){}return n;}
 try{$('netNick').value=localStorage.getItem('rozwalka_nick')||'';}catch(e){}
 async function netCreate(){try{netStatus('Łączę…');const tr=await netTransport();const A='ABCDEFGHJKLMNPRSTUWXYZ';let code='';for(let n=0;n<4;n++)code+=A[Math.floor(Math.random()*A.length)];
-  NET.code=code;NET.host=true;await tr.set('rooms/'+code,{state:'waiting',seed:1+Math.floor(Math.random()*2e9),host:NET.uid,created:tr.now(),players:{[NET.uid]:{nick:netNick()}}});
-  tr.onDisc('rooms/'+code+'/players/'+NET.uid);netListen();$('netShare').classList.remove('hide');netStatus('Pokój '+code+'. Podaj ten kod znajomemu albo wyślij mu link. Czekam na przeciwnika…');
+  NET.code=code;NET.host=true;const race=$('netMode').value==='race';await tr.set('rooms/'+code,{state:'waiting',seed:1+Math.floor(Math.random()*2e9),host:NET.uid,created:tr.now(),mode:race?'race':'duel',map:race?$('netMap').value:'miasto',char:race?$('netChar').value:'dzik',players:{[NET.uid]:{nick:netNick()}}});
+  tr.onDisc('rooms/'+code+'/players/'+NET.uid);netListen();$('netShare').classList.remove('hide');netStatus('Pokój '+code+' · '+netRoomLabel({mode:race?'race':'duel',map:$('netMap').value,char:$('netChar').value})+'. Podaj kod znajomemu albo wyślij link. Czekam…');
  }catch(e){netStatus(e.message||String(e));}}
 async function netJoin(code){try{code=(code||$('netCode').value).trim().toUpperCase();if(code.length!==4){netStatus('Kod ma 4 litery.');return;}netStatus('Łączę…');const tr=await netTransport();
   const r=await tr.get('rooms/'+code);if(!r){netStatus('Nie ma pokoju '+code+'.');return;}if(r.state!=='waiting'||Object.keys(r.players||{}).length>=2){netStatus('Pokój '+code+' jest już zajęty.');return;}
-  NET.code=code;NET.host=false;await tr.update('rooms/'+code+'/players/'+NET.uid,{nick:netNick()});tr.onDisc('rooms/'+code+'/players/'+NET.uid);netListen();netStatus('Jesteś w pokoju '+code+'. Zaraz start…');
+  NET.code=code;NET.host=false;await tr.update('rooms/'+code+'/players/'+NET.uid,{nick:netNick()});tr.onDisc('rooms/'+code+'/players/'+NET.uid);netListen();netStatus('Jesteś w pokoju '+code+' · '+netRoomLabel(r)+'. Zaraz start…');
  }catch(e){netStatus(e.message||String(e));}}
 function netListen(){const tr=NET.tr;tr.on('rooms/'+NET.code,r=>netRoom(r));}
 function netRoom(r){NET.room=r;if(!r)return;const ps=r.players||{},ids=Object.keys(ps);NET.oppId=ids.find(k=>k!==NET.uid)||null;NET.opp=NET.oppId?ps[NET.oppId]:null;
@@ -9636,25 +9646,48 @@ function netRoom(r){NET.room=r;if(!r)return;const ps=r.players||{},ids=Object.ke
   for(const[k,t]of[[3,wait-3000],[2,wait-2000],[1,wait-1000]])if(t>0)setTimeout(()=>netStatus(NET.opp?(NET.opp.nick+' gotowy! Start za '+k+'…'):'Start za '+k+'…'),t);
   setTimeout(netStart,wait);}
  if(state==='end'&&NET.on)netShowResult();}
-function netStart(){NET.on=true;NET.final=false;NET.out.length=0;mapId='miasto';mode='dzik';startGame('dzik');$('pause').classList.add('hide');
+function netStart(){const r=NET.room||{};NET.on=true;NET.final=false;NET.out.length=0;NET.race=r.mode==='race';NET.raceDone=false;NET.myFin=null;NET.myPct=null;NET.raceChar=r.char||'dzik';
+ if(NET.race){
+  // Każdy gra na własnej kopii tej samej mapy (to samo ziarno). Bez misji, 3 minuty, cel: 50% mapy.
+  mapId=MAPS[r.map]?r.map:'miasto';selChar=NET.raceChar;freeSelect=false;startGame(NET.raceChar);
+  MISSIONS=[];mi=0;mDone=0;timeLeft=RACE_T;$('pause').classList.add('hide');showMission();
+  toast('START! Pierwszy do '+RACE_GOAL+'% mapy wygrywa');return;}
+ mapId='miasto';mode='dzik';startGame('dzik');$('pause').classList.add('hide');
  NET.tr.onAdd('rooms/'+NET.code+'/br/'+NET.oppId,ids=>{if(state!=='play'||!Array.isArray(ids))return;netRemote=true;for(const i of ids)if(i<NV&&alive[i])breakV(i,(Math.random()-0.5)*4,2+Math.random()*2,(Math.random()-0.5)*4,false);netRemote=false;});
  toast('START! Rozwal więcej niż '+(NET.opp?NET.opp.nick:'przeciwnik'));}
 function netLeave(){if(NET.tr&&NET.code){NET.tr.remove('rooms/'+NET.code+'/players/'+NET.uid);NET.tr.close();}
- Object.assign(NET,{myFinal:null,on:false,code:null,host:false,seed:0,room:null,oppId:null,opp:null,started:false,final:false});NET.out.length=0;if(NET.ghost)NET.ghost.visible=false;if(NET.tag)NET.tag.remove(),NET.tag=null;
+ Object.assign(NET,{myFinal:null,myPct:null,myFin:null,on:false,race:false,raceDone:false,code:null,host:false,seed:0,room:null,oppId:null,opp:null,started:false,final:false});if(NET.ghost){scene.remove(NET.ghost);NET.ghost=null;}NET.out.length=0;if(NET.ghost)NET.ghost.visible=false;if(NET.tag)NET.tag.remove(),NET.tag=null;
  $('pause').classList.remove('hide');$('netShare').classList.add('hide');$('netResult').classList.add('hide');netStatus('');}
-function netShowResult(){const el=$('netResult');el.classList.remove('hide','win','lose');const me=NET.myFinal??Math.round(score),op=NET.opp&&NET.opp.final!=null?NET.opp.final:null;
+function netShowRace(){const el=$('netResult');el.classList.remove('hide','win','lose','draw');el.replaceChildren();const big=document.createElement('b'),sm=document.createElement('span');el.append(big,sm);
+ const o=NET.opp||{},on=o.nick||'Przeciwnik',my=NET.myPct??demoPct(),myFin=NET.myFin||null,opFin=o.fin||null;
+ let res=null;
+ if(myFin&&(!opFin||myFin<=opFin))res='win';else if(opFin)res='lose';
+ else if(o.fpc!=null)res=my>o.fpc?'win':my<o.fpc?'lose':'draw';
+ if(!res){big.textContent='Czekam na wynik…';sm.textContent=on+' jeszcze gra · ty '+my+'%';return;}
+ el.classList.add(res);big.textContent=res==='win'?'WYGRAŁEŚ WYŚCIG!':res==='lose'?'PRZEGRAŁEŚ WYŚCIG':'REMIS';
+ sm.textContent='Ty '+my+'% : '+(opFin?RACE_GOAL+'%':(o.fpc??o.pc??0)+'%')+' '+on+(myFin&&res==='win'?' · pierwszy do '+RACE_GOAL+'%!':opFin?' · '+on+' pierwszy do '+RACE_GOAL+'%':'');}
+function netShowResult(){if(NET.race){netShowRace();return;}const el=$('netResult');el.classList.remove('hide','win','lose');const me=NET.myFinal??Math.round(score),op=NET.opp&&NET.opp.final!=null?NET.opp.final:null;
  el.replaceChildren();const big=document.createElement('b'),sm=document.createElement('span');el.append(big,sm);
  if(op==null){big.textContent='Czekam na wynik…';sm.textContent=(NET.opp?NET.opp.nick:'Przeciwnik')+' jeszcze gra';return;}
  const on=NET.opp.nick||'Przeciwnik';el.classList.add(me>op?'win':me<op?'lose':'draw');big.textContent=me>op?'WYGRAŁEŚ!':me<op?'PRZEGRAŁEŚ':'REMIS';
  sm.textContent='Ty '+fmt(me)+' zł : '+fmt(op)+' zł '+on+(me<op?' · wygrał '+on:'');}
 function updNet(dt){if(!NET.on)return;
- if(state==='end'&&!NET.final){NET.final=true;NET.myFinal=Math.round(score);NET.tr.update('rooms/'+NET.code+'/players/'+NET.uid,{final:NET.myFinal});netShowResult();}
+ if(state==='end'&&!NET.final){NET.final=true;NET.myFinal=Math.round(score);if(NET.race){NET.myPct=demoPct();NET.tr.update('rooms/'+NET.code+'/players/'+NET.uid,{final:NET.myFinal,fpc:NET.myPct});}else NET.tr.update('rooms/'+NET.code+'/players/'+NET.uid,{final:NET.myFinal});netShowResult();}
+ if(NET.race&&state==='play'&&!NET.raceDone){
+  const pc=demoPct();
+  if(pc>=RACE_GOAL){NET.raceDone=true;NET.myFin=NET.tr.now();NET.tr.update('rooms/'+NET.code+'/players/'+NET.uid,{fin:NET.myFin,pc});toast(RACE_GOAL+'%! Jesteś pierwszy!');endGame();return;}
+  if(NET.opp&&NET.opp.fin){NET.raceDone=true;toast((NET.opp.nick||'Przeciwnik')+' pierwszy do '+RACE_GOAL+'%!');endGame();return;}
+ }
  if(state!=='play'&&NET.tag)NET.tag.style.display='none';
  if(state!=='play')return;
- NET.sendT-=dt;if(NET.sendT<=0){NET.sendT=0.1;NET.tr.update('rooms/'+NET.code+'/players/'+NET.uid,{x:+P.x.toFixed(2),z:+P.z.toFixed(2),d:+P.dir.toFixed(2),s:+P.scale.toFixed(2),sc:Math.round(score)});
-  if(NET.out.length)NET.tr.push('rooms/'+NET.code+'/br/'+NET.uid,NET.out.splice(0,400));}
+ NET.sendT-=dt;if(NET.sendT<=0){NET.sendT=0.1;NET.tr.update('rooms/'+NET.code+'/players/'+NET.uid,{x:+P.x.toFixed(2),z:+P.z.toFixed(2),d:+P.dir.toFixed(2),s:+P.scale.toFixed(2),sc:Math.round(score),...(NET.race?{pc:demoPct()}:{})});if(NET.race)showMission();
+  if(!NET.race&&NET.out.length)NET.tr.push('rooms/'+NET.code+'/br/'+NET.uid,NET.out.splice(0,400));}
  const o=NET.opp;if(!o||o.x==null){if(NET.ghost)NET.ghost.visible=false;return;}
- if(!NET.ghost){NET.ghost=boar.clone(true);NET.ghost.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.color.setHex(0x9fc0ff);}});scene.add(NET.ghost);NET.gx=o.x;NET.gz=o.z;}
+ if(!NET.ghost){
+  if(NET.race&&NET.raceChar==='tornado'){const g=new THREE.Group(),m=new THREE.MeshBasicMaterial({color:0x9fc0ff,transparent:true,opacity:.45,depthWrite:false});
+   for(let k=0;k<5;k++){const c=new THREE.Mesh(new THREE.CylinderGeometry(.4+k*.35,.25+k*.3,1,10,1,true),m);c.position.y=.5+k;g.add(c);}NET.ghost=g;}
+  else{NET.ghost=boar.clone(true);NET.ghost.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.color.setHex(0x9fc0ff);}});}
+  scene.add(NET.ghost);NET.gx=o.x;NET.gz=o.z;}
  if(!NET.tag){NET.tag=document.createElement('div');NET.tag.className='net-tag';document.body.append(NET.tag);}
  const g=NET.ghost;g.visible=true;NET.gx+=(o.x-NET.gx)*Math.min(1,dt*10);NET.gz+=(o.z-NET.gz)*Math.min(1,dt*10);g.position.set(NET.gx,0,NET.gz);g.rotation.y=o.d||0;g.scale.setScalar(o.s||1);
  const v=new THREE.Vector3(NET.gx,2.2*(o.s||1)+0.6,NET.gz).project(camera);NET.tag.style.display=v.z>1?'none':'';NET.tag.style.left=((v.x+1)/2*innerWidth)+'px';NET.tag.style.top=((1-v.y)/2*innerHeight)+'px';
@@ -9820,12 +9853,12 @@ function endGame(){coachHide();if(coach.on&&coach.step>=3)coach.on=false;
   wallet.coins=Math.min(Number.MAX_SAFE_INTEGER,wallet.coins+coins);
   return true;
  }).then(()=>{if(shopDialog.open)renderShop();});
- const newScore=!roundFree&&saveRoundRecords(roundScore).newScore;
+ const newScore=!roundFree&&!NET.race&&saveRoundRecords(roundScore).newScore;
  $('eScore').textContent=fmt(roundScore)+' zł';
- if(roundFree){$('eRecord').textContent='–';$('eTop').textContent='Przejazd swobodny';$('eStars').textContent='';}
+ if(roundFree||NET.race){$('eRecord').textContent='–';$('eTop').textContent=NET.race?'Wyścig online':'Przejazd swobodny';$('eStars').textContent='';}
  else{$('eRecord').textContent=fmt(saveMapBest(mapId,roundScore,mode))+' zł';submitTop(mapId,roundScore,mode);}
- $('eMissionsLab').textContent=roundFree||isDemo()?'Zniszczono':'Misje';$('eMissions').textContent=roundFree||isDemo()?demoPct()+'%':mDone+'/'+MISSIONS.length;
- if(!roundFree){const st=loadStars(mode),got=roundStars(),before=st[mapId]||0,lockedBefore=Object.keys(MAPS).filter(id=>!mapUnlocked(id,mode));
+ $('eMissionsLab').textContent=roundFree||isDemo()||NET.race?'Zniszczono':'Misje';$('eMissions').textContent=roundFree||isDemo()||NET.race?demoPct()+'%':mDone+'/'+MISSIONS.length;
+ if(!roundFree&&!NET.race){const st=loadStars(mode),got=roundStars(),before=st[mapId]||0,lockedBefore=Object.keys(MAPS).filter(id=>!mapUnlocked(id,mode));
   if(got>before){st[mapId]=got;saveStars(st,mode);}
   const el=$('eStars');el.textContent=starStr(got);const sm=document.createElement('small');
   const opened=lockedBefore.filter(id=>mapUnlocked(id,mode));
