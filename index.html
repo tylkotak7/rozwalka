@@ -2813,8 +2813,8 @@ function cow(x0,z0){const o=obj('Krowa',2,15,0.2),sp=()=>Math.random()<0.3?0x2a2
  for(let i=0;i<5;i++)for(let j=1;j<3;j++)for(let k=0;k<2;k++)put(o,x0,z0,i,j,k,sp());
  for(let j=2;j<4;j++)for(let k=0;k<2;k++)put(o,x0,z0,5,j,k,0xf4f4f0);put(o,x0,z0,6,2,0,0xe8a0a8);put(o,x0,z0,6,2,1,0xe8a0a8);}
 // Losowe miejsce, które nie wchodzi w żaden postawiony już obiekt (siano, krowy, latarnie, stodoły).
-function freeSpot(x0,w,z0,d,size){const B=[];for(const o of objs){let a=1e9,b=-1e9,c=1e9,e=-1e9;for(const i of o.ids){a=Math.min(a,vx[i]);b=Math.max(b,vx[i]);c=Math.min(c,vz[i]);e=Math.max(e,vz[i]);}
- if(o.ids.length&&a<x0+w+size+2&&b>x0-2&&c<z0+d+size+2&&e>z0-2)B.push([a-0.6,b+0.6,c-0.6,e+0.6]);}
+function freeSpot(x0,w,z0,d,size,gap=0.6){const B=[];for(const o of objs){let a=1e9,b=-1e9,c=1e9,e=-1e9;for(const i of o.ids){a=Math.min(a,vx[i]);b=Math.max(b,vx[i]);c=Math.min(c,vz[i]);e=Math.max(e,vz[i]);}
+ if(o.ids.length&&a<x0+w+size+2+gap&&b>x0-2-gap&&c<z0+d+size+2+gap&&e>z0-2-gap)B.push([a-gap,b+gap,c-gap,e+gap]);}
  for(let t=0;t<40;t++){const x=x0+Math.random()*w,z=z0+Math.random()*d;if(!B.some(([a,b,c,e])=>x<b&&x+size>a&&z<e&&z+size>c))return[x,z];}return null;}
 function hay(x0,z0){const o=obj('Siano',1,4,0.3);box(o,x0,z0,4,3,4,(i,j,k)=>((i===0||i===3)&&(k===0||k===3))?null:paint(j%2?0xe0c050:0xd4b040,LEAVES),false);}
 
@@ -4354,7 +4354,7 @@ function cnPaifang(x0,z0){const o=obj('Brama paifang',3,6,.33),red=0xb52e23,gold
  for(let i=-3;i<25;i++)for(let k=-2;k<4;k++)put(o,x0,z0,i,18,k,paint((i===-3||i===24)?gold:0x236260,BRICK));
  for(let i=6;i<16;i++)for(let j=13;j<16;j++)if(i!==7&&i!==14)put(o,x0,z0,i,j,0,paint(j===14&&i>8&&i<13?0xffe0a0:gold,j===14&&i>8&&i<13?LIGHT:WOOD));}
 function cnExtras(){
- const at=(x,w,z,d,sz,fn)=>{const p=freeSpot(x,w,z,d,sz);if(p)fn(p[0],p[1]);return p;};
+ const at=(x,w,z,d,sz,fn,gap)=>{const p=freeSpot(x,w,z,d,sz,gap);if(p)fn(p[0],p[1]);return p;};
  for(let n=0;n<6;n++)at(-30,52,-40,100,2.6,cnRiksza);
  for(let n=0;n<4;n++)at(-26,46,-8,62,3.6,cnGong);
  for(let n=0;n<5;n++)at(-30,52,-38,96,3.2,fajerwerki);
@@ -4633,9 +4633,13 @@ function nyFountain(cx,cz){const o=obj('Fontanna',2,6,.35);fountainSurface(o,cx+
 function nyStairs(x0,z0){const o=obj('Czerwone schody',3,6,.35);for(let s=0;s<6;s++)for(let i=0;i<12;i++)for(let k=s;k<8;k++)put(o,x0,z0,i,s,k,paint(s%2?0xd8202e:0xc01a26,PLASTER));
  for(let i=0;i<12;i++)put(o,x0,z0,i,6,7,paint(0xffd24a,LIGHT));}
 function nyFill(){
- const at=(x,w,z,d,sz,fn)=>{const p=freeSpot(x,w,z,d,sz);if(p)fn(p[0],p[1]);return p;};
+ const at=(x,w,z,d,sz,fn,gap)=>{const p=freeSpot(x,w,z,d,sz,gap);if(p)fn(p[0],p[1]);return p;};
  const blocks=[[-61,-36,-61,-24],[-28,-5,-61,-24],[5,28,-61,-24],[36,61,-61,-24],[-61,-36,-16,7],[-28,-5,-16,7],[5,28,-16,7],[36,61,-16,7],[-61,-36,17,36],[-28,-5,17,36],[-61,-5,44,61]];
- for(const[a,b,c,d]of blocks){for(let n=0;n<3;n++)at(a,b-a-6.5,c,d-c-6.5,6.5,(x,z)=>nyMidrise(x,z,22+Math.floor(Math.random()*20)));for(let n=0;n<2;n++)at(a,b-a-4.5,c,d-c-4.5,4.5,nyDeli);}
+ // Kwartały Times Square (teatr, bilbordy, wieże LED) bez dopychanych biurowców i delikatesów,
+ // a w pozostałych 2 j. chodnika między budynkami, żeby modele 3.0 nie nachodziły na siebie.
+ for(const[a,b,c,d]of blocks){if(c===-16&&(a===-28||a===5))continue;
+  for(let n=0;n<3;n++)at(a,b-a-6,c,d-c-6,6,(x,z)=>nyMidrise(x,z,22+Math.floor(Math.random()*20)),2);
+  for(let n=0;n<2;n++)at(a,b-a-4,c,d-c-4,4,nyDeli,1.6);}
  for(const[x,z]of[[-5.4,6.8],[4.6,6.8],[-5.4,16.8],[4.6,16.8],[-5.4,-16.8],[4.6,-16.8],[-5.4,-23.6],[4.6,-23.6],[-36.2,6.8],[28.6,6.8],[-36.2,16.8],[28.6,-16.8]])nyTrafficLight(x,z);
  for(let n=0;n<8;n++)at(-60,120,5,2,1.2,nyMailbox);for(let n=0;n<6;n++)at(-60,120,17,1.5,1.2,nyMailbox);
  for(let n=0;n<6;n++)at(-58,116,-23,5,1.2,nySteam);for(let n=0;n<4;n++)at(-60,120,8.6,1,1.2,nySteam);
@@ -5299,7 +5303,7 @@ function buildNewYork(){
  nyTheater(-24,-12);
  for(const[x,z,w]of[[-14,4.6,10],[6,4.6,10],[-14,-5.6,8],[8,-6.4,8],[-30,4.6,10],[22,4.6,10]])nyBillboard(x,z,w);
  nySubway(-10,18.5);nySubway(8,18.5);nySubway(-14,-16);nySubway(10,-16);
- for(const[x,z]of[[-8,-2],[6,1],[-20,19],[16,19],[-6,28]])nyHotDog(x,z);
+ for(const[x,z]of[[6,1],[-20,19],[16,19],[-6,28]])nyHotDog(x,z); // bez budki na czerwonym dywanie teatru
  for(const[x,z]of[[-5.6,-10],[-5.6,-14],[5.2,-12],[5.2,-26],[-5.6,24],[5.2,24],[-12,7.2],[12,7.2],[-26,17.6],[26,17.6]])nyNews(x,z);
  for(const[x,z]of[[-6,-30],[6,-30],[-6,22],[8.5,30],[-20,7],[20,17],[-40,17],[40,7]])nyHydrant(x,z);
  // Taksówki zaparkowane przy krawężnikach
@@ -10540,7 +10544,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1214224656';
+const BUILD='1214230312';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;

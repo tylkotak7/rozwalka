@@ -420,3 +420,7 @@ STYLE3_KITS.nowyjork={
 - `width` = połowa szerokości piętra w klockach×2 (jak w `cityFloor`), `face` = strona fasady z daszkiem/balkonami (0 = brak).
 - Wszystkie kopie tej samej geometrii idą jednym draw callem – używaj wspólnych geometrii (cache jak `auroraModels`).
 - Rzeczy tylko dla wyglądu Aurory (niebo, obrzeża `cityRing`, szyld, muzyka) zostały przypięte do `city3`; nowa mapa daje własne.
+
+## Claude: Nowy Jork po PR 79 (v126)
+- Kwartały Times Square bez dopychanych biurowców/delikatesów; w reszcie 2 j. odstępu między biurowcami (freeSpot ma parametr gap), 1,6 j. dla delikatesów.
+- Usunięta budka z hot dogami z czerwonego dywanu teatru (zostaje 6, misja wymaga 4).
