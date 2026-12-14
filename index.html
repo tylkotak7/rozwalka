@@ -4479,6 +4479,8 @@ const liner=new THREE.Group(),miniLiner=document.createElement('canvas');
 scene.add(liner);liner.visible=false;miniLiner.width=miniLiner.height=200;
 // LK: skala statku (1,5× dłuższy i szerszy niż pierwsza wersja). Kształt kadłuba bez zmian.
 const LK=1.5,LINER_END=Math.round(62*LK);
+// Wycieczkowiec jest na razie ukryty (kampania, globus, rekordy). Cały kod zostaje: true przywraca mapę.
+const LINER_ON=false;
 const beamAt=z=>LK*Math.min(20,20-Math.max(0,-z/LK-39)**1.36*.24,20-Math.max(0,z/LK-53)*.65);
 const linerPools=[[-8,33,10,14],[8,33,10,14],[0,9,10,8]].map(([x,z,w,d])=>[x*LK,z*LK,w*LK,d*LK]);
 const linerWet=(x,z)=>linerPools.some(([a,b,w,d])=>Math.abs(x-a)<w/2&&Math.abs(z-b)<d/2);
@@ -7065,7 +7067,7 @@ const MISSIONS_PORT=[
 ];
 // Kolejność kampanii: 1 Zakopane → 2 Nad morzem → 3 Port Gdańsk. Miasteczko to rozdział dodatkowy.
 const TORNADO_MAPS=['zakopane','morze','port','poznan','krakow','warszawa'];
-const CAMPAIGN_MAPS=[...TORNADO_MAPS,'egipt','francja','japonia','chiny','nowyjork','rejs'];
+const CAMPAIGN_MAPS=[...TORNADO_MAPS,'egipt','francja','japonia','chiny','nowyjork',...(LINER_ON?['rejs']:[])];
 const MISSIONS_EGYPT=[
  {t:'Rozbij 5 dzbanów',name:'Dzban',need:5,lvl:1},
  {t:'Rozwal 3 skrzynie z pamiątkami',name:'Skrzynia z pamiątkami',need:3,lvl:1},
@@ -8552,6 +8554,7 @@ const worldCountries={
  usa:{name:'USA',lat:40.71,lon:-74,maps:['nowyjork']},
  francja:{name:'Francja',lat:48.86,lon:2.35,maps:['francja']}
 };
+if(!LINER_ON)delete worldCountries.rejs;
 function countryForMap(id){return Object.keys(worldCountries).find(country=>worldCountries[country].maps.includes(id))||'polska';}
 function countryOpen(id){return worldCountries[id].maps.some(map=>mapUnlocked(map));}
 function makeGlobe3D(){
@@ -9184,7 +9187,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1214011758';
+const BUILD='1214012105';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -9212,7 +9215,7 @@ async function netTransport(){if(NET.tr)return NET.tr;
  NET.uid=NET.tr.uid;return NET.tr;}
 const netStatus=t=>{$('netStatus').textContent=t;};
 // ===== Rekordy na mapach: twój (lokalnie) i top online (Firebase: top/{mapa}) =====
-const REC_MAPS=[['zakopane','Zakopane'],['morze','Kołobrzeg'],['port','Port Gdańsk'],['poznan','Poznań nocą'],['krakow','Kraków'],['warszawa','Warszawa'],['egipt','Egipt'],['francja','Paryż'],['japonia','Tokio'],['chiny','Chiny'],['nowyjork','Nowy Jork'],['rejs','Wycieczkowiec'],['miasto','DEMOLKA'],['mega','DEMOLKA XL'],['magia','Akademia']];
+const REC_MAPS=[['zakopane','Zakopane'],['morze','Kołobrzeg'],['port','Port Gdańsk'],['poznan','Poznań nocą'],['krakow','Kraków'],['warszawa','Warszawa'],['egipt','Egipt'],['francja','Paryż'],['japonia','Tokio'],['chiny','Chiny'],['nowyjork','Nowy Jork'],...(LINER_ON?[['rejs','Wycieczkowiec']]:[]),['miasto','DEMOLKA'],['mega','DEMOLKA XL'],['magia','Akademia']];
 function mapBestKey(character){return character==='tornado'?'rozwalka_mapy_tornado':'rozwalka_mapy';}
 function loadMapBest(character='dzik'){try{return JSON.parse(localStorage.getItem(mapBestKey(character))||'{}')||{};}catch(e){return {};}}
 function saveMapBest(id,sc,character='dzik'){const b=loadMapBest(character);if(sc>(b[id]||0)){b[id]=sc;try{localStorage.setItem(mapBestKey(character),JSON.stringify(b));}catch(e){}}return Math.max(sc,b[id]||0);}
