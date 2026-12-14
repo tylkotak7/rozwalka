@@ -391,3 +391,6 @@ Lokalny mnożnik EXP to 1,25. Zdobyte doświadczenie przechodzi na pasek w tempi
 
 ## Claude: Miasto 3.0 zastępuje 2.0 (v118)
 - Scalony PR 74; kafelek Miasto 2.0 usunięty z Demolki i z rekordów. Kod city2 zostaje (wspólny z city3 przez inAurora()).
+
+## Claude: licznik FPS (v121)
+- Mały pasek na dole ekranu: średnie FPS z 0,5 s, najdłuższa klatka (ms), liczba wywołań rysowania (dc) i poziom jakości (q0–q3). Zielony ≥50, żółty 30–49, czerwony <30.

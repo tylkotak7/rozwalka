@@ -431,6 +431,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #end #roundHero{display:none!important}
 #mainMenu #homeOnline{color:#8fdcff}
 #mainMenu #menuSettings{grid-column:1/-1}
+#fpsMeter{position:fixed;left:50%;bottom:calc(4px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;pointer-events:none;font:600 10px/1.2 ui-monospace,Menlo,monospace;color:#fff;background:rgba(0,0,0,.45);padding:2px 6px;border-radius:6px;white-space:nowrap}#fpsMeter.bad{color:#ff8a7a}#fpsMeter.mid{color:#ffd76a}
 #demoMenu{max-height:92dvh;overflow-y:auto}#demoMenu #demoCity3.mode-tile::before{filter:sepia(.4) hue-rotate(155deg) saturate(1.6)}
 #demoMenu .demo-pick{display:grid;gap:10px;margin:12px 0}
 #demoMenu .map.mode-tile{min-height:92px;width:100%}
@@ -755,6 +756,7 @@ body #toast{top:auto!important;bottom:calc(max(18px,env(safe-area-inset-bottom))
 <div id="coach" class="hide" role="status" aria-live="polite"><span id="coachIcon"></span><span id="coachText"></span></div>
 <div id="cameraTools">
   <button id="mini" class="hide" type="button" aria-label="Minimapa, dotknij aby powiększyć"><canvas id="miniC" width="200" height="200"></canvas></button>
+  <div id="fpsMeter" aria-hidden="true">-- fps</div>
   <div class="pct-row"><span id="mapPct" aria-live="off"><span id="mapPctN">0%</span> <small>mapy</small></span>
   <button id="camToggle" aria-label="Kamera" aria-controls="cameraControls" aria-expanded="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 7h5l2-3h6l2 3h5v13H2Z"/><circle cx="12" cy="13" r="4"/></svg></button></div>
   <div id="cameraControls"  role="group" aria-label="Sterowanie kamerą">
@@ -10150,7 +10152,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1214183447';
+const BUILD='1214183852';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -10916,7 +10918,12 @@ fetch(location.pathname+'?sprawdz='+Date.now(),{cache:'no-store'}).then(r=>r.tex
 {let has='';try{has=localStorage.getItem('rozwalka_nick')||'';}catch(e){}if(has.trim())showMenu();else showMenu('nickMenu','nickTitle');}
 
 let last=performance.now();
-function frame(now){requestAnimationFrame(frame);
+// Licznik FPS na dole ekranu: średnie FPS, najdłuższa klatka w ostatnich 0,5 s, wywołania rysowania i jakość.
+const fpsEl=document.getElementById('fpsMeter'),fpsM={t:0,n:0,max:0,prev:0};
+function fpsTick(now){if(!fpsEl)return;if(fpsM.prev){const d=now-fpsM.prev;if(d<1000){fpsM.t+=d;fpsM.n++;if(d>fpsM.max)fpsM.max=d;}}fpsM.prev=now;
+ if(fpsM.t>=500){const f=Math.round(fpsM.n*1000/fpsM.t);fpsEl.textContent=f+' fps · max '+Math.round(fpsM.max)+' ms · '+renderer.info.render.calls+' dc · q'+quality;
+  fpsEl.className=f<30?'bad':f<50?'mid':'';fpsM.t=fpsM.n=fpsM.max=0;}}
+function frame(now){requestAnimationFrame(frame);fpsTick(now);
  if(shopDialog.open&&!stormTabActive&&(!reducedMotion.matches||trialStart!==null)&&now-lastGaragePose>(trialStart===null?65:25)){lastGaragePose=now;redrawGarage()}
  const elapsed=(now-last)/1000;last=now;
  if(linerFilm){playLinerFilm(adPending?0:Math.min(.1,elapsed));return;}
