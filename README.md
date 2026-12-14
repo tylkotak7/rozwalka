@@ -453,3 +453,11 @@ Wymagania od strony rozgrywki:
 - Śnieg na dachach chat: zostawić voxele `o.snowRoof` widoczne nad modelem albo dać mi znać, przepnę zsuwanie śniegu na model.
 - Skocznia, rozbieg i trybuny skoku zostają voxelowe; mogą dostać tylko dekoracje obok.
 - Obrzeża: góry/Giewont w tle i las – dekoracja bez kolizji (`background`).
+
+## Claude: Ekonomia v2 i drzewko ulepszeń (v130)
+- Monety za rundę: 0,1% wyniku (wcześniej 1%) × (1 + bonus monet z drzewka); +50 za każdą nową gwiazdkę i +200 za pierwsze przejście mapy.
+- Futra: 2 000 monet (wcześniej 18 000).
+- Drzewko: `upgrades` = 6 gałęzi (Dzik: Taran/Pęd/Spryt, Tornado: Siła wiatru/Pęd wiru/Spryt), po 5 węzłów, ceny `TREE_PRICES` 100/250/500/900/1500.
+  Pełna gałąź: +6% zasięgu i +0,2 s szarży/Wiru · +6% prędkości i −0,2 s odnowienia · +6 s rundy, +0,15 s combo, +10% monet. Bonusy liczy `treeBonus(postać)` na starcie rundy.
+- Migracja (`ECON_VERSION=2`): stare monety i ulepszenia = 0, lokalne rekordy (wynik, najlepsze na mapach) wyczyszczone. Gwiazdki/odblokowania i kupione futra zostają.
+- Ekran drzewka: na razie karty gałęzi w sklepie (węzeł x/5, następny efekt, cena) – do przerobienia graficznie przez Codexa.

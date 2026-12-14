@@ -7174,7 +7174,7 @@ boarHead.position.set(0,0.86,0.45);
 // Model dzika z małych klocków. Oś +Z wskazuje przód dzika.
 const BV=0.1,boarStages=[];
 const BC={darkFur:0x3b2119,fur:0x75432f,snout:0xb87750,nose:0xd4867f,mane:0x281916,tusk:0xfff0d7,red:0xcf3032,hoof:0x151315};
-const defaultCoat='brown',coatPrice=18000;
+const defaultCoat='brown',coatPrice=2000;
 const boarCoats=[
  {id:defaultCoat,name:'Brązowy',colors:[BC.darkFur,BC.fur,BC.snout,BC.mane]},
  {id:'snow',name:'Śnieżny',colors:[0x65768a,0xc0ccda,0xe6dccf,0x596275]},
@@ -9254,7 +9254,7 @@ function updPlayer(dt){
  let ix=input.x,iz=input.z;if(keys.KeyA||keys.ArrowLeft)ix=-1;if(keys.KeyD||keys.ArrowRight)ix=1;if(keys.KeyW||keys.ArrowUp)iz=-1;if(keys.KeyS||keys.ArrowDown)iz=1;
  {const c=Math.cos(camYaw),sn=Math.sin(camYaw),rx=ix*c+iz*sn,rz=-ix*sn+iz*c;ix=rx;iz=rz;}
  const mag=Math.min(1,Math.hypot(ix,iz));P.cd=Math.max(0,P.cd-dt);P.dash=Math.max(0,P.dash-dt);
- const inSea=(mapId==='chiny'&&cnWet(P.x,P.z))||(mapId==='morze'&&P.z<-20)||(mapId==='port'&&P.z<-22),base=((mode==='dzik'?5.5:4.5)+destructionLevel()*0.7)*(1+0.06*((roundUpgrades&&roundUpgrades.speed)||0))*(inSea&&mode==='dzik'?0.62:1),target=mag*base*(mapId==='magia'&&!onIsland(P.x,P.z)&&P.dash<=0 ? .42 : 1)*(P.dash>0?2.1:1)*(slowT>0?0.5:1);
+ const inSea=(mapId==='chiny'&&cnWet(P.x,P.z))||(mapId==='morze'&&P.z<-20)||(mapId==='port'&&P.z<-22),base=((mode==='dzik'?5.5:4.5)+destructionLevel()*0.7)*(1+((roundUpgrades&&roundUpgrades.speed)||0))*(inSea&&mode==='dzik'?0.62:1),target=mag*base*(mapId==='magia'&&!onIsland(P.x,P.z)&&P.dash<=0 ? .42 : 1)*(P.dash>0?2.1:1)*(slowT>0?0.5:1);
  P.spd+=(target-P.spd)*Math.min(1,dt*6);
  if(mag>0.1){const want=Math.atan2(ix,iz);let d=want-P.dir;while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;P.dir+=d*Math.min(1,dt*(mode==='dzik'?8:14));}
  P.px=P.x;P.pz=P.z;P.x+=Math.sin(P.dir)*P.spd*dt;P.z+=Math.cos(P.dir)*P.spd*dt;{const e=Math.max(Math.abs(P.x),Math.abs(P.z)),lim=isDemo()?77*DX():worldHalf()-3;if(e>lim){P.spd*=1-Math.min(0.5,(e-lim)*0.18*dt*10);if(blockMsgT<=0&&e>lim+2){toast(mapId==='magia'?'Wróć na wyspy Akademii':mapId==='warszawa'?'Dalej tylko korki, wracaj do centrum!':mapId==='krakow'?'Dalej tylko Planty, wracaj na Rynek!':mapId==='poznan'?'Dalej ciemne zaułki, wracaj na jarmark!':mapId==='morze'&&P.z<0?'Dalej tylko otwarte morze!':mapId==='zakopane'?'Dalej las i góry, wracaj na Krupówki!':'Dalej tylko spokojne przedmieścia, wracaj!');blockMsgT=3;}}}
@@ -9788,25 +9788,48 @@ function updCameraBase(dt){
 const fmt=n=>Math.round(n).toLocaleString('pl-PL');
 const WALLET_KEY='rozwalka_upgrades';
 const MAX_UPGRADE=5;
+// Drzewko ulepszeń (ekonomia v2): 3 gałęzie na postać, po 5 węzłów. Każdy węzeł daje mały, procentowy bonus.
+// eff: range/speed/coins = ułamek (0.02 = +2%), dur/cd/combo/time = sekundy.
+const TREE_PRICES=[100,250,500,900,1500];
+const RANGE_NODES=[{range:.02,t:'+2% zasięgu rozwałki'},{dur:.1,t:'+0,1 s szarży'},{range:.02,t:'+2% zasięgu rozwałki'},{dur:.1,t:'+0,1 s szarży'},{range:.02,t:'+2% zasięgu rozwałki'}];
+const SPEED_NODES=[{speed:.02,t:'+2% prędkości'},{cd:.1,t:'−0,1 s odnowienia'},{speed:.02,t:'+2% prędkości'},{cd:.1,t:'−0,1 s odnowienia'},{speed:.02,t:'+2% prędkości'}];
+const LUCK_NODES=[{time:3,t:'+3 s rundy'},{combo:.15,t:'+0,15 s na podtrzymanie combo'},{coins:.05,t:'+5% monet'},{time:3,t:'+3 s rundy'},{coins:.05,t:'+5% monet'}];
 const upgrades=[
- {id:'ability',name:'Szarża / Wir',price:25,effect:'+0,15 s działania i −0,2 s odnowienia za poziom.'},
- {id:'speed',name:'Prędkość',price:20,effect:'+6% prędkości bazowej za poziom.'},
- {id:'time',name:'Czas rundy',price:20,effect:'+5 s na starcie rundy za poziom.'},
- {id:'range',name:'Zasięg rozwałki',price:30,effect:'+5% promienia zniszczeń za poziom.'},
- {id:'combo',name:'Magnes combo',price:15,effect:'+0,3 s na podtrzymanie combo za poziom.'}
+ {id:'d_taran',char:'dzik',name:'Dzik · Taran',nodes:RANGE_NODES},
+ {id:'d_ped',char:'dzik',name:'Dzik · Pęd',nodes:SPEED_NODES},
+ {id:'d_spryt',char:'dzik',name:'Dzik · Spryt',nodes:LUCK_NODES},
+ {id:'t_sila',char:'tornado',name:'Tornado · Siła wiatru',nodes:RANGE_NODES.map(n=>({...n,t:n.t.replace('szarży','Wiru')}))},
+ {id:'t_wir',char:'tornado',name:'Tornado · Pęd wiru',nodes:SPEED_NODES},
+ {id:'t_spryt',char:'tornado',name:'Tornado · Spryt',nodes:LUCK_NODES}
 ];
-let wallet={coins:0,levels:Object.fromEntries(upgrades.map(({id})=>[id,0])),ownedCoats:[],boarCoat:defaultCoat,stormSkin:"storm"};
+const ECON_VERSION=2;
+// Bonusy z wykupionych węzłów dla danej postaci.
+function treeBonus(character){
+ const r={range:0,speed:0,dur:0,cd:0,time:0,combo:0,coins:0};
+ for(const u of upgrades)if(u.char===character)for(let n=0;n<(wallet.levels[u.id]||0);n++)for(const k in u.nodes[n])if(k!=='t')r[k]+=u.nodes[n][k];
+ return r;
+}
+let wallet={coins:0,econ:ECON_VERSION,levels:Object.fromEntries(upgrades.map(({id})=>[id,0])),ownedCoats:[],boarCoat:defaultCoat,stormSkin:"storm"};
 let walletStorage=true,purchasePending=false;
 const ownsCoat=id=>id===defaultCoat||id==='storm'||wallet.ownedCoats.includes(id);
 
+function resetOldRecords(){
+ try{for(const c of ['dzik','tornado']){localStorage.removeItem('rozwalka_records_'+c);localStorage.removeItem('rozwalka_best_'+c);localStorage.removeItem(c==='tornado'?'rozwalka_mapy_tornado':'rozwalka_mapy');}}catch(e){}
+ try{for(const c of ['dzik','tornado'])if(recordModes[c])for(const k in recordModes[c])recordModes[c][k]=0;}catch(e){}
+}
 function readWallet(){
  if(!walletStorage)return;
  let raw;
  try{raw=localStorage.getItem(WALLET_KEY);}catch(e){walletStorage=false;return;}
  try{
   const saved=JSON.parse(raw);
-  wallet.coins=recordNumber(saved?.coins);
-  for(const {id} of upgrades)wallet.levels[id]=Math.min(MAX_UPGRADE,recordNumber(saved?.levels?.[id]));
+  // Ekonomia v2: stare monety i ulepszenia znikają (futra zostają), rekordy lokalne startują od zera.
+  const fresh=saved&&saved.econ!==ECON_VERSION;
+  if(fresh)resetOldRecords();
+  wallet.econ=ECON_VERSION;
+  wallet.coins=fresh?0:recordNumber(saved?.coins);
+  for(const {id} of upgrades)wallet.levels[id]=fresh?0:Math.min(MAX_UPGRADE,recordNumber(saved?.levels?.[id]));
+  if(fresh)try{localStorage.setItem(WALLET_KEY,JSON.stringify({...saved,econ:ECON_VERSION,coins:0,levels:wallet.levels}));}catch(e){}
   wallet.ownedCoats=Array.isArray(saved?.ownedCoats)
    ?[...boarCoats.slice(1),...stormSkins.slice(1)].map(coat=>coat.id).filter(id=>saved.ownedCoats.includes(id))
    :[];
@@ -9833,17 +9856,17 @@ async function updateWallet(change){
 const shopDialog=$('upgradeShop'),shopStatus=$('shopStatus');
 const shopList=$('shopList'),coatList=$('coatList');
 const shopUpgradesTab=$('shopUpgradesTab'),shopCoatsTab=$('shopCoatsTab');
-const priceFor=(item,level)=>item.price*(level+1);
+const priceFor=(item,level)=>TREE_PRICES[Math.min(level,TREE_PRICES.length-1)];
 const shopCards=upgrades.map(item=>{
  const card=$('upgradeCard').content.firstElementChild.cloneNode(true);
  card.dataset.upgrade=item.id;
  card.querySelector('h3').textContent=item.name;
- card.querySelector('.upgrade-effect').textContent=item.effect;
+ card.querySelector('.upgrade-effect').textContent=item.nodes[0].t;
  const buy=card.querySelector('button');
  buy.setAttribute('aria-label','Kup ulepszenie: '+item.name);
  buy.onclick=()=>buyUpgrade(item,buy);
  shopList.append(card);
- return {item,levelLabel:card.querySelector('.upgrade-level'),cost:card.querySelector('.upgrade-cost'),buy};
+ return {item,levelLabel:card.querySelector('.upgrade-level'),cost:card.querySelector('.upgrade-cost'),effect:card.querySelector('.upgrade-effect'),buy};
 });
 let stormTabActive=false,stormPreview=null,stormFrame=0;
 const isStormSkin=id=>stormSkins.some(c=>c.id===id);
@@ -10455,10 +10478,11 @@ function viewGarageCoat(id){
 function renderShop(){
  $('shopCoins').textContent=fmt(wallet.coins);
  $('stormTab').disabled=$('closeShop').disabled=shopUpgradesTab.disabled=shopCoatsTab.disabled=purchasePending;
- for(const {item,levelLabel,cost,buy} of shopCards){
+ for(const {item,levelLabel,cost,effect,buy} of shopCards){
   const level=wallet.levels[item.id],price=priceFor(item,level);
   const locked=item.available===false,full=level>=MAX_UPGRADE;
-  levelLabel.textContent='Poziom '+level+'/'+MAX_UPGRADE;
+  levelLabel.textContent='Węzeł '+level+'/'+MAX_UPGRADE;
+  effect.textContent=full?'Gałąź ukończona: '+item.nodes.map(n=>n.t).join(', '):'Następny: '+item.nodes[level].t;
   cost.textContent=locked?'W przygotowaniu':full?'Maksymalny poziom':'Cena: '+fmt(price);
   buy.disabled=locked||full||wallet.coins<price||purchasePending;
  }
@@ -10731,7 +10755,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1214232706';
+const BUILD='1215000201';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -10969,8 +10993,8 @@ function startGame(m,free=false){
  activateAudio();stopInput();
  readWallet();
  applyBoarCoat(wallet.boarCoat);storm.equip(wallet.stormSkin);
- roundUpgrades={...wallet.levels};
- upgradeRange=1+0.05*roundUpgrades.range;
+ roundUpgrades=treeBonus(m);
+ upgradeRange=1+roundUpgrades.range;
  roundFree=free;heroBest=-1;heroBaseline=0;heroSampleAt=0;roundHero.classList.add('hide');
  mode=m;selChar=m;MISSIONS=free?[]:MAPS[mapId].m();
  if(m==='tornado')MISSIONS=MISSIONS.map(mission=>({...mission,t:mission.name==='Metro'?'Porwij pociąg metra':mission.boss?'BOSS: czołg (3 trafienia) i 2 śmigłowce':mission.t}));if(mapId==='nevada')resetNevada();else gravMul=1;applyMapLook();resetWeather();netGenWorld();buildStatic();resetPoznanNeons();nightT=0;nightPick.length=0;footDepth=0;resetBoarGroundFx();resetRoofSnow();clearDebris();clearDust();collapseQ.length=0;chunks.length=0;dirtyObjs.clear();resetBooms();$('damProgress').hidden=true;resetLife();xp=growthBank=0;playT=0;cine=0;
@@ -10991,7 +11015,7 @@ function startGame(m,free=false){
  if(mapId==='nowyjork'){P.x=P.px=-1;P.z=P.pz=30;}
  if(mapId==='nevada'){P.x=P.px=0;P.z=P.pz=46;}
  if(mapId==='francja'){P.x=P.px=46;P.z=P.pz=-50;P.dir=0;}
- cracking.length=0;bossReset();metro.x=-70;metro.dir=1;metro.wait=3;metro.dead=0;metro.on=true;score=0;combo=0;comboT=0;maxCombo=0;destroyed=0;timeLeft=mapId==='nevada'?170+5*roundUpgrades.time:mapId==='rejs'?140+5*roundUpgrades.time:mapId==='chiny'?180:mapId==='magia'?150:inAurora()?120:mapId==='mega'?DEMO_XL_T:mapId==='miasto'?70:GAME_T+5*roundUpgrades.time;xpBoost=mapId==='magia'?1.25:isDemo()?3.2:1;demoTotal=Math.max(1,objs.reduce((a,o)=>a+o.total,0));
+ cracking.length=0;bossReset();metro.x=-70;metro.dir=1;metro.wait=3;metro.dead=0;metro.on=true;score=0;combo=0;comboT=0;maxCombo=0;destroyed=0;timeLeft=mapId==='nevada'?170+roundUpgrades.time:mapId==='rejs'?140+roundUpgrades.time:mapId==='chiny'?180:mapId==='magia'?150:inAurora()?120:mapId==='mega'?DEMO_XL_T:mapId==='miasto'?70:GAME_T+roundUpgrades.time;xpBoost=mapId==='magia'?1.25:isDemo()?3.2:1;demoTotal=Math.max(1,objs.reduce((a,o)=>a+o.total,0));
  const fromMenu=state==='menu'||state==='end';
  state='play';$('menu').classList.add('hide');$('end').classList.add('hide');$('hud').classList.remove('hide');$('act').classList.remove('hide');$('mini').classList.remove('hide');$('zoom').classList.remove('hide');$('rotL').classList.remove('hide');$('rotR').classList.remove('hide');camYaw=camYawT=mapId==='francja'?Math.PI:0;
  lastCharge=-1;$('act').classList.remove('ready');
@@ -11017,7 +11041,7 @@ function endGame(){coachHide();if(coach.on&&coach.step>=3)coach.on=false;
  const ranks=mode==='dzik'?['Prosiaczek','Dzik z lasu','Postrach osiedla','Burmistrz rozwałki','Legenda powiatu']:['Wietrzyk','Wichura','Trąba','Huragan','Kataklizm'];
  $('rank').textContent=ranks[Math.min(4,Math.floor(Math.log2(1+score/1500)))];
  const roundScore=Math.round(score);
- const coins=roundFree?0:Math.round(score/100)+rewardCoins;
+ const coins=roundFree?0:Math.round(score/1000*(1+roundUpgrades.coins))+rewardCoins;
  $('damageBonus').hidden=roundFree||NET.on;
  $('damageBonus').textContent='Premia za '+demoPct()+'% mapy: +'+fmt(damageBonusZl)+' zł';
  {const pc=demoPct();$('damagePct').textContent=pc+'%';$('damageFill').style.width=pc+'%';}
@@ -11032,7 +11056,11 @@ function endGame(){coachHide();if(coach.on&&coach.step>=3)coach.on=false;
  else{$('eRecord').textContent=fmt(saveMapBest(mapId,roundScore,mode))+' zł';submitTop(mapId,roundScore,mode);}
  $('eMissionsLab').textContent=roundFree||isDemo()||NET.race?'Zniszczono':'Misje';$('eMissions').textContent=roundFree||isDemo()||NET.race?demoPct()+'%':mDone+'/'+MISSIONS.length;
  if(!roundFree&&!NET.race){const st=loadStars(mode),got=roundStars(),before=st[mapId]||0,lockedBefore=Object.keys(MAPS).filter(id=>!mapUnlocked(id,mode));
-  if(got>before){st[mapId]=got;saveStars(st,mode);}
+  if(got>before){st[mapId]=got;saveStars(st,mode);
+   // Monety za nowe gwiazdki (+50 za każdą) i za pierwsze przejście mapy (+200).
+   const starCoins=(got-before)*50+(before===0?200:0);
+   $('eCoins').textContent='+'+fmt(coins+starCoins);
+   updateWallet(()=>{wallet.coins=Math.min(Number.MAX_SAFE_INTEGER,wallet.coins+starCoins);return true;}).then(()=>{if(shopDialog.open)renderShop();});}
   const el=$('eStars');el.textContent=starStr(got);const sm=document.createElement('small');
   const opened=lockedBefore.filter(id=>mapUnlocked(id,mode));
   sm.textContent=(timeBonus?'Premia za czas +'+fmt(timeBonus)+' zł · ':'')+(opened.length?'Odblokowana: '+MAPS[opened[0]].name+'!':(got>before?'Nowy rekord gwiazdek!':'Najlepiej '+starStr(Math.max(got,before))+(isDemo()?' · zniszczono '+demoPct()+'%':'')));
@@ -11461,8 +11489,8 @@ renderStart();
 $('again').onclick=()=>{if(NET.on){netLeave();showMenu('onlineMenu','onlineTitle');return;}restartRound();};
 $('toMenu').onclick=()=>{if(NET.on)netLeave();if(!adPending)showMenu('mainMenu','menuTitle');};
 let lastCharge=-1;
-const abilityCooldown=()=>3.5-0.2*roundUpgrades.ability;
-function action(){if(state!=='play'||P.cd>0)return;P.dash=1.2+0.15*roundUpgrades.ability;P.cd=abilityCooldown();noise(0.45,mode==='dzik'?180:500,0.5,'lowpass');shake=Math.max(shake,0.25);}
+const abilityCooldown=()=>3.5-roundUpgrades.cd;
+function action(){if(state!=='play'||P.cd>0)return;P.dash=1.2+roundUpgrades.dur;P.cd=abilityCooldown();noise(0.45,mode==='dzik'?180:500,0.5,'lowpass');shake=Math.max(shake,0.25);}
 $('act').addEventListener('pointerdown',e=>{e.stopPropagation();action();});
 addEventListener('keydown',e=>{
  if(state!=='play'||settingsDialog.open||linerFilm)return;
@@ -11518,7 +11546,7 @@ function frame(now){requestAnimationFrame(frame);fpsTick(now);
  else if(slowMotion>0)dt*=1-0.65*Math.min(1,slowMotion/0.14);
  slowMotion=Math.max(0,slowMotion-Math.min(elapsed,0.25));clock+=dt;
  // Uderzenia dalej ustawiają 2,5 s. Magnes daje dodatkowy czas przed wyzerowaniem combo.
- if(state==='play'){if(!roundFree)timeLeft-=roundDt;comboT-=roundDt;if(comboT<=-0.3*roundUpgrades.combo)combo=0;updPlayer(cine>0?dt:roundDt);if(mapId==='rejs')linerMotion(dt);if(mapId==='nevada')updNevada(dt,roundDt);if(mapId==='magia')updateMagic(roundDt);if(mapId==='chiny')updateChina(roundDt);releaseGrowth(roundDt);playT+=roundDt;cine=Math.max(0,cine-realDt);while(P.level<roundLevelLimit()&&xp>=roundThresholds()[P.level])levelUp();if(!roundFree&&finishT>0){finishT-=realDt;if(finishT<=0&&state==='play'){{const sec=Math.max(0,Math.round(timeLeft));timeBonus=Math.round(score*Math.min(0.6,sec*0.01))+sec*500;}score+=timeBonus;timeLeft=0;}}if(!roundFree&&timeLeft<=0)endGame();}
+ if(state==='play'){if(!roundFree)timeLeft-=roundDt;comboT-=roundDt;if(comboT<=-roundUpgrades.combo)combo=0;updPlayer(cine>0?dt:roundDt);if(mapId==='rejs')linerMotion(dt);if(mapId==='nevada')updNevada(dt,roundDt);if(mapId==='magia')updateMagic(roundDt);if(mapId==='chiny')updateChina(roundDt);releaseGrowth(roundDt);playT+=roundDt;cine=Math.max(0,cine-realDt);while(P.level<roundLevelLimit()&&xp>=roundThresholds()[P.level])levelUp();if(!roundFree&&finishT>0){finishT-=realDt;if(finishT<=0&&state==='play'){{const sec=Math.max(0,Math.round(timeLeft));timeBonus=Math.round(score*Math.min(0.6,sec*0.01))+sec*500;}score+=timeBonus;timeLeft=0;}}if(!roundFree&&timeLeft<=0)endGame();}
  for(let n=collapseQ.length-1;n>=0;n--){const q=collapseQ[n];if(q[1]<=clock){const i=q[0];collapseQ.splice(n,1);if(alive[i])breakV(i,(Math.random()-0.5)*2,-0.5-Math.random(),(Math.random()-0.5)*2);}}
  processDirty();
  updChunks(dt);
