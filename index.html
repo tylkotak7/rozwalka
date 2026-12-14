@@ -691,6 +691,30 @@ body #toast{top:auto!important;bottom:calc(max(18px,env(safe-area-inset-bottom))
 #damageBar span{position:absolute;top:0;bottom:0;width:2px;background:rgba(255,255,255,.55)}
 @media(prefers-reduced-motion:no-preference){#damageMeter.earned{animation:cashPulse .7s ease-out}}
 @keyframes cashPulse{0%{color:white;text-shadow:0 0 9px gold}}
+#upgradeShop.workshop{width:min(540px,96vw);overflow:auto;padding:6px;max-height:96dvh;touch-action:pan-y}
+.workshop .shop-header h2{font-size:21px;margin:0}
+.workshop .shop-sections{margin-top:7px;gap:4px}
+.workshop .shop-sections .btn{min-height:36px;font-size:12px}
+#upgradeShop .shop-sections [aria-pressed=true]{color:#ffce61;outline-color:#ffc03b}
+#garagePreview{position:relative;padding:0;overflow:hidden;border:2px solid #536173;background:#111b27}
+#garageName{position:absolute;top:7px;right:8px;z-index:1;background:#0b1524dd;border-left:3px solid #ffbc37;padding:4px 8px;pointer-events:none}
+#garageCanvas{aspect-ratio:1.55;max-height:300px;border-radius:0;background:#111b27}
+#garagePreview .garage-hint{font-size:11px;margin:6px;color:#c5d5e7}
+.garage-directions{margin:0 6px 6px}
+.garage-directions button{background:#283749;border:1px solid #4a637c;color:white;min-height:36px;cursor:pointer}
+#trial{flex:2.6;background:linear-gradient(#ffda65,#f69e1b);border-color:#ffcf53;color:#291603;font-size:13px;text-shadow:none}
+#trial:disabled{opacity:.55}
+#coatList{flex:none;display:grid;grid-template-columns:repeat(var(--slots,4),minmax(0,1fr));gap:5px;margin:9px 0;padding:0;overflow:visible}
+#coatList .coat-card{display:block;background:none;padding:0;border:0;min-width:0;box-shadow:none}
+#coatList .preview-coat{width:100%;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 0 6px;background:linear-gradient(#344658,#151f2c);border:2px solid #465569;border-radius:8px;color:#fff;aspect-ratio:auto;font:700 clamp(10px,2.9vw,13px) Rubik,sans-serif}
+#coatList [aria-pressed=true]{border-color:#ffbd35;background:linear-gradient(#826030,#34261c);color:#ffd86f}
+.preview-coat canvas{display:block;position:static;width:100%;height:auto;aspect-ratio:1.3}
+.preview-coat small{color:#ffd076;font-size:10px}
+#skinAction{display:flex;align-items:center;justify-content:space-between;font:700 13px Rubik,sans-serif;color:#ffdf98;gap:6px}
+#skinAction button{width:auto;min-width:42%;margin:0;min-height:39px;font-size:14px}
+#upgradeShop.workshop #closeShop{min-height:36px;margin-top:5px;font-size:14px}
+.workshop #shopStatus:empty{display:none}
+@media(max-height:800px){#garageCanvas{max-height:30dvh}.preview-coat canvas{max-height:50px;object-fit:contain}}
 </style>
 </head>
 <body>
@@ -916,8 +940,8 @@ body #toast{top:auto!important;bottom:calc(max(18px,env(safe-area-inset-bottom))
     <h3 id="garageName"></h3>
     <div id="garageLive">
       <canvas id="garageCanvas" aria-label="Obracany model w wybranym kolorze"></canvas>
-      <div class="garage-directions"><button type="button" id="garageFront">Przód</button><button type="button" id="garageSide">Bok</button><button type="button" id="garageBack">Tył</button></div>
-      <p class="garage-hint">Przeciągnij, żeby obrócić model</p>
+      <div class="garage-directions"><button type="button" id="garageFront">Przód</button><button type="button" id="garageSide">Bok</button><button type="button" id="garageBack">Tył</button><button type="button" id="trial">Rozwal!</button></div>
+      <p class="garage-hint">Przeciągnij, żeby obrócić · Stuknij w skrzynki</p>
     </div>
     <div class="garage-views hide" id="garageFallback">
       <figure><div class="garage-model" aria-hidden="true"></div><figcaption>Przód</figcaption></figure>
@@ -925,6 +949,7 @@ body #toast{top:auto!important;bottom:calc(max(18px,env(safe-area-inset-bottom))
     </div>
   </section>
   <div id="coatList" class="shop-list hide" tabindex="0" role="region" aria-label="Kolory dzika"></div>
+  <div id="skinAction" class="hide"><span id="skinPrice"></span><button type="button" class="btn" id="skinEquip"></button></div>
   <p id="shopStatus" role="status"></p>
   <form method="dialog"><button class="btn alt" id="closeShop" autofocus>Zamknij</button></form>
 </dialog>
@@ -938,10 +963,6 @@ body #toast{top:auto!important;bottom:calc(max(18px,env(safe-area-inset-bottom))
 <template id="coatCard">
   <article class="upgrade-card coat-card">
     <button class="coat-preview preview-coat" type="button" aria-pressed="false"></button>
-    <div>
-      <h3></h3>
-      <div class="upgrade-buy"><span class="upgrade-cost"></span><button class="btn" type="button">Kup</button></div>
-    </div>
   </article>
 </template>
 
@@ -8260,19 +8281,33 @@ const isStormSkin=id=>stormSkins.some(c=>c.id===id);
 const coatCards=[...boarCoats,...stormSkins].map(coat=>{
  const card=$('coatCard').content.firstElementChild.cloneNode(true);
  card.dataset.coat=coat.id;
- card.querySelector('h3').textContent=coat.name;
- const preview=card.querySelector('.preview-coat');
- preview.setAttribute('aria-label','Zobacz kolor '+coat.name);
- if(isStormSkin(coat.id)){
-  preview.style.background='radial-gradient(circle,#'+coat.colors[3].toString(16).padStart(6,'0')+',#101327)';
-  preview.innerHTML='<svg viewBox="0 0 64 64" width="44" height="44" aria-hidden="true"><path fill="#fff" d="M3 9h58l-6 10-48-3zm6 12 44 3-5 8-34-4zm8 12 28 4-5 7-18-5zm9 11 13 5-10 10z"/></svg>';
- }
- preview.onclick=()=>viewGarageCoat(coat.id);
- const choose=card.querySelector('.upgrade-buy button');
- choose.onclick=()=>chooseCoat(coat,choose);
+ const preview=card.querySelector('.preview-coat'),thumb=document.createElement('canvas'),badge=document.createElement('small');
+ preview.append(thumb,coat.name,badge);thumb.setAttribute("aria-hidden","true");
+ preview.onclick=()=>{if(!purchasePending){shopStatus.textContent='';viewGarageCoat(coat.id)}};
  coatList.append(card);
- return {coat,card,choose,preview,cost:card.querySelector('.upgrade-cost')};
+ return {coat,card,preview,thumb,badge};
 });
+$('skinEquip').onclick=()=>chooseCoat(coatCards.find(c=>c.coat.id===garageCoat).coat,$('skinEquip'));
+function skinChoices(){
+ for(const {coat,preview,badge} of coatCards){
+  const selected=coat.id===garageCoat,owned=ownsCoat(coat.id),equipped=(isStormSkin(coat.id)?wallet.stormSkin:wallet.boarCoat)===coat.id;
+  preview.setAttribute('aria-pressed',String(selected));preview.disabled=purchasePending;
+  badge.textContent=equipped?'✓ Aktywna':owned?'Posiadasz':fmt(coatPrice)+' ●';
+  if(!selected)continue;
+  const btn=$('skinEquip');
+  $('skinPrice').textContent=owned?coat.name:fmt(coatPrice)+' monet';
+  btn.textContent=equipped?'Założona':owned?'Załóż':'Kup i załóż';
+  btn.disabled=equipped||purchasePending||(!owned&&wallet.coins<coatPrice);
+ }
+}
+function drawSkins(view,wind){
+ for(const {coat,thumb} of coatCards){
+  if(isStormSkin(coat.id)!==wind||thumb.dataset.ready||!thumb.clientWidth)continue;
+  if(wind){view.model.equip(coat.id);view.model.animate(.92,false,.1);view.model.root.rotation.y=0}
+  else {paintPreview(view,coat.id);view.model.rotation.y=.72}
+  if(drawMenu3D(thumb,view))thumb.dataset.ready='1';
+ }
+}
 // Jeden pomocniczy renderer jest współdzielony przez garaż i globus.
 // Rysuje po zmianie widoku, przeciągnięciu, zmianie koloru lub podczas wygaszania fal globusa.
 let menu3dRenderer=null,menu3dFailed=false,garage3d=null,globe3d=null;
@@ -8337,14 +8372,111 @@ function makeStormPreview(){
   return {scene,camera,model};
  }
 
+// Scena próbna ma własne modele i odłamki, bez dostępu do stanu rundy.
+let trialStart=null;
+function fitWorkshop(view,wind){
+ const unit=wind?2.72:1,room=new THREE.Group(),pose=new THREE.Object3D();
+ room.scale.setScalar(unit);view.scene.add(room);
+ const actor=wind?view.model.root:view.model;
+ if(!wind)for(const m of view.scene.children)if(m.isMesh)m.visible=false;
+ view.camera.position.set(0,1.9*unit,4.95*unit);view.camera.lookAt(0,1.06*unit,0);
+ const cube=new THREE.BoxGeometry(),mat=new THREE.MeshLambertMaterial();
+ const build=(limit,parent=room,material=mat)=>{
+  const mesh=new THREE.InstancedMesh(cube,material,limit);mesh.count=0;mesh.frustumCulled=false;parent.add(mesh);
+  return (x,y,z,w,h,d,c,rot=0)=>{
+   pose.position.set(x,y,z);pose.scale.set(w,h,d);pose.rotation.set(0,0,rot);pose.updateMatrix();
+   mesh.setMatrixAt(mesh.count,pose.matrix);mesh.setColorAt(mesh.count++,new THREE.Color(c));
+  };
+ };
+ const box=build(180),lit=build(20,room,new THREE.MeshBasicMaterial({toneMapped:false}));
+ box(0,-.08,0,20,.16,9,0x263344);
+ box(0,2,-2.8,20,5,.3,0x162130);
+ for(let i=0;i<15;i++)box(0,.13+i*.235,-2.54,5.6,.218,.14,i%3?0x344256:0x303d50);
+ for(let i=-9;i<=9;i++){
+  box(i*.58,.17,-2.03,.29,.34,.08,0x14191f,-.35);
+  box(i*.58,.17,-2.08,.58,.34,.08,0xf4af2a);
+  box(i*.58,.005,1.36,.27,.01,.16,0xd78e20);
+  box(i*.58,.002,0,.012,.004,4,0x172130);
+ }
+ for(let i=-3;i<=3;i++)box(0,.003,i*.65,12,.006,.014,0x151d27);
+ for(const sign of [-1,1]){
+  for(const x of [2.67,4.2]){
+   box(x*sign,1.7,-2.3,.32,3.4,.51,0x101925);
+   lit(x*sign,1.79,-2,.055,1.68,.04,0x81dffa);
+  }
+  lit(sign*1.35,2.77,-2.34,2.4,.06,.04,0xffdb91);
+  box(sign*2.23,.01,0,.055,.015,2.5,0xf4b328);
+ }
+ const shade=new THREE.Mesh(new THREE.CircleGeometry(1,32),new THREE.MeshBasicMaterial({color:0x050811,opacity:.6,transparent:true,depthWrite:false}));
+ shade.rotation.x=-Math.PI/2;shade.scale.set(.84,.48,1);shade.position.y=.018;room.add(shade);
+ const stack=new THREE.Group();room.add(stack);
+ const plank=build(48,stack),bits=new THREE.InstancedMesh(cube,mat,48),parts=[];
+ bits.frustumCulled=false;room.add(bits);
+ for(const [x,y] of [[.83,.34],[1.51,.34],[1.17,1.01]]){
+  plank(x,y,0,.64,.64,.62,0xa35824);
+  for(const s of [-1,1]){
+   plank(x+s*.282,y,.33,.077,.64,.05,0xf3b754);
+   plank(x,y+s*.282,.33,.49,.077,.05,0xe29b45);
+   plank(x,y,.345,.068,.69,.04,0xeeb15a,s*.785);
+   plank(x+s*.322,y,0,.034,.07,.61,0xe3a450);
+  }
+  for(let i=0;i<16;i++){
+   const j=parts.length,a=j*2.4;
+   parts.push({x:x+(i%4-1.5)*.15,y:y+((i>>2)-1.5)*.15,z:.22*Math.sin(a),a});
+   bits.setColorAt(j,new THREE.Color([0xfac25c,0xa95823,0xdf8533,0xf1a755][i%4]));
+  }
+ }
+ view.workshop=()=>{
+  const t=trialStart===null?-1:(performance.now()-trialStart)/1000;
+  const reduced=reducedMotion.matches,hit=reduced?0:.32,u=t-hit;
+  const lunge=t<0||reduced?0:THREE.MathUtils.smoothstep(t,.06,.39)*(1-THREE.MathUtils.smoothstep(t,.63,1.12));
+  actor.position.x=unit*(-.96+lunge*(wind?1.32:1.62));
+  const turn=1.46-garageAngle;
+  actor.rotation.y=garageAngle+Math.atan2(Math.sin(turn),Math.cos(turn))*lunge;
+  if(!wind){
+   const stride=Math.sin(25*t)*lunge;
+   actor.position.y=.095*Math.abs(stride);
+   actor.children[0].children.slice(1).forEach((leg,i)=>leg.rotation.x=(i===0||i===3?1:-1)*stride*.55);
+  }
+  shade.position.x=actor.position.x/unit;
+  stack.visible=u<0;bits.visible=!stack.visible;
+  if(bits.visible){
+   for(let i=0;i<parts.length;i++){
+    const {x,y,z,a}=parts[i],v=wind?Math.max(0,1-u*1.1):1;
+    const spin=a+u*10,r=(.65+.25*Math.sin(a))*v;
+    if(reduced)pose.position.set(x,.09,z);
+    else if(wind)pose.position.set(THREE.MathUtils.lerp(x,actor.position.x/unit+Math.cos(spin)*r,Math.min(1,u*5)),y+u*1.44,Math.sin(spin)*r);
+    else pose.position.set(x+u*(1.15+1.6*Math.cos(a)),Math.max(.09,y+u*(2.2+i%5*.53)-6*u*u),z+u*Math.sin(a));
+    const size=.16*v*(1-THREE.MathUtils.smoothstep(u,.72,1.08));
+    pose.scale.set(size,size*.74,size);pose.rotation.set(a+u*5,a,u*8);pose.updateMatrix();bits.setMatrixAt(i,pose.matrix);
+   }
+   bits.instanceMatrix.needsUpdate=true;
+  }
+  if(t>(reduced?.55:1.5)){
+   trialStart=null;stack.visible=true;bits.visible=false;$('trial').disabled=false;
+  }
+ };
+}
+function workshopFrame(view,wind){
+ if(!view.workshop)fitWorkshop(view,wind);
+ view.workshop();
+}
+function trySmash(){
+ if(trialStart!==null||!shopDialog.open||$('garagePreview').classList.contains('hide'))return;
+ trialStart=performance.now();$('trial').disabled=true;redrawGarage();
+}
+$('trial').onclick=trySmash;
+
 function drawStormPreview(){
  if(!shopDialog.open||!stormTabActive)return;
  if(!stormPreview)stormPreview=makeStormPreview();
+ if(!stormPreview.workshop)drawSkins(stormPreview,true);
  const m=stormPreview.model;m.equip(garageCoat);m.root.rotation.y=garageAngle;
- m.animate(reducedMotion.matches?.9:performance.now()*.001,false,.1);
+ m.animate(reducedMotion.matches?.9:performance.now()*.001,trialStart!==null,.1);
+ workshopFrame(stormPreview,true);
  const ok=drawMenu3D($('garageCanvas'),stormPreview);
  $('garageLive').classList.toggle('hide',!ok);$('garageFallback').classList.add('hide');
- if(ok&&!reducedMotion.matches&&!stormFrame){
+ if(ok&&(!reducedMotion.matches||trialStart!==null)&&!stormFrame){
   const start=performance.now();
   function tick(now){
    if(!shopDialog.open||!stormTabActive){stormFrame=0;return;}
@@ -8372,8 +8504,10 @@ function redrawGarage(){
  if(!shopDialog.open||$('garagePreview').classList.contains('hide'))return;
  if(stormTabActive){drawStormPreview();return;}
  if(!garage3d)garage3d=makeGarage3D();
+ if(!garage3d.workshop)drawSkins(garage3d,false);
  paintPreview(garage3d,garageCoat);
- garage3d.model.rotation.y=garageAngle;
+ workshopFrame(garage3d,false);
+
  poseDetails(garage3d.rig,performance.now()/1000,0,0,0,false,0,2);
  const ok=drawMenu3D($('garageCanvas'),garage3d);
  $('garageLive').classList.toggle('hide',!ok);$('garageFallback').classList.toggle('hide',ok);
@@ -8397,7 +8531,7 @@ function installDrag(canvas,onMove,onTap){
  canvas.addEventListener('pointerup',e=>{if(e.pointerId!==pointer)return;pointer=null;if(travel<5&&onTap)onTap(e);});
  canvas.addEventListener('lostpointercapture',()=>{pointer=null;});
 }
-installDrag($('garageCanvas'),dx=>chooseGarageAngle(garageAngle+dx*.018));
+installDrag($('garageCanvas'),dx=>chooseGarageAngle(garageAngle+dx*.018),e=>{const r=e.currentTarget.getBoundingClientRect();if(e.clientX>r.left+r.width*.51)trySmash()});
 
 // Uproszczony, stylizowany globus. Punkty krajów mają współrzędne geograficzne.
 const worldCountries={
@@ -8746,7 +8880,7 @@ function viewGarageCoat(id){
  if(index<0)return;
  garage.style.setProperty('--coat-pos',(index*100/(skins.length-1))+'%');
  $('garageName').textContent=skins[index].name;garageCoat=id;redrawGarage();
- for(const {coat,preview} of coatCards)preview.setAttribute('aria-pressed',String(coat.id===id));
+ skinChoices();
 }
 function renderShop(){
  $('shopCoins').textContent=fmt(wallet.coins);
@@ -8758,14 +8892,7 @@ function renderShop(){
   cost.textContent=locked?'W przygotowaniu':full?'Maksymalny poziom':'Cena: '+fmt(price);
   buy.disabled=locked||full||wallet.coins<price||purchasePending;
  }
- for(const {coat,choose,cost} of coatCards){
-  const owned=ownsCoat(coat.id),equipped=(isStormSkin(coat.id)?wallet.stormSkin:wallet.boarCoat)===coat.id;
-  const action=equipped?'Założony':owned?'Załóż':'Kup';
-  choose.textContent=action;
-  choose.setAttribute('aria-label',action+' · '+coat.name);
-  choose.disabled=equipped||purchasePending||(!owned&&wallet.coins<coatPrice);
-  cost.textContent=(coat.id===defaultCoat||coat.id==='storm')?'Kolor startowy':owned?'Kupiony':fmt(coatPrice)+' monet';
- }
+ skinChoices();
 }
 async function buyUpgrade(item,button){
  if(!shopDialog.open||purchasePending||item.available===false)return;
@@ -8808,6 +8935,10 @@ async function chooseCoat(coat,button){
 }
 function showShopSection(coats,tornado=false){
  cancelAnimationFrame(stormFrame);stormFrame=0;
+ trialStart=null;$('trial').disabled=false;$('trial').textContent=tornado?'Wir!':'Szarża!';
+ shopDialog.classList.toggle('workshop',coats);
+ $('skinAction').classList.toggle('hide',!coats);
+ coatList.style.setProperty('--slots',tornado?3:4);
  stormTabActive=tornado;garageAngle=tornado?0:.75;
  $('stormTab').setAttribute('aria-pressed',String(tornado));
  $('coatList').setAttribute('aria-label',tornado?'Skórki tornada':'Kolory dzika');
@@ -8833,10 +8964,10 @@ function openShop(event){
  const garage=event?.currentTarget===$('showUpgrades');
  showShopSection(garage,garage&&selChar==='tornado');
  shopList.scrollTop=coatList.scrollTop=0;
- shopDialog.showModal();
+ shopDialog.showModal();shopDialog.scrollTop=0;
  redrawGarage();menuTransition(shopDialog);
 }
-shopDialog.addEventListener('close',()=>{homeDirty=true;menuTransition()});
+shopDialog.addEventListener('close',()=>{trialStart=null;homeDirty=true;menuTransition()});
 shopDialog.addEventListener('cancel',e=>{if(purchasePending)e.preventDefault();});
 addEventListener('storage',e=>{
  if((e.key===WALLET_KEY||e.key===null)&&shopDialog.open){readWallet();renderShop();}
@@ -9778,7 +9909,7 @@ fetch(location.pathname+'?sprawdz='+Date.now(),{cache:'no-store'}).then(r=>r.tex
 
 let last=performance.now();
 function frame(now){requestAnimationFrame(frame);
- if(shopDialog.open&&!stormTabActive&&!reducedMotion.matches&&now-lastGaragePose>65){lastGaragePose=now;redrawGarage()}
+ if(shopDialog.open&&!stormTabActive&&(!reducedMotion.matches||trialStart!==null)&&now-lastGaragePose>(trialStart===null?65:25)){lastGaragePose=now;redrawGarage()}
  const elapsed=(now-last)/1000;last=now;
  if(linerFilm){playLinerFilm(adPending?0:Math.min(.1,elapsed));return;}
  if(state==='paused'||adPending){render();return;}
