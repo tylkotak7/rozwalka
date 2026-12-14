@@ -1475,7 +1475,7 @@ function fitVoxelShadows(){
 function render(){
  if(inAurora())for(const sign of districtSigns){
   const o=sign.userData.owner;
-  sign.visible=!!o&&!o.collapsed&&(o.skins?o.skins[1].visible:o.broken===0);
+  sign.visible=!!o&&!o.collapsed&&(o.skins?o.skins[1].visible&&!o.skins[1].moving&&o.skins[1].left===o.skins[1].ids.length:o.broken===0);
 
  }
  playerVisibility();
@@ -5629,6 +5629,75 @@ function avenueProp(name){
   }
  });
 }
+// Jedna kolumna 0,5 × 0,5 m na piksel. Sześć bitów odpowiada wysokościom w obrębie piętra.
+const paneCuts=new THREE.DataTexture(new Uint8Array(256*256),256,256,THREE.RedFormat);
+let floorSurface,floorDepth;
+function cutShader(shader){
+ shader.uniforms.paneCuts={value:paneCuts};
+ shader.vertexShader='attribute vec4 floorTile; varying vec3 localPane; varying vec4 tileInfo;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+  #include <begin_vertex>
+  localPane=position;tileInfo=floorTile;`);
+ shader.fragmentShader='uniform sampler2D paneCuts; varying vec3 localPane; varying vec4 tileInfo;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`
+  #include <clipping_planes_fragment>
+  vec2 cell=clamp(floor(localPane.xz*2.),vec2(-tileInfo.z),vec2(tileInfo.z-1.));
+  // Daszek i balkony zajmują oddzielne komórki przed ścianą.
+  float outward=localPane.z*sign(tileInfo.w)*2.-tileInfo.z;
+  if(tileInfo.w!=0.&&outward>.48){
+   cell.y=sign(tileInfo.w)*(tileInfo.z+.5+(abs(tileInfo.w)>1.5?min(floor(outward),2.):0.))-.5;
+  }
+  float bits=floor(texture2D(paneCuts,(tileInfo.xy+cell+.5)/256.).r*255.+.5);
+  float level=clamp(floor(localPane.y*2.),0.,5.);
+  if(abs(tileInfo.w)>1.5&&outward>.48)level=4.;
+  if(mod(floor(bits/exp2(level)),2.)>.5)discard;`);
+}
+function setupPanes(pool,skins){
+ if(!floorSurface){
+  floorSurface=cityMaterial().clone();floorSurface.side=THREE.DoubleSide;
+  floorDepth=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});
+  floorSurface.onBeforeCompile=floorDepth.onBeforeCompile=cutShader;
+ }
+ pool.material=floorSurface;pool.customDepthMaterial=floorDepth;
+ pool.geometry.setAttribute('floorTile',new THREE.InstancedBufferAttribute(Float32Array.from(skins.flatMap(s=>s.tile)),4));
+
+}
+function chipPane(s,i){
+ const [u,v,r]=s.tile,m=s.matrix.elements;
+ const cell=d=>Math.max(-r,Math.min(r-1,Math.floor(d*2)));
+ const offset=(v+Math.floor((vz[i]-m[14])*2))*256+u+cell(vx[i]-m[12]);
+ paneCuts.image.data[offset]|=1<<Math.floor((vy[i]-m[13])*2);
+ paneCuts.needsUpdate=true;
+ if(--s.left===0){
+  s.visible=false;s.pool.setMatrixAt(s.index,ZERO);s.pool.instanceMatrix.needsUpdate=true;
+ }
+}
+// Zachowaj model odrywającego się piętra. Drobne odłamki korzystają z normalnej fizyki klocków.
+function carryPanes(c){
+ const counts=new Map();
+ for(const i of c.ids){
+  const o=objs[vobj[i]],s=o.skins?.[Math.floor(vy[i]/3)];
+  if(s)counts.set(s,(counts.get(s)||0)+1);
+  else if(o.skin)exposeCity(o,i);
+ }
+ for(const [s,n] of counts)if(!s.moving&&n>=s.left*.5){
+  s.pool.frustumCulled=false; // Ruch poza początkową bryłę.
+  s.moving=c;(c.panes??=[]).push(s);
+ }
+ for(const i of c.ids){
+  const s=objs[vobj[i]].skins?.[Math.floor(vy[i]/3)];
+  if(s&&s.moving!==c)chipPane(s,i);
+ }
+}
+function movingPane(c,i){
+ if(!c.panes)return;
+ const s=objs[vobj[i]].skins?.[Math.floor(vy[i]/3)];
+ if(s?.moving===c)return s;
+}
+function movePanes(c){
+ for(const s of c.panes)if(s.visible){
+  vT.setFromMatrixPosition(s.matrix).sub(c.com0).applyQuaternion(c.q).add(c.pos);
+  s.pool.setMatrixAt(s.index,M.compose(vT,c.q,ONE));s.pool.instanceMatrix.needsUpdate=true;
+ }
+}
 function fitAurora(){
  for(const mesh of auroraView.children)mesh.dispose();
  auroraView.clear();
@@ -5637,6 +5706,8 @@ function fitAurora(){
   if(c.detail)for(const child of c.mesh.children)child.visible=(child===c.detail)===(mapId==='city3');
  }
  if(mapId!=='city3')return;
+ paneCuts.image.data.fill(0);paneCuts.needsUpdate=true;
+ let tile=0;
  const batches=new Map();
  function attachModel(mesh,x,y,z,ids){
   mesh.position.set(x,y,z);mesh.updateMatrix();
@@ -5651,7 +5722,11 @@ function fitAurora(){
    const {x,z,floors,style,crown}=o.facade;
    o.skins=Array.from({length:floors},(_,j)=>{
     const width=crown?(j>=floors-1?6:j>=floors-3?8:10):8;
-    return attachModel(cityFloor(width,style,j===0,-Math.sign(z),j%3),x,3*j,z,o.ids.filter(i=>Math.floor(vy[i]/3)===j));
+    const floor=attachModel(cityFloor(width,style,j===0,-Math.sign(z),j%3),x,3*j,z,o.ids.filter(i=>Math.floor(vy[i]/3)===j));
+    // Siatka 9 × 9 dla 72 pięter, po 28 × 28 kolumn z zapasem na daszki.
+    floor.tile=[(tile%9)*28+14,Math.floor(tile/9)*28+14,width,-Math.sign(z)*(j===0?2:style===1?1:0)];
+    tile++;floor.left=floor.ids.length;
+    return floor;
    });
   }else if(['Zapora','Dostawa','Latarnia'].includes(o.name)){
    const prop=avenueProp(o.name);
@@ -5670,12 +5745,14 @@ function fitAurora(){
   skins.forEach((skin,index)=>{
    skin.pool=pool;skin.index=index;pool.setMatrixAt(index,skin.matrix);
   });
+  if(skins[0].tile)setupPanes(pool,skins);
   auroraView.add(pool);
  }
 }
 function exposeCity(o,i){
  const skin=o.skin||o.skins?.[Math.floor(vy[i]/3)];
  if(!skin?.visible)return;
+ if(skin.tile){chipPane(skin,i);return;}
  skin.visible=false;
  skin.pool.setMatrixAt(skin.index,ZERO);
  skin.pool.instanceMatrix.needsUpdate=true;
@@ -8322,7 +8399,7 @@ function topple(o,comp,cx,cy,cz,sx,sz,ground,noSplit){
 }
 function makeChunk(o,comp,mode,opts){
  const n=comp.length;let cx=0,cy=0,cz=0;
- if(mapId==='city3')for(const i of comp)exposeCity(objs[vobj[i]],i);
+
  fieldDirty=true;for(const i of comp){cx+=vx[i];cy+=vy[i];cz+=vz[i];alive[i]=0;}
  cx/=n;cy/=n;cz/=n;
  const lx=new Float32Array(n),ly=new Float32Array(n),lz=new Float32Array(n);
@@ -8330,6 +8407,7 @@ function makeChunk(o,comp,mode,opts){
  const c=Object.assign({o,ids:comp,lx,ly,lz,wx:new Float32Array(n),wy:new Float32Array(n),wz:new Float32Array(n),
   com0:new THREE.Vector3(cx,cy,cz),pos:new THREE.Vector3(cx,cy,cz),q:new THREE.Quaternion(),vel:new THREE.Vector3(),w:new THREE.Vector3(),
   mode,theta:0,omega:0,pivot:null,axis:null,age:0},opts);
+ if(mapId==='city3')carryPanes(c);
  chunks.push(c);return c;
 }
 function updChunks(dt){
@@ -8350,9 +8428,10 @@ function updChunks(dt){
    vT.set(c.lx[k],c.ly[k],c.lz[k]).applyQuaternion(c.q).add(c.pos);
    c.wx[k]=vT.x;c.wy[k]=vT.y;c.wz[k]=vT.z;if(vT.y<minY)minY=vT.y;
    if(hitL.length<140){const iy=Math.round((vT.y-S/2)/S);if(iy>=0){const j=occ.get(occKey(Math.floor(vT.x/S),iy,Math.floor(vT.z/S)));if(j!==undefined&&alive[j]&&vobj[j]!==c.o.id)hitL.push(j);}}
-   M.compose(vT,c.q,ONE);stat.setMatrixAt(c.ids[k],M);
+   if(!c.panes||!movingPane(c,c.ids[k])){M.compose(vT,c.q,ONE);stat.setMatrixAt(c.ids[k],M);}
   }
   statDirty=true;
+  if(c.panes)movePanes(c);
   if(hitL.length)domino(c,hitL);
   if(minY<S*0.38||c.age>9){if((c.ids.length>300||c.crumbly)&&c.age<=9)crumble(c,n);else shatter(c,n);}
  }
@@ -8375,6 +8454,7 @@ function shatter(c,n){
  const size=c.ids.length,big=size>150,lim=size>60?1:2;let ix=0,iz=0,cnt=0;
  for(let k=0;k<size;k++){const i=c.ids[k];
   vT.set(c.wx[k]-c.pos.x,c.wy[k]-c.pos.y,c.wz[k]-c.pos.z);vT2.crossVectors(c.w,vT).add(c.vel);
+  const pane=movingPane(c,i);if(pane)chipPane(pane,i);
   vx[i]=c.wx[k];vy[i]=Math.max(c.wy[k],S*0.5);vz[i]=c.wz[k];
   const low=c.wy[k]<1.4;
   const ax=vT2.x*0.55+(Math.random()-0.5)*3,az=vT2.z*0.55+(Math.random()-0.5)*3;
@@ -8400,6 +8480,7 @@ function crumble(c,n){
  for(let k=0;k<size;k++){
   if(c.wy[k]>=1.3){keep.push(k);continue;}
   const i=c.ids[k];vT.set(c.wx[k]-c.pos.x,c.wy[k]-c.pos.y,c.wz[k]-c.pos.z);vT2.crossVectors(c.w,vT).add(c.vel);
+  const pane=movingPane(c,i);if(pane)chipPane(pane,i);
   vx[i]=c.wx[k];vy[i]=Math.max(c.wy[k],S*0.5);vz[i]=c.wz[k];stat.setMatrixAt(i,ZERO);
   if(cnt%every===0)spawn(i,vT2.x*0.35+(Math.random()-0.5)*4,2+Math.random()*5,vT2.z*0.35+(Math.random()-0.5)*4,1);
   scoreVoxel(i,0.4);ix+=c.wx[k];iz+=c.wz[k];cnt++;
