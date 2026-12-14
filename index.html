@@ -6502,10 +6502,11 @@ const stormFace={chomp:0,happy:0,dizzy:0,look:0};
 const mistTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,2,32,32,31);r.addColorStop(0,'rgba(255,255,255,.95)');r.addColorStop(.55,'rgba(255,255,255,.45)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);})();
 function createStorm(){
  const root=new THREE.Group(),cube=new THREE.BoxGeometry();
- const cloud=new THREE.InstancedMesh(cube,new THREE.MeshLambertMaterial({transparent:true,opacity:.84,depthWrite:false}),176);
+ const cloud=new THREE.InstancedMesh(cube,new THREE.MeshLambertMaterial({transparent:true,opacity:.58,depthWrite:false}),288);
+ const plate=new THREE.InstancedMesh(cube,new THREE.MeshLambertMaterial({transparent:true,opacity:.15,depthWrite:false}),28);
  const sparks=new THREE.InstancedMesh(cube,new THREE.MeshBasicMaterial({toneMapped:false}),30);
- for(const m of [cloud,sparks]){m.frustumCulled=false;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);root.add(m)}
- cloud.castShadow=false;cloud.material.onBeforeCompile=edgeLight;
+ for(const m of [cloud,plate,sparks]){m.frustumCulled=false;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);root.add(m)}
+ cloud.castShadow=false;cloud.material.onBeforeCompile=plate.material.onBeforeCompile=edgeLight;
  const face=new THREE.Group(),eyes=new THREE.Group();
  root.add(face);face.add(eyes);
  const ink=new THREE.MeshBasicMaterial({color:0x160f19}),tongue=new THREE.MeshBasicMaterial({color:0xff4439,toneMapped:false});
@@ -6539,13 +6540,15 @@ function createStorm(){
   haloMat.color.setHex(next.id==="magma"?0xff6a14:next.id==="frost"?0x39eaff:0xffc548);
  }
  equip('storm');
- // Zwoje mają mniejszy skok przy ziemi, szerokie grzbiety u góry.
+ // Trzy łańcuchy chmur. Środkowy obraca się pod prąd.
  const tiltAxis=new THREE.Vector3(1,0,0);
- const profiles=[68,88,108].map(n=>Array.from({length:n},(_,i)=>{
-  const u=(i+.5)/n,h=u**.79;
-  return {h,theta:42*h-3*h*h,r:.052+1.76*h**1.73,
-   bend:Math.sin(h*5.45),w:(.115+.385*h)*Math.sqrt(108/n),
-   arc:(.16+.79*h)*(108/n),jitter:Math.sin(i*17.1)};
+ const profiles=[42,56,76].map(n=>[3.25,-2.55,4.15].map((speed,k)=>{
+  const turns=[20.8,18.4,21.9][k];
+  return Array.from({length:n},(_,i)=>{
+   const u=(i+.5)/n,h=1-(1-u)**1.35,r=(.065+1.77*h**1.73)*[1,.9,1.04][k];
+   return {h,r,speed,theta:turns*u+k*2.094,bend:Math.sin(h*5.45),
+    arc:r*turns/n,jitter:Math.sin(i*17.1+k*3)};
+  });
  }));
  function block(mesh,x,y,z,w,h,d,co,si,tilt,k){
   const n=mesh.count++,a=mesh.instanceMatrix.array,i=n*16;
@@ -6558,42 +6561,35 @@ function createStorm(){
  let lastDetail=-1,lastPower=false;
  function animate(t,power,pitch,detail=2,tilt=Math.min(.59,pitch*.68)){
   if(detail!==lastDetail||lastPower!==power){lastDetail=detail;lastPower=power;dirty=true}
-  cloud.count=sparks.count=0;
+  cloud.count=plate.count=sparks.count=0;
   const view=pitch-tilt;
-  cloud.rotation.x=sparks.rotation.x=-tilt;
+  cloud.rotation.x=plate.rotation.x=sparks.rotation.x=-tilt;
   const drift=.34*Math.sin(t*1.72),curl=.47+.24*Math.cos(t*1.26),boost=power?1.12:1;
   const roll=.17*Math.cos(t*1.63),rows=profiles[detail];
   const frost=skin.id==='frost',fire=skin.id==='magma';
-  for(let i=0;i<rows.length;i++){
-   const {h,theta,r,bend,w,arc,jitter}=rows[i];
-   const a=theta-t*3.65+.27*Math.sin(t*2.15+h*9);
-   const co=Math.cos(a),si=Math.sin(a),rad=r*boost*(1+.085*jitter+.05*co);
-   const x=drift*h+curl*bend+rad*co,y=.12+5.43*h+.06*jitter+.12*si*h;
-   const v=w*(1+.12*jitter)*(1-.62*THREE.MathUtils.smoothstep(h,.935,1));
-   block(cloud,x,y,si*rad+roll*bend,v*1.19,v*1.19,arc*(1-.5*THREE.MathUtils.smoothstep(h,.95,1)),co,si,.09*jitter,
-    Math.min(4,Math.floor(h*3.35)+(i%5===1?1:0)));
-  }
-  // Fragmenty odrywające się od zwojów i obracające się z inną prędkością.
-  for(let i=0;i<10+detail*3;i++){
-   const u=(i*.618034+t*.19)%1,a=27*u-8.6*t+i*.35,co=Math.cos(a),si=Math.sin(a);
-   const r=(.38+1.89*u**1.4)*boost,v=(.13+.20*u)*Math.min(1,u*9,(1-u)*7);
-   block(cloud,drift*u+curl*Math.sin(u*5.45)+co*r,.18+u*5.46,si*r,v,v*.83,v*1.32,co,si,.3*co,1+i%4);
-  }
-  for(let i=0;i<16;i++){
-   const u=i/16,a=6.28*u-2.27*t,co=Math.cos(a),si=Math.sin(a);
-   const r=(1.09+.13*Math.sin(a*2+t))*boost;
-   block(cloud,drift-.51*curl+co*r,5.03+.16*si+.095*Math.cos(a*3),si*r,.55,.51,.56,co,si,.1*co,1+i%2);
+  for(let k=0;k<rows.length;k++){
+   const chain=rows[k];
+   for(let i=0;i<chain.length;i++){
+    const {h,theta,r,bend,arc,jitter,speed}=chain[i];
+    const a=theta-t*speed+.12*Math.sin(t*2.15+h*9+k);
+    const co=Math.cos(a),si=Math.sin(a),rad=r*boost*(1+.035*jitter);
+    const size=(.12+.24*h)*(1+.13*jitter)*(1-.55*THREE.MathUtils.smoothstep(h,.96,1));
+    block(cloud,drift*h+curl*bend+rad*co,.12+5.43*h+.04*jitter+.09*si*h,
+     si*rad+roll*bend,size,size*1.14,arc*boost*1.06+.055,co,si,.07*jitter,
+     Math.min(4,Math.floor(h*2.25)+k+(i%7===1?1:0)));
+   }
   }
   const fy=4.23+.065*Math.sin(t*2.5),fx=drift*.76-.71*curl;
-  // Trzy krótkie łuki chmury tuż pod oczami z przesuniętymi spoinami.
-  for(let row=0;row<3;row++)for(let j=-2;j<=2;j++){
-   const x=(j+.12*Math.sin(t*3+row*2))*.39,co=Math.cos(x),si=Math.sin(x);
-   block(cloud,fx+x,fy+(row-1)*.37+.05*x,boost*(1.16-.46*x*x+.06*row),
-    .43,.41,.46,co,-si,.04,power&&row>0?1:row===0?3:4);
+  // Drobne łuki za oczami zaokrąglają maskę także w widoku z boku.
+  for(let row=0;row<4;row++)for(let j=-3;j<=3;j++){
+   const a=j*.184+.035*Math.sin(t*3+row*2),co=Math.cos(a),si=Math.sin(a);
+   const r=boost*(1.15+.055*row);
+   block(plate,fx+r*si,fy+(row-1.6)*.222+.04*si,r*co,
+    .22,.24,.253*boost,si,co,.04,power&&row>0?1:row===0?3:4);
   }
-  for(let i=0;i<8+detail*10;i++){
+  for(let i=0;i<6+detail*4;i++){
    const u=(i*.7549+t*.32)%1,a=i*2.4-t*(3+i%3),co=Math.cos(a),si=Math.sin(a);
-   const r=(.71+1.59*u+.27*co)*boost,v=(.085+i%4*.039)*Math.min(1,u*9,(1-u)*9);
+   const r=(.71+1.59*u+.27*co)*boost,v=(.07+i%4*.025)*Math.min(1,u*9,(1-u)*9);
    block(sparks,drift*u+curl*Math.sin(u*5.45)+co*r,.14+u*5.71,si*r,v,v*(fire?2.45:frost?1.8:1),v,co,si,.35,i%4?4:5);
   }
   face.position.set(fx,fy+.11+view*.44,boost*1.53);
@@ -6601,7 +6597,7 @@ function createStorm(){
   face.scale.setScalar(power?1.41:1.38);
   // Niewielkie zagłębienie w wirze pozostawia oczy widoczne z góry.
   const sp=Math.sin(view),cp=Math.cos(view);
-  for(const mesh of [cloud,sparks]){
+  for(const mesh of [cloud,plate,sparks]){
    const data=mesh.instanceMatrix.array;
    for(let i=12;i<mesh.count*16;i+=16){
     const x=data[i]-face.position.x,y=data[i+1]-face.position.y,z=data[i+2]-face.position.z;
