@@ -2160,10 +2160,6 @@ plane(1.3,24,-22.5,-18,0x4a4440,0.0075);
 plane(11,12,31,-14,0xffffff,0.009,'snow');
 for(const z of[-18,-15,-12])plane(11,0.18,31,z,0x3c78d6,0.011);
 plane(0.25,12,25.6,-14,0xd63c3c,0.011);plane(0.25,12,36.4,-14,0xd63c3c,0.011);
-{const rock=new THREE.MeshLambertMaterial({color:0x7d8794,flatShading:true}),cap=new THREE.MeshLambertMaterial({color:0xf8fbff,flatShading:true});
- const peaks=[[-120,-95,60,46],[-80,-105,55,52],[-40,-110,70,62],[0,-100,58,48],[38,-112,72,66],[80,-102,60,50],[120,-96,62,44],[-150,-80,50,36],[150,-84,52,40],[-10,-125,80,58],[60,-130,70,55]];
- for(const[x,z,r,h]of peaks){const m=new THREE.Mesh(new THREE.ConeGeometry(r,h,6),rock);m.position.set(x,h/2-2,z);m.rotation.y=Math.random()*3;groundZak.add(m);
-  const c=new THREE.Mesh(new THREE.ConeGeometry(r*0.36,h*0.36,6),cap);c.position.set(x,h-2-h*0.18+0.4,z);c.rotation.y=m.rotation.y;groundZak.add(c);}}
 const jumpPad=new THREE.Mesh(new THREE.RingGeometry(1.1,1.8,24),new THREE.MeshBasicMaterial({color:0xffd35a,transparent:true,opacity:0.85}));
 jumpPad.rotation.x=-Math.PI/2;jumpPad.position.set(37.5,0.03,-40);groundZak.add(jumpPad);
 // ===== Kołobrzeg (mapa nad morzem): plaża, morze, deptak =====
@@ -2193,6 +2189,14 @@ function decorRing(group,opt){
   d.position.set(x,h*0.55,z);d.rotation.set(0,rnd()*3,0);d.scale.set(h*0.32,h*0.85,h*0.32);d.updateMatrix();tm.setMatrixAt(n,d.matrix);tm.setColorAt(n,c.setHex(opt.leaves[Math.floor(rnd()*opt.leaves.length)]));
   d.position.set(x,h*0.12,z);d.scale.set(1,h*0.25,1);d.updateMatrix();km.setMatrixAt(n,d.matrix);}
  group.add(hm,rm,tm,km);
+ if(opt.winter){
+  const caps=new THREE.InstancedMesh(coneG,new THREE.MeshLambertMaterial({color:0xe9f3ff}),opt.trees);
+  for(let n=0;n<opt.trees;n++){
+   tm.getMatrixAt(n,d.matrix);d.matrix.decompose(d.position,d.quaternion,d.scale);
+   d.position.y+=d.scale.y*.19;d.scale.multiplyScalar(.67);d.updateMatrix();caps.setMatrixAt(n,d.matrix);
+  }
+  group.add(caps);return;
+ }
  // Zamiast obwódki przy krawędzi rozstaw nieregularne skupiska zabudowy i roślin.
  const city=opt.tall,extra=new THREE.InstancedMesh(box,new THREE.MeshLambertMaterial(),2100);
  let count=0;
@@ -2246,7 +2250,6 @@ const groundMega=new THREE.Group();scene.add(groundMega);groundMega.visible=fals
   for(let i=86;i<122;i+=4){plane(0.25,1.8,0,sg*(i+1),0xf1efe8,0.016);plane(1.8,0.25,sg*(i+1),0,0xf1efe8,0.017);}}
  groundTarget=prev;}
 decorRing(groundMega,{r:74,seed:19,houses:140,trees:200,treeH:5,walls:[0xeadfc6,0xe0d0ae,0xf5e6c8,0xd8e8d0,0xf0d0d0,0xd8dcef],roofs:[0xb5452f,0x8a4a2a,0x5a5a62],leaves:[0x4f9a3a,0x5fae45,0x3f8a30],hedge:0x3f7f32,tall:true});
-decorRing(groundZak,{seed:11,houses:60,trees:320,treeH:7,walls:[0x8c572f,0xa1683c,0x7a4e2a],roofs:[0xebf5fc,0xdfe9f2],leaves:[0x2f6b3a,0x285c31,0x37773f],hedge:0x2f5f3a});
 const groundPort=new THREE.Group();scene.add(groundPort);groundPort.visible=false;
 {groundTarget=groundPort;
  plane(260,260,0,40,0x7f9a68,0,'grass');
@@ -2937,9 +2940,9 @@ function buildZakopane(){
  {const cells=new Set();for(let i=0;i<NV;i++)cells.add(Math.floor(vx[i])+','+Math.floor(vz[i]));
   const free=(x,z)=>{if(Math.abs(z)<6.5||Math.abs(x)>45||Math.abs(z)>45)return false;if(Math.abs(x)<7&&z>3)return false;if(x>26&&z<-30)return false;
    for(let a=Math.floor(x-3);a<=Math.floor(x+3);a++)for(let b=Math.floor(z-3);b<=Math.floor(z+3);b++)if(cells.has(a+','+b))return false;return true;};
-  let made=0;for(let g=0;g<260&&made<45;g++){ // max 45: budżet 105 kruszonych modeli stylu 3.0
+  let made=0;for(let g=0;g<540&&made<52;g++){ // 73 świerki + 24 pozostałe modele kruszone
   const cx=(Math.random()*2-1)*42,cz=(Math.random()*2-1)*42;if(!free(cx,cz))continue;
-   for(let t=0;t<6;t++){const x=cx+(Math.random()*2-1)*4,z=cz+(Math.random()*2-1)*4;if(!free(x,z))continue;const before=NV;swierk(x,z);made++;
+   for(let t=0;t<6&&made<52;t++){const x=cx+(Math.random()*2-1)*4,z=cz+(Math.random()*2-1)*4;if(!free(x,z))continue;const before=NV;swierk(x,z);made++;
     for(let i=before;i<NV;i++)cells.add(Math.floor(vx[i])+','+Math.floor(vz[i]));}}}
 }
 // ===== Nad morzem: obiekty =====
@@ -5534,7 +5537,7 @@ function cityMaterial(){
 // Łączenie detali w jedną geometrię na model. Części o tym samym kluczu współdzielą bufory.
 function cityModel(key,draw){
  if(!cityModels.has(key)){
-  const cuts=key.startsWith('ny:')?[]:null;
+  const cuts=key.startsWith('ny:')||key.startsWith('zak:')?[]:null;
   const pos=[],rgb=[],uv=[],indices=[],color=new THREE.Color(),point=new THREE.Vector3();
   const cube=new THREE.BoxGeometry(),ball=new THREE.IcosahedronGeometry(1,key.startsWith('tree')?0:1),wheel=new THREE.CylinderGeometry(1,1,1,16);
   function part(x,y,z,w,h,d,c,tile=0,turn=0,geo=cube,roll=0,anchor=[]){
@@ -6058,6 +6061,190 @@ STYLE3_KITS.nowyjork=cityKit({
   return true;
  }
 });
+
+// Tatry – osobna grań z krzyżem na Giewoncie, bez wpisów w siatce kolizji.
+function zakBackground(group){
+ decorRing(group,{winter:true,seed:11,houses:54,trees:680,treeH:7,walls:[0x8c572f,0xa1683c,0x7a4e2a],roofs:[0xebf5fc,0xdfe9f2],leaves:[0x234d41,0x284f43,0x377769],hedge:0x2f5f3a});
+ const vertices=[],colors=[];
+ function tri(a,b,c,col){
+  vertices.push(...a,...b,...c);
+  const tone=new THREE.Color(col);
+  for(let n=0;n<3;n++)colors.push(tone.r,tone.g,tone.b);
+ }
+ for(const side of [-1,1]){
+  const ridge=[34,39,26,38,44,32,28,30,39,37,44,48,53,52,40,33,35,29,44,51,38,33,46,37,34];
+  let prev;
+  ridge.forEach((h,i)=>{
+   const x=(i-12)*12,z=side*(108+6*Math.sin(i*2));
+   const row=[[x,-2,side*71],[x+5*Math.sin(i),h*(.57+.18*Math.cos(4*i)),z-side*14],[x,h,z]];
+   if(prev)for(let k=0;k<2;k++){
+    tri(prev[k],row[k],row[k+1],k?0xcedeed:0x71819b);
+    tri(prev[k],row[k+1],prev[k+1],k?0xf9fcff:0x52667f);
+   }
+   prev=row;
+  });
+ }
+ const geo=new THREE.BufferGeometry();
+ geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+ geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+ group.add(new THREE.Mesh(geo,new THREE.MeshBasicMaterial({side:THREE.DoubleSide,vertexColors:true})));
+ const iron=new THREE.MeshLambertMaterial({color:0x28364a});
+ for(const [y,w,h] of [[56,.55,7],[57.5,4,.5]]){
+  const beam=new THREE.Mesh(new THREE.BoxGeometry(w,h,.55),iron);
+  beam.position.set(0,y,-108-6*Math.sin(24));group.add(beam);
+ }
+}
+
+// Wymiary ścian bez wystających okapów. Oś X chaty przesunięta o pół klocka
+// względem siatki maski, bo ma nieparzystą liczbę kolumn.
+const zakWalls={'Chata góralska':[5.5,4,3.5],Pensjonat:[8,5,4],'Stacja kolejki':[8,5,4],'Wieża sędziowska':[2,2,11]};
+function zakBuilding(o,api,gfx){
+ const [w,d,h]=zakWalls[o.name],hut=!!o.snowRoof,station=o.name==='Stacja kolejki',tower=w===2;
+ const x=vx[o.ids[0]]-.25+w/2,z=vz[o.ids[0]]-.25+d/2,floors=Math.ceil(h/3);
+ o.facade={x,z,floors};
+ o.raw=new Set(o.ids.filter(i=>vy[i]>=h));
+ api.floors(o,{x:x-(hut ? .25 : 0),z,floors,make:j=>{
+  const base=j*3,H=Math.min(3,h-base),W=tower&&j===3?3:w,D=tower&&j===3?3:d;
+  const mesh=gfx.model('zak:'+o.name+j,p=>{
+   const wood=CITY_TILE.wood,dark=0x523222,snow=0xf5fbff;
+   const box=(a,b,c,u,v,t,col,tile=0,anchor=[])=>p(a+(hut ? .25 : 0),b,c,u,v,t,col,tile,0,undefined,0,anchor);
+   if(!j||tower)box(0,.24,0,W,.48,D,0x898c92,CITY_TILE.concrete);
+   if(base+H===h)box(0,H-.24,0,W,.48,D,station?snow:tower?0x346995:dark,wood);
+   for(const side of [-1,1])for(const end of [true,false]){
+    const span=end?W:D,r=end?D/2:W/2;
+    // Drewno, stolarka i szyby korzystają z maski ściany pod detalem.
+    function wall(a,y,b,u,v,t,col,tile=0,glow=0){
+     const depth=side*(r+b),cut=side*(r-.25)+(hut&&!end ? .25 : 0);
+     if(end)box(a,y,depth,u,v,t,col,tile,[null,null,cut,glow]);
+     else box(depth,y,a,t,v,u,col,tile,[cut,null,null,glow]);
+    }
+    for(let k=0;k<H*2;k++){
+     const row=base*2+k;
+     const stone=tower||row<(hut?1:3);
+     const color=tower?(row===21?0x346995:0xc2c9d1):station&&row>=6?(row===6?0xb51f32:snow):
+      stone?(hut?0x8b8886:0xd9d3c7):row%2?0xa3693e:0x87512f;
+     wall(0,k*.5+.25,-.23,span-(end?0:.96),.493,.48,color,stone?CITY_TILE.concrete:wood);
+    }
+    if(tower&&j<3)continue;
+    for(const s of [-1,1])wall(s*(span/2-.15),H/2,.016,.23,H,.15,tower?0x374662:dark,wood);
+    if(j&&!(tower&&j===3))continue;
+    const windows=tower?[0]:station&&end?[0]:hut?[-1,1].map(s=>s*(end?1.5:.75)):
+     Array.from({length:Math.floor(span/1.5)},(_,n)=>.75-span/2+n*1.5);
+    for(const a of windows){
+     const u=tower?2.54:station&&end?3:.82,v=tower?1:hut?1.35:1,y=tower?1:station&&end?1.9:2.24;
+     wall(a,y,.05,u+.17,v+.14,.14,dark,wood);
+     wall(a,y,.13,u,v,.05,tower||station?0x8ac5e0:0xffbb60,CITY_TILE.glass,.58);
+     wall(a,y,.17,.07,v,.06,dark);wall(a,y,.17,u,.07,.06,dark);
+     wall(a,y-v/2-.04,.16,u+.28,.08,.29,snow);
+    }
+    if(end&&side===1&&!tower){
+     wall(0,1.12,.08,1.28,2.24,.19,dark,wood);
+     wall(0,1.04,.2,1.02,2.08,.09,station?0x286481:0x925833,wood);
+     wall(.34,1,.28,.12,.12,.12,0xffcb70);
+    }
+    if(!hut&&!tower&&!station){
+     wall(0,1.55,.29,span,.14,.67,dark,wood);
+     wall(0,2.12,.57,span,.1,.11,snow);
+     for(let a=.25;a<span;a+=.5)wall(a-span/2,1.82,.57,.11,.56,.11,dark,wood);
+    }
+   }
+  });
+  return {mesh,width:Math.ceil(W),face:0};
+ }});
+}
+const zakCone=new THREE.ConeGeometry(1,1,8);
+function zakChristmas(o,api,gfx){
+ const x=(o.x0+o.x1)/2,z=(o.z0+o.z1)/2;
+ // Bombki pozostają oryginalnymi, losowanymi klockami szkła.
+ o.raw=new Set(o.ids.filter(i=>vmat[i]===GLASS));
+ api.floors(o,{x,z,floors:4,make:j=>{
+  const mesh=gfx.model('zak:choinka'+j,(p,ball,cyl)=>{
+   if(!j)p(0,.82,0,.49,1.64,.49,0x603a21,CITY_TILE.wood,0,cyl);
+   for(let k=0;k<2;k++){
+    const n=j*2+k;
+    if(!n)continue;
+    if(n===7){
+     p(0,1.22,0,.46,.46,.46,0xffc239,0,0,ball,0,[0,1.25,0,.85]);
+     continue;
+    }
+    const r=2.46-(n-1)*.39,y=k*1.5;
+    const tier=new THREE.CylinderGeometry(n===6 ? .07 : r-.69,r,n===6?1:1.55,10);
+    p(0,y+(n===6 ? .5 : .765),0,1,1,1,n%2?0x196335:0x22774a,CITY_TILE.leaves,n,tier);
+    tier.dispose();
+    for(let i=0;i<16;i++){
+     const a=i*Math.PI/8+n,u=Math.cos(a),v=Math.sin(a),b=.14+.16*(i%2);
+     p(u*(r-b*.39),y+b,v*(r-b*.39),.085,.085,.085,0xffbd42,0,0,ball,0,[u*r*.75,y+.25,v*r*.75,1.2]);
+    }
+   }
+  });
+  return {mesh,width:5,face:0};
+ }});
+}
+function zakStreet(o,api,gfx){
+ if(o.name==='Choinka'){zakChristmas(o,api,gfx);return true;}
+ if(zakWalls[o.name]){zakBuilding(o,api,gfx);return true;}
+ const pine=o.name==='Świerk',stall=o.name==='Stragan z oscypkami',snowman=o.name==='Bałwan';
+ if(!pine&&!stall&&!snowman&&!['Budka','Sanki','Barierka','Ławka','Szyld','Luneta','Wagonik kolejki'].includes(o.name))return false;
+ const x=(o.x0+o.x1)/2,z=(o.z0+o.z1)/2,wood=CITY_TILE.wood,red=0xc51e32,snow=0xf5fbff,bark=0x653a21,iron=0x263344;
+ const variant=pine?o.id%3:o.name==='Budka'?vcol[o.ids.find(i=>vy[i]===1.75)]:0;
+ // Nieparzysty wymiar tylko na jednej osi wymaga przesunięcia siatki o ćwierć metra.
+ const dx=stall ? .25 : 0,dz=o.name==='Budka' ? .25 : 0;
+ const mesh=gfx.model('zak:'+o.name+variant,(part,ball,cyl)=>{
+  const p=(a,b,c,...args)=>part(a+dx,b,c+dz,...args);
+  if(pine){
+   p(0,.9,0,.24,1.8,.24,bark,wood,0,cyl);
+   for(let k=0;k<4;k++){
+    const r=1.68-.29*k,y=2.57+k*.91,angle=.41*k+variant;
+    p(0,y,0,r,2.14,r,[0x174735,0x20503d,0x245b48][variant],CITY_TILE.leaves,angle,zakCone);
+    p(0,y+.36,0,r*.81,1.75,r*.81,snow,0,angle+.13,zakCone);
+   }
+  }else if(snowman){
+   for(const [y,r] of [[.64,.76],[1.35,.55],[1.99,.43]])p(0,y,0,r,r,r,snow,0,0,ball);
+   p(0,1.66,0,.52,.17,.52,red,0,0,cyl);p(-.24,1.39,.49,.18,.61,.09,red);
+   for(const s of [-1,1])p(.15*s,2.08,.38,.06,.06,.06,iron,0,0,ball);
+   p(0,1.96,.52,.13,.12,.39,0xff7910);
+   p(0,2.35,0,.51,.07,.51,iron,0,0,cyl);p(0,2.51,0,.34,.3,.34,iron,0,0,cyl);
+  }else if(stall){
+   for(const a of [-.61,.61])for(const b of [-1.34,1.34])p(a,1.12,b,.16,2.24,.16,bark,wood);
+   p(0,.74,0,1.5,.32,3,0xa56937,wood);
+   for(let k=0;k<6;k++){
+    p(0,2.28,k*.5-1.25,1.68,.22,.5,k%2?red:snow);
+    for(const s of [-1,1]){
+     p(s*.77,2.08,k*.5-1.25,.13,.26,.49,k%2?red:snow);
+     p(s*.31,1.07,k*.43-1.08,.21,.23,.17,[0xffd173,0xe99d32,0xffedb5][k%3],0,0,ball);
+    }
+   }
+  }else if(o.name==='Budka'){
+   p(0,1,0,2,2,1.5,variant,wood);p(0,1.26,.76,1.62,.75,.07,iron);
+   p(0,.88,.84,1.9,.13,.39,bark,wood);p(0,2.2,0,2.18,.4,1.66,snow);
+  }else if(o.name==='Sanki'){
+   for(const a of [-.4,.4]){p(a,.15,0,.12,.12,2,iron);p(a,.42,0,.09,.55,1.36,bark,wood);}
+   for(let i=-2;i<=2;i++)p(0,.72,i*.36,1,.15,.3,red,wood);
+  }else if(o.name==='Wagonik kolejki'){
+   for(let k=0;k<3;k++){
+    const y=k*.5,b=2*k-2;
+    p(0,.25,b,2,.5,2,iron);p(0,y+1,b,2,1,2,red);p(0,y+1.36,b,2.04,.64,2,0x87b9d1,CITY_TILE.glass);
+    for(const a of [-1,1])p(a,y+1.36,b,.08,.7,.13,red);
+    p(0,y+1.79,b,2.1,.19,2,red);p(0,y+2.05,b,2.13,.34,2,snow);
+   }
+  }else if(o.name==='Luneta'){
+   p(0,.8,.25,.18,1.6,.18,iron);p(0,1.74,0,.41,.38,1,0x347baa);
+   p(0,1.74,-.51,.3,.29,.05,iron);
+  }else if(o.name==='Szyld'){
+   p(0,1,0,.15,2,.15,bark,wood);p(0,1.93,0,.23,.76,1.5,red);
+   p(0,2.36,0,.29,.12,1.58,snow);p(0,1.93,0,.26,.1,1.21,snow);
+  }else{
+   const bench=o.name==='Ławka',w=bench?2.5:4;
+   for(const a of [-1,1])p(a*(w/2-.24),.4,0,.17,.8,.32,iron);
+   p(0,.71,0,w,.23,bench ? .58 : .19,bark,wood);p(0,.86,0,w,.08,bench ? .6 : .21,snow);
+  }
+ });
+ if(pine||snowman||stall||o.name==='Sanki'||o.name==='Budka')
+  api.prop(o,mesh,x-dx,z-dz,pine||snowman,i=>pine&&vmat[i]===WOOD?bark:vcol[i]);
+ else api.model(o,mesh,x,z);
+ return true;
+}
+STYLE3_KITS.zakopane=cityKit({palette:{woodTile:CITY_TILE.wood},background:zakBackground,object:zakStreet});
 
 function exposeCity(o,i){
  const skin=o.skin||cityPiece(o,i);
