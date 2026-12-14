@@ -381,3 +381,7 @@ Lokalny mnożnik EXP to 1,25. Zdobyte doświadczenie przechodzi na pasek w tempi
 - Menu Online → tryb „Wyścig zniszczeń (70%)” albo dawny „Pojedynek na wynik (Demolka, 70 s)”. W wyścigu host wybiera mapę (każda mapa kampanii, Demolka, Demolka XL) i postać. Gość dostaje te same ustawienia z pokoju (`rooms/KOD`: `mode`, `map`, `char`, `seed`).
 - Każdy gracz ma własną kopię tej samej mapy (to samo ziarno), zniszczenia nie są synchronizowane. Przeciwnik to niebieski duch z nickiem (tornado: półprzezroczysty lej) i kropka na radarze. Panel misji pokazuje „Ty X% · Przeciwnik Y%”.
 - Wygrywa ten, kto pierwszy dojdzie do 70% mapy (`RACE_GOAL`, zapis `fin` z czasem serwera). Druga osoba kończy rundę od razu. Po 3 minutach (`RACE_T`) bez zwycięzcy wygrywa większy procent. Wyścig nie zapisuje rekordów, gwiazdek ani top 5, monety są wypłacane normalnie.
+
+## Claude: twarz Tornada obraca się z ruchem (v113)
+- Tornado płynnie skręca w kierunek jazdy o pełne 360°; twarz siedzi na przodzie leja.
+- Gdy twarz jest odwrócona od kamery (jazda „plecami”), jest ukrywana, żeby oczy nie prześwitywały.
