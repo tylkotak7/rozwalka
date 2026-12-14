@@ -359,6 +359,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #mapLiner .postcard-view{background:linear-gradient(#489dda,#ffdfa5 64%,#118caa 65%,#093d77);position:relative;overflow:hidden}
 #mapLiner .postcard-view::before{content:"";position:absolute;inset:20% 5% 16%;background:repeating-linear-gradient(90deg,transparent 0 7%,#fff5dc 7% 9%) 0 55%/100% 10% no-repeat,linear-gradient(#e6492f 29%,white 30% 50%,#134467 51% 59%,white 60% 70%,#db4926 71% 75%,#132f52 76%);clip-path:polygon(0 65%,8% 65%,8% 43%,22% 43%,22% 7%,32% 7%,32% 33%,40% 33%,40% 7%,50% 7%,50% 33%,70% 33%,78% 57%,100% 49%,82% 100%,8% 100%)}
 #mapNY .postcard-view{background:#1c2a5c url(ui/nowyjork.webp) center/cover no-repeat}
+#mapNevada .postcard-view{background:#c98a58 url(ui/nevada.webp) center/cover no-repeat}
+#nevFade{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .55s;z-index:40}#nevFade.on{opacity:1}
 #mapJapan .postcard-view{background:#242038 url(ui/japonia.webp) center/cover no-repeat}
 #mapFrance .postcard-view{background:#a9b5b4 url(ui/francja.webp) center/cover no-repeat}
 #mapEgypt .postcard-view{background:#d2a16a url(ui/egipt.webp) center/cover no-repeat}
@@ -760,6 +762,7 @@ body #toast{top:auto!important;bottom:calc(max(18px,env(safe-area-inset-bottom))
   </div>
 </div>
 <div id="film" class="hide" aria-hidden="true"><i></i><i></i></div>
+<div id="nevFade" aria-hidden="true"></div>
 <div id="joy" class="hide"><div id="knob"></div></div>
 <div id="toast"></div>
 <div id="mission" class="hide"><span id="mText"></span><span id="mProg"></span><span id="damageMeter" hidden></span></div>
@@ -822,7 +825,7 @@ body #toast{top:auto!important;bottom:calc(max(18px,env(safe-area-inset-bottom))
       <button id="mapKrk" class="map" type="button" aria-pressed="false">Kraków</button>
       <button id="mapWaw" class="map" type="button" aria-pressed="false">Warszawa</button>
       <button id="mapEgypt" class="map" type="button" aria-pressed="false">Egipt</button>
-      <button id="mapFrance" class="map" type="button" aria-pressed="false">Paryż</button><button id="mapJapan" class="map" type="button" aria-pressed="false">Tokio</button><button id="mapChina" class="map" type="button">Chiny</button><button id="mapNY" class="map" type="button">Nowy Jork</button><button id="mapLiner" class="map" type="button">Wycieczkowiec</button>
+      <button id="mapFrance" class="map" type="button" aria-pressed="false">Paryż</button><button id="mapJapan" class="map" type="button" aria-pressed="false">Tokio</button><button id="mapChina" class="map" type="button">Chiny</button><button id="mapNY" class="map" type="button">Nowy Jork</button><button id="mapNevada" class="map" type="button">Nevada</button><button id="mapLiner" class="map" type="button">Wycieczkowiec</button>
     </div>
     <footer class="map-footer">
       <div class="selected-map"><div><strong id="selectedMapName"></strong><p id="mapStory" class="map-story"></p></div><span id="selectedStars"></span></div>
@@ -1030,7 +1033,7 @@ const UNLOCK_ZAK={2:'choinka, budki i auta',3:'góralskie chaty i wagonik kolejk
 const UNLOCK={6:'WIEŻOWIEC! Podetnij go z dwóch stron',2:'auta, karuzela, przystanki i krowy',3:'domy, stodoła i dmuchany zamek',4:'supermarket',5:'bloki i diabelski młyn!'};
 const UNLOCK_EGYPT={2:'palmy przy oazie',3:'paleniska przed piramidą',4:'obeliski i brama Sfinksa',5:'Sfinks',6:'Wielka Piramida i ZŁOTY DZIK na placu przed nią'};
 const UNLOCK_FRANCE={2:'paryskie samochody',3:'kawiarnie i fontanna',4:'kamienice i Łuk Triumfalny',5:'Luwr i szklana piramida',6:'WIEŻA EIFFLA! Podetnij trzy z czterech nóg'};
-const UNLOCK_BY_MAP={rejs:{2:'bary, szalupy i zjeżdżalnie',3:'kasyno i restauracje',4:'apartamenty i śmigłowiec',5:'kominy',6:'mostek kapitański'},nowyjork:{2:'taksówki, food trucki, bilbordy i metro',3:'kamienice z cegły i wieże ciśnień',4:'teatr na Broadwayu',5:'wieżowce i Chrysler Building',6:'EMPIRE STATE BUILDING! Podetnij podstawę'},chiny:{2:'domy nad rzeką',3:'wieże strażnicze',4:'Wielki Mur',5:'świątynia',6:'Tama Trzech Przełomów'},magia:{2:'biblioteki i domy uczniów',3:'wieże zaklęć i archiwum',4:'obserwatoria',5:'strażnice',6:'Iglica Zaćmienia na północy!'},japonia:{2:'wiśnie, manga i automaty do gier',3:'bary ramen i bramy torii',4:'wieżowce Tokio',5:'pagoda',6:'Robot! Uderz w nogi'},zakopane:UNLOCK_ZAK,morze:UNLOCK_SEA,port:UNLOCK_PORT,poznan:UNLOCK_POZ,krakow:UNLOCK_KRK,warszawa:UNLOCK_WAW,egipt:UNLOCK_EGYPT,francja:UNLOCK_FRANCE,miasto:UNLOCK,mega:UNLOCK};
+const UNLOCK_BY_MAP={nevada:{2:'łaziki i kosmici w słojach',3:'anteny satelitarne i wieże strażnicze',4:'hangary, wrak UFO i zbiorniki paliwa',5:'hala montażowa',6:'wieża startowa rakiety'},rejs:{2:'bary, szalupy i zjeżdżalnie',3:'kasyno i restauracje',4:'apartamenty i śmigłowiec',5:'kominy',6:'mostek kapitański'},nowyjork:{2:'taksówki, food trucki, bilbordy i metro',3:'kamienice z cegły i wieże ciśnień',4:'teatr na Broadwayu',5:'wieżowce i Chrysler Building',6:'EMPIRE STATE BUILDING! Podetnij podstawę'},chiny:{2:'domy nad rzeką',3:'wieże strażnicze',4:'Wielki Mur',5:'świątynia',6:'Tama Trzech Przełomów'},magia:{2:'biblioteki i domy uczniów',3:'wieże zaklęć i archiwum',4:'obserwatoria',5:'strażnice',6:'Iglica Zaćmienia na północy!'},japonia:{2:'wiśnie, manga i automaty do gier',3:'bary ramen i bramy torii',4:'wieżowce Tokio',5:'pagoda',6:'Robot! Uderz w nogi'},zakopane:UNLOCK_ZAK,morze:UNLOCK_SEA,port:UNLOCK_PORT,poznan:UNLOCK_POZ,krakow:UNLOCK_KRK,warszawa:UNLOCK_WAW,egipt:UNLOCK_EGYPT,francja:UNLOCK_FRANCE,miasto:UNLOCK,mega:UNLOCK};
 const SETTINGS_KEY='rozwalka_settings';
 const qualityPresets={auto:3,low:0,medium:2,high:3};
 const prefs={sound:true,music:true,quality:'auto',vibration:true};
@@ -1064,6 +1067,9 @@ const skyColors={
  rejs:{horizon:0xffe6c1,zenith:0x358dda,sun:0xffedb5,hemi:0xd9f4ff,ground:0x80b9cd,light:0xffe2b9,hemiI:1.55,sunI:2.55,dir:[-.46,.81,.37],exp:1},
  magia:{night:1,horizon:0x5274ac,zenith:0x060b28,sun:0xc2dcff,hemi:0x8caaf5,ground:0x544d87,light:0xaccaff,hemiI:1.04,sunI:1.16,dir:[-.25,.76,-1],exp:1.08},
  chiny:{horizon:0xffbb89,zenith:0x4874a7,sun:0xffda8b,hemi:0xffe6d9,ground:0x97845d,light:0xffc880,hemiI:1.55,sunI:2.4,dir:[-.38,.46,-.8],exp:1},
+ nevada:{horizon:0xff9a52,zenith:0x4a4f8f,sun:0xffb060,hemi:0xffd8b4,ground:0xb0704a,light:0xffb070,hemiI:1.32,sunI:2.6,dir:[-.82,.3,.42],exp:1.05},
+ nevada_ufo:{horizon:0x4dff96,zenith:0x0b2a24,sun:0xb6ffc8,hemi:0x9dffc0,ground:0x3a6a4a,light:0x8dff9a,hemiI:1.15,sunI:1.7,dir:[-.82,.3,.42],exp:1.05},
+ ksiezyc:{night:1,horizon:0x07070d,zenith:0x000003,sun:0xffffff,hemi:0x9aa4b8,ground:0x555560,light:0xffffff,hemiI:.95,sunI:2.7,dir:[.5,.55,.3],exp:1},
  nowyjork:{night:.22,horizon:0xffa070,zenith:0x3a5a9c,sun:0xffc890,hemi:0xc8d4ff,ground:0x7a7480,light:0xffd0a0,hemiI:1.45,sunI:2.5,dir:[.7,.42,.35],exp:1.12},
  japonia:{night:1,horizon:0x604983,zenith:0x110e33,sun:0xff9dda,hemi:0xbdd5ff,ground:0xb079ba,light:0x91bcff,hemiI:1.04,sunI:1.34,dir:[-.6,.7,.4],exp:1.12},
  francja:{horizon:0xf5cbb4,zenith:0x769bd2,sun:0xffe4ad,hemi:0xb6d1f3,ground:0xa79c80,light:0xffd3a0,hemiI:1.42,sunI:2.6,dir:[-.72,.62,.38],exp:1.0},
@@ -1088,7 +1094,7 @@ function paintHorizon(id){
  if(id===horizonMap||id==='magia')return;
  horizonMap=id;
  const g=skyline.getContext('2d'),W=skyline.width,H=skyline.height;
- if(id==='rejs'){g.clearRect(0,0,W,H);backdrop.needsUpdate=true;return;}
+ if(id==='rejs'||id==='ksiezyc'){g.clearRect(0,0,W,H);backdrop.needsUpdate=true;return;}
  let seed=127;
  for(const letter of id)seed=seed*31+letter.charCodeAt(0)|0;
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
@@ -1099,7 +1105,7 @@ function paintHorizon(id){
   g.closePath();g.fill();
  }
  g.clearRect(0,0,W,H);g.save();g.translate(0,H-52);g.scale(1,-1);
- const coast=id==='morze'||id==='port',desert=id==='egipt',alps=id==='zakopane';
+ const coast=id==='morze'||id==='port',desert=id==='egipt'||id==='nevada',alps=id==='zakopane';
  const tokyo=id==='japonia',high=tokyo||id==='warszawa'||id==='mega'||id==='nowyjork';
  const village=id==='miasto',dark=skyColors[id].night>0;
  const sea=x=>coast&&Math.cos(x*2*Math.PI/W)>.03;
@@ -1121,7 +1127,15 @@ function paintHorizon(id){
    prev=h;
   }
  }
- if(desert){
+ if(desert&&id==='nevada'){
+  // Płaskie czerwone płaskowyże (mesy) zamiast piramid.
+  for(let x=120;x<W-120;x+=410){
+   for(const [dx,w,h] of [[0,150,120],[230,90,80],[-170,70,60]]){
+    const u=x+dx;poly('#8e3f2c',u-w,16,u-w*.72,h,u+w*.72,h,u+w,16);poly('#c8673f',u-w,16,u-w*.72,h,u-w*.1,h,u+w*.2,16);rect(u-w*.72,h-6,w*1.44,6,'#a64b32');
+   }
+  }
+  for(let x=0;x<W;x+=5)rect(x,-52,5,85+15*Math.sin(x*8*Math.PI/W),'#c98a58');
+ }else if(desert){
   for(let x=205;x<W-180;x+=631){
    for(const [dx,h] of [[135,111],[0,166],[-124,84]]){
     const u=x+dx;
@@ -2021,6 +2035,9 @@ plane(100,8,0,0,0xd8d2c4,0.008,'stone');plane(100,6,0,0,0x6e6e6a,0.012,'asphalt'
 waterPlane({shore:-20,direction:-1,shallowWidth:9.3,shallow:0x56cfbd,deep:0x175e87,bottomColor:0xdbbc80,bottomTexture:'sand',flow:[0.13,0.53],foamStrength:1});
 groundTarget=groundTown;
 let mapId='zakopane';
+// Nevada: faza (ziemia / Księżyc), start rakiety, UFO. gravMul: mnożnik grawitacji odłamków (Księżyc 0,4).
+const nev={phase:'earth',launch:null,ufo:0,ufoOn:false,beamT:0,beamMsg:0,ufoAway:0,earthBroken:0,earthTotal:0};
+let gravMul=1;
 // ===== Okolice map: nie do rozwalenia, tylko tło, żeby mapa nie urywała się pustką =====
 function decorRing(group,opt){
  let seed=opt.seed;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
@@ -2583,11 +2600,11 @@ const terrainTail=new THREE.Mesh(new THREE.CircleGeometry(430,80),new THREE.Mesh
 terrainTail.rotation.x=-Math.PI/2;terrainTail.position.y=-1.8;scene.add(terrainTail);
 function applyMapLook(){
  liner.visible=mapId==='rejs';terrainTail.visible=!liner.visible;
- terrainTail.material.color.setHex(({nowyjork:0x6a6872,japonia:0x646079,chiny:0x69905a,egipt:0xe3b678,francja:0xc5b79e,zakopane:0xe4efff,magia:0x789080,port:0x286783,morze:0x3479a1})[mapId]||0x678069);
+ terrainTail.material.color.setHex(mapId==='nevada'&&nev.phase==='moon'?0x7a7a80:({nevada:0xc48656,nowyjork:0x6a6872,japonia:0x646079,chiny:0x69905a,egipt:0xe3b678,francja:0xc5b79e,zakopane:0xe4efff,magia:0x789080,port:0x286783,morze:0x3479a1})[mapId]||0x678069);
 
- china.visible=mapId==='chiny';groundTokyo.visible=mapId==='japonia';groundEgypt.visible=mapId==='egipt';groundFrance.visible=mapId==='francja';groundNY.visible=mapId==='nowyjork';
+ china.visible=mapId==='chiny';groundTokyo.visible=mapId==='japonia';groundEgypt.visible=mapId==='egipt';groundFrance.visible=mapId==='francja';groundNY.visible=mapId==='nowyjork';groundNev.visible=mapId==='nevada'&&nev.phase!=='moon';groundMoon.visible=mapId==='nevada'&&nev.phase==='moon';earthBall.visible=groundMoon.visible;rocketG.visible=mapId==='nevada';if(mapId!=='nevada')ufoG.visible=false;
  const z=mapId==='zakopane',pt=mapId==='port',m=mapId==='morze'||pt;groundPoz.visible=mapId==='poznan';groundKrk.visible=mapId==='krakow';snowFx.visible=mapId==='poznan';for(const L of nightPool)L.visible=mapId==='poznan'||mapId==='warszawa'||mapId==='japonia'||mapId==='magia'||mapId==='nowyjork';groundWaw.visible=mapId==='warszawa';metro.g.visible=mapId==='warszawa';groundTown.visible=isDemo()&&mapId!=='magia';academy.visible=mapId==='magia';for(const m of townDecor)m.visible=mapId==='miasto';groundMega.visible=mapId==='mega';groundZak.visible=z;groundSea.visible=mapId==='morze';groundPort.visible=pt;
- setSkyLook(mapId);nightOn=mapId==='poznan'||mapId==='warszawa'||mapId==='japonia'||mapId==='magia'||mapId==='nowyjork';applyGlow();scene.fog.far=mapId==='chiny'?246:z||m?220:mapId==='poznan'?153:182;scene.fog.near=scene.fog.far*0.6;
+ setSkyLook(mapId==='nevada'&&nev.phase==='moon'?'ksiezyc':mapId);nightOn=mapId==='poznan'||mapId==='warszawa'||mapId==='japonia'||mapId==='magia'||mapId==='nowyjork';applyGlow();scene.fog.far=mapId==='chiny'?246:z||m?220:mapId==='poznan'?153:182;scene.fog.near=scene.fog.far*0.6;
  if(typeof birdMesh!=='undefined')birdMesh.material.color.setHex(m?0xf4f4f4:0x8a8f98);
 }
 
@@ -2603,7 +2620,7 @@ const groundWaw=new THREE.Group();scene.add(groundWaw);groundWaw.visible=false;
 decorRing(groundWaw,{seed:61,houses:120,trees:60,treeH:5,walls:[0x4a4e5e,0x6a7080,0x5a6478,0x7a8090,0x3e4458],roofs:[0x2e3038,0x3a3a40],leaves:[0x2a4a3a,0x23402f],hedge:0x3a3e48,tall:true});
 const MAXV=150000;
 const isDemo=()=>mapId==='miasto'||mapId==='mega'||mapId==='magia',DX=()=>mapId==='mega'?1.5:1;
-const abroad=()=>mapId==='egipt'||mapId==='francja'||mapId==='japonia'||mapId==='chiny'||mapId==='nowyjork',worldHalf=()=>mapId==='rejs'?Math.round(64*LK):mapId==='chiny'?76:isDemo()?79*DX():abroad()?62:48;
+const abroad=()=>mapId==='egipt'||mapId==='francja'||mapId==='japonia'||mapId==='chiny'||mapId==='nowyjork'||mapId==='nevada',worldHalf=()=>mapId==='nevada'&&nev.phase==='moon'?40:mapId==='rejs'?Math.round(64*LK):mapId==='chiny'?76:isDemo()?79*DX():abroad()?62:48;
 const PLASTER=0,GLASS=1,BRICK=2,WOOD=3,METAL=4,LEAVES=5,SNOW=6,SAND=7,LIGHT=8,WATER=9;
 const materials=[
  {mass:1.0,fragments:2,extra:true,size:0.62,spread:0.22,bounce:0.19,drag:0.67,dust:0xd9c4a4,noise:630,volume:0.24,duration:0.12,filter:'bandpass'},
@@ -4793,6 +4810,290 @@ function playLinerFilm(dt){
  }
 }
 
+// ===== Nevada: Kosmodrom i Strefa 51 (finał Świata). Po zburzeniu wieży startowej rakieta leci z dzikiem
+// na Księżyc i ta sama runda trwa dalej na mini-mapie księżycowej (niska grawitacja, UFO-matka na finał). =====
+const NEV_PAD={x:44,z:-44};
+const groundNev=new THREE.Group();groundNev.visible=false;scene.add(groundNev);
+{const prev=groundTarget;groundTarget=groundNev;
+ plane(520,520,0,0,0xc98a58,0,'sand');
+ // Autostrada wzdłuż osi x i drogi dojazdowe do bazy i do Strefy 51.
+ plane(124,7,0,12,0x3d3a3c,.006,'asphalt');for(let x=-60;x<60;x+=5)plane(2.2,.3,x,12,0xf0d070,.012);
+ plane(6,70,22,-24,0x4a4446,.006,'asphalt');plane(6,70,-22,-24,0x4a4446,.006,'asphalt');
+ // Kosmodrom: betonowe płyty i stanowisko startowe.
+ plane(54,62,32,-30,0xb9b2a6,.004,'stone');plane(22,22,NEV_PAD.x,NEV_PAD.z,0x8f8a84,.008,'stone');
+ for(let a=0;a<12;a++){const r=9;plane(1.2,1.2,NEV_PAD.x+Math.cos(a/12*6.283)*r,NEV_PAD.z+Math.sin(a/12*6.283)*r,0xf0c040,.012);}
+ // Strefa 51: ubita ziemia, pas startowy i ogrodzony teren.
+ plane(56,62,-33,-30,0xa9805a,.004,'sand');plane(8,56,-56,-30,0x5c5654,.008,'asphalt');for(let z=-56;z<-4;z+=6)plane(.5,3,-56,z,0xf2f2f2,.012);
+ // Postój dla turystów na południu.
+ plane(60,30,0,38,0xd9a874,.004,'sand');
+ groundTarget=prev;}
+const groundMoon=new THREE.Group();groundMoon.visible=false;scene.add(groundMoon);
+{const prev=groundTarget;groundTarget=groundMoon;
+ plane(520,520,0,0,0x8d8d93,0,'stone');
+ for(const[x,z,r]of[[-22,8,7],[18,-6,9],[-8,-30,6],[26,22,5],[-28,-16,5],[6,14,4]]){
+  for(let a=0;a<20;a++){const u=a/20*6.283;plane(1.6,1.6,x+Math.cos(u)*r,z+Math.sin(u)*r,0xa6a6ad,.006,'stone');}
+  plane(r*1.3,r*1.3,x,z,0x77777e,.004,'stone');}
+ groundTarget=prev;}
+// Ziemia widziana z Księżyca.
+const earthBall=new THREE.Mesh(new THREE.SphereGeometry(26,24,16),new THREE.MeshBasicMaterial({color:0x3f86d8,toneMapped:false}));
+earthBall.position.set(-150,95,-260);earthBall.visible=false;scene.add(earthBall);
+{const land=new THREE.Mesh(new THREE.SphereGeometry(26.3,24,16,0,2.2,0.6,1.3),new THREE.MeshBasicMaterial({color:0x5fb45a,toneMapped:false}));earthBall.add(land);}
+// Rakieta: zwykłe bryły three.js (nie klocki), żeby mogła odlecieć w całości.
+const rocketG=new THREE.Group();rocketG.visible=false;scene.add(rocketG);
+{const W=0xf4f4f2,K=0x1c1c22,G=0x9aa0a8;
+ box3(4.6,26,4.6,W,0,13,0,rocketG);box3(4.7,1.2,4.7,K,0,8,0,rocketG);box3(4.7,1.2,4.7,K,0,24,0,rocketG);
+ box3(3.8,10,3.8,W,0,31,0,rocketG);box3(3.9,.8,3.9,K,0,30,0,rocketG);
+ box3(3,3,3,W,0,37.5,0,rocketG);box3(2,2.4,2,W,0,40,0,rocketG);box3(1,2,1,K,0,42,0,rocketG);
+ for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){box3(a?1.8:.4,5,b?1.8:.4,K,a*2.9,2.5,b*2.9,rocketG);}
+ for(const[a,b]of[[1,1],[-1,1],[1,-1],[-1,-1]])box3(1.3,1.4,1.3,G,a*1.1,-.2,b*1.1,rocketG);}
+const rocketFlame=new THREE.Mesh(new THREE.ConeGeometry(2.6,12,12,1,true),new THREE.MeshBasicMaterial({color:0xffb23a,transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}));
+rocketFlame.rotation.x=Math.PI;rocketFlame.position.y=-6.5;rocketFlame.visible=false;rocketG.add(rocketFlame);
+// UFO nad Strefą 51: talerz, kopuła, światełka i zielony promień.
+const ufoG=new THREE.Group();ufoG.visible=false;scene.add(ufoG);
+const ufoLights=[];
+{const body=new THREE.MeshLambertMaterial({color:0x9ea6b0}),dark=new THREE.MeshLambertMaterial({color:0x50565e});
+ const disc=(r,h,y,m)=>{const g=new THREE.Mesh(new THREE.CylinderGeometry(r,r*.92,h,24),m);g.position.y=y;ufoG.add(g);return g;};
+ disc(7,1,0,body);disc(5.4,1,.9,dark);disc(4.2,.8,-.8,dark);
+ const dome=new THREE.Mesh(new THREE.SphereGeometry(2.6,16,10,0,6.283,0,1.5),new THREE.MeshBasicMaterial({color:0x7dffb0,transparent:true,opacity:.75,toneMapped:false}));dome.position.y=1.3;ufoG.add(dome);
+ for(let k=0;k<12;k++){const a=k/12*6.283,m=new THREE.Mesh(new THREE.BoxGeometry(.6,.4,.6),new THREE.MeshBasicMaterial({color:k%2?0x7dff9a:0xfff27a,toneMapped:false}));m.position.set(Math.cos(a)*6.6,0,Math.sin(a)*6.6);ufoG.add(m);ufoLights.push(m);}}
+const ufoBeam=new THREE.Mesh(new THREE.CylinderGeometry(1.2,3.6,16,20,1,true),new THREE.MeshBasicMaterial({color:0x7dff9a,transparent:true,opacity:.28,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,toneMapped:false}));
+ufoBeam.position.y=-8.5;ufoG.add(ufoBeam);
+function nevSky(u){
+ const A=skyColors.nevada,B=skyColors.nevada_ufo,c=new THREE.Color(),d=new THREE.Color();
+ const mix=(a,b)=>c.setHex(a).lerp(d.setHex(b),u);
+ skyUniforms.horizon.value.copy(mix(A.horizon,B.horizon));scene.background.copy(c);scene.fog.color.copy(c);
+ skyUniforms.zenith.value.copy(mix(A.zenith,B.zenith));skyUniforms.sunTint.value.copy(mix(A.sun,B.sun));
+ hemi.color.copy(mix(A.hemi,B.hemi));hemi.groundColor.copy(mix(A.ground,B.ground));sun.color.copy(mix(A.light,B.light));
+ hemi.intensity=A.hemiI+(B.hemiI-A.hemiI)*u;sun.intensity=A.sunI+(B.sunI-A.sunI)*u;
+}
+// Odlot w kosmos: niebo gaśnie do czerni.
+function nevSpace(u){
+ const k=1-u;skyUniforms.horizon.value.multiplyScalar(k+.02*u);skyUniforms.zenith.value.multiplyScalar(k);scene.background.copy(skyUniforms.horizon.value);scene.fog.color.copy(scene.background);
+ skyUniforms.night.value=Math.max(skyUniforms.night.value,u);
+}
+function resetNevada(){
+ Object.assign(nev,{phase:'earth',launch:null,ufo:0,ufoOn:false,beamT:0,beamMsg:0,ufoAway:0,earthBroken:0,earthTotal:0});gravMul=1;
+ rocketG.position.set(NEV_PAD.x,0,NEV_PAD.z);rocketG.rotation.set(0,0,0);rocketFlame.visible=false;ufoG.visible=false;
+ $('nevFade').classList.remove('on');
+}
+// ----- Obiekty Nevady -----
+function nevCactus(x0,z0){const o=obj('Kaktus',1,8,.4),g=0x3f8a3a,d=0x2f6c2c,h=4+Math.floor(Math.random()*3);
+ for(let j=0;j<h;j++)put(o,x0,z0,0,j,0,paint(j%2?g:d,LEAVES));
+ for(const s of[-1,1]){const y=2+(s>0?0:1);put(o,x0,z0,s,y,0,paint(g,LEAVES));put(o,x0,z0,s*2,y,0,paint(g,LEAVES));put(o,x0,z0,s*2,y+1,0,paint(d,LEAVES));put(o,x0,z0,s*2,y+2,0,paint(g,LEAVES));}
+ if(Math.random()<.5)put(o,x0,z0,0,h,0,paint(0xff6fae,PLASTER));}
+function nevStall(x0,z0){const o=obj('Stragan z pamiątkami',1,8,.4),aw=pick([0x7dff9a,0xff6fae,0x6ad3ff]);
+ for(let i=0;i<6;i++)for(let k=0;k<3;k++){if((i===0||i===5)&&(k===0||k===2))for(let j=0;j<4;j++)put(o,x0,z0,i,j,k,paint(0x7a5230,WOOD));put(o,x0,z0,i,1,k,paint(0x9b6a3c,WOOD));put(o,x0,z0,i,4,k,paint(i%2?aw:0xf6f2ea,PLASTER));}
+ // Zielone główki kosmitów na ladzie.
+ for(let i=1;i<5;i+=2){put(o,x0,z0,i,2,1,paint(0x6cff7a,PLASTER));put(o,x0,z0,i,3,1,paint(0x111111,PLASTER));}}
+function nevSign(x0,z0){const o=obj('Znak Strefy 51',1,10,.4);
+ for(let j=0;j<4;j++)put(o,x0,z0,1,j,0,paint(0x5a5a62,METAL));
+ for(let i=-1;i<4;i++)for(let j=4;j<7;j++)put(o,x0,z0,i,j,0,paint(j===5&&i>-1&&i<3?0x111111:0xf2e64a,METAL));}
+function nevPickup(x0,z0){const o=obj('Pick-up',2,10,.5),c=pick([0xb8442e,0x3a6ea8,0xe0d0b0,0x3a3a3a]);
+ for(let i=0;i<9;i++)for(let k=0;k<4;k++){const wheel=(i===1||i===7)&&(k===0||k===3);put(o,x0,z0,i,0,k,paint(wheel?0x1e1e1e:0x555555,METAL));put(o,x0,z0,i,1,k,paint(c,METAL));
+  if(i<4){put(o,x0,z0,i,2,k,paint(i===0||k===0||k===3?0x9fd3ef:c,i===0||k===0||k===3?GLASS:METAL));put(o,x0,z0,i,3,k,paint(c,METAL));}
+  else if(k===0||k===3||i===8)put(o,x0,z0,i,2,k,paint(c,METAL));}}
+function nevDiner(x0,z0){const W=14,D=8,H=6,o=obj('Bar UFO',3,5,.35);
+ box(o,x0,z0,W,H,D,(i,j,k)=>{if(j===H-1)return paint(0xd23a3a,METAL);if(k===D-1&&j>0&&j<4&&i%3)return paint(0xffe9a8,LIGHT);return paint(j===0?0x8c8c90:0xf2f0e8,METAL);},true);
+ for(let i=3;i<11;i++)for(let j=H;j<H+3;j++)put(o,x0,z0,i,j,D-1,paint(j===H+1&&i>3&&i<10?0x7dff9a:0x2a2a30,j===H+1&&i>3&&i<10?LIGHT:METAL));}
+function nevMotel(x0,z0){const W=18,D=8,H=5,o=obj('Motel',3,4,.35);
+ box(o,x0,z0,W,H,D,(i,j,k)=>{if(j===H-1)return paint(0x8a5a3a,BRICK);if(k===D-1&&j>0&&j<3&&i%3===1)return paint(0x2f6fa8,WOOD);if(k===D-1&&j===3&&i%3===1)return paint(0xffd890,LIGHT);return paint(0xe8c89a,PLASTER);},true);
+ for(let j=0;j<10;j++)put(o,x0,z0,W,j,D-1,paint(0x5a5a62,METAL));for(let i=W-3;i<W+3;i++)for(let j=10;j<13;j++)put(o,x0,z0,i,j,D-1,paint(j===11?0xff4fa0:0x2a2a30,j===11?LIGHT:METAL));}
+function nevFence(x0,z0,alongZ){const o=obj('Płot',1,6,.4);for(let n=0;n<8;n++){const i=alongZ?0:n,k=alongZ?n:0;put(o,x0,z0,i,0,k,paint(0x8a8f98,METAL));put(o,x0,z0,i,1,k,paint(n%4===0?0x8a8f98:0xc0c6cc,METAL));put(o,x0,z0,i,2,k,paint(0x8a8f98,METAL));}}
+function nevHangar(x0,z0){const W=20,D=12,H=7,o=obj('Hangar',4,4,.3);
+ // Otwarta brama od południa: dzik wbiega do środka i podcina ściany, a wtedy spada dach.
+ box(o,x0,z0,W,H,D,(i,j,k)=>{if(k===D-1&&i>4&&i<15&&j<5)return null;return paint(j%2?0xa9b0b8:0x9aa1a9,METAL);},true);
+ for(let l=0;l<3;l++)for(let i=l;i<W-l;i++)for(let k=0;k<D;k++)put(o,x0,z0,i,H+l,k,paint(l===2?0x6c7680:0x8f969e,METAL));
+ for(let i=6;i<14;i++)put(o,x0,z0,i,H-1,D,paint(0xf2e64a,METAL));}
+function nevUfoWreck(cx,cz){const o=obj('Rozbite UFO',4,7,.3);const R=7;
+ for(let i=-R;i<=R;i++)for(let k=-R;k<=R;k++){const d=Math.hypot(i,k);if(d>R+.4)continue;
+  // Talerz wbity bokiem w ziemię: wysokość rośnie w jedną stronę.
+  const tilt=Math.max(0,Math.floor((i+R)/3));for(let j=0;j<=tilt;j++){if(j<tilt&&d<R-1.2&&j>0)continue;put(o,cx,cz,i,j,k,paint(d>R-.8?0x50565e:j===tilt&&d<3?0x7dff9a:0x9ea6b0,j===tilt&&d<3?LIGHT:METAL));}}
+ nightLight(o,cx,2,cz,0x7dff9a,false);}
+function nevJar(x0,z0){const o=obj('Słój z kosmitą',2,9,.4);
+ for(let j=0;j<5;j++)for(let i=0;i<3;i++)for(let k=0;k<3;k++){const edge=i!==1||k!==1;if(j===0||j===4){put(o,x0,z0,i,j,k,paint(0x50565e,METAL));continue;}
+  if(edge)put(o,x0,z0,i,j,k,paint(0x9ff5c8,GLASS));else put(o,x0,z0,i,j,k,paint(j===3?0x6cff7a:0x4ad66a,LIGHT));}}
+function nevDish(x0,z0){const o=obj('Antena satelitarna',3,7,.35);
+ for(let j=0;j<5;j++)put(o,x0,z0,2,j,2,paint(0x8a8f98,METAL));
+ for(let i=0;i<5;i++)for(let k=0;k<5;k++){const d=Math.hypot(i-2,k-2);if(d>2.6)continue;put(o,x0,z0,i,5+Math.round(d*.6),k,paint(0xf2f2f2,METAL));}
+ put(o,x0,z0,2,6,2,paint(0xff4040,LIGHT));put(o,x0,z0,2,7,2,paint(0x8a8f98,METAL));}
+function nevGuardTower(x0,z0){const o=obj('Wieża strażnicza',3,6,.35);o.toppleAt=.5;
+ for(const[i,k]of[[0,0],[3,0],[0,3],[3,3]])for(let j=0;j<10;j++)put(o,x0,z0,i,j,k,paint(0x6a5a48,WOOD));
+ for(let i=-1;i<5;i++)for(let k=-1;k<5;k++){put(o,x0,z0,i,10,k,paint(0x7a6a58,WOOD));if(i===-1||i===4||k===-1||k===4)put(o,x0,z0,i,11,k,paint(0x7a6a58,WOOD));put(o,x0,z0,i,13,k,paint(0x4a4a50,METAL));}
+ for(const[i,k]of[[-1,-1],[4,-1],[-1,4],[4,4]])put(o,x0,z0,i,12,k,paint(0x6a5a48,WOOD));
+ put(o,x0,z0,2,12,2,paint(0xfff2b0,LIGHT));}
+function nevLab(x0,z0){const W=22,D=14,H=10,o=obj('Laboratorium',5,4,.3);
+ box(o,x0,z0,W,H,D,(i,j,k)=>{if(j===H-1)return paint(0x5a6068,METAL);const e=(i===0||i===W-1)?k:i;if(j%3===1&&e%3===1)return paint(0x7dff9a,LIGHT);return paint(0xd8dce0,PLASTER);},true);
+ for(let i=8;i<14;i++)for(let k=5;k<9;k++)for(let j=H;j<H+3;j++)if(j<H+2||(i>9&&i<12))put(o,x0,z0,i,j,k,paint(0x9aa0a8,METAL));}
+function nevRover(x0,z0){const o=obj('Łazik',2,9,.4);
+ for(let i=0;i<6;i++)for(let k=0;k<4;k++){const wheel=(i===0||i===2||i===5)&&(k===0||k===3);put(o,x0,z0,i,0,k,paint(wheel?0x2a2a2e:0x8a8f98,METAL));put(o,x0,z0,i,1,k,paint(0xf2f2f2,METAL));}
+ for(let i=1;i<5;i++)for(let k=1;k<3;k++)put(o,x0,z0,i,2,k,paint(i===4?0x2f6fa8:0xe8e8e8,i===4?GLASS:METAL));
+ for(let j=3;j<5;j++)put(o,x0,z0,1,j,1,paint(0x8a8f98,METAL));put(o,x0,z0,1,5,1,paint(0xffd24a,METAL));}
+function nevTruck(x0,z0){const o=obj('Ciężarówka',2,8,.45);
+ for(let i=0;i<14;i++)for(let k=0;k<5;k++){const wheel=(i===1||i===5||i===11)&&(k===0||k===4);put(o,x0,z0,i,0,k,paint(wheel?0x1e1e1e:0x444444,METAL));
+  for(let j=1;j<5;j++){if(i<4&&j>3)continue;const glass=i===0&&j===3;put(o,x0,z0,i,j,k,paint(glass?0x9fd3ef:i<4?0x2f4f9e:0xe8e8e8,glass?GLASS:METAL));}}}
+function nevControl(x0,z0){const W=18,D=12,H=9,o=obj('Centrum kontroli',4,4,.3);
+ box(o,x0,z0,W,H,D,(i,j,k)=>{if(j===H-1)return paint(0x3a3f48,METAL);if(j>=4&&j<=6&&(k===0||k===D-1))return paint(0x6fc4ff,GLASS);return paint(0xe8e8e4,PLASTER);},true);
+ for(let j=H;j<H+6;j++)put(o,x0,z0,3,j,3,paint(0x9aa0a8,METAL));put(o,x0,z0,3,H+6,3,paint(0xff3a3a,LIGHT));}
+function nevAssembly(x0,z0){const W=26,D=18,H=34,o=obj('Hala montażowa',5,3,.3);o.toppleAt=.55;
+ box(o,x0,z0,W,H,D,(i,j,k)=>{if(j===H-1)return paint(0x8a8f98,METAL);if(k===D-1&&i>7&&i<18&&j<26)return paint(j%4===0?0x8a8f98:0xc0c6cc,METAL);if(j>H-8&&(k===D-1)&&i>2&&i<23)return paint((i>>1)%2?0x2f4f9e:0xf2f2f2,METAL);return paint((j>>2)%2?0xe8e8e4:0xdcdcd6,METAL);},true);}
+function nevLaunchTower(x0,z0){const o=obj('Wieża startowa',6,5,.3);o.toppleAt=.5;o.finale=true;const H=46,W=6;
+ // Kratownica: narożne słupy, pierścienie co 8 pięter i schodkowe stężenia na każdej ścianie (stykają się ścianami, nic nie wisi).
+ for(let j=0;j<H;j++)for(let i=0;i<W;i++)for(let k=0;k<W;k++){if(i>0&&i<W-1&&k>0&&k<W-1)continue;
+  const edge=(i===0||i===W-1)&&(k===0||k===W-1),u=(i===0||i===W-1)?k:i,r=j%8,brace=r===u||r===u+1;
+  if(!edge&&!brace&&r!==0)continue;put(o,x0,z0,i,j,k,paint(r===0?0x8a1f1f:0xc83a2a,METAL));}
+ // Ramiona dostępu do rakiety na pierścieniach.
+ for(const y of[16,32,40])for(let i=W;i<W+3;i++)for(let k=2;k<4;k++)put(o,x0,z0,i,y,k,paint(0x9aa0a8,METAL));
+ for(let i=0;i<W;i++)for(let k=0;k<W;k++)put(o,x0,z0,i,H,k,paint(0x5a5a62,METAL));put(o,x0,z0,2,H+1,2,paint(0xff3a3a,LIGHT));}
+function nevTrailer(x0,z0){const o=obj('Przyczepa kempingowa',2,6,.4),c=pick([0xf2f0e8,0xe8dcc0,0xd8e4ea]),st=pick([0x3a8ad8,0xd8603a,0x3aa860]);
+ for(let i=0;i<12;i++)for(let k=0;k<5;k++)for(let j=0;j<5;j++){if(i>0&&i<11&&k>0&&k<4&&j>0&&j<4)continue;if(j===0&&(i===3||i===8)&&(k===0||k===4)){put(o,x0,z0,i,j,k,paint(0x1e1e1e,METAL));continue;}if(j===0&&!(i===0||i===11||k===0||k===4))continue;
+  const win=j===2&&(k===0||k===4)&&i%4===1;put(o,x0,z0,i,j,k,paint(win?0x9fd3ef:j===1?st:c,win?GLASS:METAL));}}
+function nevSilo(cx,cz){const o=obj('Silos paliwa',3,5,.33);o.explode={r:4.5,p:11,at:.06};const R=4,H=16;
+ for(let j=0;j<=H;j++)for(let i=-R;i<=R;i++)for(let k=-R;k<=R;k++){const d=Math.hypot(i,k);if(d>R+.4)continue;if(j<H&&d<R-.7)continue;put(o,cx,cz,i,j,k,paint(j===H?0x9aa0a8:j%5===2?0x2f4f9e:0xf2f2f2,METAL));}}
+function nevBillboard(x0,z0){const o=obj('Bilbord UFO',2,7,.35);
+ for(const i of[0,11])for(let j=0;j<6;j++)put(o,x0,z0,i,j,0,paint(0x5a5a62,METAL));
+ for(let i=0;i<12;i++)for(let j=6;j<12;j++){const e=i===0||i===11||j===6||j===11,ufo=Math.abs(i-5.5)<3.5&&j>=8&&j<=9||Math.abs(i-5.5)<1.5&&j===10;put(o,x0,z0,i,j,0,paint(e?0x2a2a30:ufo?0x7dff9a:0x1a1f3a,e?METAL:LIGHT));}}
+function nevGantry(x0,z0){for(let n=0;n<3;n++)nevFence(x0+n*4,z0,false);}
+function buildNevada(){
+ // Kosmodrom (północny wschód)
+ nevAssembly(8,-58);nevControl(36,-14);
+ zbiornik(14,-28);zbiornik(14,-8);zbiornik(30,-30);
+ nevLaunchTower(NEV_PAD.x-11,NEV_PAD.z-3);
+ for(const[x,z]of[[40,-58],[54,-26],[56,-6]])nevDish(x,z);
+ // Strefa 51 (północny zachód), za płotem
+ nevHangar(-52,-58);nevHangar(-26,-58);nevHangar(-52,-36);
+ nevLab(-28,-30);nevUfoWreck(-38,-8);
+ for(const[x,z]of[[-14,-48],[-14,-30],[-60,-12]])nevGuardTower(x,z);
+ for(const[x,z]of[[-30,-10],[-27,-10],[-24,-10],[-30,-6],[-27,-6],[-24,-6],[-21,-10],[-21,-6]])nevJar(x,z);
+ for(const[x,z]of[[-58,0],[-40,-20],[-8,-58]])nevDish(x,z);
+ for(let x=-60;x<-6;x+=4.2)if(x<-26||x>-18)nevFence(x,6,false);for(let z=-60;z<4;z+=4.2)nevFence(-6,z,true);
+ // Postój dla turystów i pustynia (południe)
+ nevDiner(-14,22);nevMotel(18,22);
+ for(const[x,z]of[[-30,32],[-22,40],[-6,36],[8,40],[22,36],[32,44]])nevStall(x,z);
+ for(const[x,z]of[[-40,18.5],[-4,17],[34,18.5],[46,48],[-48,48]])nevSign(x,z);
+ for(const[x,z]of[[-34,24],[28,30],[-18,50],[12,52],[40,28]])nevPickup(x,z);
+ for(const[x,z]of[[2,26],[3.4,26],[4.8,26],[2,27.4],[-44,38],[-42.6,38],[44,36],[45.4,36],[50,-46],[51.4,-46]])beczka(x,z);
+ for(const[x,z]of[[-50,24],[-50,30],[-38,52],[46,24],[50,52],[-24,56],[24,58]])nevTrailer(x,z);
+ for(const[x,z]of[[-56,40],[54,40],[-8,-2]])nyWaterTower(x,z);
+ for(const[x,z]of[[52,-34],[52,-16],[58,-50],[8,-2]])nevSilo(x,z);
+ for(const[x,z]of[[-50,16],[-30,6.4],[24,6.4],[44,16]])nevBillboard(x,z);
+ for(let n=0;n<6;n++){const p=freeSpot(6,46,-56,52,3);if(p)nevRover(p[0],p[1]);}
+ for(let n=0;n<3;n++){const p=freeSpot(6,46,-56,52,7.5);if(p)nevTruck(p[0],p[1]);}
+ for(let n=0;n<18;n++){const p=freeSpot(-60,120,16,44,2.2);if(p)nevCactus(p[0]+1,p[1]+1);}
+ for(let n=0;n<6;n++){const p=freeSpot(-60,120,-60,120,2.2);if(p)nevCactus(p[0]+1,p[1]+1);}
+}
+// ----- Księżyc -----
+function moonFlag(x0,z0){const o=obj('Flaga',1,10,.4),c=pick([0xd8202e,0x2f6fa8,0xf2f2f2,0xf0c040]);
+ for(let j=0;j<7;j++)put(o,x0,z0,0,j,0,paint(0xd8dce0,METAL));
+ for(let i=1;i<5;i++)for(let j=4;j<7;j++)put(o,x0,z0,i,j,0,paint(j===5?0xf2f2f2:c,PLASTER));}
+function moonRover(x0,z0){const o=obj('Łazik księżycowy',1,9,.4);
+ for(let i=0;i<7;i++)for(let k=0;k<4;k++){const wheel=(i===0||i===6)&&(k===0||k===3);put(o,x0,z0,i,0,k,paint(wheel?0x2a2a2e:0x9aa0a8,METAL));if(!wheel)put(o,x0,z0,i,1,k,paint(0xd8b04a,METAL));}
+ for(let j=2;j<5;j++)put(o,x0,z0,5,j,1,paint(0x9aa0a8,METAL));for(let i=4;i<7;i++)for(let k=0;k<3;k++)put(o,x0,z0,i,5,k,paint(0xf2f2f2,METAL));}
+function moonDome(cx,cz){const o=obj('Kopuła bazy',2,6,.32),R=5;
+ for(let i=-R;i<=R;i++)for(let k=-R;k<=R;k++)for(let j=0;j<=R;j++){const d=Math.hypot(i,k,j);if(d>R+.4||d<R-.8)continue;put(o,cx,cz,i,j,k,paint(j<2?0xc8ccd2:(i+k+j)%3?0x9fe0ff:0xd8f4ff,j<2?METAL:GLASS));}
+ put(o,cx,cz,0,R+1,0,paint(0x7dff9a,LIGHT));nightLight(o,cx,2,cz,0x9fe0ff,false);}
+function moonLander(x0,z0){const o=obj('Lądownik',2,6,.35);
+ for(const[i,k]of[[0,0],[6,0],[0,6],[6,6]])for(let j=0;j<4;j++)put(o,x0,z0,i,j,k,paint(0xc8ccd2,METAL));
+ for(let i=1;i<6;i++)for(let k=1;k<6;k++)for(let j=3;j<7;j++)put(o,x0,z0,i,j,k,paint((i+k+j)%2?0xf0c040:0xd8a830,METAL));
+ for(const[i,k]of[[1,0],[0,1],[5,0],[6,1],[0,5],[1,6],[6,5],[5,6]])put(o,x0,z0,i,3,k,paint(0xc8ccd2,METAL));
+ for(let i=2;i<5;i++)for(let k=2;k<5;k++)for(let j=7;j<10;j++)put(o,x0,z0,i,j,k,paint(j===8&&k===4?0x2a3550:0xe8e8e8,j===8&&k===4?GLASS:METAL));}
+function moonRock(x0,z0){const o=obj('Skała',1,6,.4),s=1+Math.floor(Math.random()*2);
+ for(let i=0;i<=s;i++)for(let k=0;k<=s;k++)for(let j=0;j<=s-Math.abs(i-k);j++)put(o,x0,z0,i,j,k,paint((i+j+k)%2?0x7a7a80:0x6a6a70,BRICK));}
+function moonMothership(cx,cz){const o=obj('UFO-matka',4,5,.3);o.toppleAt=.55;o.finale=true;const R=12;
+ for(const[i,k]of[[-7,-7],[7,-7],[-7,7],[7,7]])for(let j=0;j<6;j++)for(let a=0;a<2;a++)for(let b=0;b<2;b++)put(o,cx,cz,i+a,j,k+b,paint(0x50565e,METAL));
+ for(let i=-R;i<=R;i++)for(let k=-R;k<=R;k++){const d=Math.hypot(i,k);if(d>R+.4)continue;
+  for(let j=6;j<9;j++){if(j===7&&d<R-1.5&&d>2)continue;if(j===8&&d>R-2)continue;put(o,cx,cz,i,j,k,paint(d>R-1?((Math.round(Math.atan2(k,i)*4))%2?0x7dff9a:0xfff27a):0x9ea6b0,d>R-1?LIGHT:METAL));}
+  if(d<5)for(let j=9;j<9+Math.round(5-d);j++)put(o,cx,cz,i,j,k,paint(0x7dff9a,GLASS));}
+ nightLight(o,cx,4,cz,0x7dff9a,false);}
+function buildMoon(){
+ moonMothership(0,-22);
+ moonLander(-20,6);moonLander(16,8);
+ for(const[x,z]of[[-24,-14],[22,-12],[-10,20],[26,-30],[-28,24]])moonDome(x,z);
+ for(const[x,z]of[[-4,10],[4,12],[-14,-4],[12,-4],[-30,0],[30,4],[0,32]])moonFlag(x,z);
+ for(let n=0;n<5;n++){const p=freeSpot(-36,72,-36,72,4);if(p)moonRover(p[0],p[1]);}
+ for(let n=0;n<22;n++){const p=freeSpot(-38,76,-38,76,2);if(p)moonRock(p[0],p[1]);}
+}
+const MISSIONS_NEV=[
+ {name:'Kaktus',need:6,lvl:1,t:'Zetnij 6 kaktusów'},
+ {name:'Stragan z pamiątkami',need:4,lvl:1,t:'Rozwal 4 stragany z pamiątkami UFO'},
+ {name:'Znak Strefy 51',need:3,lvl:1,t:'Przewróć 3 znaki Strefy 51'},
+ {name:'Beczka paliwa',need:5,lvl:1,t:'Wysadź 5 beczek z paliwem'},
+ {name:'Łazik',need:3,lvl:2,t:'Rozwal 3 łaziki w kosmodromie'},
+ {name:'Słój z kosmitą',need:4,lvl:2,t:'Uwolnij 4 kosmitów ze słojów'},
+ {name:'Antena satelitarna',need:3,lvl:3,t:'Strąć 3 anteny satelitarne'},
+ {name:'Hangar',need:2,lvl:4,t:'Rozwal 2 tajne hangary'},
+ {name:'Rozbite UFO',need:1,lvl:4,t:'Rozbij wrak UFO w Strefie 51'},
+ {name:'Zbiornik paliwa',need:2,lvl:4,t:'Wysadź 2 zbiorniki paliwa rakietowego'},
+ {name:'Hala montażowa',need:1,lvl:5,t:'Zburz halę montażową'},
+ {name:'Wieża startowa',need:1,lvl:6,t:'FINAŁ NEVADY: zburz wieżę startową, rakieta startuje!'}
+];
+const MISSIONS_MOON=[
+ {name:'Flaga',need:4,lvl:1,t:'KSIĘŻYC: przewróć 4 flagi'},
+ {name:'Łazik księżycowy',need:3,lvl:1,t:'KSIĘŻYC: rozwal 3 łaziki księżycowe'},
+ {name:'Kopuła bazy',need:3,lvl:2,t:'KSIĘŻYC: rozbij 3 kopuły bazy'},
+ {name:'Lądownik',need:1,lvl:2,t:'KSIĘŻYC: zniszcz lądownik'},
+ {name:'UFO-matka',need:1,lvl:4,t:'FINAŁ: zniszcz UFO-matkę'}
+];
+function startNevLaunch(){
+ nev.launch={t:0,puff:0};
+ rocketFlame.visible=true;$('film').classList.remove('hide');
+ toast('Rakieta startuje! Dzik leci na Księżyc!');thump();haptic(200);
+}
+function goMoon(){
+ nev.earthBroken=objs.reduce((a,o)=>a+Math.min(o.broken,o.total),0);nev.earthTotal=demoTotal;
+ nev.phase='moon';gravMul=.4;
+ applyMapLook();genWorld();buildStatic();resetBoarGroundFx();resetRoofSnow();clearDebris();clearDust();
+ collapseQ.length=0;chunks.length=0;dirtyObjs.clear();resetBooms();cracking.length=0;resetLife();resetChase();chaseFled=true;
+ demoTotal=Math.max(1,objs.reduce((a,o)=>a+o.total,0));
+ Object.assign(P,{x:0,z:26,px:0,pz:26,dir:Math.PI,spd:0,dash:0,jump:null});
+ rocketG.position.set(7,0,32);rocketG.rotation.set(0,0,0);rocketFlame.visible=false;ufoG.visible=false;
+ if(!roundFree)timeLeft+=45;
+ followPlayer(0,true);nev.launch=null;$('film').classList.add('hide');
+ showMission();toast(roundFree?'KSIĘŻYC! Niska grawitacja':'KSIĘŻYC! Niska grawitacja · +45 s');
+ setTimeout(()=>$('nevFade').classList.remove('on'),120);
+}
+function updNevada(dt,roundDt){
+ // Rakieta jest bryłą, przez którą nie da się przejść.
+ if(!nev.launch){const dx=P.x-rocketG.position.x,dz=P.z-rocketG.position.z,d=Math.hypot(dx,dz),R=3.4+P.scale*.5;if(d<R){P.x=rocketG.position.x+dx/(d||1)*R;P.z=rocketG.position.z+dz/(d||1)*R;}}
+ if(nev.phase==='earth'){
+  if(!nev.launch&&(roundFree||!MISSIONS.length?(destroyedBy['Wieża startowa']||0)>0:mi>=MISSIONS_NEV.length))startNevLaunch();
+  // W połowie rundy nad Strefę 51 nadlatuje UFO, a zachód słońca zmienia się w zielone światło.
+  if(!nev.ufoOn&&!nev.launch&&(mDone>=6||playT>70||(roundFree&&playT>40))){nev.ufoOn=true;ufoG.visible=true;ufoG.position.set(-34,40,-30);toast('UFO nad Strefą 51!');}
+  if(nev.ufoOn&&!nev.launch){
+   nev.ufo=Math.min(1,nev.ufo+dt/4);nevSky(nev.ufo);
+   const t=playT;nev.ufoAway=Math.max(0,nev.ufoAway-dt);
+   const tx=P.x+Math.sin(t*.4)*(nev.ufoAway>0?26:5),tz=P.z+Math.cos(t*.4)*(nev.ufoAway>0?26:5),ty=14+2*Math.sin(t*.9);
+   ufoG.position.x+=(tx-ufoG.position.x)*Math.min(1,dt*.45);ufoG.position.z+=(tz-ufoG.position.z)*Math.min(1,dt*.45);ufoG.position.y+=(ty-ufoG.position.y)*Math.min(1,dt*.8);
+   ufoG.rotation.y+=dt*1.4;for(let k=0;k<ufoLights.length;k++)ufoLights[k].visible=((k+Math.floor(t*8))%3)!==0;
+   ufoBeam.material.opacity=.18+.1*Math.sin(t*7);
+   const bx=P.x-ufoG.position.x,bz=P.z-ufoG.position.z,bd=Math.hypot(bx,bz);
+   if(bd<3.6&&!P.jump&&state==='play'){
+    if(P.dash>0&&nev.beamT>.3){nev.beamT=0;nev.ufoAway=7;score+=500;popup('WYRWAŁEŚ SIĘ! +500',P.x,3,P.z,'gold');haptic(120);}
+    else{nev.beamT+=dt;P.x-=bx*dt*1.3;P.z-=bz*dt*1.3;P.spd*=1-Math.min(.6,dt*3);
+     if(nev.beamT>1&&clock>nev.beamMsg){nev.beamMsg=clock+5;toast('UFO cię wciąga! Szarża!');}}
+   }else nev.beamT=Math.max(0,nev.beamT-dt);
+  }
+ }
+ const L=nev.launch;
+ if(L){
+  L.t+=dt;timeLeft+=roundDt;P.spd=0;input.x=input.z=0;
+  const t=L.t,rise=t<1.4?0:(t-1.4)*(t-1.4)*7;
+  rocketG.position.y=rise;rocketG.position.x=NEV_PAD.x+(t>2?Math.sin(t*9)*.08:0);
+  rocketFlame.scale.set(1+.15*Math.sin(t*40),1+.4*Math.min(1,t)+.2*Math.sin(t*23),1);
+  if(t<3.2){shake=Math.max(shake,.55);L.puff-=dt;if(L.puff<=0){L.puff=.12;dustBurst(NEV_PAD.x+(Math.random()-.5)*6,.4,NEV_PAD.z+(Math.random()-.5)*6,BRICK,12,4,true);}}
+  if(nev.ufoOn)ufoG.position.y+=dt*6;
+  const u=THREE.MathUtils.smoothstep(t,2.4,5.6);if(u>0){nevSky(nev.ufo);nevSpace(u);}
+  if(t>5.4)$('nevFade').classList.add('on');
+  if(t>6.2)goMoon();
+ }
+}
+// Kamera filmowa startu: z boku stanowiska, patrzy w górę za rakietą.
+function nevLaunchCamera(){
+ const L=nev.launch;if(!L)return;
+ const y=rocketG.position.y,portrait=innerWidth<innerHeight;
+ camera.position.set(NEV_PAD.x-(portrait?30:40),6+y*.35,NEV_PAD.z+(portrait?44:34));
+ camera.lookAt(NEV_PAD.x,14+y*.9,NEV_PAD.z);
+}
+
 function buildNewYork(){
  nyLedTower(-28,-4,44);nyLedTower(16,-10,40);
  // Midtown na północy: Empire State, Chrysler i szklane wieżowce
@@ -4981,7 +5282,7 @@ function updCoach(dt){if(!coach.on||state!=='play')return;coach.t+=dt;const c=co
  else if(c.step===5){if(c.t>5.5){coachHide();c.on=false;}}}
 function genWorld(){
  eiffelTower=null;NV=0;objs.length=0;nightSrc.length=0;grid.clear();cols.clear();cellMap.clear();
- if(mapId==='rejs')buildLiner();else if(mapId==='nowyjork')buildNewYork();else if(mapId==='chiny')buildChina();else if(mapId==='magia')buildAcademy();else if(mapId==='japonia')buildTokyo();else if(mapId==='francja')buildFrance();else if(mapId==='egipt')buildEgypt();else if(mapId==='zakopane')buildZakopane();else if(mapId==='morze')buildSea();else if(mapId==='port')buildPort();else if(mapId==='poznan')buildPoznan();else if(mapId==='krakow')buildKrakow();else if(mapId==='warszawa')buildWarszawa();else if(mapId==='mega')buildMega();else buildTown();
+ if(mapId==='nevada'){if(nev.phase==='moon')buildMoon();else buildNevada();}else if(mapId==='rejs')buildLiner();else if(mapId==='nowyjork')buildNewYork();else if(mapId==='chiny')buildChina();else if(mapId==='magia')buildAcademy();else if(mapId==='japonia')buildTokyo();else if(mapId==='francja')buildFrance();else if(mapId==='egipt')buildEgypt();else if(mapId==='zakopane')buildZakopane();else if(mapId==='morze')buildSea();else if(mapId==='port')buildPort();else if(mapId==='poznan')buildPoznan();else if(mapId==='krakow')buildKrakow();else if(mapId==='warszawa')buildWarszawa();else if(mapId==='mega')buildMega();else buildTown();
  coachStarters();
  indexWorld();
 }
@@ -5610,7 +5911,7 @@ function initAudio(){
  }catch(e){AC=null;audioOut=null;}
 }
 // ===== Muzyka: chiptune generowany na żywo (WebAudio), osobny motyw dla każdej mapy, szybciej w pościgu =====
-const MUSIC={rejs:{bpm:116,root:45,ch:[[0,4,7,11],[5,9,12],[7,11,14],[-3,0,4,7]],arp:true,bell:true},nowyjork:{bpm:124,root:43,ch:[[0,4,7,10],[5,9,12],[3,7,10],[-2,2,5,9]],arp:'up',bell:false},chiny:{bpm:115,root:50,ch:[[0,4,7],[2,7,9],[4,9,12],[0,2,7]],arp:'up',bell:true},magia:{bpm:98,root:50,ch:[[0,3,7],[5,8,12],[3,7,10],[-2,2,7]],arp:'up',bell:true},japonia:{bpm:132,root:55,ch:[[0,3,7],[5,7,12],[3,7,10],[-2,2,7]],arp:"up",bell:true},francja:{bpm:118,root:55,ch:[[0,4,7],[5,8,12],[2,5,9],[-5,2,5]],arp:'up',bell:false},egipt:{bpm:110,root:50,ch:[[0,1,7],[1,5,8],[0,4,7],[-2,1,5]],arp:'up',bell:false},zakopane:{bpm:128,root:50,ch:[[0,3,7],[-2,2,5],[-4,0,3],[-2,2,5]],arp:'up',bell:false},
+const MUSIC={nevada:{bpm:118,root:41,ch:[[0,3,7],[5,8,12],[3,7,10],[-2,2,5,9]],arp:'up',bell:true},rejs:{bpm:116,root:45,ch:[[0,4,7,11],[5,9,12],[7,11,14],[-3,0,4,7]],arp:true,bell:true},nowyjork:{bpm:124,root:43,ch:[[0,4,7,10],[5,9,12],[3,7,10],[-2,2,5,9]],arp:'up',bell:false},chiny:{bpm:115,root:50,ch:[[0,4,7],[2,7,9],[4,9,12],[0,2,7]],arp:'up',bell:true},magia:{bpm:98,root:50,ch:[[0,3,7],[5,8,12],[3,7,10],[-2,2,7]],arp:'up',bell:true},japonia:{bpm:132,root:55,ch:[[0,3,7],[5,7,12],[3,7,10],[-2,2,7]],arp:"up",bell:true},francja:{bpm:118,root:55,ch:[[0,4,7],[5,8,12],[2,5,9],[-5,2,5]],arp:'up',bell:false},egipt:{bpm:110,root:50,ch:[[0,1,7],[1,5,8],[0,4,7],[-2,1,5]],arp:'up',bell:false},zakopane:{bpm:128,root:50,ch:[[0,3,7],[-2,2,5],[-4,0,3],[-2,2,5]],arp:'up',bell:false},
  morze:{bpm:112,root:48,ch:[[0,4,7],[7,11,14],[9,12,16],[5,9,12]],arp:'updown',bell:false},
  port:{bpm:132,root:45,ch:[[0,3,7],[-4,0,3],[3,7,10],[-2,2,5]],arp:'up',bell:false},
  warszawa:{bpm:138,root:42,ch:[[0,3,7],[-4,0,3],[-2,2,5],[3,7,10]],arp:'up',bell:false},
@@ -6845,10 +7146,10 @@ function updateStreet(dt){
  }
 }
 function resetLife(){
- const town=mapId!=='magia'&&mapId!=='chiny'&&mapId!=='rejs';
+ const town=mapId!=='magia'&&mapId!=='chiny'&&mapId!=='rejs'&&!(mapId==='nevada'&&nev.phase==='moon');
  for(const mesh of [birdMesh,pplMesh,accents,bulbs,contacts,beams])mesh.visible=town;
  ppl.length=0;ppl.push(...peoplePool.slice(0,abroad()?48:PN));pplMesh.count=ppl.length*PK;
- ZONES=mapId==='nowyjork'?[[-60,60,5,7.5],[-60,60,16.5,19],[-7.5,-4.5,-60,60],[4.5,7.5,-60,8],[-14,14,-3,3],[12,56,24,56]]:mapId==='japonia'?[[-6,6,18,53],[-12,12,-19,-3],[-14,14,-30,4],[-25,27,15,30],[-31,31,-40,-32],[-37,37,2,6]]:mapId==='francja'?ZONES_FRANCE:mapId==='egipt'?ZONES_EGYPT:mapId==='zakopane'?ZONES_ZAK:mapId==='morze'?ZONES_SEA:mapId==='port'?ZONES_PORT:mapId==='poznan'?ZONES_POZ:mapId==='krakow'?ZONES_KRK:mapId==='warszawa'?ZONES_WAW:ZONES_TOWN;
+ ZONES=mapId==='nevada'?[[-40,40,18,56],[-60,60,9,15],[-30,30,20,30],[-55,-10,-8,2],[8,55,-6,2],[-20,20,40,56]]:mapId==='nowyjork'?[[-60,60,5,7.5],[-60,60,16.5,19],[-7.5,-4.5,-60,60],[4.5,7.5,-60,8],[-14,14,-3,3],[12,56,24,56]]:mapId==='japonia'?[[-6,6,18,53],[-12,12,-19,-3],[-14,14,-30,4],[-25,27,15,30],[-31,31,-40,-32],[-37,37,2,6]]:mapId==='francja'?ZONES_FRANCE:mapId==='egipt'?ZONES_EGYPT:mapId==='zakopane'?ZONES_ZAK:mapId==='morze'?ZONES_SEA:mapId==='port'?ZONES_PORT:mapId==='poznan'?ZONES_POZ:mapId==='krakow'?ZONES_KRK:mapId==='warszawa'?ZONES_WAW:ZONES_TOWN;
  traffic.forEach((c,n)=>{c.lane=mapId==='japonia'&&n<4?LANES[n%2]:abroad()?{ax:mapId==='francja'?'z':'x',c:(mapId==='francja'?23:12)+(n%2?1.4:-1.4),d:n%2?1:-1}:!isDemo()?LANES[2+(n%2)]:LANES[n%4];c.t=(abroad()?-60:-46)+n*(abroad()?20:15)+Math.random()*6;});
  resetStreet();dressPeople();for(const p of ppl){p.lift=p.rest=p.air=p.down=p.gone=0;p.y=0;p.tilt=0;const[a,b]=rz();p.x=a;p.z=b;const[c,d]=rz();p.tx=c;p.tz=d;p.flee=0;p.scaredT=0;}
  for(const b of birds){const z=mapId==='port'?pick([ZONES[0],ZONES[0],ZONES[4]]):mapId==='morze'?pick([ZONES[0],ZONES[0],ZONES[4]]):mapId==='zakopane'?pick([ZONES[0],ZONES[3],ZONES[4]]):pick([ZONES[4],ZONES[5],[-40,40,-44,-32]]);b.x=z[0]+Math.random()*(z[1]-z[0]);b.z=z[2]+Math.random()*(z[3]-z[2]);b.y=0.1;b.st=0;b.vx=b.vy=b.vz=0;}
@@ -7105,7 +7406,7 @@ const MISSIONS_PORT=[
 ];
 // Kolejność kampanii: 1 Zakopane → 2 Nad morzem → 3 Port Gdańsk. Miasteczko to rozdział dodatkowy.
 const TORNADO_MAPS=['zakopane','morze','port','poznan','krakow','warszawa'];
-const CAMPAIGN_MAPS=[...TORNADO_MAPS,'egipt','francja','japonia','chiny','nowyjork',...(LINER_ON?['rejs']:[])];
+const CAMPAIGN_MAPS=[...TORNADO_MAPS,'egipt','francja','japonia','chiny','nowyjork','nevada',...(LINER_ON?['rejs']:[])];
 const MISSIONS_EGYPT=[
  {t:'Rozbij 5 dzbanów',name:'Dzban',need:5,lvl:1},
  {t:'Rozwal 3 skrzynie z pamiątkami',name:'Skrzynia z pamiątkami',need:3,lvl:1},
@@ -7183,6 +7484,7 @@ const MAPS={zakopane:{name:'Zakopane',m:()=>MISSIONS_ZAK,need:null,story:'Rozdzi
  port:{name:'Port Gdańsk',m:()=>MISSIONS_PORT,need:['morze',2],story:'Rozdział 3. Dzik trafia do portu w Gdańsku: kontenery, beczki z paliwem i dźwigi stoczni. Tu wszystko wybucha!'},
  egipt:{name:'Egipt',m:()=>MISSIONS_EGYPT,need:['warszawa',3],story:'Rozdział II · Dzik wyrusza w świat. Od bazaru z daktylami, przez Sfinksa, do Złotego Dzika przed Wielką Piramidą.'},
  rejs:{name:'Wycieczkowiec',m:()=>linerJobs,need:['nowyjork',2],story:'M/S Laguna · Od basenów po mostek kapitański.'},
+ nevada:{name:'Nevada',m:()=>[...MISSIONS_NEV,...MISSIONS_MOON],need:['nowyjork',2],story:'Finał Świata · Pustynia Nevady: kosmodrom z wielką rakietą i tajna Strefa 51. Zburz wieżę startową, a rakieta zabierze dzika na Księżyc.'},
  nowyjork:{name:'Nowy Jork',m:()=>MISSIONS_NY,need:['chiny',2],story:'Rozdział II · USA. Times Square w neonach, żółte taksówki, Central Park i na koniec Empire State Building.'},
  chiny:{name:'Chiny',m:()=>MISSIONS_CN,need:['japonia',2],story:'Dolina Trzech Przełomów. Od targu przez Wielki Mur po wielką powódź.'},
  japonia:{name:'Tokio',m:()=>MISSIONS_JP,need:['francja',2],story:'Rozdział II · Japonia. Przejdź przez tory, zgaś neony i obal giganta Tokio.'},
@@ -7203,7 +7505,7 @@ function missionProg(m){
 const MISSION_TIME=6;let finishT=0,timeBonus=0;
 function resetMissions(){mi=0;mDone=0;finishT=0;timeBonus=0;$('mission').classList.remove('hide');showMission();}
 let demoTotal=1,demoShowT=0;
-function demoPct(){let b=0;for(const o of objs)b+=Math.min(o.broken,o.total);return Math.min(100,Math.floor(b/demoTotal*100));}
+function demoPct(){let b=0;for(const o of objs)b+=Math.min(o.broken,o.total);if(mapId==='nevada'&&nev.phase==='moon')return Math.min(100,Math.floor((b+nev.earthBroken)/(demoTotal+nev.earthTotal)*100));return Math.min(100,Math.floor(b/demoTotal*100));}
 function showMission(){const el=$('mission');
  if(isDemo()){const pc=demoPct();$('mText').textContent=mapId==='magia'?'Akademia · '+(pc<10?'Rozbij księgi i kryształy':'Obal wieże') :mapId==='mega'?'DEMOLKA XL! Rozwal całe miasto':'DEMOLKA! Rozwal całe miasteczko';$('mProg').textContent=(pc>=75?'★★★ ':pc>=55?'★★ ':pc>=35?'★ ':'')+pc+'%'+(pc>=75?'':' / '+(pc>=55?75:pc>=35?55:35)+'%');return;}
  if(mi>=MISSIONS.length){$('mText').textContent='Wszystkie misje zaliczone!';$('mProg').textContent='';return;}
@@ -7526,7 +7828,7 @@ function updChunks(dt){
    c.pos.copy(c.com0).sub(c.pivot).applyQuaternion(c.q).add(c.pivot);
    if(c.theta>0.95){c.mode='free';c.w.copy(c.axis).multiplyScalar(c.omega);vT.copy(c.pos).sub(c.pivot);c.vel.crossVectors(c.w,vT);}
   }else{
-   c.vel.y-=28*dt;c.pos.addScaledVector(c.vel,dt);
+   c.vel.y-=28*gravMul*dt;c.pos.addScaledVector(c.vel,dt);
    const wl=c.w.length();if(wl>1e-4){qT.setFromAxisAngle(vT.copy(c.w).divideScalar(wl),wl*dt);c.q.premultiply(qT);}
   }
   let minY=1e9;const hitL=[];
@@ -7612,7 +7914,7 @@ function processDirty(){
 const growthRules={
  rejs:[1.05,.6,165],
  poznan:[.84,.55,145],warszawa:[1.07,.62,160],
- egipt:[1.14,.42,155],francja:[.98,.43,148],japonia:[.89,.36,142],chiny:[.72,.29,112],nowyjork:[.95,.45,150]
+ egipt:[1.14,.42,155],francja:[.98,.43,148],japonia:[.89,.36,142],chiny:[.72,.29,112],nowyjork:[.95,.45,150],nevada:[.95,.45,150]
 };
 let growthBank=0;
 function earnGrowth(value,o){
@@ -7673,7 +7975,7 @@ function damageVoxel(i,amount,ax,ay,az){
 }
 // ===== POŚCIG: od poziomu 3 gonią cię służby (3 złapania = dzik się rozsypuje i składa z powrotem).
 // Od poziomu 5 rozwalasz ich samym dotknięciem, na poziomie 6 uciekają z mapy. =====
-const CHASE_LOOK={nowyjork:{name:'NYPD',body:0xf2f2f2,stripe:0x1f3a93,what:'radiowóz'},japonia:{name:'Patrol Tokio',body:0xffffff,stripe:0x171924,what:'radiowóz'},francja:{name:'Policja paryska',body:0xe6e3d9,stripe:0x254c85,what:'radiowóz'},egipt:{name:'Patrol pustynny',body:0xc19a6c,stripe:0x227e85,what:'patrol pustynny'},zakopane:{name:'TOPR',body:0xd8281e,stripe:0xf0c040,what:'skuter TOPR'},morze:{name:'WOPR',body:0xe0281e,stripe:0xf6d23a,what:'quad WOPR'},
+const CHASE_LOOK={nevada:{name:'Agenci',body:0x15171c,stripe:0x2a2d33,what:'czarny SUV'},nowyjork:{name:'NYPD',body:0xf2f2f2,stripe:0x1f3a93,what:'radiowóz'},japonia:{name:'Patrol Tokio',body:0xffffff,stripe:0x171924,what:'radiowóz'},francja:{name:'Policja paryska',body:0xe6e3d9,stripe:0x254c85,what:'radiowóz'},egipt:{name:'Patrol pustynny',body:0xc19a6c,stripe:0x227e85,what:'patrol pustynny'},zakopane:{name:'TOPR',body:0xd8281e,stripe:0xf0c040,what:'skuter TOPR'},morze:{name:'WOPR',body:0xe0281e,stripe:0xf6d23a,what:'quad WOPR'},
  port:{name:'Straż',body:0xc8102e,stripe:0xf2f2f2,what:'wóz strażacki'},warszawa:{name:'Policja',body:0x2f4f9e,stripe:0xf2f2f2,what:'radiowóz'},krakow:{name:'Policja',body:0x2f4f9e,stripe:0xf2f2f2,what:'radiowóz'},poznan:{name:'Straż Miejska',body:0xf2f2f2,stripe:0x2f9a4a,what:'radiowóz straży miejskiej'},miasto:{name:'Policja',body:0x2f4f9e,stripe:0xf2f2f2,what:'radiowóz'}};
 const chasers=[],CH_MAX=3;let chaseOn=false,chaseFled=false,hitsTaken=0,hitCd=0,slowT=0,scatterT=0,invulnT=0,sirenT=0;
 for(let n=0;n<CH_MAX;n++){const g=new THREE.Group();g.visible=false;scene.add(g);
@@ -7793,7 +8095,7 @@ function updDebris(dt){
   if(dsl[i])continue;
   if(tw&&clock>=tossed[i]&&i%4<=(P.dash>0?1:0)){const dx=dpx[i]-P.x,dz=dpz[i]-P.z,d2=dx*dx+dz*dz;if(d2<R2*R2&&dpy[i]<H*1.6){dsl[i]=0;const d=Math.sqrt(d2)||0.05,pull=d>R2*0.35?-14:6;dvx[i]+=(-dz/d*18+dx/d*pull)*dt;dvz[i]+=(dx/d*18+dz/d*pull)*dt;if(dpy[i]<H)dvy[i]+=(40-dpy[i]/H*8)*dt;dvx[i]*=1-dt*1.2;dvz[i]*=1-dt*1.2;dvy[i]*=1-dt*0.8;}}
   {const h2=dvx[i]*dvx[i]+dvz[i]*dvz[i];if(h2>256){const k=16/Math.sqrt(h2);dvx[i]*=k;dvz[i]*=k;}if(dvy[i]>15)dvy[i]=15;}
-  dvy[i]-=28*(0.85+0.15*materials[dmat[i]].mass)*dt;dpx[i]+=dvx[i]*dt;dpy[i]+=dvy[i]*dt;dpz[i]+=dvz[i]*dt;drx[i]+=dwx[i]*dt;dry[i]+=dwy[i]*dt;
+  dvy[i]-=28*gravMul*(0.85+0.15*materials[dmat[i]].mass)*dt;dpx[i]+=dvx[i]*dt;dpy[i]+=dvy[i]*dt;dpz[i]+=dvz[i]*dt;drx[i]+=dwx[i]*dt;dry[i]+=dwy[i]*dt;
    if(clock-dkick[i]>0.08){const iy=Math.round((dpy[i]-S/2)/S);if(iy>=0){const j=occ.get(occKey(Math.floor(dpx[i]/S),iy,Math.floor(dpz[i]/S)));
     if(j!==undefined&&alive[j]){const sp2=dvx[i]*dvx[i]+dvy[i]*dvy[i]+dvz[i]*dvz[i];
      if(sp2>81&&debBreaks>0&&(vmat[j]===GLASS||vmat[j]===LEAVES||sp2>196)){debBreaks--;breakV(j,dvx[i]*0.4,Math.abs(dvy[i])*0.3+1,dvz[i]*0.4);dvx[i]*=0.55;dvz[i]*=0.55;}
@@ -8095,6 +8397,12 @@ const miniMagic=document.createElement('canvas');miniMagic.width=miniMagic.heigh
 
 
 }
+// Minimapy Nevady i Księżyca (własna skala, niezależna od mpx).
+const miniNev=document.createElement('canvas'),miniMoon=document.createElement('canvas');miniNev.width=miniNev.height=miniMoon.width=miniMoon.height=MS;
+{const draw=(cv,H,bg,rects,labels,lc)=>{const g=cv.getContext('2d'),m=v=>(v+H)*MS/(2*H),k=MS/(2*H);g.fillStyle=bg;g.fillRect(0,0,MS,MS);
+  for(const[x,z,w,d,c]of rects){g.fillStyle=c;g.fillRect(m(x),m(z),w*k,d*k);}g.fillStyle=lc;g.font='bold 10px Rubik,sans-serif';for(const[t,x,z]of labels)g.fillText(t,m(x),m(z));};
+ draw(miniNev,62,'#c98a58',[[5,-61,54,62,'#b9b2a6'],[-61,-61,56,62,'#a9805a'],[-30,23,60,30,'#d9a874'],[33,-55,22,22,'#8f8a84'],[-62,8.5,124,7,'#3d3a3c'],[19,-59,6,70,'#4a4446'],[-25,-59,6,70,'#4a4446']],[['Kosmodrom',8,-2],['Strefa 51',-56,2],['Rakieta',34,-57]],'#3a2416');
+ draw(miniMoon,40,'#8d8d93',[[-13,-35,26,26,'#6a6a70']],[['UFO-matka',-16,-36]],'#202024');}
 const miniNY=document.createElement('canvas');miniNY.width=miniNY.height=MS;
 {const g=miniNY.getContext('2d'),H=62,m=v=>(v+H)*MS/(2*H),k=MS/(2*H);g.fillStyle='#5a5862';g.fillRect(0,0,MS,MS);
  g.fillStyle='#4f8a46';g.fillRect(m(8),m(22),54*k,38*k);g.fillStyle='#3d6fa8';g.fillRect(m(30),m(34),12*k,8*k);
@@ -8138,7 +8446,7 @@ function updMapPct(){const pc=demoPct(),el=$('mapPct');if(el._pc===pc)return;el.
 function updMini(dt){
  miniT-=dt;if(miniT>0)return;miniT=0.12;updMapPct();mH=isDemo()?82*DX():worldHalf();mk=MS/(2*mH);
  const RZ=$('mini').classList.contains('big')?1.25:2.3;mctx.setTransform(1,0,0,1,0,0);mctx.fillStyle='#3a4a3a';mctx.fillRect(0,0,MS,MS);mctx.translate(MS/2,MS/2);mctx.scale(RZ,RZ);mctx.rotate(camYaw);mctx.translate(-mpx(P.x),-mpx(P.z));
- mctx.drawImage(mapId==='rejs'?miniLiner:mapId==='nowyjork'?miniNY:mapId==='chiny'?miniCN:mapId==='magia'?miniMagic:mapId==='japonia'?miniTokyo:mapId==='francja'?miniBgFrance:mapId==='egipt'?miniBgEgypt:mapId==='zakopane'?miniBgZak:mapId==='morze'?miniBgSea:mapId==='port'?miniBgPort:mapId==='poznan'?miniBgPoz:mapId==='krakow'?miniBgKrk:mapId==='warszawa'?miniBgWaw:mapId==='mega'?miniBgMega:miniBg,0,0);
+ mctx.drawImage(mapId==='nevada'?(nev.phase==='moon'?miniMoon:miniNev):mapId==='rejs'?miniLiner:mapId==='nowyjork'?miniNY:mapId==='chiny'?miniCN:mapId==='magia'?miniMagic:mapId==='japonia'?miniTokyo:mapId==='francja'?miniBgFrance:mapId==='egipt'?miniBgEgypt:mapId==='zakopane'?miniBgZak:mapId==='morze'?miniBgSea:mapId==='port'?miniBgPort:mapId==='poznan'?miniBgPoz:mapId==='krakow'?miniBgKrk:mapId==='warszawa'?miniBgWaw:mapId==='mega'?miniBgMega:miniBg,0,0);
  if(mapId==='chiny'&&floodCN.open){
   mctx.save();mctx.beginPath();mctx.rect(0,0,MS,MS);mctx.clip();mctx.fillStyle='rgba(20,164,218,.56)';
   mctx.beginPath();mctx.ellipse(mpx(0),mpx(-55),floodCN.front*mk/.83,floodCN.front*mk,0,0,Math.PI*2);mctx.fill();mctx.restore();
@@ -8221,7 +8529,8 @@ function followPlayer(dt,snap=false){
  const lead=moving?follow.speed*.95:0;
  camLook.lerp(camTarget.set(P.x-sy+Math.sin(P.dir)*lead,0.6+py,P.z-cy+Math.cos(P.dir)*lead),snap?1:1-Math.exp(-dt*7));
 }
-function updCamera(dt){
+function updCamera(dt){updCameraBase(dt);if(mapId==='nevada'&&nev.launch)nevLaunchCamera();}
+function updCameraBase(dt){
  impactFeedback();
  follow.age+=dt;
  if(state==='menu'){const a=clock*0.12;camPos.set(Math.sin(a)*42,30,Math.cos(a)*42);camLook.set(0,0,0);}
@@ -8589,7 +8898,7 @@ const worldCountries={
  chiny:{name:'Chiny',lat:30.8,lon:111,maps:['chiny']},
  japonia:{name:'Japonia',lat:35.68,lon:139.69,maps:['japonia']},
  rejs:{name:'Atlantyk',lat:25,lon:-48,maps:['rejs']},
- usa:{name:'USA',lat:40.71,lon:-74,maps:['nowyjork']},
+ usa:{name:'USA',lat:40.71,lon:-74,maps:['nowyjork','nevada']},
  francja:{name:'Francja',lat:48.86,lon:2.35,maps:['francja']}
 };
 if(!LINER_ON)delete worldCountries.rejs;
@@ -9207,7 +9516,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1214014117';
+const BUILD='1214021847';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -9235,7 +9544,7 @@ async function netTransport(){if(NET.tr)return NET.tr;
  NET.uid=NET.tr.uid;return NET.tr;}
 const netStatus=t=>{$('netStatus').textContent=t;};
 // ===== Rekordy na mapach: twój (lokalnie) i top online (Firebase: top/{mapa}) =====
-const REC_MAPS=[['zakopane','Zakopane'],['morze','Kołobrzeg'],['port','Port Gdańsk'],['poznan','Poznań nocą'],['krakow','Kraków'],['warszawa','Warszawa'],['egipt','Egipt'],['francja','Paryż'],['japonia','Tokio'],['chiny','Chiny'],['nowyjork','Nowy Jork'],...(LINER_ON?[['rejs','Wycieczkowiec']]:[]),['miasto','DEMOLKA'],['mega','DEMOLKA XL'],['magia','Akademia']];
+const REC_MAPS=[['zakopane','Zakopane'],['morze','Kołobrzeg'],['port','Port Gdańsk'],['poznan','Poznań nocą'],['krakow','Kraków'],['warszawa','Warszawa'],['egipt','Egipt'],['francja','Paryż'],['japonia','Tokio'],['chiny','Chiny'],['nowyjork','Nowy Jork'],['nevada','Nevada'],...(LINER_ON?[['rejs','Wycieczkowiec']]:[]),['miasto','DEMOLKA'],['mega','DEMOLKA XL'],['magia','Akademia']];
 function mapBestKey(character){return character==='tornado'?'rozwalka_mapy_tornado':'rozwalka_mapy';}
 function loadMapBest(character='dzik'){try{return JSON.parse(localStorage.getItem(mapBestKey(character))||'{}')||{};}catch(e){return {};}}
 function saveMapBest(id,sc,character='dzik'){const b=loadMapBest(character);if(sc>(b[id]||0)){b[id]=sc;try{localStorage.setItem(mapBestKey(character),JSON.stringify(b));}catch(e){}}return Math.max(sc,b[id]||0);}
@@ -9420,7 +9729,7 @@ function startGame(m,free=false){
  upgradeRange=1+0.05*roundUpgrades.range;
  roundFree=free;heroBest=-1;heroBaseline=0;heroSampleAt=0;roundHero.classList.add('hide');
  mode=m;selChar=m;MISSIONS=free?[]:MAPS[mapId].m();
- if(m==='tornado')MISSIONS=MISSIONS.map(mission=>({...mission,t:mission.name==='Metro'?'Porwij pociąg metra':mission.boss?'BOSS: czołg (3 trafienia) i 2 śmigłowce':mission.t}));applyMapLook();resetWeather();netGenWorld();buildStatic();resetPoznanNeons();nightT=0;nightPick.length=0;footDepth=0;resetBoarGroundFx();resetRoofSnow();clearDebris();clearDust();collapseQ.length=0;chunks.length=0;dirtyObjs.clear();resetBooms();$('damProgress').hidden=true;resetLife();xp=growthBank=0;playT=0;cine=0;
+ if(m==='tornado')MISSIONS=MISSIONS.map(mission=>({...mission,t:mission.name==='Metro'?'Porwij pociąg metra':mission.boss?'BOSS: czołg (3 trafienia) i 2 śmigłowce':mission.t}));if(mapId==='nevada')resetNevada();else gravMul=1;applyMapLook();resetWeather();netGenWorld();buildStatic();resetPoznanNeons();nightT=0;nightPick.length=0;footDepth=0;resetBoarGroundFx();resetRoofSnow();clearDebris();clearDust();collapseQ.length=0;chunks.length=0;dirtyObjs.clear();resetBooms();$('damProgress').hidden=true;resetLife();xp=growthBank=0;playT=0;cine=0;
  shake=shakePhase=hitStop=slowMotion=0;
  Object.assign(P,{x:0,z:10,px:0,pz:10,dir:Math.PI,spd:0,level:1,scale:1,dash:0,cd:0,y:0,jump:null});jumpCd=0;
  if(mapId==='zakopane'){P.x=P.px=0;P.z=P.pz=42;}
@@ -9436,8 +9745,9 @@ function startGame(m,free=false){
  if(mapId==='japonia'){P.x=P.px=0;P.z=P.pz=53;}
  if(mapId==='rejs'){P.x=P.px=7*LK;P.z=P.pz=57*LK;}
  if(mapId==='nowyjork'){P.x=P.px=-1;P.z=P.pz=30;}
+ if(mapId==='nevada'){P.x=P.px=0;P.z=P.pz=46;}
  if(mapId==='francja'){P.x=P.px=46;P.z=P.pz=-50;P.dir=0;}
- cracking.length=0;bossReset();metro.x=-70;metro.dir=1;metro.wait=3;metro.dead=0;metro.on=true;score=0;combo=0;comboT=0;maxCombo=0;destroyed=0;timeLeft=mapId==='rejs'?140+5*roundUpgrades.time:mapId==='chiny'?180:mapId==='magia'?150:mapId==='mega'?DEMO_XL_T:mapId==='miasto'?70:GAME_T+5*roundUpgrades.time;xpBoost=mapId==='magia'?1.25:isDemo()?3.2:1;demoTotal=Math.max(1,objs.reduce((a,o)=>a+o.total,0));
+ cracking.length=0;bossReset();metro.x=-70;metro.dir=1;metro.wait=3;metro.dead=0;metro.on=true;score=0;combo=0;comboT=0;maxCombo=0;destroyed=0;timeLeft=mapId==='nevada'?170+5*roundUpgrades.time:mapId==='rejs'?140+5*roundUpgrades.time:mapId==='chiny'?180:mapId==='magia'?150:mapId==='mega'?DEMO_XL_T:mapId==='miasto'?70:GAME_T+5*roundUpgrades.time;xpBoost=mapId==='magia'?1.25:isDemo()?3.2:1;demoTotal=Math.max(1,objs.reduce((a,o)=>a+o.total,0));
  const fromMenu=state==='menu'||state==='end';
  state='play';$('menu').classList.add('hide');$('end').classList.add('hide');$('hud').classList.remove('hide');$('act').classList.remove('hide');$('mini').classList.remove('hide');$('zoom').classList.remove('hide');$('rotL').classList.remove('hide');$('rotR').classList.remove('hide');camYaw=camYawT=mapId==='francja'?Math.PI:0;
  lastCharge=-1;$('act').classList.remove('ready');
@@ -9494,7 +9804,7 @@ function endGame(){coachHide();if(coach.on&&coach.step>=3)coach.on=false;
 function drawRoute(canvas,upto=routeCount){const g=canvas.getContext('2d'),size=canvas.width;
  const backgrounds={rejs:miniLiner,nowyjork:miniNY,chiny:miniCN,magia:miniMagic,miasto:miniBg,mega:miniBgMega,zakopane:miniBgZak,morze:miniBgSea,port:miniBgPort,poznan:miniBgPoz,krakow:miniBgKrk,warszawa:miniBgWaw,egipt:miniBgEgypt,francja:miniBgFrance,japonia:miniTokyo};
  const half=isDemo()?82*DX():worldHalf(),screen=n=>(n+half)*size/(2*half),n=Math.max(1,Math.min(routeCount,Math.floor(upto)));
- g.drawImage(backgrounds[mapId],0,0,size,size);
+ g.drawImage(mapId==='nevada'?(nev.phase==='moon'?miniMoon:miniNev):backgrounds[mapId],0,0,size,size);
  g.fillStyle='#24293365';
  for(const o of objs)g.fillRect(screen(o.x0),screen(o.z0),screen(o.x1)-screen(o.x0),screen(o.z1)-screen(o.z0));
  g.beginPath();
@@ -9779,7 +10089,8 @@ function chooseCampaignCharacter(char){
  updateCampaignHome();
 }
 for(const [button,char] of [['homeDzik','dzik'],['homeTornado','tornado']])$(button).onclick=()=>chooseCampaignCharacter(char);
-const MAP_BTN={zakopane:'mapZak',morze:'mapSea',port:'mapPort',poznan:'mapPoz',krakow:'mapKrk',warszawa:'mapWaw',egipt:'mapEgypt',francja:'mapFrance',japonia:'mapJapan',chiny:'mapChina',nowyjork:'mapNY',rejs:'mapLiner'};
+const MAP_BTN={zakopane:'mapZak',morze:'mapSea',port:'mapPort',poznan:'mapPoz',krakow:'mapKrk',warszawa:'mapWaw',egipt:'mapEgypt',francja:'mapFrance',japonia:'mapJapan',chiny:'mapChina',nowyjork:'mapNY',nevada:'mapNevada',rejs:'mapLiner'};
+const LANDMARKS={zakopane:'Krupówki',morze:'Molo i Pirat',port:'Portowe żurawie',poznan:'Diabelski młyn',krakow:'Kościół Mariacki',warszawa:'Pałac Kultury',egipt:'Sfinks i piramida',francja:'Wieża Eiffla i Luwr',japonia:'Shibuya i robot',chiny:'Wielki Mur i tama',nowyjork:'Times Square i Empire State',nevada:'Rakieta, Strefa 51 i Księżyc',rejs:'Baseny i mostek kapitański'};
 const postcardLandmarks=['Krupówki','Molo i Pirat','Portowe żurawie','Diabelski młyn','Kościół Mariacki','Pałac Kultury','Sfinks i piramida','Wieża Eiffla i Luwr','Shibuya i robot','Wielki Mur i tama','Times Square i Empire State','Baseny i mostek kapitański'];
 function starsKey(character){return character==='tornado'?'rozwalka_kampania_tornado':'rozwalka_kampania';}
 function loadStars(character=selChar||'dzik'){try{return JSON.parse(localStorage.getItem(starsKey(character))||'{}')||{};}catch(e){return {};}}
@@ -9821,22 +10132,22 @@ function renderMaps(){
   const art=document.createElement('span'),title=document.createElement('span'),stars=document.createElement('span'),meta=document.createElement('span');
   b.classList.add('postcard');art.className='postcard-view';art.setAttribute('aria-hidden','true');
   art.style.setProperty('--card-position',(index*20)+'%');
-  title.className='postcard-title';title.textContent=id==='nowyjork'?'USA · Nowy Jork':id==='japonia'?'Japonia · Tokio':id==='francja'?'Francja · Paryż':MAPS[id].name;
+  title.className='postcard-title';title.textContent=id==='nevada'?'USA · Nevada':id==='nowyjork'?'USA · Nowy Jork':id==='japonia'?'Japonia · Tokio':id==='francja'?'Francja · Paryż':MAPS[id].name;
   stars.className='st';stars.textContent=starStr(st[id]);
-  meta.className='postcard-meta';meta.textContent=ok?postcardLandmarks[index]:n[1]+'★ · '+MAPS[n[0]].name;
+  meta.className='postcard-meta';meta.textContent=ok?(LANDMARKS[id]||postcardLandmarks[index]):n[1]+'★ · '+MAPS[n[0]].name;
   b.append(art,title,stars,meta);
   if(!ok){const lock=document.createElement('span');lock.className='map-lock';lock.textContent='ZAMKNIĘTA';b.append(lock);}
   b.setAttribute('aria-label',title.textContent+', '+(ok?(st[id]||0)+' z 3 gwiazdek':'zablokowana: '+meta.textContent));
  }
  const n=MAPS[mapId].need,ok=mapUnlocked(mapId);
- $('selectedMapName').textContent=mapId==='nowyjork'?'USA · Nowy Jork':mapId==='japonia'?'Japonia · Tokio':mapId==='francja'?'Francja · Paryż':MAPS[mapId].name;
+ $('selectedMapName').textContent=mapId==='nevada'?'USA · Nevada':mapId==='nowyjork'?'USA · Nowy Jork':mapId==='japonia'?'Japonia · Tokio':mapId==='francja'?'Francja · Paryż':MAPS[mapId].name;
  $('selectedStars').textContent=starStr(st[mapId]);
  $('mapStory').textContent=ok?(freeSelect?'Bez limitu czasu':MAPS[mapId].m().length+' misji')+' · '+(best[mapId]?'Rekord '+fmt(best[mapId])+' zł':'Brak rekordu'):'Odblokuj: zdobądź '+n[1]+'★ na mapie '+MAPS[n[0]].name+'.';
  renderStart();
 }
 function pickMap(id){mapId=id;renderMaps();}
 function roundStars(){if(mapId==='rejs')return +(mDone>=4)+(mDone>=8)+(mDone===linerJobs.length);if(mapId==='chiny')return (mDone>=5?1:0)+(mDone>=10?1:0)+(mDone>=MISSIONS.length?1:0);if(isDemo()){const pc=demoPct();return (pc>=35?1:0)+(pc>=55?1:0)+(pc>=75?1:0);}const last=MISSIONS[MISSIONS.length-1];return (mDone>=3?1:0)+(mDone>=6?1:0)+((mode==='tornado'||last.eiffel||last.name==='Robot')?(mDone>=MISSIONS.length?1:0):((destroyedBy[last.name]||0)>=last.need?1:0));}
-$('mapLiner').onclick=()=>pickMap('rejs');$('mapNY').onclick=()=>pickMap('nowyjork');$('mapZak').onclick=()=>pickMap('zakopane');$('mapSea').onclick=()=>pickMap('morze');$('mapPort').onclick=()=>pickMap('port');$('mapPoz').onclick=()=>pickMap('poznan');$('mapKrk').onclick=()=>pickMap('krakow');$('mapWaw').onclick=()=>pickMap('warszawa');$('mapEgypt').onclick=()=>pickMap('egipt');$('mapChina').onclick=()=>pickMap('chiny');$('mapJapan').onclick=()=>pickMap('japonia');$('mapFrance').onclick=()=>pickMap('francja');
+$('mapLiner').onclick=()=>pickMap('rejs');$('mapNY').onclick=()=>pickMap('nowyjork');$('mapNevada').onclick=()=>pickMap('nevada');$('mapZak').onclick=()=>pickMap('zakopane');$('mapSea').onclick=()=>pickMap('morze');$('mapPort').onclick=()=>pickMap('port');$('mapPoz').onclick=()=>pickMap('poznan');$('mapKrk').onclick=()=>pickMap('krakow');$('mapWaw').onclick=()=>pickMap('warszawa');$('mapEgypt').onclick=()=>pickMap('egipt');$('mapChina').onclick=()=>pickMap('chiny');$('mapJapan').onclick=()=>pickMap('japonia');$('mapFrance').onclick=()=>pickMap('francja');
 {const h=location.hash.slice(1);mapId=MAPS[h]&&mapUnlocked(h)?h:'zakopane';mapRegion=regionForMap(mapId);if(!isDemo())renderMaps();}
 const TUT=[
  {t:'Zacznij od małych rzeczy',x:'Rozwalaj <b>stragany, płoty, drzewa, latarnie i auta</b>. Każdy klocek to doświadczenie, a dzik z każdym poziomem rośnie i jest silniejszy.',p:'<img src="ui/boar.png" alt=""><span class="ar">→</span><img src="ui/boar.png" alt="" style="height:120px">'},
@@ -9955,13 +10266,13 @@ function frame(now){requestAnimationFrame(frame);
  else if(slowMotion>0)dt*=1-0.65*Math.min(1,slowMotion/0.14);
  slowMotion=Math.max(0,slowMotion-Math.min(elapsed,0.25));clock+=dt;
  // Uderzenia dalej ustawiają 2,5 s. Magnes daje dodatkowy czas przed wyzerowaniem combo.
- if(state==='play'){if(!roundFree)timeLeft-=roundDt;comboT-=roundDt;if(comboT<=-0.3*roundUpgrades.combo)combo=0;updPlayer(dt);if(mapId==='rejs')linerMotion(dt);if(mapId==='magia')updateMagic(roundDt);if(mapId==='chiny')updateChina(roundDt);releaseGrowth(roundDt);playT+=roundDt;cine=Math.max(0,cine-realDt);while(P.level<roundLevelLimit()&&xp>=roundThresholds()[P.level])levelUp();if(!roundFree&&finishT>0){finishT-=realDt;if(finishT<=0&&state==='play'){{const sec=Math.max(0,Math.round(timeLeft));timeBonus=Math.round(score*Math.min(0.6,sec*0.01))+sec*500;}score+=timeBonus;timeLeft=0;}}if(!roundFree&&timeLeft<=0)endGame();}
+ if(state==='play'){if(!roundFree)timeLeft-=roundDt;comboT-=roundDt;if(comboT<=-0.3*roundUpgrades.combo)combo=0;updPlayer(dt);if(mapId==='rejs')linerMotion(dt);if(mapId==='nevada')updNevada(dt,roundDt);if(mapId==='magia')updateMagic(roundDt);if(mapId==='chiny')updateChina(roundDt);releaseGrowth(roundDt);playT+=roundDt;cine=Math.max(0,cine-realDt);while(P.level<roundLevelLimit()&&xp>=roundThresholds()[P.level])levelUp();if(!roundFree&&finishT>0){finishT-=realDt;if(finishT<=0&&state==='play'){{const sec=Math.max(0,Math.round(timeLeft));timeBonus=Math.round(score*Math.min(0.6,sec*0.01))+sec*500;}score+=timeBonus;timeLeft=0;}}if(!roundFree&&timeLeft<=0)endGame();}
  for(let n=collapseQ.length-1;n>=0;n--){const q=collapseQ[n];if(q[1]<=clock){const i=q[0];collapseQ.splice(n,1);if(alive[i])breakV(i,(Math.random()-0.5)*2,-0.5-Math.random(),(Math.random()-0.5)*2);}}
  processDirty();
  updChunks(dt);
  updRoofSnow(dt);updateRooms(dt);
  if(statDirty){stat.instanceMatrix.needsUpdate=true;statDirty=false;}
- if(mapId!=='magia'&&mapId!=='chiny'&&mapId!=='rejs'){updLife(dt);updateStreet(dt);}updBooms(dt);if(state==='play'&&!roundFree)updMissions();updCoach(dt);updDebris(dt);updCracks(dt);updDragon(dt);updMetro(dt);updBoss(dt);updBoarEffects(dt);updNight(dt);updateDust(dt);updChase(dt);updCamera(realDt);updModels(dt);chaseVisual();updNet(dt);updArrow();if(state==='play')updMini(realDt);{const f=cine>0;$('film').classList.toggle('hide',!f);if(f){$('mission').style.visibility=$('arrow').style.visibility='hidden';}else if($('mission').style.visibility){$('mission').style.visibility=$('arrow').style.visibility='';}}if(state==='play')updHud();
+ if(mapId!=='magia'&&mapId!=='chiny'&&mapId!=='rejs'&&!(mapId==='nevada'&&nev.phase==='moon')){updLife(dt);updateStreet(dt);}updBooms(dt);if(state==='play'&&!roundFree)updMissions();updCoach(dt);updDebris(dt);updCracks(dt);updDragon(dt);updMetro(dt);updBoss(dt);updBoarEffects(dt);updNight(dt);updateDust(dt);updChase(dt);updCamera(realDt);updModels(dt);chaseVisual();updNet(dt);updArrow();if(state==='play')updMini(realDt);{const f=cine>0;$('film').classList.toggle('hide',!f);if(f){$('mission').style.visibility=$('arrow').style.visibility='hidden';}else if($('mission').style.visibility){$('mission').style.visibility=$('arrow').style.visibility='';}}if(state==='play')updHud();
  if(state==='play'&&mapId==='rejs'&&(roundFree?destroyedBy['Mostek']>0:mi===MISSIONS.length))splitLiner();
  if(state==='menu'){updateMenuEffects(now);drawHome(now);}
  else{if(menuLast!==null)updateMenuEffects(now);render();storeRoundFrame(now);}}
