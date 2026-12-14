@@ -850,8 +850,8 @@ body #toast{top:auto!important;bottom:calc(max(18px,env(safe-area-inset-bottom))
   </section>
   <section id="onlineMenu" class="card screen-card hide" aria-labelledby="onlineTitle">
     <h2 id="onlineTitle" tabindex="-1">Online</h2>
-    <p class="small" id="netInfo">Wyścig zniszczeń: host wybiera mapę i postać, obaj gracie tym samym. Każdy ma własną kopię mapy, a przeciwnika widać jako ducha. Kto pierwszy zniszczy 50% mapy, wygrywa (limit 3 minuty).</p>
-    <div class="net-row net-pick"><select id="netMode" aria-label="Tryb"><option value="race">Wyścig zniszczeń (50%)</option><option value="duel">Pojedynek na wynik (Demolka, 70 s)</option></select></div>
+    <p class="small" id="netInfo">Wyścig zniszczeń: host wybiera mapę i postać, obaj gracie tym samym. Każdy ma własną kopię mapy, a przeciwnika widać jako ducha. Kto pierwszy zniszczy 70% mapy, wygrywa (limit 3 minuty).</p>
+    <div class="net-row net-pick"><select id="netMode" aria-label="Tryb"><option value="race">Wyścig zniszczeń (70%)</option><option value="duel">Pojedynek na wynik (Demolka, 70 s)</option></select></div>
     <div class="net-row net-pick"><select id="netMap" aria-label="Mapa"></select><select id="netChar" aria-label="Postać"><option value="dzik">Dzik</option><option value="tornado">Tornado</option></select></div>
     <label class="net-row">Twój nick <input id="netNick" maxlength="14" autocomplete="off"></label>
     <button class="btn" id="netCreate" type="button">Stwórz pokój</button>
@@ -9558,7 +9558,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1214024812';
+const BUILD='1214025904';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -9622,9 +9622,9 @@ $('saveNick').onclick=()=>{const n=($('firstNick').value||'').trim().slice(0,14)
 $('firstNick').onkeydown=e=>{if(e.key==='Enter')$('saveNick').click();};
 $('recNick').onchange=()=>{const n=($('recNick').value||'').trim().slice(0,14);try{localStorage.setItem('rozwalka_nick',n);}catch(e){}$('netNick').value=n;};
 // Wyścig zniszczeń: lista map do wyboru przez hosta.
-const RACE_GOAL=50,RACE_T=180;
+const RACE_GOAL=70,RACE_T=180;
 {const sel=$('netMap');for(const id of [...CAMPAIGN_MAPS,'miasto','mega']){const o=document.createElement('option');o.value=id;o.textContent=id==='nevada'?'Nevada':id==='nowyjork'?'Nowy Jork':MAPS[id].name.replace('DEMOLKA XL · Miasto','Demolka XL').replace('DEMOLKA · ','Demolka · ');sel.append(o);}sel.value='miasto';}
-const netModeSync=()=>{const race=$('netMode').value==='race';for(const id of ['netMap','netChar'])$(id).disabled=!race;$('netMap').parentElement.hidden=!race;$('netInfo').textContent=race?'Wyścig zniszczeń: host wybiera mapę i postać, obaj gracie tym samym. Każdy ma własną kopię mapy, a przeciwnika widać jako ducha. Kto pierwszy zniszczy 50% mapy, wygrywa (limit 3 minuty).':'Pojedynek: dwóch graczy, jedno miasteczko, 70 sekund. Widzisz dzika przeciwnika i to, co rozwala. Wygrywa większa rozwałka.';};
+const netModeSync=()=>{const race=$('netMode').value==='race';for(const id of ['netMap','netChar'])$(id).disabled=!race;$('netMap').parentElement.hidden=!race;$('netInfo').textContent=race?'Wyścig zniszczeń: host wybiera mapę i postać, obaj gracie tym samym. Każdy ma własną kopię mapy, a przeciwnika widać jako ducha. Kto pierwszy zniszczy 70% mapy, wygrywa (limit 3 minuty).':'Pojedynek: dwóch graczy, jedno miasteczko, 70 sekund. Widzisz dzika przeciwnika i to, co rozwala. Wygrywa większa rozwałka.';};
 $('netMode').onchange=netModeSync;netModeSync();
 function netRoomLabel(r){if(!r||r.mode!=='race')return 'Pojedynek na wynik · Demolka';return 'Wyścig · '+(MAPS[r.map]?MAPS[r.map].name.replace('DEMOLKA XL · Miasto','Demolka XL').replace('DEMOLKA · ','Demolka · '):r.map)+' · '+(r.char==='tornado'?'Tornado':'Dzik');}
 function netNick(){const n=($('netNick').value||'').trim().slice(0,14)||'Dzik';try{localStorage.setItem('rozwalka_nick',n);}catch(e){}return n;}

@@ -378,6 +378,6 @@ Lokalny mnożnik EXP to 1,25. Zdobyte doświadczenie przechodzi na pasek w tempi
 - Czas na start: 170 s. Gwiazdki: 3 misje / 6 misji / UFO-matka.
 
 ## Online: wyścig zniszczeń (Claude)
-- Menu Online → tryb „Wyścig zniszczeń (50%)” albo dawny „Pojedynek na wynik (Demolka, 70 s)”. W wyścigu host wybiera mapę (każda mapa kampanii, Demolka, Demolka XL) i postać. Gość dostaje te same ustawienia z pokoju (`rooms/KOD`: `mode`, `map`, `char`, `seed`).
+- Menu Online → tryb „Wyścig zniszczeń (70%)” albo dawny „Pojedynek na wynik (Demolka, 70 s)”. W wyścigu host wybiera mapę (każda mapa kampanii, Demolka, Demolka XL) i postać. Gość dostaje te same ustawienia z pokoju (`rooms/KOD`: `mode`, `map`, `char`, `seed`).
 - Każdy gracz ma własną kopię tej samej mapy (to samo ziarno), zniszczenia nie są synchronizowane. Przeciwnik to niebieski duch z nickiem (tornado: półprzezroczysty lej) i kropka na radarze. Panel misji pokazuje „Ty X% · Przeciwnik Y%”.
-- Wygrywa ten, kto pierwszy dojdzie do 50% mapy (`RACE_GOAL`, zapis `fin` z czasem serwera). Druga osoba kończy rundę od razu. Po 3 minutach (`RACE_T`) bez zwycięzcy wygrywa większy procent. Wyścig nie zapisuje rekordów, gwiazdek ani top 5, monety są wypłacane normalnie.
+- Wygrywa ten, kto pierwszy dojdzie do 70% mapy (`RACE_GOAL`, zapis `fin` z czasem serwera). Druga osoba kończy rundę od razu. Po 3 minutach (`RACE_T`) bez zwycięzcy wygrywa większy procent. Wyścig nie zapisuje rekordów, gwiazdek ani top 5, monety są wypłacane normalnie.
