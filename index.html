@@ -3646,6 +3646,21 @@ function buildPort(){
  for(const[x,z]of[[-6,30],[14,8]])bench(x,z);
  car(-26,36,false);car(40,12,true);car(10,6,false);
 }
+// Plac zabaw (7 × 5 j.): huśtawki, zjeżdżalnia, piaskownica i huśtawka-ważka. Poziom 3.
+function placZabaw(x0,z0){
+ const o=obj('Plac zabaw',3,6,0.35);o.toppleAt=.12; // osobne konstrukcje na wspólnym placu, mało klocków przy ziemi
+ const post=paint(0x2f6fa8,METAL),beam=paint(0xf0c040,METAL),chain=paint(0x9aa3ad,METAL),red=paint(0xe23b2b,PLASTER),wood=paint(0x8a5a32,WOOD);
+ for(const i of [0,5])for(const k of [1,3])for(let j=0;j<5;j++)put(o,x0,z0,i,j,k,post);
+ for(const i of [0,5])for(let j=4;j<6;j++)put(o,x0,z0,i,j,2,post);
+ for(let i=0;i<6;i++)put(o,x0,z0,i,6,2,beam);
+ for(const i of [2,3]){for(let j=2;j<6;j++)put(o,x0,z0,i,j,2,chain);put(o,x0,z0,i,1,2,red);}
+ for(const i of [8,9])for(const k of [1,2])for(let j=0;j<4;j++)put(o,x0,z0,i,j,k,post);
+ for(const i of [8,9])for(const k of [1,2])put(o,x0,z0,i,4,k,beam);
+ for(let n=0;n<4;n++)for(const k of [1,2]){put(o,x0,z0,10+n,3-n,k,red);if(n<3)put(o,x0,z0,10+n,2-n,k,red);}
+ for(let i=0;i<6;i++)for(let k=5;k<10;k++){const edge=i===0||i===5||k===5||k===9;put(o,x0,z0,i,0,k,edge?wood:paint(0xe8cf8c,SAND));if(edge&&(i+k)%2)put(o,x0,z0,i,1,k,wood);}
+ for(const i of [10,11])put(o,x0,z0,i,0,7,post);
+ for(let i=8;i<14;i++)put(o,x0,z0,i,1,7,i<10?red:i>11?paint(0x3c8c5a,PLASTER):wood);
+}
 function buildSea(){
  molo();statek(6,-43);latarniaMorska(38,-23);hotel(-38,7);
  wiezaRatownika(-22,-17);wiezaRatownika(20,-17);
@@ -3663,6 +3678,7 @@ function buildSea(){
  apartamentowiec(34,8);apartamentowiec(-6,12);smazalnia(-22,18);sklepPamiatki(18,8);sklepPamiatki(-3,6.2);bouncy(20,26);
  for(const[x,z]of[[-30,30],[30,6]])bench(x,z);for(const[x,z]of[[4.2,8],[-5.2,8]])bin(x,z);
  car(-26,22,true);car(8,14,false);car(-16,12,false);
+ {const p=freeSpot(-30,24,30,12,7.5,1.2)||freeSpot(-44,40,12,30,7.5,1);if(p)placZabaw(p[0],p[1]);}
 }
 const EGYPT_PYRAMID={x:-32,z:-55,width:64,height:32};
 const EGYPT_MATERIAL=[0xdaa367,0xe3ae71,0xe9b77d,0xe6b883,0xd29b60];
@@ -5596,9 +5612,10 @@ function cityMaterial(){
  return sharedCityMaterial;
 }
 // Łączenie detali w jedną geometrię na model. Części o tym samym kluczu współdzielą bufory.
+let cityCutBox=null;
 function cityModel(key,draw){
  if(!cityModels.has(key)){
-  const cuts=key.startsWith('ny:')||key.startsWith('zak:')?[]:null;
+  const cuts=/^(ny|zak|sea):/.test(key)?[]:null,clampBox=cityCutBox;
   const pos=[],rgb=[],uv=[],indices=[],color=new THREE.Color(),point=new THREE.Vector3();
   const cube=new THREE.BoxGeometry(),ball=new THREE.IcosahedronGeometry(1,key.startsWith('tree')?0:1),wheel=new THREE.CylinderGeometry(1,1,1,16);
   function part(x,y,z,w,h,d,c,tile=0,turn=0,geo=cube,roll=0,anchor=[]){
@@ -5608,7 +5625,12 @@ function cityModel(key,draw){
     point.fromBufferAttribute(attr.position,i);point.set(point.x*w,point.y*h,point.z*d);
     if(roll)point.applyAxisAngle(new THREE.Vector3(0,0,1),roll);
     pos.push(x+cs*point.x+sn*point.z,y+point.y,z+cs*point.z-sn*point.x);
-    if(cuts)cuts.push(anchor[0]??pos.at(-3),anchor[1]??pos.at(-2),anchor[2]??pos.at(-1),anchor[3]||0);
+    if(cuts){
+     let ax=anchor[0]??pos.at(-3),az=anchor[2]??pos.at(-1);
+     // Detale na zewnątrz obrysu (lico ściany, ramy okien, balkony) pękają razem z klockiem ściany pod nimi.
+     if(clampBox){ax=Math.min(clampBox[1],Math.max(clampBox[0],ax));az=Math.min(clampBox[3],Math.max(clampBox[2],az));}
+     cuts.push(ax,anchor[1]??pos.at(-2),az,anchor[3]||0);
+    }
     rgb.push(color.r,color.g,color.b);
     uv.push((tile+.015+.97*(attr.uv.getX(i)%1.001))/tileCount,.015+.97*attr.uv.getY(i));
    }
@@ -6599,9 +6621,11 @@ function seaBuilding(o,api,gfx){
  o.facade={x:f.x+f.dx,z:f.z+f.dz,floors};
  const width=Math.min(14,Math.ceil(Math.max(f.W/2+Math.abs(f.dx),f.D/2+Math.abs(f.dz))*2+.5));
  api.floors(o,{x:f.x,z:f.z,floors,make:j=>{
+  cityCutBox=[f.dx-f.W/2+.01,f.dx+f.W/2-.01,f.dz-f.D/2+.01,f.dz+f.D/2-.01];
   const mesh=gfx.model(key+':'+j,(p,ball,cyl)=>{
    for(const [x,y,z,w,h,d,c,t=0,turn=0,geo] of parts)if(y>=3*j&&(y<3*j+3||j===floors-1))p(x+f.dx,y-3*j,z+f.dz,w,h,d,c,t,turn,geo);
   });
+  cityCutBox=null;
   return {mesh,width,face:0};
  }});
 }
@@ -9009,6 +9033,8 @@ const MISSIONS_SEA=[
  {t:'Przestrasz 10 plażowiczów',scare:true,need:10,lvl:1},
  {t:'Rozwal 2 budki z goframi',name:'Budka z goframi',need:2,lvl:1},
  {t:'Przewróć wieżę ratownika',name:'Wieża ratownika',need:1,lvl:3},
+ {t:'Rozwal 3 domy',name:'Dom',need:3,lvl:3},
+ {t:'Rozwal plac zabaw',name:'Plac zabaw',need:1,lvl:3},
  {t:'Rozwal statek Pirat',name:'Statek Pirat',need:1,lvl:4},
  {t:'Zawal molo',name:'Molo',need:1,lvl:4},
  {t:'Przewróć diabelski młyn w lunaparku',name:'Diabelski młyn',need:1,lvl:5},
@@ -11305,7 +11331,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1215003439';
+const BUILD='1215004550';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;

@@ -469,3 +469,7 @@ Zestaw `STYLE3_KITS.morze` (funkcje `sea*` obok zestawu Zakopanego), zrobiony be
 - Zostają voxelowe: Latarnia morska (finał), Statek Pirat, Molo, Diabelski młyn, Karuzela.
 - Efekty 4.0 (`zakEffects`: pękające szyby, drobny gruz) działają też w Kołobrzegu (`fxMap()`).
 - Misje bez zmian. Bot: Dzik 10/10 w 151 s, Tornado 10/10 w 127 s.
+
+## Claude: Kołobrzeg – poprawki (v135)
+- Ściany budynków 4.0 pękają: modele `sea:` dostały kotwice maski (`cityCutBox` w `cityModel`) – detale na zewnątrz obrysu (lico ściany, okna, balkony) pękają razem z klockiem ściany pod nimi. Wcześniej leżały poza komórkami maski i nigdy nie znikały.
+- Nowy obiekt „Plac zabaw” (huśtawki, zjeżdżalnia, piaskownica, ważka; poziom 3, losowe miejsce w części miejskiej) i dwie misje przed statkiem: „Rozwal 3 domy” i „Rozwal plac zabaw” (12 misji). Bot Dzikiem: poziom 4 osiągnięty przed misją statku, 12/12 w 128 s.
