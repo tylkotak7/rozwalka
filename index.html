@@ -5713,14 +5713,27 @@ function movePanes(c){
   s.pool.setMatrixAt(s.index,M.compose(vT,s.prop?qT.copy(c.q).multiply(s.rotation):c.q,ONE));s.pool.instanceMatrix.needsUpdate=true;
  }
 }
-function fitAurora(){
+// ===== Styl 3.0: wspólny silnik modeli na klockach =====
+// Mapa w stylu 3.0 rejestruje zestaw (kit) w STYLE3_KITS[mapId]. Silnik sam zakrywa klocki modelami,
+// wycina w nich dziury przy trafieniach (chipPane), odsłania klocki (exposeCity) i niesie modele
+// z przewracającymi się bryłami (carryPanes). Zestaw tylko mówi, jaki model dać na który obiekt:
+//  kit.car(kolor)            – opcjonalnie szczegółowe auto dla ruchu ulicznego,
+//  kit.fit(o,api)            – dla każdego obiektu mapy wywołuje jedno z:
+//   api.floors(o,{x,z,floors,make:j=>({mesh,width,face})}) – budynek piętro po piętrze (3 j. na piętro),
+//   api.model(o,mesh,x,z)    – model, który znika w całości przy pierwszym trafieniu (zapory, latarnie),
+//   api.prop(o,mesh,x,z,tree,tint) – auto/drzewo kruszone lokalnie; tint(i) = kolor odłamka klocka i.
+const STYLE3_KITS={};
+const style3=()=>!!STYLE3_KITS[mapId];
+function fitSkins(){
  for(const mesh of auroraView.children)mesh.dispose();
  auroraView.clear();
+ const kit=STYLE3_KITS[mapId];
  for(const c of traffic){
-  if(mapId==='city3'&&!c.detail){c.detail=sedan(c.mesh.userData.col);c.mesh.add(c.detail);}
-  if(c.detail)for(const child of c.mesh.children)child.visible=(child===c.detail)===(mapId==='city3');
+  if(kit?.car&&c.detailKit!==mapId){if(c.detail)c.mesh.remove(c.detail);c.detail=kit.car(c.mesh.userData.col);c.detailKit=mapId;c.mesh.add(c.detail);}
+  const on=!!kit?.car&&c.detailKit===mapId;
+  if(c.detail)for(const child of c.mesh.children)child.visible=(child===c.detail)===on;
  }
- if(mapId!=='city3')return;
+ if(!kit)return;
  paneCuts.image.data.fill(0);paneCuts.needsUpdate=true;
  let tile=0,propIndex=0;
  const batches=new Map();
@@ -5732,36 +5745,27 @@ function fitAurora(){
   for(const i of ids)stat.setMatrixAt(i,ZERO);
   return skin;
  }
- for(const o of objs){
-  if(o.facade){
-   const {x,z,floors,style,crown}=o.facade;
+ const api={
+  floors(o,{x,z,floors,make}){
    o.skins=Array.from({length:floors},(_,j)=>{
-    const width=crown?(j>=floors-1?6:j>=floors-3?8:10):8;
-    const floor=attachModel(cityFloor(width,style,j===0,-Math.sign(z),j%3),x,3*j,z,o.ids.filter(i=>Math.floor(vy[i]/3)===j));
+    const {mesh,width,face}=make(j);
+    const floor=attachModel(mesh,x,3*j,z,o.ids.filter(i=>Math.floor(vy[i]/3)===j));
     // Siatka 9 × 9 dla 72 pięter, po 28 × 28 kolumn z zapasem na daszki.
-    floor.tile=[(tile%9)*28+14,Math.floor(tile/9)*28+14,width,-Math.sign(z)*(j===0?2:style===1?1:0)];
+    floor.tile=[(tile%9)*28+14,Math.floor(tile/9)*28+14,width,face];
     tile++;floor.left=floor.ids.length;
     return floor;
    });
-  }else if(['Zapora','Dostawa','Latarnia'].includes(o.name)){
-   const prop=avenueProp(o.name);
-   if(o.cx>0&&o.name==='Latarnia')prop.rotation.y=Math.PI;
-   o.skin=attachModel(prop,o.cx,0,o.cz,o.ids);
-  }else if(o.name==='Drzewo'||o.name==='Auto'){
-   const tree=o.name==='Drzewo',mesh=tree?avenueTree(o.id%3):sedan(vcol[o.ids.find(i=>vy[i]===.75&&Math.abs(vz[i]-o.cz)<1.6&&Math.abs(vx[i]-o.cx)<1.6)]||0xc04830);
-   if(!tree&&o.x1-o.x0>o.z1-o.z0)mesh.rotation.y=Math.PI/2;
-   const trunk=o.ids[0];
-   const s=o.skin=attachModel(mesh,tree?vx[trunk]:o.cx,0,tree?vz[trunk]:o.cz,o.ids);
+  },
+  model(o,mesh,x,z){o.skin=attachModel(mesh,x,0,z,o.ids);},
+  prop(o,mesh,x,z,tree,tint){
+   const s=o.skin=attachModel(mesh,x,0,z,o.ids);
    s.prop=true;s.rotation=mesh.quaternion.clone();s.left=o.ids.length;
    s.tile=[6+12*(propIndex%21),262+24*Math.floor(propIndex/21),5,tree ? .5:0];
    propIndex++;
-   for(const i of o.ids){
-    const tint=tree?(vmat[i]===WOOD?0x674832:vy[i]<4?0x437239:vy[i]<5?0x568831:vy[i]<6?0x76a441:0x93b34a)
-     :vmat[i]===GLASS?0x395166:vy[i]<.5?0x181b20:vcol[i];
-    stat.setColorAt(i,tc.setHex(tint).multiplyScalar(tree ? .82:1));
-   }
+   for(const i of o.ids)stat.setColorAt(i,tc.setHex(tint(i)).multiplyScalar(tree ? .82:1));
   }
- }
+ };
+ for(const o of objs)kit.fit(o,api);
  // Jeden draw call dla każdego typu, niezależnie od liczby kopii.
  for(const [geometry,skins] of batches){
   const pool=new THREE.InstancedMesh(geometry,cityMaterial(),skins.length);
@@ -5773,6 +5777,29 @@ function fitAurora(){
   auroraView.add(pool);
  }
 }
+// Zestaw Aurory (Miasto 3.0).
+STYLE3_KITS.city3={
+ car:col=>sedan(col),
+ fit(o,api){
+  if(o.facade){
+   const {x,z,floors,style,crown}=o.facade;
+   api.floors(o,{x,z,floors,make:j=>{
+    const width=crown?(j>=floors-1?6:j>=floors-3?8:10):8;
+    return {mesh:cityFloor(width,style,j===0,-Math.sign(z),j%3),width,face:-Math.sign(z)*(j===0?2:style===1?1:0)};
+   }});
+  }else if(['Zapora','Dostawa','Latarnia'].includes(o.name)){
+   const prop=avenueProp(o.name);
+   if(o.cx>0&&o.name==='Latarnia')prop.rotation.y=Math.PI;
+   api.model(o,prop,o.cx,o.cz);
+  }else if(o.name==='Drzewo'||o.name==='Auto'){
+   const tree=o.name==='Drzewo',mesh=tree?avenueTree(o.id%3):sedan(vcol[o.ids.find(i=>vy[i]===.75&&Math.abs(vz[i]-o.cz)<1.6&&Math.abs(vx[i]-o.cx)<1.6)]||0xc04830);
+   if(!tree&&o.x1-o.x0>o.z1-o.z0)mesh.rotation.y=Math.PI/2;
+   const trunk=o.ids[0];
+   api.prop(o,mesh,tree?vx[trunk]:o.cx,tree?vz[trunk]:o.cz,tree,i=>tree?(vmat[i]===WOOD?0x674832:vy[i]<4?0x437239:vy[i]<5?0x568831:vy[i]<6?0x76a441:0x93b34a)
+     :vmat[i]===GLASS?0x395166:vy[i]<.5?0x181b20:vcol[i]);
+  }
+ }
+};
 function exposeCity(o,i){
  const skin=o.skin||o.skins?.[Math.floor(vy[i]/3)];
  if(!skin?.visible)return;
@@ -6327,7 +6354,7 @@ function buildStatic(){furnish();if(stat){scene.remove(stat);stat.dispose();}
  for(let i=0;i<NV;i++){if(alive[i])M.makeTranslation(vx[i],vy[i],vz[i]);else M.makeScale(0,0,0);stat.setMatrixAt(i,M);}
  bakeVoxelColors();
  resetNYSigns();resetTokyoNeons();
- fitAurora();scene.add(stat);}
+ fitSkins();scene.add(stat);}
 
 // Oddzielny generator dla efektów, niezależny od losowań rozgrywki.
 let fxSeed=0x5be0cd19;
@@ -8344,7 +8371,7 @@ function breakV(i,ax,ay,az,direct=false){if(!alive[i])return;
   return;
  }
  alive[i]=0;
- if(mapId==='city3')exposeCity(objs[vobj[i]],i);
+ if(style3())exposeCity(objs[vobj[i]],i);
  if(vy[i]<.51||voxelLight.array[i]>.4)fieldDirty=true;
  {const oo=objs[vobj[i]];if(netRemote)oo.hitBy='opp';else if(direct){oo.hitBy='me';if(NET.on&&!NET.race&&state==='play')NET.out.push(i);}}stat.setMatrixAt(i,ZERO);statDirty=true;if(!direct||!liftTile(i)){
   const first=nextDebris();spawn(i,ax,ay,az);if(direct&&first!==dHead)grabOrbit(first);
@@ -8533,7 +8560,7 @@ function makeChunk(o,comp,mode,opts){
  const c=Object.assign({o,ids:comp,lx,ly,lz,wx:new Float32Array(n),wy:new Float32Array(n),wz:new Float32Array(n),
   com0:new THREE.Vector3(cx,cy,cz),pos:new THREE.Vector3(cx,cy,cz),q:new THREE.Quaternion(),vel:new THREE.Vector3(),w:new THREE.Vector3(),
   mode,theta:0,omega:0,pivot:null,axis:null,age:0},opts);
- if(mapId==='city3')carryPanes(c);
+ if(style3())carryPanes(c);
  chunks.push(c);return c;
 }
 function updChunks(dt){
@@ -8764,9 +8791,9 @@ function updChase(dt){
   }}
 }
 function chaseVisual(){if(scatterT>0)boar.visible=tor.visible=false;else if(invulnT>0&&Math.sin(clock*30)<0){boar.visible=false;}}
-// W Aurorze parter i trzy piętra mają łącznie 12 jednostek wysokości.
+// W stylu 3.0 parter i trzy piętra mają łącznie 12 jednostek wysokości.
 function facadeReach(normal){
- if(mapId!=='city3')return normal;
+ if(!style3())return normal;
  const growth=Math.min(1,Math.max(0,(P.scale-1)/(mode==='dzik'?2.5:TORNADO_SCALE_MAX-1)));
  return normal+(12-normal)*growth;
 }
@@ -8788,7 +8815,7 @@ function updPlayer(dt){
  const fx=Math.sin(P.dir),fz=Math.cos(P.dir);
  if(mode==='dzik'){
   const r=(0.55*P.scale+0.3)*upgradeRange,hmax=1.05*P.scale+0.2,wall=facadeReach(hmax),hx=P.x+fx*0.65*P.scale,hz=P.z+fz*0.65*P.scale;let blocked=null,blockedVoxel=-1;const hits=[],tough=[];ramT-=dt;toughHintT-=dt;
-  if(P.spd>1.2||(mapId==='city3'&&mag>.1&&P.spd>.1))query(hx,hz,r,i=>{const dx=vx[i]-hx,dz=vz[i]-hz;if(dx*dx+dz*dz>r*r)return;const o=objs[vobj[i]];if(vy[i]>(o.facade?wall:hmax))return;if(!o.facade&&P.spd<=1.2)return;if(o.minLevel>P.level){blocked=o;blockedVoxel=i;tough.push(i);return;}hits.push(i);});
+  if(P.spd>1.2||(style3()&&mag>.1&&P.spd>.1))query(hx,hz,r,i=>{const dx=vx[i]-hx,dz=vz[i]-hz;if(dx*dx+dz*dz>r*r)return;const o=objs[vobj[i]];if(vy[i]>(o.facade?wall:hmax))return;if(!o.facade&&P.spd<=1.2)return;if(o.minLevel>P.level){blocked=o;blockedVoxel=i;tough.push(i);return;}hits.push(i);});
   for(const i of hits){const dx=vx[i]-P.x,dz=vz[i]-P.z,d=Math.hypot(dx,dz)||1,sp=2.5+P.spd*0.7;boarImpact(i);breakV(i,fx*sp+dx/d*2.5+(Math.random()-0.5)*2,2+Math.random()*5+P.spd*0.3,fz*sp+dz/d*2.5+(Math.random()-0.5)*2,true);}
   if(blocked){
    if(ramT<=0){ramT=0.28;const pw=P.dash>0?0.95:0.4,spF=1;
@@ -10256,7 +10283,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1214222440';
+const BUILD='1214223522';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;

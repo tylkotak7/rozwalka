@@ -398,3 +398,25 @@ Lokalny mnożnik EXP to 1,25. Zdobyte doświadczenie przechodzi na pasek w tempi
 ## Claude: bez zwalniania postaci (v123)
 - Slow-mo po trafieniu budynku najwyżej co 2,5 s; postać ignoruje slow-mo (poza filmikami zawaleń).
 - Limit kroku czasu 0,05 s: gra nie zwalnia przy 20–30 FPS.
+
+## Claude: Styl 3.0 – wspólny silnik dla wszystkich map (v124)
+Silnik Miasta 3.0 nie jest już przypięty do `city3`. Każda mapa włącza styl 3.0, rejestrując zestaw w `STYLE3_KITS[mapId]`
+(obok `STYLE3_KITS.city3` w index.html). Wtedy automatycznie działa: kruszenie elewacji (`chipPane`), odsłanianie klocków
+(`exposeCity`), przewracanie budynków razem z modelami (`carryPanes`), trafienia do 12 j. wysokości (`facadeReach`)
+i Dzik niszczący bez szarży. `style3()` mówi, czy bieżąca mapa ma zestaw.
+
+Zestaw (dla Codexa – tylko grafika, mechanika jest w silniku):
+```js
+STYLE3_KITS.nowyjork={
+ car:col=>taxiModel(col),            // opcjonalnie: szczegółowe auto ruchu ulicznego
+ fit(o,api){                          // wywoływane dla każdego obiektu mapy po zbudowaniu klocków
+  if(budynek) api.floors(o,{x,z,floors,make:j=>({mesh,width,face})}); // piętro j = 3 j. wysokości, model na środku x,z
+  else if(rekwizyt) api.model(o,mesh,x,z);                           // znika w całości przy pierwszym trafieniu
+  else if(auto/drzewo) api.prop(o,mesh,x,z,isTree,i=>kolorOdłamka);  // kruszony lokalnie
+ }
+};
+```
+- Model piętra/rekwizytu musi pokrywać te same klocki, które budowniczy mapy postawił dla obiektu `o` (klocki pod modelem są ukrywane).
+- `width` = połowa szerokości piętra w klockach×2 (jak w `cityFloor`), `face` = strona fasady z daszkiem/balkonami (0 = brak).
+- Wszystkie kopie tej samej geometrii idą jednym draw callem – używaj wspólnych geometrii (cache jak `auroraModels`).
+- Rzeczy tylko dla wyglądu Aurory (niebo, obrzeża `cityRing`, szyld, muzyka) zostały przypięte do `city3`; nowa mapa daje własne.
