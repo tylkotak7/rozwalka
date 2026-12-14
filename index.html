@@ -4505,9 +4505,11 @@ function setupLiner(){
   for(let n=0;n<LINER_END;n++){
    const z=sign*(n+.5),b=beamAt(z);
    g.fillStyle='#eed19a';g.fillRect(-b,z-.5,b*2,1.1);
-   piece(0,-3.9,z,b*2,7.76,1,0xf5f2df);
-   piece(0,-5.7,z,b*2+.14,2.4,1,0x102e52);
-   piece(0,-4.42,z,b*2+.16,.26,1,0xe94332);
+   // Kadłub jak u dużego liniowca: czarna burta, czerwony pas przy wodzie, nad nią białe pokłady z balkonami.
+   piece(0,-5.3,z,b*2,10.4,1,0x14171d);
+   piece(0,-6.05,z,b*2+.14,.9,1,0xb81f2a);
+   piece(0,-1.56,z,b*2+.08,2.9,1,0xfafaf3);
+   piece(0,-2.95,z,b*2+.1,.1,1,0xd9dde3);
    piece(0,-.045,z,b*2-.5,.09,.976,[0xd9a16c,0xe7b47a,0xe1ad76,0xeabd89,0xe4ac73][n%5]);
    for(const s of [-1,1]){
     piece(s*(b-.2),.2,z,.36,.44,1,0xfffcde);
@@ -4517,7 +4519,10 @@ function setupLiner(){
      const a=k*Math.PI/6;
      piece(s*(b-.48),.82+.48*Math.sin(a),z+.48*Math.cos(a),.24,.26,.26,k%3?0xff5322:0xffffff);
     }
-    for(const y of [-1.1,-2.9])piece(s*b,y,z,.06,.74,.85,n%4?0x154067:0xffca67);
+    // Trzy rzędy balkonów (ciemne szyby z białymi przegrodami) i bulaje na czarnej burcie.
+    for(const y of [-.55,-1.4,-2.25])piece(s*(b+.04),y,z,.06,.46,.78,(n*7+Math.round(y*4))%11?0x2b3d5a:0xffd890);
+    for(const y of [-.86,-1.71,-2.56])piece(s*(b+.07),y,z,.08,.06,1,0xffffff);
+    if(n%2)for(const y of [-3.6,-4.5])piece(s*(b+.02),y,z,.06,.24,.3,0xffe2a0);
     if(b>7)piece(s*2.35,.014,z,.12,.02,1,0xfff6cf);
    }
   }
@@ -4527,7 +4532,7 @@ function setupLiner(){
   piece(0,.85,sign*E,2*endWidth,.13,.18,0xffffff);
   for(let n=-Math.floor(endWidth)+1;n<endWidth;n++){
    if(n%2===0)piece(n,.59,sign*E,.13,.66,.13,0xffffff);
-   for(const y of [-1.1,-2.9])piece(n,y,sign*LINER_END,.8,.69,.07,n%4?0x164164:0xffc252);
+   for(const y of [-.55,-1.4,-2.25])piece(n,y,sign*LINER_END,.78,.46,.07,n%5?0x2b3d5a:0xffd890);
   }
   for(const [x,z,w,d] of linerPools)if(z*sign>0){
    g.fillStyle='#14bded';g.fillRect(x-w/2,z-d/2,w,d);
@@ -4634,8 +4639,9 @@ function buildLiner(){
    for(let i=0;i<20;i++)for(let k=0;k<16;k++){
     if(!i||i===19||!k||k===15)for(let j=0;j<h;j++){
      if(k===15&&i>7&&i<12&&j<5)continue;
-     const pane=j%6>1&&i%5!==0&&k%5!==1;
-     v(i,j,k,pane?0x389dbe:j%6===1?blue:white,pane?GLASS:METAL);
+     const pane=name==='Apartament'?(j%3===1&&i%2===0&&k%2===0):(j%6>1&&i%5!==0&&k%5!==1);
+     const rail=name==='Apartament'&&j%3===0&&j>0;
+     v(i,j,k,pane?(name==='Apartament'?0x2b3d5a:0x389dbe):rail?0xe8edf2:j%6===1&&name!=='Apartament'?blue:white,pane?GLASS:METAL);
     }
     v(i,h,k,!i||i===19||!k||k===15?gold:white);
     if(k===15)v(i,h-2,k+1,i%4<2?red:white);
@@ -4653,21 +4659,24 @@ function buildLiner(){
   }
   const stack=item('Komin',5,s*9-2,-39,4.5,4.5);
   for(let i=0;i<9;i++)for(let k=0;k<9;k++){
-   const d=Math.hypot(i-4,k-4);if(d>4.6||d<3.45)continue;
-   for(let j=0;j<30;j++)stack(i,j,k,j>25?blue:j>15&&j<20?white:red);
+   const d=Math.hypot((i-4)*1.12,k-4);if(d>4.6||d<3.45)continue;
+   for(let j=0;j<30;j++)stack(i,j,k,j>25||j===22||j===23?0x14171d:0xc8102e);
   }
  }
- const bridge=item('Mostek',6,-7,-45,14,5);
- for(let i=0;i<28;i++)for(let k=0;k<10;k++){
-  if(!i||i===27||!k||k===9)for(let j=0;j<15;j++){
+ const bridge=item('Mostek',6,-10,-45,20,5);
+ for(let i=0;i<40;i++)for(let k=0;k<10;k++){
+  if(!i||i===39||!k||k===9)for(let j=0;j<15;j++){
    const pane=j%7>=3&&i%5!==0;
-   bridge(i,j,k,pane?0x146794:j%7===1?blue:white,pane?GLASS:METAL);
+   bridge(i,j,k,pane?0x146794:j%7===1?0x14171d:white,pane?GLASS:METAL);
   }
-  bridge(i,15,k,white);if(k===9)bridge(i,15,10,red);
+  bridge(i,15,k,white);if(k===9)bridge(i,15,10,0x14171d);
  }
- for(let y=16;y<29;y++)bridge(14,y,5,blue);
- for(let i=8;i<21;i++)if(i!==14)bridge(i,23,5,white);
- for(let y=25;y<29;y++)for(let i=15;i<22;i++)bridge(i,y,5,y>26?white:red);
+ // Skrzydła mostka wystające nad burty.
+ for(const[a,b]of[[-5,0],[40,45]])for(let i=a;i<b;i++)for(let k=2;k<8;k++){bridge(i,11,k,white);bridge(i,14,k,white);if(k===2||k===7||i===a||i===b-1)for(let j=12;j<14;j++)bridge(i,j,k,0x146794,GLASS);}
+ for(let y=16;y<29;y++)bridge(20,y,5,white);
+ for(let i=14;i<27;i++)if(i!==20)bridge(i,23,5,white);
+ for(let y=25;y<29;y++)for(let i=21;i<26;i++)bridge(i,y,5,y>26?white:0xc8102e);
+ for(const cx of[8,32])for(let i=-1;i<=1;i++)for(let k=-1;k<=1;k++)for(let j=16;j<19;j++)if(Math.abs(i)+Math.abs(k)+(j===18?1:0)<=2)bridge(cx+i,j,5+k,0xf4f6f8);
  const heli=item('Śmigłowiec',4,-1.5,-52,3,0);
  for(let i=0;i<6;i++)for(let k=0;k<9;k++)for(let j=0;j<6;j++){
   if(j===0&&i!==1&&i!==4)continue;
@@ -9044,7 +9053,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1214010445';
+const BUILD='1214010926';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
