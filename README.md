@@ -424,3 +424,32 @@ STYLE3_KITS.nowyjork={
 ## Claude: Nowy Jork po PR 79 (v126)
 - Kwartały Times Square bez dopychanych biurowców/delikatesów; w reszcie 2 j. odstępu między biurowcami (freeSpot ma parametr gap), 1,6 j. dla delikatesów.
 - Usunięta budka z hot dogami z czerwonego dywanu teatru (zostaje 6, misja wymaga 4).
+
+## Claude: Zakopane 3.0 – przygotowanie dla Codexa (v127)
+Stan mapy (pomiar w grze, jeden losowy układ; voxel = 0,5 j., wymiary w j.: szer. × głęb. × wys.):
+
+| Obiekt | szt. | wymiary | poziom | uwagi |
+|---|---|---|---|---|
+| Chata góralska | 10 | 6,5 × 5 × 8,8 | 3 | drewno + kamienny parter, stromy dach, **śnieg na dachu = osobne voxele `o.snowRoof`** (zsuwa się, `updRoofSnow`) |
+| Pensjonat | 3 | 8 × 5 × 6,8 | 4 | drewno + cegła |
+| Stacja kolejki | 1 | 8 × 5 × 4,2 | 4 | misja |
+| Wagonik kolejki | 1 | 2 × 6 × 3,8 | 3 | misja |
+| Trybuna | 3 | 7 × 4 × 2,2 | 4 | misja (2) |
+| Wieża sędziowska | 1 | 3 × 3 × 11,2 | 5 | misja |
+| Wielka Krokiew | 1 | 6 × 26,5 × 22,8 | 6 | **zostaje voxelowa** – finał, rozbieg do skoku (`jumpReady`, `toppleAt`) |
+| Świerk | 21 stałych + do 45 losowych | 3,5 × 3,5 × 6,2 | 1 | zagajniki losowane co grę |
+| Choinka | 1 | 5 × 5 × 10,8 | 2 | misja, bombki = szkło |
+| Stragan z oscypkami | 8 | 1,5 × 3 × 2,8 | 1 | misja (3) |
+| Bałwan | 7 | 1,5 × 1,5 × 2,8 | 1 | misja (3) |
+| Auto | 3 | 4 × 4 × 2,2 | 2 | |
+| Budka / Szyld / Sanki / Ławka / Luneta / Barierka / Latarnia | 3/8/3/2/2/3/27 | małe | 1–2 | |
+
+Budżet stylu 3.0: piętra (po 3 j.) ≈ chaty 3 × 10 + pensjonaty 3 × 3 + stacja 2 ≈ 41 z 81. Lokalnie kruszone modele:
+świerki ≤ 66 (losowe zagajniki ograniczone do 45 w v127) + choinka, auta, sanki, bałwany, stragany, budki ≈ 91 z 105.
+
+Wymagania od strony rozgrywki:
+- Nazwy obiektów i `minLevel` bez zmian (misje `MISSIONS_ZAK`, samouczek startuje na tej mapie).
+- Budynek z modelem pięter musi dostać `o.facade` (jak w `nyFacade`) – inaczej nie działa zasięg trafień do 12 j.
+- Śnieg na dachach chat: zostawić voxele `o.snowRoof` widoczne nad modelem albo dać mi znać, przepnę zsuwanie śniegu na model.
+- Skocznia, rozbieg i trybuny skoku zostają voxelowe; mogą dostać tylko dekoracje obok.
+- Obrzeża: góry/Giewont w tle i las – dekoracja bez kolizji (`background`).
