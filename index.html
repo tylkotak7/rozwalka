@@ -5630,7 +5630,7 @@ function avenueProp(name){
  });
 }
 // Jedna kolumna 0,5 × 0,5 m na piksel. Sześć bitów odpowiada wysokościom w obrębie piętra.
-const paneCuts=new THREE.DataTexture(new Uint8Array(256*256),256,256,THREE.RedFormat);
+const paneCuts=new THREE.DataTexture(new Uint8Array(256*384),256,384,THREE.RedFormat);
 let floorSurface,floorDepth;
 function cutShader(shader){
  shader.uniforms.paneCuts={value:paneCuts};
@@ -5645,9 +5645,15 @@ function cutShader(shader){
   if(tileInfo.w!=0.&&outward>.48){
    cell.y=sign(tileInfo.w)*(tileInfo.z+.5+(abs(tileInfo.w)>1.5?min(floor(outward),2.):0.))-.5;
   }
-  float bits=floor(texture2D(paneCuts,(tileInfo.xy+cell+.5)/256.).r*255.+.5);
   float level=clamp(floor(localPane.y*2.),0.,5.);
-  if(abs(tileInfo.w)>1.5&&outward>.48)level=4.;
+  if(tileInfo.y>=256.){
+   // Osobne pola na dolną i górną część drzewa.
+   float row=clamp(floor(localPane.y*2.),0.,11.);
+   cell=clamp(floor(localPane.xz*2.+tileInfo.w),vec2(-5.),vec2(4.));
+   cell.y+=12.*floor(row/6.);
+   level=mod(row,6.);
+  }else if(abs(tileInfo.w)>1.5&&outward>.48)level=4.;
+  float bits=floor(texture2D(paneCuts,(tileInfo.xy+cell+.5)/vec2(256.,384.)).r*255.+.5);
   if(mod(floor(bits/exp2(level)),2.)>.5)discard;`);
 }
 function setupPanes(pool,skins){
@@ -5663,18 +5669,25 @@ function setupPanes(pool,skins){
 function chipPane(s,i){
  const [u,v,r]=s.tile,m=s.matrix.elements;
  const cell=d=>Math.max(-r,Math.min(r-1,Math.floor(d*2)));
- const offset=(v+Math.floor((vz[i]-m[14])*2))*256+u+cell(vx[i]-m[12]);
- paneCuts.image.data[offset]|=1<<Math.floor((vy[i]-m[13])*2);
+ const dx=vx[i]-m[12],dz=vz[i]-m[14];
+ let row=Math.floor((vy[i]-m[13])*2),x=cell(dx),z=Math.floor(dz*2);
+ if(s.prop){
+  row=Math.min(row,11);
+  x=Math.floor(2*(dx*m[0]+dz*m[2])+s.tile[3]);
+  z=Math.floor(2*(dx*m[8]+dz*m[10])+s.tile[3])+12*Math.floor(row/6);
+ }
+ paneCuts.image.data[(v+z)*256+u+x]|=1<<(row%6);
  paneCuts.needsUpdate=true;
  if(--s.left===0){
   s.visible=false;s.pool.setMatrixAt(s.index,ZERO);s.pool.instanceMatrix.needsUpdate=true;
  }
 }
 // Zachowaj model odrywającego się piętra. Drobne odłamki korzystają z normalnej fizyki klocków.
+function cityPiece(o,i){return o.skin?.prop?o.skin:o.skins?.[Math.floor(vy[i]/3)];}
 function carryPanes(c){
  const counts=new Map();
  for(const i of c.ids){
-  const o=objs[vobj[i]],s=o.skins?.[Math.floor(vy[i]/3)];
+  const o=objs[vobj[i]],s=cityPiece(o,i);
   if(s)counts.set(s,(counts.get(s)||0)+1);
   else if(o.skin)exposeCity(o,i);
  }
@@ -5683,19 +5696,19 @@ function carryPanes(c){
   s.moving=c;(c.panes??=[]).push(s);
  }
  for(const i of c.ids){
-  const s=objs[vobj[i]].skins?.[Math.floor(vy[i]/3)];
+  const s=cityPiece(objs[vobj[i]],i);
   if(s&&s.moving!==c)chipPane(s,i);
  }
 }
 function movingPane(c,i){
  if(!c.panes)return;
- const s=objs[vobj[i]].skins?.[Math.floor(vy[i]/3)];
+ const s=cityPiece(objs[vobj[i]],i);
  if(s?.moving===c)return s;
 }
 function movePanes(c){
  for(const s of c.panes)if(s.visible){
   vT.setFromMatrixPosition(s.matrix).sub(c.com0).applyQuaternion(c.q).add(c.pos);
-  s.pool.setMatrixAt(s.index,M.compose(vT,c.q,ONE));s.pool.instanceMatrix.needsUpdate=true;
+  s.pool.setMatrixAt(s.index,M.compose(vT,s.prop?qT.copy(c.q).multiply(s.rotation):c.q,ONE));s.pool.instanceMatrix.needsUpdate=true;
  }
 }
 function fitAurora(){
@@ -5707,7 +5720,7 @@ function fitAurora(){
  }
  if(mapId!=='city3')return;
  paneCuts.image.data.fill(0);paneCuts.needsUpdate=true;
- let tile=0;
+ let tile=0,propIndex=0;
  const batches=new Map();
  function attachModel(mesh,x,y,z,ids){
   mesh.position.set(x,y,z);mesh.updateMatrix();
@@ -5735,7 +5748,16 @@ function fitAurora(){
   }else if(o.name==='Drzewo'||o.name==='Auto'){
    const tree=o.name==='Drzewo',mesh=tree?avenueTree(o.id%3):sedan(vcol[o.ids.find(i=>vy[i]===.75&&Math.abs(vz[i]-o.cz)<1.6&&Math.abs(vx[i]-o.cx)<1.6)]||0xc04830);
    if(!tree&&o.x1-o.x0>o.z1-o.z0)mesh.rotation.y=Math.PI/2;
-   o.skin=attachModel(mesh,o.cx,0,o.cz,o.ids);
+   const trunk=o.ids[0];
+   const s=o.skin=attachModel(mesh,tree?vx[trunk]:o.cx,0,tree?vz[trunk]:o.cz,o.ids);
+   s.prop=true;s.rotation=mesh.quaternion.clone();s.left=o.ids.length;
+   s.tile=[6+12*(propIndex%21),262+24*Math.floor(propIndex/21),5,tree ? .5:0];
+   propIndex++;
+   for(const i of o.ids){
+    const tint=tree?(vmat[i]===WOOD?0x674832:vy[i]<4?0x437239:vy[i]<5?0x568831:vy[i]<6?0x76a441:0x93b34a)
+     :vmat[i]===GLASS?0x395166:vy[i]<.5?0x181b20:vcol[i];
+    stat.setColorAt(i,tc.setHex(tint).multiplyScalar(tree ? .82:1));
+   }
   }
  }
  // Jeden draw call dla każdego typu, niezależnie od liczby kopii.
@@ -5759,6 +5781,78 @@ function exposeCity(o,i){
  for(const j of skin.ids)if(alive[j])stat.setMatrixAt(j,M.makeTranslation(vx[j],vy[j],vz[j]));
  statDirty=true;
 }
+// Poza granicą gry tylko dekoracje, bez kolizji i punktów.
+const classicRing=new THREE.Group(),cityRing=new THREE.Group();
+district.add(classicRing,cityRing);
+function outskirts(){
+ if(cityRing.children.length)return;
+ const pose=new THREE.Object3D(),color=new THREE.Color();
+ function batch(geometry,material,list){
+  const mesh=new THREE.InstancedMesh(geometry,material,list.length);
+  list.forEach(([x,y,z,w,h,d,c],i)=>{
+   pose.position.set(x,y,z);pose.scale.set(w,h,d);pose.updateMatrix();
+   mesh.setMatrixAt(i,pose.matrix);if(c!=null)mesh.setColorAt(i,color.setHex(c));
+  });
+  mesh.receiveShadow=true;cityRing.add(mesh);
+ }
+ const blocks=[],trees=[],towers=[[],[],[]];
+ const slab=(x,z,w,d,c,y=.03)=>blocks.push([x,y,z,w,.025,d,c]);
+ for(const s of [-1,1]){
+  slab(0,s*79,210,50,0xbab5a8,.005);slab(s*79,0,50,108,0xbab5a8,.005);
+  for(const a of [-78,-52,-26,0,26,52,78])for(const ns of [true,false]){
+   const start=Math.abs(a)>54?0:54,len=104-start,mid=s*(104+start)/2;
+   const road=(u,v,w,d,c,y)=>ns?slab(a+u,v,w,d,c,y):slab(v,a+u,d,w,c,y);
+   road(0,mid,9,len,0x444953,ns?.04:.045);
+   for(let j=start+2;j<104;j+=3)if(Math.abs((j+13)%26-13)>5){
+    road(0,s*j,.15,1.55,0xffb837,.065);
+    for(const k of [-1,1])road(k*4.12,s*j,.1,3,0xe9e5d8,.065);
+   }
+  }
+ }
+ for(let ix=-7;ix<=7;ix+=2)for(let iz=-7;iz<=7;iz+=2){
+  if(Math.max(Math.abs(ix),Math.abs(iz))<5)continue;
+  const x=ix*13,z=iz*13,k=(ix+9)*19+(iz+8)*7;
+  const floors=2+k%6,w=7+k%3,h=3*floors;
+  towers[k%3].push([x,h/2,z,w,h,8]);
+  blocks.push([x,h+.16,z,w+.28,.32,8.28,0x374151],[x+1,h+.8,z-1,3,1.3,2,0x828b91]);
+  slab(x,z+6.6,13,2.4,0x6f934d,.055);
+  for(const dx of [-5,0,5])trees.push([x+dx,.05,z+6.6,.89,.73+Math.abs(dx)*.038,.89]);
+  trees.push([x-6,.05,z-3,.93,.91,.93]);
+ }
+ // Ostatni rząd zamyka perspektywę na końcach alei.
+ for(const side of [-1,1])for(const ns of [true,false]){
+  slab(ns?0:side*113,ns?side*113:0,ns?244:18,ns?18:208,0x737e62,.01);
+  for(let n=-8;n<=8;n++){
+   const x=ns?n*13:side*113,z=ns?side*113:n*13,h=10+Math.abs(n*31+side*7)%17;
+   towers[(n+9)%3].push([x,h/2,z,11,h,11]);
+   blocks.push([x,h+.2,z,11.3,.4,11.3,0x354153]);
+   trees.push([ns?x-4:side*106,.04,ns?side*106:z-4,1,1,1]);
+  }
+ }
+ batch(new THREE.BoxGeometry(),new THREE.MeshLambertMaterial(),blocks);
+ batch(avenueTree(1).geometry,cityMaterial(),trees);
+ towers.forEach((list,k)=>{
+  const tile=document.createElement('canvas');tile.width=256;tile.height=384;
+  const g=tile.getContext('2d');
+  g.fillStyle=['#354353','#a06048','#c1b6a4'][k];g.fillRect(0,0,256,384);
+  for(let j=0;j<4;j++){
+   const y=j*96;
+   g.fillStyle='#28313c';g.fillRect(0,y,256,7);
+   for(let i=0;i<5;i++){
+    const x=i*51+4,w=k===0?47:38;
+    g.fillStyle='#1b2832';g.fillRect(x,y+13,w,72);
+    const sky=g.createLinearGradient(0,y+16,0,y+80);
+    sky.addColorStop(0,'#9bbccc');sky.addColorStop(1,'#213e55');
+    g.fillStyle=(j*5+i+k)%13===2?'#fbd794':sky;
+    g.fillRect(x+3,y+16,w-6,64);
+    g.fillStyle='#36444d';g.fillRect(x,y+37,w,3);
+    g.fillStyle='#b9babc';g.fillRect(x,y+84,w,3);
+   }
+  }
+  const map=new THREE.CanvasTexture(tile);map.colorSpace=THREE.SRGBColorSpace;
+  batch(new THREE.BoxGeometry(),new THREE.MeshLambertMaterial({map}),list);
+ });
+}
 function districtGround(){
  if(district.userData.ready)return;
  district.userData.ready=true;
@@ -5781,10 +5875,12 @@ function districtGround(){
  const stripes=new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshLambertMaterial(),lines.length);
  lines.forEach(([x,z,w,d,c],i)=>{stripes.setMatrixAt(i,new THREE.Matrix4().makeScale(w,.01,d).setPosition(x,.033,z));stripes.setColorAt(i,new THREE.Color(c));});
  district.add(stripes);groundTarget=prev;
- decorRing(district,{seed:94,noRoads:true,r:4,houses:175,trees:60,treeH:5,walls:[0x657484,0x89959f,0x967f70],roofs:[0x404550],leaves:[0x427844],hedge:0x416343,tall:true});
+ decorRing(classicRing,{seed:94,noRoads:true,r:4,houses:175,trees:60,treeH:5,walls:[0x657484,0x89959f,0x967f70],roofs:[0x404550],leaves:[0x427844],hedge:0x416343,tall:true});
 }
 function buildDistrict(){
  districtGround();
+ cityRing.visible=mapId==='city3';classicRing.visible=!cityRing.visible;
+ if(cityRing.visible)outskirts();
  let signIndex=0;
  function marquee(o,x,z,text,color){
   let sign=districtSigns[signIndex++];
@@ -7804,10 +7900,11 @@ function smashCar(c){
  if(mapId==='port'||isDemo()){const p=c.mesh.position;queueBoom(p.x,0.8,p.z,3.6,10,0.15);}
  c.dead=8;c.mesh.visible=false;const p=c.mesh.position,col=c.mesh.userData.col;
  for(let n=0;n<40;n++){const lx=(Math.random()-0.5)*1.8,ly=0.2+Math.random()*1.2,lz=(Math.random()-0.5)*3.6;
-  const color=ly>0.85?(Math.random()<0.5?0x9fd3ef:col):(ly<0.35&&Math.random()<0.4?0x1e1e1e:col);
+  const glass=mapId==='city3'?0x395166:0x9fd3ef;
+  const color=ly>0.85?(Math.random()<0.5?glass:col):(ly<0.35&&Math.random()<0.4?0x1e1e1e:col);
   const a=c.mesh.rotation.y,wx=p.x+lx*Math.cos(a)+lz*Math.sin(a),wz=p.z-lx*Math.sin(a)+lz*Math.cos(a);
   const dx=wx-P.x,dz=wz-P.z,d=Math.hypot(dx,dz)||1;
-  spawnRaw(wx,ly,wz,color,color===0x9fd3ef?GLASS:METAL,dx/d*5+Math.sin(P.dir)*P.spd*0.5,3+Math.random()*5,dz/d*5+Math.cos(P.dir)*P.spd*0.5);
+  spawnRaw(wx,ly,wz,color,color===glass?GLASS:METAL,dx/d*5+Math.sin(P.dir)*P.spd*0.5,3+Math.random()*5,dz/d*5+Math.cos(P.dir)*P.spd*0.5);
   if(n%5===0)grabOrbit((dHead+DN-1)%DN);}
  combo++;if(combo>maxCombo)maxCombo=combo;comboT=2.5;const g=600*(1+Math.min(combo,20)*0.15);score+=g;earnGrowth(60);destroyed++;destroyedBy['Auto']=(destroyedBy['Auto']||0)+1;
  popup('+'+Math.round(g)+' Auto',p.x,2.5,p.z,'gold');dustBurst(p.x,0.3,p.z,METAL,24,1.6,true);materialSound(METAL);materialSound(GLASS);thump();shake=Math.max(shake,0.8);haptic(90);
@@ -8664,6 +8761,12 @@ function updChase(dt){
   }}
 }
 function chaseVisual(){if(scatterT>0)boar.visible=tor.visible=false;else if(invulnT>0&&Math.sin(clock*30)<0){boar.visible=false;}}
+// W Aurorze parter i trzy piętra mają łącznie 12 jednostek wysokości.
+function facadeReach(normal){
+ if(mapId!=='city3')return normal;
+ const growth=Math.min(1,Math.max(0,(P.scale-1)/(mode==='dzik'?2.5:TORNADO_SCALE_MAX-1)));
+ return normal+(12-normal)*growth;
+}
 function updPlayer(dt){
  jumpCd=Math.max(0,jumpCd-dt);
  if(scatterT>0){P.spd=0;return;}
@@ -8681,8 +8784,8 @@ function updPlayer(dt){
  P.scale+=(growthTarget()-P.scale)*Math.min(1,dt*3);
  const fx=Math.sin(P.dir),fz=Math.cos(P.dir);
  if(mode==='dzik'){
-  const r=(0.55*P.scale+0.3)*upgradeRange,hmax=1.05*P.scale+0.2,hx=P.x+fx*0.65*P.scale,hz=P.z+fz*0.65*P.scale;let blocked=null,blockedVoxel=-1;const hits=[],tough=[];ramT-=dt;toughHintT-=dt;
-  if(P.spd>1.2)query(hx,hz,r,i=>{const dx=vx[i]-hx,dz=vz[i]-hz;if(dx*dx+dz*dz>r*r||vy[i]>hmax)return;const o=objs[vobj[i]];if(o.minLevel>P.level){blocked=o;blockedVoxel=i;tough.push(i);return;}hits.push(i);});
+  const r=(0.55*P.scale+0.3)*upgradeRange,hmax=1.05*P.scale+0.2,wall=facadeReach(hmax),hx=P.x+fx*0.65*P.scale,hz=P.z+fz*0.65*P.scale;let blocked=null,blockedVoxel=-1;const hits=[],tough=[];ramT-=dt;toughHintT-=dt;
+  if(P.spd>1.2||(mapId==='city3'&&mag>.1&&P.spd>.1))query(hx,hz,r,i=>{const dx=vx[i]-hx,dz=vz[i]-hz;if(dx*dx+dz*dz>r*r)return;const o=objs[vobj[i]];if(vy[i]>(o.facade?wall:hmax))return;if(!o.facade&&P.spd<=1.2)return;if(o.minLevel>P.level){blocked=o;blockedVoxel=i;tough.push(i);return;}hits.push(i);});
   for(const i of hits){const dx=vx[i]-P.x,dz=vz[i]-P.z,d=Math.hypot(dx,dz)||1,sp=2.5+P.spd*0.7;boarImpact(i);breakV(i,fx*sp+dx/d*2.5+(Math.random()-0.5)*2,2+Math.random()*5+P.spd*0.3,fz*sp+dz/d*2.5+(Math.random()-0.5)*2,true);}
   if(blocked){
    if(ramT<=0){ramT=0.28;const pw=P.dash>0?0.95:0.4,spF=1;
@@ -8693,8 +8796,8 @@ function updPlayer(dt){
   const rr=r*1.5;if(P.spd>1)for(let i=0;i<deb.count;i++){if(dsize[i]===0||dpy[i]>hmax||clock-dkick[i]<0.45)continue;const dx=dpx[i]-hx,dz=dpz[i]-hz;if(dx*dx+dz*dz<rr*rr){const ms=materials[dmat[i]].mass,kh=Math.pow(1/ms,0.55),pw=P.dash>0?1.25:0.8;dkick[i]=clock;dsl[i]=0;dvx[i]=(fx*P.spd*0.55*pw+dx*1.4)*kh;dvz[i]=(fz*P.spd*0.55*pw+dz*1.4)*kh;dvy[i]=Math.max(dvy[i],(1.5+Math.random()*2.5)*pw/Math.sqrt(ms));dwx[i]=(Math.random()-0.5)*10;dwy[i]=(Math.random()-0.5)*10;}}
   if(P.spd>1){let nw=0;queryRubble(hx,hz,rr,q=>{if(nw>30||rby[q]>hmax)return;nw++;const dx=rbx[q]-hx,dz=rbz[q]-hz,ms=materials[rbm[q]].mass,kh=Math.pow(1/ms,0.55),pw=P.dash>0?1.25:0.8;wakeRubble(q,(fx*P.spd*0.55*pw+dx*1.4)*kh,(1.5+Math.random()*2.5)*pw/Math.sqrt(ms),(fz*P.spd*0.55*pw+dz*1.4)*kh);});}
  }else{
-  const r=(0.7+P.scale*0.65*(P.dash>0?1.4:1))*upgradeRange,hmax=2+P.scale*2.5,power=destructionLevel();let weak=null;
-  query(P.x,P.z,r,i=>{const dx=vx[i]-P.x,dz=vz[i]-P.z,d2=dx*dx+dz*dz;if(d2>r*r||vy[i]>hmax)return;const o=objs[vobj[i]];if(o.minLevel>power){weak=o;if(Math.random()<dt*10){const d=Math.sqrt(d2)||0.1;damageVoxel(i,(P.dash>0?0.95:0.22)/Math.pow(o.minLevel-power,1.2),-dz/d*6-dx/d,4+Math.random()*4,dx/d*6-dz/d);}return;}
+  const r=(0.7+P.scale*0.65*(P.dash>0?1.4:1))*upgradeRange,hmax=2+P.scale*2.5,wall=facadeReach(hmax),power=destructionLevel();let weak=null;
+  query(P.x,P.z,r,i=>{const dx=vx[i]-P.x,dz=vz[i]-P.z,d2=dx*dx+dz*dz;if(d2>r*r)return;const o=objs[vobj[i]];if(vy[i]>(o.facade?wall:hmax))return;if(o.minLevel>power){weak=o;if(Math.random()<dt*10){const d=Math.sqrt(d2)||0.1;damageVoxel(i,(P.dash>0?0.95:0.22)/Math.pow(o.minLevel-power,1.2),-dz/d*6-dx/d,4+Math.random()*4,dx/d*6-dz/d);}return;}
    if(Math.random()<dt*10){const d=Math.sqrt(d2)||0.1;breakV(i,-dz/d*6-dx/d,4+Math.random()*4,dx/d*6-dz/d,true);}});
   {let nw=0;queryRubble(P.x,P.z,r*1.6,q=>{if(nw>=(P.dash>0?14:7))return false;nw++;const dx=rbx[q]-P.x,dz=rbz[q]-P.z,d=Math.hypot(dx,dz)||1;wakeRubble(q,-dz/d*5,4+Math.random()*3,dx/d*5);});}
   if(weak&&blockMsgT<=0){toast(P.dash>0?'Wir kruszy twarde obiekty':'Twarde! Użyj wiru');blockMsgT=4;}
