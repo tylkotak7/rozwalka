@@ -8992,7 +8992,7 @@ function explode(b){
  if(b.y<b.r)stampDamage(b.x,b.z,METAL,Math.min(4,b.r*.83),Math.floor(clock*60));
  if(b.y<b.r*.85)strikeGround(b.x,b.z,b.r*b.r*14,b.p);
  if(!b.foe){if(clock-lastBoomT<1.6)chainN++;else chainN=1;lastBoomT=clock;if(chainN>chainMax)chainMax=chainN;}
- if(!b.foe&&chainN>=2){const bonus=200*chainN;score+=bonus;popup('REAKCJA ŁAŃCUCHOWA x'+chainN+'! +'+bonus,b.x,b.y+4,b.z,'red');}
+ if(!b.foe&&chainN>=2&&!(mapId==='rzym'&&pomp.lava)){const bonus=200*chainN;score+=bonus;popup('REAKCJA ŁAŃCUCHOWA x'+chainN+'! +'+bonus,b.x,b.y+4,b.z,'red');}
  xpMul=0.35;if(b.foe)netRemote=true;
  query(b.x,b.z,b.r,i=>{const dx=vx[i]-b.x,dy=vy[i]-b.y,dz=vz[i]-b.z,d=Math.hypot(dx,dy*0.7,dz);if(d>b.r)return;const f=1-d/b.r,l=d||1,gap=Math.max(0,objs[vobj[i]].minLevel-destructionLevel());
   damageVoxel(i,(0.6+f*2.4)/(1+gap*0.6),dx/l*b.p*(0.4+f)+(Math.random()-0.5)*3,3+f*b.p*0.9+Math.random()*3,dz/l*b.p*(0.4+f)+(Math.random()-0.5)*3);});
@@ -9335,7 +9335,7 @@ function missionProg(m){
 const MISSION_TIME=6;let finishT=0,timeBonus=0;
 function resetMissions(){mi=0;mDone=0;finishT=0;timeBonus=0;$('mission').classList.remove('hide');showMission();}
 let demoTotal=1,demoShowT=0;
-function demoPct(){let b=0;for(const o of objs)b+=Math.min(o.broken,o.total);if(mapId==='nevada'&&nev.phase==='moon')return Math.min(100,Math.floor((b+nev.earthBroken)/(demoTotal+nev.earthTotal)*100));return Math.min(100,Math.floor(b/demoTotal*100));}
+function demoPct(){let b=0;for(const o of objs)b+=Math.min(o.broken,o.total);if(mapId==='nevada'&&nev.phase==='moon')return Math.min(100,Math.floor((b+nev.earthBroken)/(demoTotal+nev.earthTotal)*100));if(mapId==='rzym')b-=pomp.lavaBroken;return Math.min(100,Math.floor(b/demoTotal*100));}
 function showMission(){const el=$('mission');
  if(NET.on&&NET.race){const o=NET.opp||{};$('mText').textContent='WYŚCIG: pierwszy do '+RACE_GOAL+'% mapy';$('mProg').textContent='Ty '+demoPct()+'% · '+(o.nick||'Przeciwnik')+' '+(o.pc||0)+'%';el.classList.remove('hide');return;}
  if(NET.on){const o=NET.opp||{};$('mText').textContent='POJEDYNEK: rozwal więcej niż '+(o.nick||'przeciwnik');$('mProg').textContent='Ty '+fmt(score)+' zł · '+(o.nick||'Przeciwnik')+' '+fmt(o.sc||0)+' zł';el.classList.remove('hide');return;}
@@ -9443,6 +9443,7 @@ function collapseEffects(o,x,z){
  }
 }
 let xpMul=1,xpBoost=1;
+let noCredit=false; // np. lawa w Pompejach: niszczy, ale nie daje punktów ani doświadczenia
 function scoreVoxel(i,w=1){
  const o=objs[vobj[i]];o.broken++;
  if(vy[i]<.51&&!inWater(vx[i],vz[i])){
@@ -9450,7 +9451,8 @@ function scoreVoxel(i,w=1){
   if(k>=0){fieldData[k+3]=Math.max(fieldData[k+3],65+(i%7)*7);fieldDirty=true;}
   if(chipBudget>0&&i%7===0)stampDamage(vx[i],vz[i],vmat[i],.67,i);
  }
- if(o.dam)markLeak(o,i);const mine=o.hitBy!=='opp';
+ if(o.dam)markLeak(o,i);if(noCredit)o.lava=true;const mine=o.hitBy!=='opp'&&!o.lava&&!(mapId==='rzym'&&pomp.lava&&o.hitBy!=='me');
+ if(!mine&&mapId==='rzym'&&pomp.lava)pomp.lavaBroken++; // nie liczy się też do % mapy (premia zł)
  if(mine){earnGrowth(w*xpMul*xpBoost,o);if(o.broken===1){combo++;if(combo>maxCombo)maxCombo=combo;}comboT=2.5;
  const g=o.val*(1+Math.min(combo,20)*0.15);score+=g;o.earned+=g;}
  if(o.explode&&!o.exploded&&o.broken>=Math.max(1,o.total*o.explode.at)){o.exploded=true;queueBoom(o.cx,o.cy||1,o.cz,o.explode.r,o.explode.p,0.12+Math.random()*0.22);}
@@ -10016,7 +10018,7 @@ function updModels(dt){
   const crouch=Math.sin(Math.PI*boarFx.crouch/BOAR_WINDUP);
   const sw=Math.sin(clock*P.spd*2.2)*Math.min(1,P.spd/3)*0.7*(1-0.8*brace)*(1-0.6*crouch);
   boar.position.set(P.x,(P.y||0)-(P.jump?0:footDepth)+(P.jump?0:Math.abs(sw)*0.08*P.scale)-(wet?0.42*P.scale:0),P.z);
-  boar.rotation.y=P.dir;boar.scale.setScalar(P.scale);
+  boar.rotation.y=P.dir+suckSpin;boar.scale.setScalar(P.scale*suckK);if(suckK<1)boar.position.y+=suckLift;
   boar.rotation.x=P.jump?(P.jump.ph===1?0.55:P.jump.ph===2?-0.25:0):0;
   boarPose.position.set(0,0.10*brace,-0.34*brace);boarPose.rotation.x=-0.27*brace;
   const oscillation=reducedMotion.matches?0:Math.sin(shakeOff*62)*shakeOff/0.46;
@@ -10045,7 +10047,7 @@ function updModels(dt){
   boarFx.moving=moving;
  }
  if(tv){
-  sweepTerrain();tor.position.set(P.x,-footDepth*.5,P.z);tor.scale.set(P.scale,(3+P.scale*2.6)/5.6,P.scale);
+  sweepTerrain();tor.position.set(P.x,-footDepth*.5+suckLift,P.z);tor.scale.set(P.scale*suckK,(3+P.scale*2.6)/5.6*suckK,P.scale*suckK);
   // Kierunek wyznacza joystick, także po jego puszczeniu zachowujemy ostatni zwrot.
   // Tornado płynnie obraca się w stronę ruchu o pełne 360°, a twarz jedzie razem z nim po obwodzie leja.
   // Gdy twarz jest z tyłu (odwrócona od kamery), chowamy ją, żeby nie prześwitywała przez chmury.
@@ -10583,10 +10585,23 @@ const pomp={t:0,stage:0,ash:0,bombT:0,flow:null,portal:null,escaped:false,pushMs
 const pompFire=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),new THREE.MeshBasicMaterial({color:0xff7a1a,toneMapped:false}),24);pompFire.frustumCulled=false;pompFire.count=0;scene.add(pompFire);
 const pompBombs=[];
 const pompCloud=new THREE.Mesh(new THREE.BoxGeometry(140,16,10),new THREE.MeshBasicMaterial({color:0x5a4a42,transparent:true,opacity:.82,depthWrite:false}));pompCloud.visible=false;scene.add(pompCloud);
+const lavaU={front:{value:-99},time:{value:0}};
+const lavaMesh=new THREE.Mesh(new THREE.PlaneGeometry(132,132,1,1),new THREE.ShaderMaterial({uniforms:lavaU,transparent:true,depthWrite:false,
+ vertexShader:`varying vec2 p;void main(){vec4 w=modelMatrix*vec4(position,1.);p=w.xz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+ fragmentShader:`uniform float front,time;varying vec2 p;
+ float h(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5);}
+ float n(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
+ void main(){float edge=front+1.2*sin(p.x*.35+time*.8)+.8*sin(p.x*.9-time*1.3);if(p.y>edge)discard;
+  float a=n(p*.35+vec2(0.,time*.25))*.6+n(p*1.1-vec2(time*.3,0.))*.4;
+  vec3 crust=vec3(.16,.06,.04),hot=mix(vec3(1.,.32,.04),vec3(1.,.8,.25),smoothstep(.65,.95,a));
+  vec3 col=mix(crust,hot,smoothstep(.42,.6,a));col=mix(col,vec3(1.,.55,.1),smoothstep(edge-2.,edge,p.y)*.7);
+  gl_FragColor=vec4(col,smoothstep(0.,.8,edge-p.y)*.97);}`}));
+lavaMesh.rotation.x=-Math.PI/2;lavaMesh.position.y=.07;lavaMesh.visible=false;lavaMesh.renderOrder=2;scene.add(lavaMesh);
 const pompPortal=new THREE.Group();{const ring=new THREE.Mesh(new THREE.TorusGeometry(2.6,.38,10,40),new THREE.MeshBasicMaterial({color:0x7dff9a,toneMapped:false}));ring.position.y=3;pompPortal.add(ring);
  const disc=new THREE.Mesh(new THREE.CircleGeometry(2.4,32),new THREE.MeshBasicMaterial({color:0x2affa0,transparent:true,opacity:.45,side:THREE.DoubleSide,depthWrite:false,toneMapped:false}));disc.position.y=3;pompPortal.add(disc);pompPortal.userData={ring,disc};}
 pompPortal.visible=false;scene.add(pompPortal);
-function resetPompeii(){if(typeof ashTint!=='undefined')ashTint.style.opacity='0';Object.assign(pomp,{t:0,stage:0,ash:0,bombT:0,flow:null,escaped:false,pushMsg:0});pompBombs.length=0;pompFire.count=0;pompCloud.visible=false;pompPortal.visible=false;pompSmoke(0);}
+let suckK=1,suckSpin=0,suckLift=0;
+function resetPompeii(){if(typeof ashTint!=='undefined')ashTint.style.opacity='0';suckK=1;suckSpin=0;suckLift=0;pompPortal.scale.setScalar(1);if(typeof lavaMesh!=='undefined'){lavaMesh.visible=false;lavaU.front.value=-99;}Object.assign(pomp,{t:0,stage:0,ash:0,bombT:0,flow:null,lava:null,suck:null,escaped:false,pushMsg:0,lavaBroken:0});pompBombs.length=0;pompFire.count=0;pompCloud.visible=false;pompPortal.visible=false;pompSmoke(0);}
 function pompTargetVoxel(){
  for(let tries=0;tries<12;tries++){const o=pick(objs);if(!o||o.done||o.name==='Amfiteatr'||o.total<40)continue;const live=o.ids.filter(i=>alive[i]&&vy[i]>1);if(live.length)return pick(live);}
  return -1;
@@ -10629,10 +10644,27 @@ function updPompeii(dt){
   if(F.z>24){pompCloud.visible=false;pomp.flow=null;}
   else{let budget=quality?50:25;for(const o of objs){if(budget<=0)break;if(o.done||o.name==='Amfiteatr'||o.z1<F.z-1.5||o.z0>F.z)continue;for(const i of o.ids){if(budget<=0)break;if(alive[i]&&vz[i]<F.z&&vz[i]>F.z-1.5&&Math.random()<.35){breakV(i,0,.6,2.5,false);budget--;}}}
    if(P.z<F.z&&P.z>F.z-10&&state==='play'){P.z+=dt*4;if(clock>pomp.pushMsg){pomp.pushMsg=clock+4;toast('Pył cię spycha! Uciekaj!');}}}}
+ // Lawa (od 100 s): rozlewa się z północy, topi wszystko po drodze, ale nie daje punktów.
+ if(t>=100&&state==='play'){
+  if(!pomp.lava){pomp.lava={z:-64};lavaMesh.visible=true;toast('Lawa spływa do miasta!');thump();}
+  const Lv=pomp.lava;Lv.z=Math.min(70,Lv.z+dt*1.6);lavaU.front.value=Lv.z;lavaU.time.value=clock;
+  let budget=quality?60:30;noCredit=true;
+  for(const o of objs){if(budget<=0)break;if(o.done&&o.broken>=o.total||o.z0>Lv.z)continue;
+   for(const i of o.ids){if(budget<=0)break;if(alive[i]&&vz[i]<Lv.z-.5+.8*Math.sin(vx[i]*.7+clock)&&Math.random()<.25){breakV(i,(Math.random()-.5),1.4,(Math.random()-.5),false);budget--;
+    if(quality&&budget%9===0)spawnRaw(vx[i],vy[i],vz[i],0xff6a1a,LIGHT,(Math.random()-.5)*2,2.5,(Math.random()-.5)*2);}}}
+  noCredit=false;
+  if(P.z<Lv.z&&!pomp.suck){P.z=Math.min(Lv.z+.5,P.z+dt*8);if(clock>pomp.pushMsg){pomp.pushMsg=clock+4;toast('Lawa! Uciekaj na południe!');}}
+ }
  const m=MISSIONS[mi];
+ if(pomp.suck){const S=pomp.suck;S.t+=dt;const u=Math.min(1,S.t/1.6),e=u*u*(3-2*u);
+  P.x=S.x+(pompPortal.position.x-S.x)*e;P.z=S.z+(pompPortal.position.z-S.z)*e;P.spd=0;P.dash=0;
+  suckK=Math.max(.02,1-e*.98);suckSpin+=dt*(4+18*e);suckLift=e*2.4;
+  pompPortal.scale.setScalar(1+.35*Math.sin(Math.min(1,S.t/1.6)*Math.PI));pompPortal.userData.disc.material.opacity=.45+.5*e;
+  if(quality&&Math.random()<dt*40)spawnRaw(pompPortal.position.x+(Math.random()-.5)*5,1+Math.random()*4,pompPortal.position.z,0x7dff9a,LIGHT,(pompPortal.position.x-P.x)*.2,.5,(Math.random()-.5));
+  if(S.t>1.6&&!pomp.escaped){pomp.escaped=true;toast('Portal czasu cię wciąga!');ring(990,.12,.3);}}
  if(m&&m.portal){if(!pompPortal.visible){pompPortal.visible=true;pompPortal.position.set(0,0,46);toast('Portal czasu otwarty! Biegnij na południe!');ring(660,.1,.3);}
   pompPortal.userData.ring.rotation.z+=dt*2;pompPortal.userData.disc.material.opacity=.35+.15*Math.sin(clock*6);
-  if(Math.hypot(P.x-pompPortal.position.x,P.z-pompPortal.position.z)<3.2*Math.max(1,P.scale*.6))pomp.escaped=true;}
+  if(!pomp.suck&&Math.hypot(P.x-pompPortal.position.x,P.z-pompPortal.position.z)<3.6*Math.max(1,P.scale*.6)){pomp.suck={t:0,x:P.x,z:P.z};ring(520,.1,.25);}}
 }
 const miniNY=document.createElement('canvas');miniNY.width=miniNY.height=MS;
 {const g=miniNY.getContext('2d'),H=62,m=v=>(v+H)*MS/(2*H),k=MS/(2*H);g.fillStyle='#5a5862';g.fillRect(0,0,MS,MS);
@@ -11843,7 +11875,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1215015915';
+const BUILD='1215022103';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;

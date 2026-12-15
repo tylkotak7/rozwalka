@@ -500,3 +500,5 @@ Mapa `rzym` przerobiona na Pompeje (id bez zmian, nazwa „Pompeje · 79 r.”).
 - Przebieg rundy (`updPompeii`): 25 s trzęsienie (wstrząsy, pęknięcia, padające kolumny), 45 s erupcja (popiół – pogoda `weatherLooks.rzym`, światło i nakładka `#ashTint` przechodzą w pomarańczowo-czarne), 65 s płonące odłamki (`pompBombs` → `queueBoom`), 80 s lawina pyłu z północy (niszczy po drodze, spycha gracza). Ostatnia misja: ucieczka przez portal czasu na południu (`m.portal`).
 - Pościg: rydwany legionistów zamiast radiowozów (`CHASE_LOOK.rzym.chariot`).
 - Misje: 14 (amfory → … → amfiteatr → portal). Bot: Dzik 14/14 w 112 s (poz. 6 w 85 s), Tornado 14/14 w 117 s.
+- (v141) Lawa od 100 s: świecący shader `lavaMesh` rozlewa się z północy (1,6 j/s), topi obiekty po drodze. Zniszczenia lawą i inne zniszczenia środowiska w tej fazie nie dają punktów, XP, combo ani % mapy (`noCredit`, `o.lava`, `pomp.lavaBroken`); misje nadal się liczą, żeby nic się nie zablokowało.
+- (v141) Finał: portal wciąga postać – przez 1,6 s dzik/tornado jest przyciągany do środka, wiruje, unosi się i maleje (`pomp.suck`, `suckK/suckSpin/suckLift`), dopiero potem misja się zalicza.
