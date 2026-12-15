@@ -1147,7 +1147,7 @@ const skyColors={
  morze:{horizon:0xc4e8f8,zenith:0x3584d4,sun:0xfff4d6,hemi:0xbcdcff,ground:0xd9c995,light:0xffeccd,hemiI:1.42,sunI:2.7,dir:[0.45,0.95,0.5],exp:1.0},
  warszawa:{horizon:0x8a5a9a,zenith:0x101838,sun:0xffb070,hemi:0x8a98d8,ground:0x4a4a58,light:0xffa868,hemiI:1.35,sunI:1.6,dir:[0.85,0.38,0.3],exp:1.2,night:0.6},
  krakow:{horizon:0xffae86,zenith:0x4d5f9e,sun:0xffd6a6,hemi:0xaabdeb,ground:0x988678,light:0xffbd85,hemiI:1.42,sunI:2.6,dir:[0.75,0.5,0.42],exp:1.05},
- poznan:{horizon:0x1c2448,zenith:0x05081a,sun:0x9fb8f0,hemi:0x6e8ac8,ground:0x30374f,light:0xafc8ff,hemiI:1.35,sunI:0.83,dir:[-0.54,0.64,0.39],exp:1.22,night:1},
+ poznan:{horizon:0x475488,zenith:0x101634,sun:0xb6cbff,hemi:0x9db8ec,ground:0x766589,light:0xc2d8ff,hemiI:1.85,sunI:1.14,dir:[-0.54,0.64,0.39],exp:1.22,night:1},
  port:{horizon:0xffad74,zenith:0x47699a,sun:0xffcf8a,hemi:0xa9c1e8,ground:0x887d6b,light:0xffb36f,hemiI:1.43,sunI:2.95,dir:[0.8,0.7,0.35],exp:1.08}
 };
 const sunDir=new THREE.Vector3(0.72,0.5,0.48).normalize();
@@ -1470,7 +1470,7 @@ function resize(){
   focusMaterial.uniforms.image.value=focusMaterial.uniforms.bloom.value=null;
  }
 }
-let qualityGlow=0,nightOn=false;function applyGlow(){voxelGlow.value=nightOn?Math.max(1.1,qualityGlow):qualityGlow;}
+let qualityGlow=0,nightOn=false;function applyGlow(){voxelGlow.value=nightOn&&mapId==='poznan' ? .78 :nightOn?Math.max(1.1,qualityGlow):qualityGlow;}
 
 const waterSurfaces=[],ponds=[];
 const waterTime={value:0};
@@ -1558,7 +1558,7 @@ function render(){
  }
  renderWeather();
  fitVoxelShadows();
- renderPoznanNeons();
+ renderPoznanNeons();updatePozPools();
  animateNYSigns();animateTokyoNeons();
  renderNightLights();
  if(quality>=2&&!meadowReady&&roundSurfaces.length)buildMeadow();
@@ -2358,9 +2358,9 @@ applyWaterQuality();
 decorRing(groundKrk,{seed:41,houses:100,trees:150,treeH:5,maxZ:33,walls:[0xe8c890,0xd8a080,0xe0b8a0,0xc8b090,0xf0d8b0],roofs:[0x9a3c28,0x7a3a2a],leaves:[0x4f8a42,0x3f7a3a],hedge:0x3f7a3a});
 const groundPoz=new THREE.Group();scene.add(groundPoz);groundPoz.visible=false;
 {groundTarget=groundPoz;
- plane(260,260,0,0,0x6c6e78,0,'stone');
- plane(100,8,0,0,0x8a8c94,0.006,'stone');plane(100,5,0,0,0x3e4048,0.012,'asphalt');for(let i=-48;i<48;i+=4)plane(1.8,0.25,i+1,0,0xd8dce4,0.017);
- plane(40,36,-26,-24,0x7e8090,0.007,'stone');plane(40,30,-26,24,0x7e8090,0.007,'stone');plane(40,40,26,-24,0x8a7c70,0.007,'stone');plane(40,30,26,24,0x8a7c70,0.007,'stone');
+ plane(260,260,0,0,0x818798,0,'stone');
+ plane(100,8,0,0,0x8a8c94,0.006,'stone');plane(100,5,0,0,0x505664,0.012,'asphalt');for(let i=-48;i<48;i+=4)plane(1.8,0.25,i+1,0,0xd8dce4,0.017);
+ plane(40,36,-26,-24,0x8992aa,0.007,'stone');plane(40,30,-26,24,0x8992aa,0.007,'stone');plane(40,40,26,-24,0x9c9087,0.007,'stone');plane(40,30,26,24,0x9c9087,0.007,'stone');
  for(let n=0;n<26;n++){const x=(Math.random()*2-1)*44,z=(Math.random()*2-1)*44;if(Math.abs(z)<5)continue;plane(2+Math.random()*5,2+Math.random()*4,x,z,0xe6ecf4,0.009,'snow');}
  groundTarget=groundTown;}
 decorRing(groundPoz,{seed:31,houses:110,trees:60,treeH:5,walls:[0x4a4e5e,0x5a4e48,0x6a5a50,0x50586a,0x5e5048],roofs:[0x3a2a2a,0x2e3038],leaves:[0x2a4a3a,0x23402f],hedge:0x3a3e48,tall:true});
@@ -3171,23 +3171,27 @@ const nightSrc=[];const BULBS=[0xff4a3a,0xffd24a,0x5ab0ff,0x7cff7a,0xffffff,0xff
 function nightLight(o,x,y,z,color,fire){nightSrc.push({o,x,y,z,color,fire,ph:Math.random()*9});}
 function lightUp(o,test,colors,p){for(const i of o.ids)if(test(i)&&Math.random()<p){vmat[i]=LIGHT;vcol[i]=pick(colors);}}
 function kram(x0,z0,name='Kram',c=0x8a5a32){const o=obj(name,1,8,0.4);
+ const style=Math.abs(Math.round(x0/4.5)+Math.round(z0))%4;
+ const trim=[0xb63447,0x217870,0x38559b,0x9c455c][style];
+ const bulb=[0xf58d40,0x3bb3af,0x587ae0,0xe85286][style];
+ o.pozLight={x:x0+1.5,z:z0+2.9,tint:[0x88451c,0x196159,0x264f87,0x862951][style]};
  for(let i=0;i<6;i++)for(let k=0;k<4;k++){const edge=i===0||i===5||k===0;
   for(let j=0;j<4;j++){if(edge&&(k===0||j<3||i===0||i===5))put(o,x0,z0,i,j,k,paint(j===3&&k>0?0x5a3a1e:c,WOOD));}
-  if(k===3&&!edge)put(o,x0,z0,i,0,k,paint(0x6a4a2a,WOOD)),put(o,x0,z0,i,1,k,paint(0x6a4a2a,WOOD));
+  if(k===3&&!edge)put(o,x0,z0,i,0,k,paint(trim,WOOD)),put(o,x0,z0,i,1,k,paint(trim,WOOD));
   if(k===2&&!edge)put(o,x0,z0,i,1,k,paint(pick([0xe23b2b,0xf0c040,0xd9a441,0x8c5ac8,0x3c9ad6]),PLASTER));
-  put(o,x0,z0,i,4,k,paint(0x4a2e1a,WOOD));if(i>0&&i<5)put(o,x0,z0,i,5,k,paint(0xf4f8ff,SNOW));}
- for(let i=1;i<5;i++)put(o,x0,z0,i,3,3,paint(BULBS[i%BULBS.length],LIGHT));
- for(let i=0;i<6;i++)put(o,x0,z0,i,4,4,paint(BULBS[(i+3)%BULBS.length],LIGHT));
+  put(o,x0,z0,i,4,k,paint(k===3?trim:0x71442b,WOOD));if(i>0&&i<5)put(o,x0,z0,i,5,k,k===3&&i%2?paint(trim,WOOD):paint(0xf4f8ff,SNOW));}
+ for(let i=1;i<5;i++)put(o,x0,z0,i,3,3,paint(0xffbb60,LIGHT));
+ for(let i=0;i<6;i++)put(o,x0,z0,i,4,4,paint(i%3===0?0xffbe5b:bulb,LIGHT));
  return o;}
 function koksownik(x0,z0){const o=obj('Koksownik',1,10,0.3);o.explode={r:2.4,p:7,at:0.15};
  for(const[i,k]of[[0,0],[1,0],[0,1],[1,1]]){put(o,x0,z0,i,0,k,paint(0x2a2a2e,METAL));put(o,x0,z0,i,1,k,paint(0x3a3a40,METAL));put(o,x0,z0,i,2,k,paint(i===k?0xff7a1a:0xffb43a,LIGHT));}
  put(o,x0,z0,0,3,0,paint(0xffd24a,LIGHT));put(o,x0,z0,1,3,1,paint(0xff5a1a,LIGHT));
  nightLight(o,x0+S,1.6,z0+S,0xff8a3a,true);}
-function rzezbaLodowa(x0,z0){const o=obj('Rzeźba lodowa',1,9,0.3),ice=0xbfe8f5;
+function rzezbaLodowa(x0,z0){const o=obj('Rzeźba lodowa',1,9,0.3),ice=0x75bce0;
  for(let i=0;i<3;i++)for(let k=0;k<3;k++)put(o,x0,z0,i,0,k,paint(0xdff4fb,GLASS));
- for(let j=1;j<6;j++)put(o,x0,z0,1,j,1,paint(j===5?0xe8fbff:ice,j===5?LIGHT:GLASS));
+ for(let j=1;j<6;j++)put(o,x0,z0,1,j,1,paint(j===5?0xa2dbff:ice,j===5?LIGHT:GLASS));
  for(const i of[0,2])for(let j=3;j<5;j++)put(o,x0,z0,i,j,1,paint(ice,GLASS));
- for(const i of[-1,3])put(o,x0,z0,i,4,1,paint(0xcff6ff,LIGHT));}
+ for(const i of[-1,3])put(o,x0,z0,i,4,1,paint(0x71cbf5,LIGHT));}
 function pociag(x0,z0){const o=obj('Pociąg Mikołaja',2,7,0.35);
  for(let i=0;i<6;i++)for(let k=0;k<4;k++)for(let j=0;j<4;j++){if(j>=2&&i>=3)continue;put(o,x0,z0,i,j,k,paint(j===0?0x1e1e22:0xc8102e,METAL));}
  for(let j=4;j<7;j++)put(o,x0,z0,1,j,1,paint(0x2a2a2e,METAL));put(o,x0,z0,6,1,1,paint(0xffe9a0,LIGHT));put(o,x0,z0,6,1,2,paint(0xffe9a0,LIGHT));
@@ -3537,6 +3541,51 @@ function buildPoznan(){
 }
 // Neony jarmarku są przypięte do sześciu istniejących lampek na froncie każdego kramu.
 // Szyld i światło punktowe czytają stan tych samych segmentów.
+// Poznań 5.0 – jedna wspólna warstwa światła na bruku. Bez dodatkowych PointLight.
+let pozPools=null;
+function setupPozPools(){
+ if(!pozPools){
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=128;
+  const g=canvas.getContext('2d'),image=g.createImageData(128,128);
+  for(let j=0;j<128;j++)for(let i=0;i<128;i++){
+   const x=(i-63.5)/64,z=(j-63.5)/64,r=x*x+z*z;
+   const streak=.5+.5*Math.sin(Math.floor(j/2)*113.7);
+   const v=Math.max(0,1-r)**3*(.52+.48*streak*Math.exp(-x*x*10));
+   image.data.set([255,255,255,Math.round(v*255)],(j*128+i)*4);
+  }
+  g.putImageData(image,0,0);
+  const mat=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(canvas),transparent:true,
+   depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false,fog:false});
+  const mesh=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),mat,160);
+  mesh.frustumCulled=false;mesh.renderOrder=1;groundPoz.add(mesh);
+  pozPools={mesh,lights:[],matrix:new THREE.Matrix4(),color:new THREE.Color()};
+ }
+ const {mesh,lights,matrix}=pozPools;
+ lights.length=0;
+ function pool(x,z,w,d,color,owner,neon){
+  if(lights.length>=mesh.instanceMatrix.count)return;
+  mesh.setMatrixAt(lights.length,matrix.makeScale(w,1,d).setPosition(x,.064,z));
+  lights.push({color:new THREE.Color(color),owner,neon,last:-1});
+ }
+ for(const s of nightSrc)pool(s.x,s.z,s.fire?5:8,s.fire?5:9,s.fire?0x9b4213:0x603e21,s.o);
+ for(const o of objs)if(o.pozLight){
+  const {x,z,tint}=o.pozLight;
+  pool(x,z,4.6,6,tint,o);
+ }
+ for(const n of poznanNeons)pool(n.source.x,n.source.z+.35,2.4,6,n.source.color.clone().multiplyScalar(.16),null,n.source);
+ mesh.count=lights.length;mesh.instanceMatrix.needsUpdate=true;
+}
+function updatePozPools(){
+ if(!pozPools||mapId!=='poznan')return;
+ const {mesh,lights,color}=pozPools;
+ for(let i=0;i<lights.length;i++){
+  const l=lights[i],o=l.owner;
+  const power=o?(o.exploded||o.collapsed?0:Math.max(0,1-o.broken/Math.max(1,o.total)*2.5)):l.neon.energy;
+  if(power===l.last)continue;
+  l.last=power;mesh.setColorAt(i,color.copy(l.color).multiplyScalar(power*power));
+  mesh.instanceColor.needsUpdate=true;
+ }
+}
 const poznanNeons=[];
 function resetPoznanNeons(){
  for(const n of poznanNeons){scene.remove(n.sign);n.sign.material.dispose();}
@@ -3562,6 +3611,7 @@ function resetPoznanNeons(){
   const source={x:sign.position.x,y:1.95,z:sign.position.z+1.05,color:tint,energy:1};
   poznanNeons.push({sign,anchors,levels,offAt,source});
  });
+ setupPozPools();
 }
 function renderPoznanNeons(){
  for(const n of poznanNeons){
@@ -3610,7 +3660,8 @@ const neonFragment=`
  }
 `;
 const poznanNeonArt=[
- [-44,7.5,'GRZANIEC',0xff428e],[-23,7.5,'GORĄCE',0xffb837],[18.2,8,'PIERNIKI',0x45f0d2],[32,8,'JARMARK',0x8e7bff]
+ [-10.4,-10.5,'KAKAO',0xffaf55],[-18.8,-10.5,'ROGALE',0xff739b],[-31.4,-10.5,'GWIAZDKA',0x66eeff],
+ [9,8,'ROGALE',0xffb837],[22.8,20,'KAKAO',0xff81c4],[-44,7.5,'GRZANIEC',0xff428e],[-23,7.5,'GORĄCE',0xffb837],[18.2,8,'PIERNIKI',0x45f0d2],[32,8,'JARMARK',0x8e7bff]
 ].map(([x,z,label,color])=>{
  const canvas=document.createElement('canvas');canvas.width=192;canvas.height=48;
  const ctx=canvas.getContext('2d');
