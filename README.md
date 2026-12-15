@@ -525,3 +525,4 @@ Nowa mapa kampanii `dino` (po Pompejach, region „Podróż w czasie”). Kod: s
 - **Finał**: T-Rex pada i rozpada się na klocki, spada asteroida (10 s), portal czasu (`updTimePortal` – wspólny z Pompejami). Nie zdążysz – zagłada i koniec rundy.
 - Koniec rozdziału (sen pod Giewontem) przeniesiony z Pompejów na Dolinę Dinozaurów; nowa karta fabuły `dino`.
 - Poprawka: trzecia gwiazdka na mapach z portalem (Pompeje, Dinozaury) liczy się po ucieczce przez portal.
+- (v150) Dolina Dinozaurów: w menu „Dino · 66 mln p.n.e.”, dzik rozsypuje się po 5 trafieniach dinozaurów/T-Rexa (wspólny licznik `hitsTaken`), T-Rex 110 HP.

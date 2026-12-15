@@ -11682,7 +11682,7 @@ function dnBuild(sp){
  root.visible=false;scene.add(root);
  return {sp,g:root,P,mat,details,palette,len:spec.len,r:spec.r};
 }
-const DINO_HP={raptor:1,trike:4,brachio:10,stego:4,ptera:1,rex:140};
+const DINO_HP={raptor:1,trike:4,brachio:10,stego:4,ptera:1,rex:110};
 const DINO_PTS={raptor:600,trike:2000,brachio:3000,stego:1500,ptera:500};
 const DINO_NAME={raptor:'Welociraptor',trike:'Triceratops',brachio:'Brachiozaur',stego:'Stegozaur',ptera:'Pteranodon',rex:'T-Rex'};
 const dino={pool:[],list:[],stage:0,stampede:0,tremorT:0,rex:null,ast:null,ash:0,kx:0,kz:0,msgT:0,bombs:[],bombT:0,fight:false,bossT:0,won:false,doomT:0,ended:false,decals:[],stars:null,portalAt:null,raptorT:0};
@@ -11727,6 +11727,8 @@ function dnHitPlayer(fx,fz,knock,slow,msg){
  const dx=P.x-fx,dz=P.z-fz,l=Math.hypot(dx,dz)||1;
  hitCd=1.1;slowT=Math.max(slowT,slow);dino.kx=dx/l*knock*4;dino.kz=dz/l*knock*4;P.spd=0;combo=0;
  shake=Math.max(shake,.4+knock*.12);haptic(90+knock*15);noise(.3,700,.25,'bandpass');thump();
+ // Dzik rozsypuje się po 5 trafieniach (dinozaury i T-Rex liczą się razem), potem składa się z powrotem.
+ if(mode==='dzik'){hitsTaken++;if(hitsTaken>=5){dino.kx=dino.kz=0;scatterBoar();toast('Dinozaury rozbiły dzika! Składa się z powrotem…');return true;}if(msg){dino.msgT=0;dnSay(msg+' '+hitsTaken+'/5',1.5);}return true;}
  if(msg)dnSay(msg,1.5);return true;
 }
 // Dinozaury niszczą mapę bez punktów (jak metro czy czołg: hitBy = 'opp').
@@ -12598,7 +12600,7 @@ const worldCountries={
  rejs:{name:'Atlantyk',lat:25,lon:-48,maps:['rejs']},
  usa:{name:'USA',lat:40.71,lon:-74,maps:['nowyjork','nevada']},
  rzym:{name:'Pompeje · 79 r.',lat:40.75,lon:14.49,maps:['rzym']},
- dino:{name:'Dolina Dinozaurów',lat:47.5,lon:-106.5,maps:['dino']},
+ dino:{name:'Dinozaury · 66 mln p.n.e.',lat:47.5,lon:-106.5,maps:['dino']},
  francja:{name:'Francja',lat:48.86,lon:2.35,maps:['francja']}
 };
 if(!LINER_ON)delete worldCountries.rejs;
@@ -13229,7 +13231,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1216001219';
+const BUILD='1216001428';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -13985,7 +13987,7 @@ function renderMaps(){
   const art=document.createElement('span'),title=document.createElement('span'),stars=document.createElement('span'),meta=document.createElement('span');
   b.classList.add('postcard');art.className='postcard-view';art.setAttribute('aria-hidden','true');
   art.style.setProperty('--card-position',(index*20)+'%');
-  title.className='postcard-title';title.textContent=id==='rzym'?'Pompeje · 79 r.':id==='nevada'?'USA · Nevada':id==='nowyjork'?'USA · Nowy Jork':id==='japonia'?'Japonia · Tokio':id==='francja'?'Francja · Paryż':MAPS[id].name;
+  title.className='postcard-title';title.textContent=id==='rzym'?'Pompeje · 79 r.':id==='dino'?'Dino · 66 mln p.n.e.':id==='nevada'?'USA · Nevada':id==='nowyjork'?'USA · Nowy Jork':id==='japonia'?'Japonia · Tokio':id==='francja'?'Francja · Paryż':MAPS[id].name;
   stars.className='st';stars.textContent=starStr(st[id]);
   meta.className='postcard-meta';meta.textContent=ok?(LANDMARKS[id]||postcardLandmarks[index]):n[1]+'★ · '+MAPS[n[0]].name;
   b.append(art,title,stars,meta);
@@ -13993,7 +13995,7 @@ function renderMaps(){
   b.setAttribute('aria-label',title.textContent+', '+(ok?(st[id]||0)+' z 3 gwiazdek':'zablokowana: '+meta.textContent));
  }
  const n=MAPS[mapId].need,ok=mapUnlocked(mapId);
- $('selectedMapName').textContent=mapId==='rzym'?'Pompeje · 79 r.':mapId==='nevada'?'USA · Nevada':mapId==='nowyjork'?'USA · Nowy Jork':mapId==='japonia'?'Japonia · Tokio':mapId==='francja'?'Francja · Paryż':MAPS[mapId].name;
+ $('selectedMapName').textContent=mapId==='rzym'?'Pompeje · 79 r.':mapId==='dino'?'Dolina Dinozaurów · 66 mln p.n.e.':mapId==='nevada'?'USA · Nevada':mapId==='nowyjork'?'USA · Nowy Jork':mapId==='japonia'?'Japonia · Tokio':mapId==='francja'?'Francja · Paryż':MAPS[mapId].name;
  $('selectedStars').textContent=starStr(st[mapId]);
  $('mapStory').textContent=ok?(freeSelect?'Bez limitu czasu':MAPS[mapId].m().length+' misji')+' · '+(best[mapId]?'Rekord '+fmt(best[mapId])+' zł':'Brak rekordu'):'Odblokuj: zdobądź '+n[1]+'★ na mapie '+MAPS[n[0]].name+'.';
  renderStart();
