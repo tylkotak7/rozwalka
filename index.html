@@ -145,8 +145,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 :root{--cream:#f6e7c8;--gold:#ffcf3d;--hz:repeating-linear-gradient(135deg,#f2b705 0 8px,#1d1b19 8px 16px)}
 #menu.menu-screen{padding:0;background:#1d1a17;overflow:hidden}
 #menu>*{position:relative;z-index:1}
-#menu.menu-screen::before{content:"";position:absolute;z-index:0;inset:-30px;background:url(ui/menu-city.jpg) center/cover;filter:blur(16px) brightness(.7)}
-#mainMenu.menu-home{position:relative;display:block;gap:0;width:min(100vw,calc(100dvh*941/1672));height:auto;min-height:0;aspect-ratio:941/1672;padding:0;background:url(ui/menu-city.jpg) center/100% 100% no-repeat;box-shadow:0 0 40px rgba(0,0,0,.6)}
+#menu.menu-screen::before{content:"";position:absolute;z-index:0;inset:-30px;background:url(ui/menu-demolka.jpg) center/cover;filter:blur(16px) brightness(.7)}
+#mainMenu.menu-home{position:relative;display:block;gap:0;width:min(100vw,calc(100dvh*941/1672));height:auto;min-height:0;aspect-ratio:941/1672;padding:0;background:url(ui/menu-demolka.jpg) center/100% 100% no-repeat;box-shadow:0 0 40px rgba(0,0,0,.6)}
 #menuEffects{position:absolute;pointer-events:none}
 #mainMenu .game-logo{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #menuEffects{clip-path:inset(0 0 56% 0)}
@@ -12297,68 +12297,38 @@ function fitHomeFigure(){
  homeFigure.style.top=(bottom-h+rect.height*.023)+'px';homeFigure.style.height=h+'px';homeDirty=true;
 }
 const titleCtx=$('demolkaLogo').getContext('2d'),titleTiles=[];
-const titleBoard=document.createElement('canvas');
-titleBoard.width=942;titleBoard.height=660;
-function buildTitle(){
- const g=titleBoard.getContext('2d');
- g.scale(2,2);
- g.fillStyle='#291a19';g.fillRect(0,132,471,149);
- g.fillStyle='#483431';g.fillRect(0,137,471,135);
- for(let y=141;y<270;y+=16)for(let x=-16;x<471;x+=32){
-  g.fillStyle=['#30272a','#34292a','#392c2b'][(x+16+y)%3];
-  g.fillRect(x+(y%32>15?16:0),y,31,15);
- }
- for(const y of [134,260]){
-  g.fillStyle='#201c20';g.fillRect(0,y,471,12);
-  g.fillStyle='#ffae1a';
-  for(let x=-20;x<490;x+=28){
-   g.beginPath();g.moveTo(x,y);g.lineTo(x+14,y);g.lineTo(x+5,y+11);g.lineTo(x-9,y+11);g.fill();
-  }
- }
- g.fillStyle='#20191c';g.fillRect(95,272,281,37);
- g.fillStyle='#ffbd36';g.fillRect(100,274,271,30);
- g.fillStyle='#251919';g.textAlign='center';g.font='900 23px sans-serif';
- g.fillText('TORNADO I DZIK',235.5,297);
- const letters=[
- [30,27,27,27,27,27,30],[31,24,24,30,24,24,31],[17,27,31,31,21,17,17],
- [14,27,27,27,27,27,14],[24,24,24,24,24,24,31],[25,27,30,28,30,27,25],[14,27,27,31,31,27,27]
- ];
- letters.forEach((rows,i)=>rows.forEach((bits,j)=>{
-  for(let k=0;k<5;k++)if(bits&(16>>k)){
-   const x=11+i*65+k*12,y=151+j*14;
-   g.fillStyle='#160f11';g.fillRect(x-3,y-3,18,26);
-   titleTiles.push({x,y,delay:j>=4&&i>=2&&i<=4?(i*7+j*3+k*11)%17*.031:-1});
-  }
- }));
+for(const [x,y] of [[292,465],[314,462],[419,456],[439,454],[469,451],[491,458],[513,456],[535,450],[598,453],[619,451]]){
+ for(let j=0;j<2;j++)titleTiles.push({x,y:y+j*20,delay:((x+j*13)%17)*.031});
 }
-buildTitle();
 let titleStart=0,titleStatic=false;
 function drawTitle(now,tornado){
  if(homeType!==selChar){titleStart=now;titleStatic=false;}
  const t=(now-titleStart)%7200/1000;
- const active=tornado&&!reducedMotion.matches&&t>1.3&&t<4.34;
+ const active=tornado&&!reducedMotion.matches&&menuArt.naturalWidth&&t>1.3&&t<4.34;
  if(!active&&titleStatic)return;
  titleStatic=!active;
  const g=titleCtx;
- g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,471,480);
- g.drawImage(titleBoard,0,0,471,330);
+ g.setTransform(942/928,0,0,1,0,0);g.clearRect(0,0,928,960);
+ g.textAlign='center';g.font='1000 50px Arial, sans-serif';g.lineJoin='round';
+ g.strokeStyle='#281714';g.lineWidth=15;
+ g.strokeText('TORNADO I DZIK',464,600);
+ g.fillStyle='#914225';g.fillText('TORNADO I DZIK',464,604);
+ g.fillStyle='#ffe2a5';g.fillText('TORNADO I DZIK',464,595);
+ if(!active)return;
  for(const {x,y,delay} of titleTiles){
   const u=t-1.3-delay;
-  const flying=active&&delay>=0&&u>0&&u<2.5;
-  if(flying){
-   if(u>=1&&u<=1.5)continue;
-   const p=u<1?u:2.5-u,q=p*p*(3-2*p),a=6*p+x*.045;
-   g.save();
-   g.translate(x+6+(235-x-6)*q+Math.sin(a)*58*Math.sin(Math.PI*p),
-    y+7+(352-y)*q+Math.cos(a)*12*Math.sin(Math.PI*p));
-   g.rotate(p*5);g.scale(1-q*.94,1-q*.94);g.translate(-x-6,-y-7);
-  }
-  g.fillStyle='#8c4423';g.fillRect(x,y,12,20);
-  g.fillStyle='#cb7836';g.fillRect(x,y,12,15);
-  g.fillStyle=['#fff0c1','#ffe5ab','#ffda94','#ffd58a'][(x+y)%4];
-  g.fillRect(x,y,11.6,13.4);
-  g.fillStyle='#fff7d9';g.fillRect(x,y,11.6,1.6);
-  if(flying)g.restore();
+  if(u<=0||u>=2.5)continue;
+  const p=Math.min(1,u,2.5-u),q=p*p*(3-2*p),a=6*p+x*.025;
+  g.fillStyle='#57291d';g.fillRect(x,y,21,20);
+  g.fillStyle='#211516';g.fillRect(x+1,y+1,19,15);
+  if(p===1)continue;
+  g.save();
+  g.translate(x+10+(454-x)*q+Math.sin(a)*110*Math.sin(Math.PI*p),
+    y+10+(756-y)*q+Math.cos(a)*25*Math.sin(Math.PI*p));
+  g.rotate(p*5);g.scale(1-q*.94,1-q*.94);
+  g.fillStyle='#673621';g.fillRect(-10,-9,21,26);
+  g.drawImage(menuArt,x,y,21,20,-10,-10,21,20);
+  g.restore();
  }
 }
 function drawHome(now){
@@ -12425,7 +12395,7 @@ if(menuContext){
   ballPatch=cutMenuPatch(351,0,120,139,0,0);
   logoPatch=cutMenuPatch(14,130,443,124,10,10);
  };
- menuArt.src='ui/menu-city.jpg';
+ menuArt.src='ui/menu-demolka.jpg';
 }
 function paintMenuPatch({patch,x,y,w,h}){
  menuContext.drawImage(patch,x,y,w,h);
