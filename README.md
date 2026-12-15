@@ -486,3 +486,9 @@ Zestaw `STYLE3_KITS.port` (`portParts`, `portStreet`), na wspólnym silniku z Ko
 - Kontenery (kolor każdego piętra stosu), beczki paliwa, wózki widłowe – kruszone lokalnie (42/105).
 - Zostają voxelowe: kontenerowiec, zbiorniki paliwa (wybuchają), dźwigi portowe, dźwig stoczniowy (finał).
 - Efekty 4.0 włączone (`fxMap`). Misje bez zmian; bot Dzikiem 11/11 w 131 s.
+
+## Claude: Rozdział III – Rzym (v138)
+- Fabuła: każda historia to jedna strona (Pomiń zawsze dostępne). Nowe: „Napój UFO” po ukończeniu Nevady (też przed pierwszym Rzymem) i zakończenie „To był tylko sen?” po finale Rzymu (osobny tekst dla Tornada). Gdy dojdą kolejne epoki, zakończenie przeniesiemy na ostatnią mapę rozdziału.
+- Nowa mapa `rzym` (kampania po Nevadzie, need nevada 1★, globus: Rzym · rok 80): Koloseum (finał, `o.ring` sektory, własny komunikat), 3 przęsła akweduktu, 2 świątynie, łuk triumfalny, termy z kopułą, 6 insul, ~12 domus, stragany, amfory, beczki wina, posągi, kolumny Forum, rydwany, cyprysy. Bez samochodów (ruch uliczny wyłączony), Rzymianie w togach, pościg: Legion.
+- 13 misji; bot: Dzik 13/13 w 163 s, Tornado 13/13 w 125 s. Statyka: 0 luźnych, 0 niestabilnych.
+- Kartka mapy: `ui/rzym.webp` (zrzut z gry).
