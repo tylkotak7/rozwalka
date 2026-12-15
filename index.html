@@ -7577,7 +7577,46 @@ function chunkMatrix(i,m){
  if(e[0]||e[5]){const S=c.mesh.boundingSphere,d=Math.hypot(e[12]-S.center.x,e[13]-S.center.y,e[14]-S.center.z);if(d>S.radius-.5)S.radius=d+1.5;}
 }
 function chunkColor(i,col){const c=statChunks[chunkOf[i]],s=slotOf[i];col.toArray(c.mesh.instanceColor.array,s*3);if(s<c.clo)c.clo=s;if(s>c.chi)c.chi=s;}
+// Grupujemy sąsiednie zapisy w strony po 64 instancje. Zmiany pozostają
+// w kolejce aż do uploadu, także gdy obiekt jest ukryty przez kilka klatek.
+const pendingPages=[];
+function trackInstances(mesh,colors=false){
+ function watch(method,key){
+  const put=mesh[method],pages=new Uint8Array(Math.ceil(mesh.instanceMatrix.count/64));
+  let changed=false,installed=false;
+  mesh[method]=function(i,value){
+   put.call(this,i,value);
+   if(!installed){
+    const attr=this[key]; // instanceColor powstaje dopiero przy pierwszym zapisie.
+    attr.onUpload(()=>{pages.fill(0);attr.clearUpdateRanges();changed=false;});
+    installed=true;
+   }
+   pages[i>>6]=1;changed=true;
+  };
+  pendingPages.push(()=>{
+   if(!changed)return;
+   const attr=mesh[key],stride=64*attr.itemSize;
+   attr.clearUpdateRanges();
+   for(let p=0;p<pages.length;){
+    if(!pages[p]){p++;continue;}
+    const start=p*stride;
+    while(p<pages.length&&pages[p])p++;
+    // Przy dużym rozproszeniu ograniczamy liczbę wywołań WebGL.
+    if(attr.updateRanges.length===7){
+     let last=pages.length;
+     while(last>p&&!pages[last-1])last--;
+     p=last;
+    }
+    attr.addUpdateRange(start,Math.min(p*stride,attr.array.length)-start);
+   }
+   changed=false;
+  });
+ }
+ watch('setMatrixAt','instanceMatrix');
+ if(colors)watch('setColorAt','instanceColor');
+}
 function flushChunks(){
+ for(const prepare of pendingPages)prepare();
  for(const c of statChunks){
   if(c.hi>=c.lo){const a=c.mesh.instanceMatrix;a.clearUpdateRanges();a.addUpdateRange(c.lo*16,(c.hi-c.lo+1)*16);a.needsUpdate=true;c.lo=1e9;c.hi=-1;}
   if(c.chi>=c.clo){const a=c.mesh.instanceColor;a.clearUpdateRanges();a.addUpdateRange(c.clo*3,(c.chi-c.clo+1)*3);a.needsUpdate=true;c.clo=1e9;c.chi=-1;}
@@ -7588,6 +7627,7 @@ function flushChunks(){
 function flushStat(){statChanged.length=0;statChanged.full=false;}
 // Wyposażenie parteru jest dekoracją, bez wpisów w siatce kolizji.
 const furnishings=new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshLambertMaterial(),2400);
+trackInstances(furnishings,true);
 furnishings.count=0;furnishings.frustumCulled=false;furnishings.receiveShadow=true;
 scene.add(furnishings);
 const rooms=[],partPose=new THREE.Object3D(),partTint=new THREE.Color();
@@ -7725,6 +7765,7 @@ function fxRandom(){
 }
 const DN=4200;
 const deb=new THREE.InstancedMesh(new THREE.BoxGeometry(S*0.92,S*0.92,S*0.92),new THREE.MeshLambertMaterial(),DN);
+trackInstances(deb,true);
 deb.castShadow=deb.receiveShadow=true;deb.frustumCulled=false;scene.add(deb);
 deb.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
 const dpx=new Float32Array(DN),dpy=new Float32Array(DN),dpz=new Float32Array(DN),dvx=new Float32Array(DN),dvy=new Float32Array(DN),dvz=new Float32Array(DN),drx=new Float32Array(DN),dry=new Float32Array(DN),dwx=new Float32Array(DN),dwy=new Float32Array(DN);
@@ -7737,6 +7778,7 @@ const dum=new THREE.Object3D();
 // Odłamek, który się zatrzymał, przechodzi do osobnej, trwałej siatki gruzu i podnosi lokalną wysokość kopca (hmap).
 // Dzik i tornado mogą go znowu poderwać (wakeRubble), więc gruz nie znika, gdy kończy się pula odłamków.
 const RB=14000,rubble=new THREE.InstancedMesh(new THREE.BoxGeometry(S*0.92,S*0.92,S*0.92),new THREE.MeshLambertMaterial(),RB);
+trackInstances(rubble,true);
 rubble.receiveShadow=true;rubble.frustumCulled=false;rubble.count=0;scene.add(rubble);
 rubble.setColorAt(0,new THREE.Color(0xffffff));
 const rbx=new Float32Array(RB),rby=new Float32Array(RB),rbz=new Float32Array(RB),rbs=new Float32Array(RB),rbm=new Uint8Array(RB),rbc=new Uint32Array(RB),rba=new Uint8Array(RB);
@@ -8872,6 +8914,7 @@ function sweepTerrain(){
 
 const roofSnow=new THREE.InstancedMesh(new THREE.BoxGeometry(S*0.95,0.22,S*0.95),
  new THREE.MeshLambertMaterial({color:0xf4fbff}),1600);
+trackInstances(roofSnow);
 roofSnow.count=0;roofSnow.frustumCulled=false;roofSnow.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(roofSnow);
 const roofPose=new THREE.Object3D(),snowCaps=[],roofTint=new THREE.Color(),snowTint=new THREE.Color(0xebf5fc);
 let roofTick=0;
@@ -9295,6 +9338,7 @@ const bulbs=streetPool(streetBox,new THREE.MeshBasicMaterial({toneMapped:false})
 const accents=streetPool(streetBox,new THREE.MeshLambertMaterial(),380);
 // Jedna partia dodatków na dachach. Każda grupa ma konkretny klocek nośny.
 const roofFixtures=streetPool(streetBox,new THREE.MeshLambertMaterial(),1800);
+trackInstances(roofFixtures,true);
 const roofSupports=[];
 function buildRoofFixtures(){
  roofFixtures.count=roofSupports.length=0;
