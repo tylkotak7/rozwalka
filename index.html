@@ -13422,7 +13422,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1216001942';
+const BUILD='1216003434';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -13709,8 +13709,8 @@ function endGame(){coachHide();if(coach.on&&coach.step>=3)coach.on=false;
  $('reportMap').textContent=(mode==='tornado'?'Tornado':'Dzik')+' · '+(isDemo()?MAPS[mapId].name.replace('DEMOLKA · ',''):MAPS[mapId].name);
  $('showRoute').classList.toggle('hide',mode!=='dzik'||routeCount<2);if(mode==='dzik'&&routeCount>=2){drawRoute($('endRoute'),2);setTimeout(()=>animateRoute($('endRoute')),350);}
  state='end';stopInput();syncAudio();syncGameplay();
- hideRoundUi();showBoss(false);if(!roundFree&&mode==='dzik'&&boss.won&&mapId==='warszawa')setTimeout(()=>{if(state==='end'&&mapId==='warszawa')showStory('outro');},700);
- if(!roundFree&&!NET.on&&(mapId==='nevada'||mapId==='dino')&&MISSIONS.length&&mDone>=MISSIONS.length){const k=mapId==='nevada'?'ufo':mode==='tornado'?'sen_t':'sen',id=mapId;setTimeout(()=>{if(state==='end'&&mapId===id)showStory(k);},700);}
+ hideRoundUi();showBoss(false);if(!roundFree&&boss.won&&mapId==='warszawa'){const k=mode==='tornado'?'outro_t':'outro';setTimeout(()=>{if(state==='end'&&mapId==='warszawa')showStory(k);},700);}
+ if(!roundFree&&!NET.on&&(mapId==='nevada'||mapId==='dino')&&MISSIONS.length&&mDone>=MISSIONS.length){const k=mapId==='nevada'?(mode==='tornado'?'ufo_t':'ufo'):mode==='tornado'?'sen_t':'sen',id=mapId;setTimeout(()=>{if(state==='end'&&mapId===id)showStory(k);},700);}
  updateMapRewards(true);
  const ranks=mode==='dzik'?['Prosiaczek','Dzik z lasu','Postrach osiedla','Burmistrz rozwałki','Legenda powiatu']:['Wietrzyk','Wichura','Trąba','Huragan','Kataklizm'];
  $('rank').textContent=ranks[Math.min(4,Math.floor(Math.log2(1+score/1500)))];
@@ -14211,14 +14211,17 @@ function playWithTut(m){startGame(m);}
 // Fabuła: jedna strona na początek i koniec rozdziału (przycisk Pomiń zawsze dostępny).
 const STORY={
  intro:{img:'ui/intro.webp',pages:[['Rozdział I · Mały dzik z Gubałówki','Pod Gubałówką mieszkał najmniejszy dzik w wiosce. Pewnego wieczoru usłyszał, jak baca opowiada przy ognisku o Napoju Mocy schowanym w stolicy: kto go wypije, zostanie najsilniejszym dzikiem na świecie. Dzik nie czekał na koniec opowieści. Kołobrzeg, Gdańsk, Poznań, Kraków i Warszawa – po drodze rozwala wszystko, a z każdym klockiem rośnie!']]},
- outro:{img:'ui/outro.webp',pages:[['Koniec rozdziału I · Super Dzik','Pałac Kultury leży, czołg i śmigłowce w kawałkach. W gruzach błyszczy złota butelka NAPÓJ MOCY. Jeden łyk i dzik rośnie, świeci na złoto i ryczy tak, że trzęsie się cała stolica. Wraca pod Gubałówkę, a baca kiwa głową z uśmiechem. Polska zdobyta – czas ruszyć w świat.']]},
- egipt:{img:'ui/egipt.webp',pages:[['Rozdział II · Dzik wyrusza w świat','Po powrocie z Warszawy dzik zasypia w skrzyni z napisem „Pamiątki” i budzi się na bazarze w Egipcie. Na straganie ktoś sprzedaje figurkę łudząco do niego podobną, a sprzedawca wskazuje piramidę – tam podobno stoi oryginał. Egipt, Paryż, Tokio, Chiny, Nowy Jork i tajna baza w Nevadzie czekają!']]},
+ intro_t:{img:'ui/intro.webp',pages:[['Rozdział I · Mały wietrzyk z Gubałówki','Pod Gubałówką kręcił się najsłabszy wietrzyk w całej dolinie – ledwo ruszał listki. Pewnego wieczoru usłyszał, jak baca opowiada przy ognisku o Napoju Mocy schowanym w stolicy: kto go wypije, zostanie najsilniejszy na świecie. Wietrzyk nie czekał na koniec opowieści. Kołobrzeg, Gdańsk, Poznań, Kraków i Warszawa – po drodze porywa wszystko, a z każdym klockiem kręci się mocniej!']]},
+ outro:{img:'ui/outro.webp',pages:[['Koniec rozdziału I · Super Dzik','Pałac Kultury leży, czołg i śmigłowce w kawałkach. W gruzach błyszczy złota butelka NAPÓJ MOCY. Jeden łyk i dzik rośnie, świeci na złoto i ryczy tak, że trzęsie się cała stolica. Polska zdobyta! Zmęczony dzik zasypia na stercie gruzu, z pustą butelką pod kopytem…']]},
+ outro_t:{img:'ui/outro.webp',pages:[['Koniec rozdziału I · Super Tornado','Pałac Kultury leży, czołg i śmigłowce w kawałkach. Złota butelka NAPÓJ MOCY wpada prosto w wir. Tornado świeci na złoto, rośnie i wyje tak, że trzęsie się cała stolica. Polska zdobyta! Wyczerpany wir cichnie nad gruzami i zasypia, a w środku kręci się już tylko pusta butelka…']]},
+ egipt:{img:'ui/egipt.webp',pages:[['Rozdział II · Daleko od domu','Dzik budzi się w gorącym piasku na bazarze w Egipcie i nic nie pamięta. Jak się tu znalazł? Przy kopycie leży tylko pusta butelka po Napoju Mocy. Jedno wie na pewno: chce wrócić do domu pod Gubałówkę. Droga będzie długa – Egipt, Paryż, Tokio, Chiny, Nowy Jork i tajna baza w Nevadzie.']]},
+ egipt_t:{img:'ui/egipt.webp',pages:[['Rozdział II · Daleko od domu','Tornado zrywa się nad pustynią w Egipcie i nic nie pamięta. Skąd tu ten upał i piach? W wirze kręci się tylko pusta butelka po Napoju Mocy. Jedno wie na pewno: chce wrócić do domu pod Giewont. Droga będzie długa – Egipt, Paryż, Tokio, Chiny, Nowy Jork i tajna baza w Nevadzie.']]},
  ufo:{img:'ui/nevada.webp',pages:[['Koniec rozdziału II · Napój UFO','UFO-matka rozbita, a w dymiącym wraku na Księżycu coś świeci na zielono: puszka z napisem NAPÓJ UFO. Nie da się jej nie spróbować. Jeden łyk i świat zaczyna wirować, zegary kręcą się do tyłu, otwiera się portal czasu… Rozdział III · Podróż w czasie. Pierwszy przystanek: Pompeje, rok 79. Słońce, targ, wille… i dymiący Wezuwiusz. Zostało niewiele czasu!']]},
- dino:{img:'ui/dino.webp?v=valley2',pages:[['Rozdział III · 66 mln lat temu','Portal czasu wyrzuca dzika jeszcze dalej w przeszłość. Gorąca dżungla, paprocie wyższe od domów, szum wodospadów i dymiący wulkan na horyzoncie. Ziemia drży od kroków brachiozaura, w krzakach szeleszczą raptory… a gdzieś w dolinie ryczy T-Rex. Trzeba go pokonać i uciec przez portal, zanim z nieba spadnie asteroida!']]},
+ ufo_t:{img:'ui/nevada.webp',pages:[['Koniec rozdziału II · Napój UFO','UFO-matka rozbita, a w dymiącym wraku na Księżycu coś świeci na zielono: puszka z napisem NAPÓJ UFO. Tornado wciąga ją w wir, zanim ktokolwiek zdąży ją podnieść. Wszystko zaczyna wirować jeszcze szybciej, zegary kręcą się do tyłu, otwiera się portal czasu… Rozdział III · Podróż w czasie. Pierwszy przystanek: Pompeje, rok 79. Słońce, targ, wille… i dymiący Wezuwiusz. Zostało niewiele czasu!']]},
  sen:{img:'ui/intro.webp',pages:[['Koniec · To był tylko sen?','Asteroida rozbłyska nad doliną, portal czasu błyska ostatni raz… i dzik otwiera oczy. Nie ma dinozaurów, Pompejów ani UFO. Jest trawa pod Giewontem, chata bacy i pusta puszka piwa, która wypadła turystom z samochodu. Baca kręci głową: „Oj dziku, dziku, jedno piwko i całą noc gadałeś przez sen o rakietach, wulkanach i jaszczurach”. Tylko skąd ta zielona kropla, która wciąż świeci na kopycie?']]},
  sen_t:{img:'ui/intro.webp',pages:[['Koniec · To był tylko sen?','Asteroida rozbłyska nad doliną, portal czasu błyska ostatni raz… i Tornado słabnie do lekkiego wiaterku, który kręci się wokół chaty bacy pod Giewontem. Obok leży pusta puszka piwa, która wypadła turystom z samochodu. Baca poprawia kapelusz: „Ale wiało całą noc… jakby ktoś śnił o rakietach i wulkanach”. Tylko skąd ten zielony błysk w chmurach?']]}};
 let storyK=null,storyI=0,storyCb=null;
-function storyShow(){const S=STORY[storyK],pg=S.pages[storyI];$('storyStep').textContent=S.pages.length>1?(storyI+1)+'/'+S.pages.length:'';$('storyTitle').textContent=pg[0];$('storyText').textContent=pg[1];$('storyNext').textContent=storyI<S.pages.length-1?'Dalej':((storyK==='intro'||storyK==='egipt'||storyCb)?'Zaczynamy!':'Zamknij');}
+function storyShow(){const S=STORY[storyK],pg=S.pages[storyI];$('storyStep').textContent=S.pages.length>1?(storyI+1)+'/'+S.pages.length:'';$('storyTitle').textContent=pg[0];$('storyText').textContent=pg[1];$('storyNext').textContent=storyI<S.pages.length-1?'Dalej':((storyK==='intro'||storyK==='egipt'||storyK==='intro_t'||storyK==='egipt_t'||storyCb)?'Zaczynamy!':'Zamknij');}
 function showStory(k,cb){storyK=k;storyI=0;storyCb=cb||null;const im=$('storyImg');im.style.display='';im.src=STORY[k].img;storyShow();$('story').classList.remove('hide');menuTransition();try{$('storyTitle').focus({preventScroll:true});}catch(e){}}
 function closeStory(){$('story').classList.add('hide');try{localStorage.setItem('rozwalka_'+storyK,'1');}catch(e){}const cb=storyCb;storyCb=null;if(cb)cb();}
 $('storyNext').onclick=()=>{if(storyI<STORY[storyK].pages.length-1){storyI++;storyShow();}else closeStory();};
@@ -14235,12 +14238,12 @@ function startChosen(){
  const player=selChar==='tornado'?'tornado':'dzik';
  if(!mapUnlocked(mapId,player))mapId=campaignTarget(player);
  if(freeSelect){startGame(player,true);return;}
+ // Karty fabuły przed rozdziałami; Tornado ma własne wersje (klucz z „_t”).
+ const tail=player==='tornado'?'_t':'',pre=mapId==='zakopane'?'intro':mapId==='egipt'?'egipt':mapId==='rzym'?'ufo':null;
+ const go=()=>player==='tornado'?startGame(player):mapId==='zakopane'?playWithTut('dzik'):startGame(player);
+ if(pre&&!storySeen(pre+tail)){showStory(pre+tail,go);return;}
  if(player==='tornado'){startGame(player);return;}
- if(mapId==='egipt'&&!storySeen('egipt')){showStory('egipt',()=>startGame(player));return;}
- if(mapId==='rzym'&&!storySeen('ufo')){showStory('ufo',()=>startGame(player));return;}
- if(mapId==='dino'&&!storySeen('dino')){showStory('dino',()=>startGame(player));return;}
- if(mapId==='zakopane'&&!storySeen('intro'))showStory('intro',()=>playWithTut('dzik'));
- else playWithTut('dzik');
+ playWithTut('dzik');
 }
 $('startBtn').onclick=()=>{if(mapUnlocked(mapId))startChosen();};
 $('continueCampaign').onclick=()=>{freeSelect=false;mapId=campaignTarget();startChosen();};
