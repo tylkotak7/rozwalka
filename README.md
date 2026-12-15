@@ -492,3 +492,11 @@ Zestaw `STYLE3_KITS.port` (`portParts`, `portStreet`), na wspólnym silniku z Ko
 - Nowa mapa `rzym` (kampania po Nevadzie, need nevada 1★, globus: Rzym · rok 80): Koloseum (finał, `o.ring` sektory, własny komunikat), 3 przęsła akweduktu, 2 świątynie, łuk triumfalny, termy z kopułą, 6 insul, ~12 domus, stragany, amfory, beczki wina, posągi, kolumny Forum, rydwany, cyprysy. Bez samochodów (ruch uliczny wyłączony), Rzymianie w togach, pościg: Legion.
 - 13 misji; bot: Dzik 13/13 w 163 s, Tornado 13/13 w 125 s. Statyka: 0 luźnych, 0 niestabilnych.
 - Kartka mapy: `ui/rzym.webp` (zrzut z gry).
+
+## Claude: Rozdział III – Pompeje 79 r. (v140)
+Mapa `rzym` przerobiona na Pompeje (id bez zmian, nazwa „Pompeje · 79 r.”).
+- Styl 4.0 (`STYLE3_KITS.rzym`, `romeParts`/`romeStreet`): insule z dachówką, balkonami i sklepami, domus z portykiem, termy z kopułą, świątynie z kolumnadą i tympanonem, łuk triumfalny z kwadrygą; stragany z owocami, amfory, beczki wina, posągi, wozy z mułem, cyprysy, fontanny. Stare klocki: amfiteatr (dawne Koloseum), akwedukt, kolumny Forum. Detale przechodzące przez granicę piętra są dzielone na kawałki (pękają z własnym piętrem).
+- Wezuwiusz w tle z kolumną dymu i żarem w kraterze (`romeBackground`, `pompSmoke`).
+- Przebieg rundy (`updPompeii`): 25 s trzęsienie (wstrząsy, pęknięcia, padające kolumny), 45 s erupcja (popiół – pogoda `weatherLooks.rzym`, światło i nakładka `#ashTint` przechodzą w pomarańczowo-czarne), 65 s płonące odłamki (`pompBombs` → `queueBoom`), 80 s lawina pyłu z północy (niszczy po drodze, spycha gracza). Ostatnia misja: ucieczka przez portal czasu na południu (`m.portal`).
+- Pościg: rydwany legionistów zamiast radiowozów (`CHASE_LOOK.rzym.chariot`).
+- Misje: 14 (amfory → … → amfiteatr → portal). Bot: Dzik 14/14 w 112 s (poz. 6 w 85 s), Tornado 14/14 w 117 s.
