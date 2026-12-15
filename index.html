@@ -1066,6 +1066,7 @@ body #toast{top:auto!important;bottom:calc(max(18px,env(safe-area-inset-bottom))
     </select>
   </label>
   <label class="setting">Wibracje <input type="checkbox" id="vibrationSetting"></label>
+  <label class="setting">Pełny ekran <input type="checkbox" id="fullSetting"></label>
   <form method="dialog"><button class="btn" id="closeSettings" autofocus>Zamknij</button></form>
   <button class="btn alt hide" id="leaveRound" type="button">Menu główne</button>
   <button class="btn alt hide" id="finishFreeRound" type="button">Zakończ jazdę</button>
@@ -1120,13 +1121,14 @@ const UNLOCK_FRANCE={2:'paryskie samochody',3:'kawiarnie i fontanna',4:'kamienic
 const UNLOCK_BY_MAP={dino:{2:'gniazda, sagowce i kości',3:'olbrzymie drzewa, głazy i szkielety',4:'jaskinie, gejzery i skalny most',5:'ściany kanionu',6:'Skała Czaszka'},rzym:{2:'posągi, wozy, kolumny i domy',3:'insule i termy',4:'świątynie i łuk triumfalny',5:'akwedukt',6:'amfiteatr'},nevada:{2:'łaziki i kosmici w słojach',3:'anteny satelitarne i wieże strażnicze',4:'hangary, wrak UFO i zbiorniki paliwa',5:'hala montażowa',6:'wieża startowa rakiety'},rejs:{2:'bary, szalupy i zjeżdżalnie',3:'kasyno i restauracje',4:'apartamenty i śmigłowiec',5:'kominy',6:'mostek kapitański'},nowyjork:{2:'taksówki, food trucki, bilbordy i metro',3:'kamienice z cegły i wieże ciśnień',4:'teatr na Broadwayu',5:'wieżowce i Chrysler Building',6:'EMPIRE STATE BUILDING! Podetnij podstawę'},chiny:{2:'domy nad rzeką',3:'wieże strażnicze',4:'Wielki Mur',5:'świątynia',6:'Tama Trzech Przełomów'},magia:{2:'biblioteki i domy uczniów',3:'wieże zaklęć i archiwum',4:'obserwatoria',5:'strażnice',6:'Iglica Zaćmienia na północy!'},japonia:{2:'wiśnie, manga i automaty do gier',3:'bary ramen i bramy torii',4:'wieżowce Tokio',5:'pagoda',6:'Robot! Uderz w nogi'},zakopane:UNLOCK_ZAK,morze:UNLOCK_SEA,port:UNLOCK_PORT,poznan:UNLOCK_POZ,krakow:UNLOCK_KRK,warszawa:UNLOCK_WAW,egipt:UNLOCK_EGYPT,francja:UNLOCK_FRANCE,miasto:UNLOCK,mega:UNLOCK};
 const SETTINGS_KEY='rozwalka_settings';
 const qualityPresets={auto:3,low:0,medium:2,high:3};
-const prefs={sound:true,music:true,quality:'auto',vibration:true,vol:{master:100,music:100,sfx:100,break:100,wind:100}};
+const prefs={sound:true,music:true,quality:'auto',vibration:true,full:true,vol:{master:100,music:100,sfx:100,break:100,wind:100}};
 try{
  const saved=JSON.parse(localStorage.getItem(SETTINGS_KEY));
  if(typeof saved?.sound==='boolean')prefs.sound=saved.sound;
  if(saved&&Object.hasOwn(qualityPresets,saved.quality))prefs.quality=saved.quality;
  if(typeof saved?.vibration==='boolean')prefs.vibration=saved.vibration;
  if(typeof saved?.music==='boolean')prefs.music=saved.music;
+ if(typeof saved?.full==='boolean')prefs.full=saved.full;
  if(saved?.vol)for(const k in prefs.vol)if(Number.isFinite(saved.vol[k]))prefs.vol[k]=Math.max(0,Math.min(100,saved.vol[k]));
 }catch(e){}
 function saveSettings(){
@@ -13437,7 +13439,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1216004942';
+const BUILD='1216005304';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -13617,6 +13619,7 @@ function openSettings(){
  $('qualitySetting').value=prefs.quality;
  for(const [id,k] of VOL_IDS){const el=$(id);el.value=prefs.vol[k];el.nextElementSibling.textContent=prefs.vol[k]+'%';}
  $('vibrationSetting').checked=prefs.vibration;
+ $('fullSetting').checked=prefs.full;
  $('closeSettings').textContent=state==='paused'?'Wznów grę':'Zamknij';
  $('leaveRound').classList.toggle('hide',state!=='paused');
  $('finishFreeRound').classList.toggle('hide',state!=='paused'||!roundFree);
@@ -13637,6 +13640,12 @@ for(const [id,k] of VOL_IDS)$(id).oninput=e=>{prefs.vol[k]=+e.target.value;e.tar
 $('qualitySetting').onchange=e=>{
  prefs.quality=e.target.value;saveSettings();applyQualityPreference();
 };
+// Pełny ekran: w przeglądarce po pierwszym dotknięciu (wymóg przeglądarki), w zainstalowanej apce z manifestu.
+const canFull=()=>window.parent===window&&!!document.documentElement.requestFullscreen&&document.fullscreenEnabled!==false;
+function goFull(){if(!prefs.full||!canFull()||document.fullscreenElement||matchMedia('(display-mode: fullscreen)').matches)return;
+ document.documentElement.requestFullscreen({navigationUI:'hide'}).then(()=>screen.orientation?.lock?.('portrait').catch(()=>{})).catch(()=>{});}
+addEventListener('pointerup',e=>{if(!e.target.closest?.('#settings'))goFull();},true);
+$('fullSetting').onchange=e=>{prefs.full=e.target.checked;saveSettings();if(prefs.full)goFull();else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});};
 $('vibrationSetting').onchange=e=>{
  prefs.vibration=e.target.checked;saveSettings();
  if(!prefs.vibration){try{navigator.vibrate?.(0);}catch(e){}}

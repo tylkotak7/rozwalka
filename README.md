@@ -528,3 +528,4 @@ Nowa mapa kampanii `dino` (po Pompejach, region „Podróż w czasie”). Kod: s
 - (v150) Dolina Dinozaurów: w menu „Dino · 66 mln p.n.e.”, dzik rozsypuje się po 5 trafieniach dinozaurów/T-Rexa (wspólny licznik `hitsTaken`), T-Rex 110 HP.
 - (v153) Fabuła: wersje dla Tornada kart 1–4 (`intro_t`, `outro_t`, `egipt_t`, `ufo_t`); outro bez powrotu pod Gubałówkę; Egipt – dzik/tornado budzi się bez pamięci, z pustą butelką, chce wrócić do domu; karta przed Doliną Dinozaurów usunięta – po karcie 4 już tylko zakończenie (`sen`/`sen_t`).
 - (v154) „Ustawienia” → „Opcje”; suwaki głośności: ogólna, muzyka, efekty (`sfxBus`), rozwałka (`breakBus`, dźwięki klocków), wiatr tornada (`windBus`); zapis w `prefs.vol`.
+- (v155) Pełny ekran: manifest `display: fullscreen` (+ `orientation: portrait`); w przeglądarce `goFull()` po pierwszym dotknięciu; przełącznik „Pełny ekran” w Opcjach (`prefs.full`). Nie działa w iframe (CrazyGames).
