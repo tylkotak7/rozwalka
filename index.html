@@ -607,6 +607,9 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 .mode-list #showFreeMode::before{filter:var(--slab-olive)}
 .region-pol .region-symbol{background:linear-gradient(#e3ddd0 50%,#8f4644 50%);color:#211e1c}
 .region-world .region-symbol{background:#26393f;color:#b6c4c5}
+.region-time::before{filter:sepia(1) saturate(3.2) hue-rotate(-8deg) brightness(.62)}
+.region-time .region-symbol{background:#4a2a16;color:#ffb067;font-size:26px}
+.region-list button.locked{filter:grayscale(.85) brightness(.7)}
 .region-symbol,.mode-icon{color:#d9c7a5;background:#202322b5}
 #characterMenu #startLabel{color:#ffe3a5}
 #characterMenu #startBtn:disabled::before{filter:grayscale(1) brightness(.65)}
@@ -867,6 +870,7 @@ body #toast{top:auto!important;bottom:calc(max(18px,env(safe-area-inset-bottom))
     <div class="region-list" role="group" aria-label="Regiony">
       <button type="button" id="countryPoland" class="region-pol"><span class="region-symbol" aria-hidden="true">PL</span><span><strong>Polska</strong><small id="polandStatus">Rozdział I · 6 map</small></span><span class="region-chevron" aria-hidden="true">›</span></button>
       <button type="button" id="countryWorld" class="region-world"><span class="region-symbol" aria-hidden="true">◎</span><span><strong>Świat</strong><small id="worldStatus">Rozdział II · 2 mapy</small></span><span class="region-chevron" aria-hidden="true">›</span></button>
+      <button type="button" id="countryTime" class="region-time"><span class="region-symbol" aria-hidden="true">⌛</span><span><strong>Podróż w czasie</strong><small id="timeStatus">Rozdział III · 1 mapa</small></span><span class="region-chevron" aria-hidden="true">›</span></button>
       <button id="freeMagic" type="button" class="hide"><span class="region-symbol">✦</span><span><strong>Akademia Zaćmienia</strong><small>Bonus · bez limitu czasu</small></span><span>›</span></button>
     </div>
   </section>
@@ -7480,7 +7484,7 @@ function groundWave(x,z,size,mat){
   dustSize[i]*=1.6;dustDuration[i]=dustLife[i]=.75+fxRandom()*.3;
  }
 }
-function buildStatic(){crumbles.length=0;furnish();if(stat){scene.remove(stat);stat.dispose();}
+function buildStatic(){furnish();if(stat){scene.remove(stat);stat.dispose();}
  lightVoxels();
  stat=new THREE.InstancedMesh(vGeo,vMat,NV);stat.layers.enable(4);stat.castShadow=stat.receiveShadow=true;stat.frustumCulled=false;
  stat.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -7783,7 +7787,7 @@ let sfxBus=null,theme=null,pendingTheme=null;
 function themeId(){
  if(state!=='play')return 'menu';
  if(mapId==='city3')return 'aurora';
- return CAMPAIGN_MAPS.includes(mapId)&&regionForMap(mapId)==='swiat'?'swiat':'menu';
+ return CAMPAIGN_MAPS.includes(mapId)&&regionForMap(mapId)!=='polska'?'swiat':'menu';
 }
 function musicLevel(){
  if(!prefs.sound||!prefs.music||sdkMuted||adPending||document.hidden)return 0;
@@ -9805,27 +9809,10 @@ function crumble(c,n){
  if(c.ids.length<(c.crumbly?25:120))shatter(c,n);
 }
 function creak(big){noise(big?0.4:0.25,big?110:220,big?1.3:0.6,'lowpass');ring(big?62:120,0.07,big?1.1:0.5);}
-// Dobicie resztek: gdy budynek z fasadą 3.0/4.0 jest zniszczony w ~60%, reszta ścian pęka i osypuje się
-// od góry w dół (ok. 1,5 s), żeby nie zostawały same fasady wiszące w powietrzu.
-const CRUMBLE_AT=.6,crumbles=[];
-function crumbleFacade(o){
- const live=o.ids.filter(i=>alive[i]);if(!live.length)return;
- let top=0;for(const i of live)top=Math.max(top,vy[i]);
- const q=live.map(i=>[clock+.12+(1-vy[i]/Math.max(1,top))*1.3+Math.random()*.35,i]).sort((a,b)=>a[0]-b[0]);
- crumbles.push({o,q,k:0});creak(live.length>300);shake=Math.max(shake,.45);
- popup('WALI SIĘ!',o.facade?o.facade.x:o.cx,top+1,o.facade?o.facade.z:o.cz,'red');
-}
-function updCrumbles(){
- let budget=quality?90:45;
- for(let n=crumbles.length-1;n>=0;n--){const c=crumbles[n];
-  while(c.k<c.q.length&&c.q[c.k][0]<=clock&&budget>0){const i=c.q[c.k++][1];if(alive[i]){breakV(i,(Math.random()-.5)*1.6,-.4-Math.random()*.8,(Math.random()-.5)*1.6);budget--;}}
-  if(c.k>=c.q.length)crumbles.splice(n,1);}
-}
 function processDirty(){
- if(crumbles.length)updCrumbles();
  if(!dirtyObjs.size)return;
  const list=[...dirtyObjs];dirtyObjs.clear();
- for(const id of list){const o=objs[id];if(o.skins&&!o.crumble&&o.broken>=o.total*CRUMBLE_AT&&state==='play'){o.crumble=true;crumbleFacade(o);}if(o.total>1500&&clock-(o.lastCheck||-9)<0.15){dirtyObjs.add(id);continue;}o.lastCheck=clock;checkObject(o);}
+ for(const id of list){const o=objs[id];if(o.total>1500&&clock-(o.lastCheck||-9)<0.15){dirtyObjs.add(id);continue;}o.lastCheck=clock;checkObject(o);}
 }
 
 // Rozmiar zależy tylko od rozwalonych klocków (xp), a nie od wyniku: combo i misje nabijają rekord, nie wzrost.
@@ -11586,16 +11573,19 @@ function redrawGlobe(){
  const ok=drawMenu3D($('globeCanvas'),globe3d);
  $('globeFallback').classList.toggle('hide',ok);
 }
-const regionForMap=id=>worldCountries.polska.maps.includes(id)?'polska':'swiat';
+const TIME_MAPS=['rzym'];
+const regionForMap=id=>worldCountries.polska.maps.includes(id)?'polska':TIME_MAPS.includes(id)?'czas':'swiat';
+const REGION_LABEL={polska:['Polska','Rozdział I'],swiat:['Świat','Rozdział II'],czas:['Podróż w czasie','Rozdział III']};
 const regionMaps=region=>CAMPAIGN_MAPS.filter(id=>regionForMap(id)===region);
 let mapRegion='polska';
 function openWorldMenu(free=false){
  worldFree=free;$('freeMagic').classList.toggle('hide',!free||!campaignDone());worldCountry=countryForMap(mapId);renderCampaignButtons();
  const label=free?'Tryb swobodny':'Kampania';
  $('worldContext').textContent=label+' · '+(selChar==='tornado'?'Tornado':'Dzik');
- for(const [region,element] of [['polska','polandStatus'],['swiat','worldStatus']]){
+ for(const [region,element] of [['polska','polandStatus'],['swiat','worldStatus'],['czas','timeStatus']]){
   const maps=regionMaps(region),open=maps.filter(id=>mapUnlocked(id)).length;
-  $(element).textContent=(region==='polska'?'Rozdział I':'Rozdział II')+' · '+open+'/'+maps.length+' odblokowanych';
+  $(element).textContent=REGION_LABEL[region][1]+' · '+open+'/'+maps.length+' odblokowanych';
+  if(region==='czas')$('countryTime').classList.toggle('locked',!open);
  }
  showMenu('worldMenu','worldTitle');aimGlobe(worldCountry);redrawGlobe();
  if(!reducedMotion.matches&&!menu3dFailed){globeLast=performance.now();globeFrame=requestAnimationFrame(animateGlobeWater);}
@@ -11608,6 +11598,7 @@ function openRegion(region,preferred){
 }
 $('countryPoland').onclick=()=>openRegion('polska');
 $('countryWorld').onclick=()=>openRegion('swiat');
+$('countryTime').onclick=()=>openRegion('czas');
 $('worldBack').onclick=()=>worldFree?showMenu('modesMenu','modesTitle'):showMenu('mainMenu','showCharacters');
 installDrag($('globeCanvas'),(dx,dy)=>{
  if(!globe3d)return;
@@ -11626,7 +11617,7 @@ installDrag($('globeCanvas'),(dx,dy)=>{
   const dist=Math.hypot(x,y-.45*pixels);
   if(dist<Math.max(20,pixels*.86)&&dist<nearest){nearest=dist;hit={object:pin}}
  }
- if(hit?.object.userData.country){const id=hit.object.userData.country;openRegion(id==='polska'?'polska':'swiat',id==='polska'?undefined:worldCountries[id].maps[0]);}
+ if(hit?.object.userData.country){const id=hit.object.userData.country;openRegion(regionForMap(worldCountries[id].maps[0]),id==='polska'?undefined:worldCountries[id].maps[0]);}
 });
 
 // Krótki rozpad z lekkich kafelków, bez blokowania dotyku i bez opóźniania ekranów.
@@ -11950,7 +11941,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1215223647';
+const BUILD='1215225019';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -12631,7 +12622,7 @@ let freeSelect=false;
 function openCharacterMenu(free=false){
  freeSelect=free;
  if(!regionMaps(mapRegion).includes(mapId))mapId=regionMaps(mapRegion).filter(id=>mapUnlocked(id)).at(-1)||regionMaps(mapRegion)[0];
- $('characterTitle').textContent=mapRegion==='polska'?'Polska':'Świat';
+ $('characterTitle').textContent=REGION_LABEL[mapRegion][0];
  $('mapContext').textContent=(free?'Tryb swobodny':'Kampania')+' · '+(selChar==='tornado'?'Tornado':'Dzik');
  renderMaps();
  showMenu('characterMenu','characterTitle');
