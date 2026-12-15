@@ -510,3 +510,4 @@ Mapa `rzym` przerobiona na Pompeje (id bez zmian, nazwa „Pompeje · 79 r.”).
 - Automatyczna jakość: po spadkach wolniej wraca w górę (5–8 okien po 2 s), żeby nie skakała tam i z powrotem.
 - Krok czasu do 0,066 s: gra nie zwalnia aż do ok. 15 FPS.
 - Pomiar logiki (Pompeje, Tornado, bot): ~1,8 ms na klatkę średnio – wąskim gardłem był GPU (wysyłanie danych, cienie, odbicia), nie JS.
+- (v143) Kafelki mapy: klocki rysowane w kafelkach 16 × 16 j. (`buildStatChunks`, osobne InstancedMesh z własną sferą), więc GPU pomija to, co poza kadrem i poza zasięgiem cieni. `stat` zostaje magazynem danych (setMatrixAt/setColorAt kopiują do kafelka, `flushChunks` wysyła tylko zmienione zakresy). Trójkąty na klatkę: Nowy Jork 2,32 → 1,26 mln, Pompeje 1,44 → 0,57 mln, Kołobrzeg 1,03 → 0,52 mln, Miasto 3.0 1,96 → 1,23 mln.

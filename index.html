@@ -1573,6 +1573,7 @@ function render(){
   wakeSpot.value.set(P.x,P.z,!reducedMotion.matches?Math.min(.86,Math.abs(P.spd)*.15):0,Math.min(2,P.scale));
  }
  renderMirror();
+ flushChunks();
  if(!focusTarget){renderer.render(scene,camera);return;}
  renderer.setRenderTarget(focusTarget);renderer.render(scene,camera);
  renderer.setRenderTarget(bloomTarget);renderer.render(bloomScene,focusCamera);
@@ -1914,7 +1915,7 @@ function renderMirror(){
  renderer.getClearColor(oldClear);
  try{
   renderer.shadowMap.autoUpdate=false;scene.overrideMaterial=mirrorMat;scene.background=null;
-  renderer.setClearColor(0,0);renderer.setRenderTarget(mirrorRT);renderer.render(scene,mirrorCam);
+  renderer.setClearColor(0,0);renderer.setRenderTarget(mirrorRT);flushChunks();renderer.render(scene,mirrorCam);
  }finally{
   renderer.setRenderTarget(rt);renderer.setClearColor(oldClear,alpha);scene.background=bg;scene.overrideMaterial=override;renderer.shadowMap.autoUpdate=auto;
  }
@@ -7312,15 +7313,56 @@ function bakeVoxelColors(){
  }
 }
 let stat=null,statDirty=false;const statChanged=[];
-function flushStat(){
- const a=stat.instanceMatrix;a.clearUpdateRanges();
- if(!statChanged.full&&statChanged.length){
-  statChanged.sort((x,y)=>x-y);let s0=statChanged[0],e=s0;
-  for(let k=1;k<statChanged.length;k++){const i=statChanged[k];if(i<=e+32)e=Math.max(e,i);else{a.addUpdateRange(s0*16,(e-s0+1)*16);s0=e=i;}}
-  a.addUpdateRange(s0*16,(e-s0+1)*16);
+// ===== Kafelki mapy =====
+// `stat` trzyma dane wszystkich klocków (indeks = numer klocka), ale sam nie jest rysowany.
+// Rysujemy kafelki 16 × 16 j.: osobne InstancedMesh z kopią danych, każdy z własną sferą,
+// więc karta graficzna pomija kafelki poza kadrem i poza zasięgiem cieni.
+let statChunks=[],chunkOf=null,slotOf=null;
+const CHUNK_CELL=16;
+function buildStatChunks(){
+ for(const c of statChunks){scene.remove(c.mesh);c.mesh.geometry.dispose();c.mesh.dispose();}
+ statChunks=[];chunkOf=null;
+ const map=new Map(),co=new Int32Array(NV),so=new Int32Array(NV);
+ for(let i=0;i<NV;i++){const k=Math.floor(vx[i]/CHUNK_CELL)*4096+Math.floor(vz[i]/CHUNK_CELL);let a=map.get(k);if(!a)map.set(k,a=[]);a.push(i);}
+ const SM=stat.instanceMatrix.array,SC=stat.instanceColor&&stat.instanceColor.array;
+ for(const ids of map.values()){
+  const n=ids.length,g=new THREE.BufferGeometry();
+  g.setIndex(vGeo.index);for(const a of ['position','normal','uv'])g.setAttribute(a,vGeo.attributes[a]);
+  const la=new Float32Array(n),sa=new Uint8Array(n),wa=new Float32Array(n*3);
+  g.setAttribute('lightAmount',new THREE.InstancedBufferAttribute(la,1));g.setAttribute('surfaceId',new THREE.InstancedBufferAttribute(sa,1));g.setAttribute('windPivot',new THREE.InstancedBufferAttribute(wa,3));
+  const mesh=new THREE.InstancedMesh(g,vMat,n);mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  mesh.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(n*3),3).setUsage(THREE.DynamicDrawUsage);
+  const MA=mesh.instanceMatrix.array,CA=mesh.instanceColor.array,ci=statChunks.length;
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;
+  ids.forEach((i,s)=>{co[i]=ci;so[i]=s;
+   for(let k=0;k<16;k++)MA[s*16+k]=SM[i*16+k];
+   if(SC){CA[s*3]=SC[i*3];CA[s*3+1]=SC[i*3+1];CA[s*3+2]=SC[i*3+2];}else CA.fill(1,s*3,s*3+3);
+   la[s]=voxelLight.array[i];sa[s]=voxelSurfaceId.array[i];wa[s*3]=windPivot.array[i*3];wa[s*3+1]=windPivot.array[i*3+1];wa[s*3+2]=windPivot.array[i*3+2];
+   x0=Math.min(x0,vx[i]);x1=Math.max(x1,vx[i]);y0=Math.min(y0,vy[i]);y1=Math.max(y1,vy[i]);z0=Math.min(z0,vz[i]);z1=Math.max(z1,vz[i]);});
+  const c=new THREE.Vector3((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);
+  mesh.boundingSphere=new THREE.Sphere(c,Math.hypot(x1-x0,y1-y0,z1-z0)/2+1);
+  mesh.castShadow=mesh.receiveShadow=true;mesh.layers.enable(4);mesh.frustumCulled=true;
+  scene.add(mesh);
+  statChunks.push({mesh,lo:1e9,hi:-1,clo:1e9,chi:-1});
  }
- a.needsUpdate=true;statChanged.length=0;statChanged.full=false;
+ chunkOf=co;slotOf=so;stat.visible=false;
 }
+function chunkMatrix(i,m){
+ const c=statChunks[chunkOf[i]],s=slotOf[i],e=m.elements;
+ c.mesh.instanceMatrix.array.set(e,s*16);if(s<c.lo)c.lo=s;if(s>c.hi)c.hi=s;
+ // Przewracające się bryły mogą wyjechać poza kafelek – sfera rośnie, żeby ich nie ucinać.
+ if(e[0]||e[5]){const S=c.mesh.boundingSphere,d=Math.hypot(e[12]-S.center.x,e[13]-S.center.y,e[14]-S.center.z);if(d>S.radius-.5)S.radius=d+1.5;}
+}
+function chunkColor(i,col){const c=statChunks[chunkOf[i]],s=slotOf[i];col.toArray(c.mesh.instanceColor.array,s*3);if(s<c.clo)c.clo=s;if(s>c.chi)c.chi=s;}
+function flushChunks(){
+ for(const c of statChunks){
+  if(c.hi>=c.lo){const a=c.mesh.instanceMatrix;a.clearUpdateRanges();a.addUpdateRange(c.lo*16,(c.hi-c.lo+1)*16);a.needsUpdate=true;c.lo=1e9;c.hi=-1;}
+  if(c.chi>=c.clo){const a=c.mesh.instanceColor;a.clearUpdateRanges();a.addUpdateRange(c.clo*3,(c.chi-c.clo+1)*3);a.needsUpdate=true;c.clo=1e9;c.chi=-1;}
+ }
+ // `stat` nie jest rysowany – czyścimy zebrane zakresy, żeby nie rosły bez końca.
+ if(stat){stat.instanceMatrix.clearUpdateRanges();if(stat.instanceColor)stat.instanceColor.clearUpdateRanges();}
+}
+function flushStat(){statChanged.length=0;statChanged.full=false;}
 // Wyposażenie parteru jest dekoracją, bez wpisów w siatce kolizji.
 const furnishings=new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshLambertMaterial(),2400);
 furnishings.count=0;furnishings.frustumCulled=false;furnishings.receiveShadow=true;
@@ -7443,11 +7485,11 @@ function buildStatic(){furnish();if(stat){scene.remove(stat);stat.dispose();}
  stat=new THREE.InstancedMesh(vGeo,vMat,NV);stat.layers.enable(4);stat.castShadow=stat.receiveShadow=true;stat.frustumCulled=false;
  stat.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
  // Optymalizacja: zapamiętujemy zmienione klocki i wysyłamy do GPU tylko ich fragmenty, a nie całe ~3 MB macierzy co klatkę.
- statChanged.length=0;statChanged.full=true;{const sm=stat.setMatrixAt.bind(stat);stat.setMatrixAt=(i,m)=>{sm(i,m);if(statChanged.length<5000)statChanged.push(i);else statChanged.full=true;};}
+ chunkOf=null;{const sm=stat.setMatrixAt.bind(stat),sc=stat.setColorAt.bind(stat);stat.setMatrixAt=(i,m)=>{sm(i,m);if(chunkOf)chunkMatrix(i,m);};stat.setColorAt=(i,c)=>{sc(i,c);if(chunkOf)chunkColor(i,c);};}
  for(let i=0;i<NV;i++){if(alive[i])M.makeTranslation(vx[i],vy[i],vz[i]);else M.makeScale(0,0,0);stat.setMatrixAt(i,M);}
  bakeVoxelColors();
  resetNYSigns();resetTokyoNeons();
- fitSkins();scene.add(stat);}
+ fitSkins();scene.add(stat);buildStatChunks();}
 
 // Oddzielny generator dla efektów, niezależny od losowań rozgrywki.
 let fxSeed=0x5be0cd19;
@@ -11891,7 +11933,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1215200212';
+const BUILD='1215221715';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
