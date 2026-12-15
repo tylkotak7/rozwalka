@@ -7480,7 +7480,7 @@ function groundWave(x,z,size,mat){
   dustSize[i]*=1.6;dustDuration[i]=dustLife[i]=.75+fxRandom()*.3;
  }
 }
-function buildStatic(){furnish();if(stat){scene.remove(stat);stat.dispose();}
+function buildStatic(){crumbles.length=0;furnish();if(stat){scene.remove(stat);stat.dispose();}
  lightVoxels();
  stat=new THREE.InstancedMesh(vGeo,vMat,NV);stat.layers.enable(4);stat.castShadow=stat.receiveShadow=true;stat.frustumCulled=false;
  stat.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -9805,10 +9805,27 @@ function crumble(c,n){
  if(c.ids.length<(c.crumbly?25:120))shatter(c,n);
 }
 function creak(big){noise(big?0.4:0.25,big?110:220,big?1.3:0.6,'lowpass');ring(big?62:120,0.07,big?1.1:0.5);}
+// Dobicie resztek: gdy budynek z fasadą 3.0/4.0 jest zniszczony w ~60%, reszta ścian pęka i osypuje się
+// od góry w dół (ok. 1,5 s), żeby nie zostawały same fasady wiszące w powietrzu.
+const CRUMBLE_AT=.6,crumbles=[];
+function crumbleFacade(o){
+ const live=o.ids.filter(i=>alive[i]);if(!live.length)return;
+ let top=0;for(const i of live)top=Math.max(top,vy[i]);
+ const q=live.map(i=>[clock+.12+(1-vy[i]/Math.max(1,top))*1.3+Math.random()*.35,i]).sort((a,b)=>a[0]-b[0]);
+ crumbles.push({o,q,k:0});creak(live.length>300);shake=Math.max(shake,.45);
+ popup('WALI SIĘ!',o.facade?o.facade.x:o.cx,top+1,o.facade?o.facade.z:o.cz,'red');
+}
+function updCrumbles(){
+ let budget=quality?90:45;
+ for(let n=crumbles.length-1;n>=0;n--){const c=crumbles[n];
+  while(c.k<c.q.length&&c.q[c.k][0]<=clock&&budget>0){const i=c.q[c.k++][1];if(alive[i]){breakV(i,(Math.random()-.5)*1.6,-.4-Math.random()*.8,(Math.random()-.5)*1.6);budget--;}}
+  if(c.k>=c.q.length)crumbles.splice(n,1);}
+}
 function processDirty(){
+ if(crumbles.length)updCrumbles();
  if(!dirtyObjs.size)return;
  const list=[...dirtyObjs];dirtyObjs.clear();
- for(const id of list){const o=objs[id];if(o.total>1500&&clock-(o.lastCheck||-9)<0.15){dirtyObjs.add(id);continue;}o.lastCheck=clock;checkObject(o);}
+ for(const id of list){const o=objs[id];if(o.skins&&!o.crumble&&o.broken>=o.total*CRUMBLE_AT&&state==='play'){o.crumble=true;crumbleFacade(o);}if(o.total>1500&&clock-(o.lastCheck||-9)<0.15){dirtyObjs.add(id);continue;}o.lastCheck=clock;checkObject(o);}
 }
 
 // Rozmiar zależy tylko od rozwalonych klocków (xp), a nie od wyniku: combo i misje nabijają rekord, nie wzrost.
@@ -11933,7 +11950,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1215221715';
+const BUILD='1215223647';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
