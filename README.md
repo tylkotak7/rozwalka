@@ -514,3 +514,14 @@ Mapa `rzym` przerobiona na Pompeje (id bez zmian, nazwa „Pompeje · 79 r.”).
 - (v144) Dobicie resztek: budynek z fasadą 3.0/4.0 (`o.skins`) zniszczony w 60% (`CRUMBLE_AT`) osypuje się w całości od góry w dół w ~1,5 s (`crumbleFacade`/`updCrumbles`, do 90 klocków na klatkę) – bez samotnych ścian wiszących w powietrzu. Punkty liczą się normalnie.
 - (v145) Cofnięte „dobicie resztek” z v144. Nowy region w kampanii: **Podróż w czasie · Rozdział III** (osobny przycisk pod Światem; mapy z `TIME_MAPS`, na razie Pompeje). Pompeje nie są już liczone do Rozdziału II.
 - (v146) Koniec migających pasów trawy/chodnika (z-fighting): `planeLevel` przy budowie i `unstackPlanes` przed rundą rozsuwają nachodzące płaszczyzny na tej samej wysokości (mniejsza o 0,003 wyżej). Sprawdzone na wszystkich 14 mapach – 0 kolizji.
+
+## Claude: Rozdział III – Dolina Dinozaurów (v147)
+Nowa mapa kampanii `dino` (po Pompejach, region „Podróż w czasie”). Kod: sekcja `// ===== Rozdział III · Dolina Dinozaurów` w index.html.
+- **Mapa** (`buildDino`): kanion ze skalnym mostem, rzeka i jezioro (`pond`, `dinoWet`), bagno z gejzerami, jaskinie, szkielety, kości, gniazda, olbrzymie drzewa, paprocie, sagowce, finałowa dolina ze Skałą Czaszką. Duże skały to skorupy (`dinoShell`), żeby oszczędzać klocki (~38 tys.).
+- **Styl 4.0** (`STYLE3_KITS.dino`, `dinoStreet`): paprocie, sagowce, jaja i skałki jako modele (limit 100). Tło `dinoBackground`: wulkan z dymem, klify z wodospadami (przesuwana tekstura), ściana dżungli na instancjach. **Do ulepszenia przez Codexa**: modele dinozaurów (`dnSpecs` – pudełka z kolorami), tło, tekstury, pocztówka `ui/dino.webp`.
+- **Dinozaury** (`dino`, `updDinos`): raptor (stado, od poz. 2), triceratops (szarża od poz. 3), brachiozaur (przewraca drzewa), stegozaur (ogon), pteranodon (nurkuje). Poz. 4 – panika stada, poz. 5 – drżenie ziemi, mniejsze uciekają, poz. 6 – T-Rex. Limit 8/10/12 zależnie od jakości, AI co ~0,15 s, detale chowane w oddali.
+- Niszczenie przez dinozaury (`dnSmash`, `netRemote`) **nie daje punktów ani XP** i nie liczy się do misji; zwykłe dinozaury nie ruszają obiektów od poz. 4 wzwyż (tylko T-Rex).
+- **Boss T-Rex** (`rexUpdate`): 140 HP, pasek w miejscu paska poziomu (`#bossBar`), osobne 90 s na walkę (zegar rundy stoi). Fazy: 100–65% ugryzienia, 65–30% szarże/ogon/tupnięcie z falą, <30% szał + bomby z wulkanu. Każdy atak ma sygnał (czerwony krąg / ruch ciała); chybienie = oszołomienie (×1,6 obrażeń). Dzik: obrażenia szarżą; Tornado: wirem i niesionymi odłamkami.
+- **Finał**: T-Rex pada i rozpada się na klocki, spada asteroida (10 s), portal czasu (`updTimePortal` – wspólny z Pompejami). Nie zdążysz – zagłada i koniec rundy.
+- Koniec rozdziału (sen pod Giewontem) przeniesiony z Pompejów na Dolinę Dinozaurów; nowa karta fabuły `dino`.
+- Poprawka: trzecia gwiazdka na mapach z portalem (Pompeje, Dinozaury) liczy się po ucieczce przez portal.
