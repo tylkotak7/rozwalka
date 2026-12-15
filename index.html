@@ -5986,7 +5986,7 @@ function zakEffects(){
 }
 let zakFx;
 // Efekty 4.0 (pękające szyby, drobny gruz, dym z kominów) – Zakopane i Kołobrzeg.
-const fxMap=()=>mapId==='zakopane'||mapId==='morze';
+const fxMap=()=>mapId==='zakopane'||mapId==='morze'||mapId==='port';
 function fitSkins(){
  if(fxMap())zakFx??=zakEffects();
  if(!fxMap())zakFx?.reset();
@@ -6533,7 +6533,7 @@ function seaBand(parts,W,D,y0,hh,col,opt={}){
  for(const side of [-1,1])for(const alongX of [true,false]){
   const span=alongX?W:D,r=(alongX?D:W)/2;
   const put=(u,y,v,w,h,d,c,t=0)=>alongX?parts.push([u,y,side*(r+v),w,h,d,c,t]):parts.push([side*(r+v),y,u,d,h,w,c,t]);
-  put(0,y0+hh/2,-.25,span-(alongX?0:1),hh,.5,col,T);
+  put(0,y0+hh/2,-.25,span-(alongX?0:1),hh,.5,col,opt.tile??T);
   if(opt.win){
    const n=Math.max(1,Math.floor(span/opt.step)),gap=span/n;
    for(let k=0;k<n;k++){
@@ -6543,10 +6543,11 @@ function seaBand(parts,W,D,y0,hh,col,opt={}){
      put(u,y0+1.86,.2,1.5,.1,.45,opt.accent??0x2f6fa8);continue;
     }
     const wy=y0+(opt.wy??hh*.55),ww=opt.ww??gap*.62,wh=opt.wh??hh*.5;
-    put(u,wy,.02,ww+.14,wh+.14,.06,SEA_FRAME);
-    put(u,wy,.06,ww,wh,.04,(k*7+Math.round(y0*3)+(side+1)*5+(alongX?0:3))%11===2?0xffd18e:SEA_GLASS,G);
-    put(u,wy,.09,.05,wh,.04,SEA_FRAME);
-    put(u,wy-wh/2-.06,.13,ww+.24,.07,.2,SEA_FRAME);
+    const fr=opt.frame??SEA_FRAME;
+    put(u,wy,.02,ww+.14,wh+.14,.06,fr);
+    put(u,wy,.06,ww,wh,.04,opt.glass??((k*7+Math.round(y0*3)+(side+1)*5+(alongX?0:3))%11===2?0xffd18e:SEA_GLASS),opt.glass?CITY_TILE.wood:G);
+    put(u,wy,.09,.05,wh,.04,fr);
+    put(u,wy-wh/2-.06,.13,ww+.24,.07,.2,fr);
     if(opt.shutters)for(const s of [-1,1])put(u+s*(ww/2+.16),wy,.08,.22,wh,.05,opt.shutters);
    }
   }
@@ -6616,15 +6617,17 @@ function seaParts(name,f,o){
  return P;
 }
 const SEA_BUILDINGS=['Grand Hotel','Apartamentowiec','Pensjonat','Dom','Smażalnia ryb','Sklep z pamiątkami','Kiosk'];
-function seaBuilding(o,api,gfx){
+function seaBuilding(o,api,gfx,partsFn=seaParts){
  const f=seaFrame(o),floors=Math.max(1,Math.ceil((f.top-.01)/3));
- const parts=seaParts(o.name,f,o),key='sea:'+o.name+':'+f.W+'x'+f.D+':'+f.dx+','+f.dz+':'+parts.length+':'+(parts.find(p=>p[6]!==SEA_FRAME)?.[6]??0)+':'+(o.name==='Dom'||o.name==='Pensjonat'||o.name==='Sklep z pamiątkami'?seaColor(o,PLASTER):0);
+ const parts=partsFn(o.name,f,o);
+ let sig=0;for(const ch of JSON.stringify(parts))sig=(Math.imul(sig,31)+ch.charCodeAt(0))|0;
+ const key='sea:'+o.name+':'+f.W+'x'+f.D+':'+f.dx+','+f.dz+':'+sig;
  o.facade={x:f.x+f.dx,z:f.z+f.dz,floors};
  const width=Math.min(14,Math.ceil(Math.max(f.W/2+Math.abs(f.dx),f.D/2+Math.abs(f.dz))*2+.5));
  api.floors(o,{x:f.x,z:f.z,floors,make:j=>{
   cityCutBox=[f.dx-f.W/2+.01,f.dx+f.W/2-.01,f.dz-f.D/2+.01,f.dz+f.D/2-.01];
   const mesh=gfx.model(key+':'+j,(p,ball,cyl)=>{
-   for(const [x,y,z,w,h,d,c,t=0,turn=0,geo] of parts)if(y>=3*j&&(y<3*j+3||j===floors-1))p(x+f.dx,y-3*j,z+f.dz,w,h,d,c,t,turn,geo);
+   for(const [x,y,z,w,h,d,c,t=0,turn=0,geo,roll=0] of parts)if(y>=3*j&&(y<3*j+3||j===floors-1))p(x+f.dx,y-3*j,z+f.dz,w,h,d,c,t,turn,geo,roll);
   });
   cityCutBox=null;
   return {mesh,width,face:0};
@@ -6719,6 +6722,105 @@ function seaStreet(o,api,gfx){
  return true;
 }
 STYLE3_KITS.morze=cityKit({palette:{woodTile:CITY_TILE.wood,leaves:[0x3f7f32,0x4f9a3a,0x5fae45,0x7cc152]},object:seaStreet});
+// ===== Port Gdańsk w stylu 4.0 (Claude) =====
+const PORT_RUST=0x9a3c28,PORT_BRICK=0xa4442e,PORT_WOOD=0x4e3a2a;
+function portParts(name,f,o){
+ const P=[],{W,D}=f,B=CITY_TILE.brick,T=CITY_TILE.concrete,Wd=CITY_TILE.wood,G=CITY_TILE.glass;
+ const gable=(x,y,w,d,h,col,tile,along='x')=>{ // dach dwuspadowy: kalenica wzdłuż osi along
+  const half=(along==='x'?d:w)/2,len=Math.hypot(half,h),a=Math.atan2(h,half);
+  for(const s of [-1,1]){
+   if(along==='x')P.push([x,y+h/2,s*half/2,len+.1,.16,w+.2,col,tile,Math.PI/2,undefined,s*a]);
+   else P.push([x+s*half/2,y+h/2,0,len+.1,.16,d+.2,col,tile,0,undefined,-s*a]);
+  }
+ };
+ if(name==='Spichlerz'){
+  P.push([0,.25,0,W+.1,.5,D+.1,0x6e5a4a,B]);
+  for(let k=0;k<5;k++)seaBand(P,W,D,.5+k*1.3,1.3,k%2?0xa4442e:0x9a3c28,{win:1,step:1.5,ww:.55,wh:.6,wy:.75,tile:B,glass:PORT_WOOD,frame:0x6b4a2a});
+  for(let l=0;l<5;l++)for(const s of [-1,1])P.push([0,7.25+l*.5,s*(D/2-.25),W-l,.5,.5,PORT_RUST,B]);
+  P.push([0,9.4,D/2+.02,.6,.6,.06,PORT_WOOD,Wd]);
+  gable(0,7,W,D,2.6,0x5a3a2a,Wd,'z');
+ }else if(name==='Magazyn'){
+  seaBand(P,W,D,0,3.5,0x7d8b98,{tile:CITY_TILE.plain});
+  for(let x=-W/2+.25;x<W/2;x+=.5)for(const s of [-1,1])P.push([x,1.75,s*(D/2+.02),.12,3.5,.05,0x6f7d8a]);
+  P.push([0,1.5,D/2+.06,4,3,.06,0x4a5560]);for(let y=.2;y<3;y+=.25)P.push([0,y,D/2+.1,4,.05,.03,0x3b444d]);
+  P.push([0,3.62,0,W+.3,.24,D+.3,0x6b7480]);P.push([0,3.78,0,W-1.5,.1,1,0xb9dfef,G]);
+  P.push([-3.4,3.1,D/2+.08,2.4,.5,.05,0xf0c040]);
+ }else if(name==='Biurowiec stoczni'){
+  for(let k=0;k<7;k++)seaBand(P,W,D,k+.5,1,0xd8d4cc,{win:1,step:1.5,ww:.95,wh:.5,wy:.5,tile:B,door:!k,accent:0xc8102e});
+  seaBand(P,W,D,0,.5,0xb8ad98,{});
+  P.push([0,7.6,0,W+.2,.2,D+.2,0x5a5f66]);
+  P.push([0,8.3,D/2-.3,4.4,.9,.14,0xc8102e]);for(let k=0;k<8;k++)P.push([-1.75+k*.5,8.3,D/2-.2,.3,.45,.05,0xffffff]);
+ }else if(name==='Żuraw'){
+  for(const s of [-1,1]){
+   const cx=s*2.5,band=(y0,hh,c,opt)=>{const Q=[];seaBand(Q,3,3,y0,hh,c,opt);for(const p of Q){p[0]+=cx;P.push(p);}};
+   for(let k=0;k<8;k++)band(k,1,k%2?0xa4442e:0x9a3c28,{tile:B});
+   for(const y of [2.25,4.75,7.25])for(const z of [-1,1])P.push([cx,y,z*1.53,.9,.5,.06,0x2a2a2a,G]);
+   const Q=P.length;gable(cx,8,3.2,3.2,2,0x3d2b1f,Wd,'x');
+  }
+  for(let y=3;y<11;y+=.5)P.push([0,y+.25,0,2,.5,3,Math.round(y*2)%3?0x3d2b1f:0x4e3a2a,Wd]);
+  for(const z of [-1,1])for(let y=4;y<11;y+=2)P.push([0,y+.6,z*1.52,.8,.7,.05,0x2a2a2a,G]);
+  gable(0,11,2.4,3.4,2,0x2f2018,Wd,'x');
+  P.push([0,10.3,2.4,.35,.35,2,0x3d2b1f,Wd]);P.push([0,9.4,3.3,.06,1.8,.06,0x777777]);
+ }else if(name==='Cysterna'){
+  const red=0xe23b2b;
+  P.push([-2.5,1.1,0,2,1.6,2,red]);P.push([-2.5,1.35,.0,2.04,.5,1.6,0x9fd3ef,G]);P.push([-3.53,1.35,0,.05,.55,1.7,0x9fd3ef,G]);
+  P.push([-2.5,2.0,0,2.04,.12,2.04,0xffffff]);
+  P.push([1.2,1.4,0,.95,4.9,.95,0xe8e8e8,0,0,seaCyl,Math.PI/2]);for(const x of [-.4,1.2,2.8])P.push([x,1.4,0,.97,.12,.97,red,0,0,seaCyl,Math.PI/2]);
+  P.push([.5,.45,0,6.8,.2,1.4,0x2a2a2a]);
+  for(const x of [-2.6,1.6,2.8])for(const z of [-.95,.95])P.push([x,.38,z,.36,.22,.36,0x181b20,0,0,seaCyl,Math.PI/2]);
+ }else if(name==='Wagon'){
+  const c=seaColor(o,METAL,[0x2a2a2a,0x1e1e1e,0x3a3f45])??0x6b3e1e;
+  P.push([0,1.45,0,W-.1,1.9,D-.1,c,CITY_TILE.plain]);
+  for(let x=-W/2+.5;x<W/2;x+=.5)for(const s of [-1,1])P.push([x,1.45,s*(D/2-.02),.06,1.85,.04,0x2a2a2a]);
+  for(const s of [-1,1])P.push([0,1.35,s*(D/2+.02),1.6,1.6,.05,0x3a3f45]);
+  P.push([0,2.45,0,W,.12,D-.2,0x5a5f66,0,0,seaCyl,0]);P.push([0,.42,0,W-.4,.18,D-.6,0x1e1e1e]);
+  for(const x of [-2,2])for(const z of [-.7,.7])P.push([x,.28,z,.28,.12,.28,0x181b20,0,0,seaCyl,Math.PI/2]);
+ }else if(name==='Holownik'){
+  P.push([0,.5,0,W,1,D,0x1e1e1e]);P.push([0,1.05,0,W+.1,.12,D+.1,0xc8102e]);P.push([W/2+.2,.6,0,.6,.9,D-.6,0x1e1e1e,0,Math.PI/4]);
+  P.push([0,1.25,0,W-.2,.12,D-.2,0x6b6b66]);
+  P.push([-.2,2.05,0,2,1.4,1.5,0xffffff]);P.push([-.2,2.3,.77,1.8,.45,.04,0x9fd3ef,G]);P.push([.82,2.3,0,.04,.45,1.3,0x9fd3ef,G]);
+  P.push([-.2,2.8,0,2.2,.12,1.7,0x6b6b66]);P.push([-.7,3.4,0,.4,1.1,.4,0xc8102e,0,0,seaCyl]);P.push([-.7,3.98,0,.42,.1,.42,0x1e1e1e,0,0,seaCyl]);
+  for(const x of [-2,2])P.push([x,.9,D/2+.1,.5,.5,.15,0x2a2a2a,0,0,seaCyl,Math.PI/2]);
+ }
+ return P;
+}
+const PORT_BUILDINGS=['Spichlerz','Magazyn','Biurowiec stoczni','Żuraw','Cysterna','Wagon','Holownik'];
+function portStreet(o,api,gfx){
+ if(PORT_BUILDINGS.includes(o.name)){seaBuilding(o,api,gfx,portParts);return true;}
+ const n=o.name;
+ if(n!=='Kontener'&&n!=='Beczka paliwa'&&n!=='Wózek widłowy')return seaStreet(o,api,gfx);
+ const f=seaFrame(o),alongX=f.W>=f.D;
+ const tiers=n==='Kontener'?Math.round(f.top/2):0,tc=[];
+ for(let t=0;t<tiers;t++){const i=o.ids.find(i=>vy[i]>t*2+.5&&vy[i]<t*2+1&&vcol[i]);tc.push(i==null?0xc8102e:vcol[i]);}
+ const ox=alongX?f.dx:-f.dz,oz=alongX?f.dz:f.dx;
+ const mesh=gfx.model('sea:'+n+':'+tc.join(',')+':'+f.dx+','+f.dz+(alongX?'':':r'),(part,ball,cyl)=>{
+  const p=(a,b,c,...r)=>part(a+ox,b,c+oz,...r);
+  if(n==='Kontener'){
+   for(let t=0;t<tiers;t++){
+    const y=t*2,c=tc[t];
+    p(0,y+1,0,3.96,1.96,1.96,c,CITY_TILE.plain);
+    for(let x=-1.85;x<=1.86;x+=.25)for(const s of [-1,1])p(x,y+1,s*.99,.08,1.8,.04,new THREE.Color(c).multiplyScalar(.78).getHex());
+    for(const s of [-1,1])for(const z of [-1,1])p(s*1.95,y+1,z*.95,.1,2,.1,0x3a3f45);
+    p(1.99,y+1,0,.04,1.8,1.8,new THREE.Color(c).multiplyScalar(.85).getHex());
+    for(const z of [-.45,.45])p(2.02,y+1,z,.04,1.7,.06,0xb9bcc2);
+    p(0,y+1.99,0,3.9,.04,1.9,new THREE.Color(c).multiplyScalar(.9).getHex());
+   }
+  }else if(n==='Beczka paliwa'){
+   p(0,.75,0,.48,1.5,.48,0xc8102e,0,0,seaCyl);for(const y of [.35,1.15])p(0,y,0,.5,.07,.5,0x8a1a1a,0,0,seaCyl);
+   p(0,.75,0,.5,.3,.5,0xf0c040,0,0,seaCyl);p(.2,1.52,.1,.08,.05,.08,0x3a3f45,0,0,seaCyl);
+  }else{
+   p(-.15,.55,0,1.6,.7,1.3,0xf0c040);p(-.75,.75,0,.5,.9,1.2,0x3a3f45);
+   p(.2,1.3,0,.9,.06,1.2,0x2a2a2a);for(const a of [-.3,.6])for(const s of [-1,1])p(a,1.0,s*.55,.06,.9,.06,0x2a2a2a);
+   p(-.1,1.0,0,.45,.35,.5,0x2a2a2a);
+   p(.75,1.3,0,.12,2.4,.9,0x3a3f45);p(1.15,.12,-.3,.8,.06,.15,0x3a3f45);p(1.15,.12,.3,.8,.06,.15,0x3a3f45);
+   for(const x of [-.6,.45])for(const s of [-1,1])p(x,.3,s*.62,.3,.18,.3,0x181b20,0,0,seaCyl,Math.PI/2);
+  }
+ });
+ if(!alongX)mesh.rotation.y=Math.PI/2;
+ api.prop(o,mesh,f.x,f.z,false,i=>vcol[i]);
+ return true;
+}
+STYLE3_KITS.port=cityKit({palette:{woodTile:CITY_TILE.wood,leaves:[0x3f7f32,0x4f9a3a,0x5fae45,0x7cc152]},object:portStreet});
 
 function exposeCity(o,i){
  const skin=o.skin||cityPiece(o,i);
@@ -11355,7 +11457,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1215005129';
+const BUILD='1215010853';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;

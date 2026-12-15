@@ -479,3 +479,10 @@ Zestaw `STYLE3_KITS.morze` (funkcje `sea*` obok zestawu Zakopanego), zrobiony be
 - Akademia Zaćmienia (magia) = mapa bonusowa: odblokowana po zdobyciu gwiazdki na każdej mapie kampanii (`campaignDone()`, dowolną postacią); wcześniej kafelek z kłódką.
 - Online: oba tryby (Wyścig i Pojedynek 70 s) na dowolnej mapie kampanii lub Mieście 3.0, z postacią wybraną przez hosta. Pojedynek: bez misji, wspólna mapa, licznik wyników w panelu misji. Wyniki online nie zapisują rekordów ani gwiazdek.
 - Kołobrzeg: meble (`seaRoom`) – stoły z krzesłami, kanapy, kwiaty na każdym piętrze hotelu, pensjonatów i apartamentowców oraz w domach (~1400 elementów).
+
+## Claude: Port Gdańsk 4.0 (v137)
+Zestaw `STYLE3_KITS.port` (`portParts`, `portStreet`), na wspólnym silniku z Kołobrzegiem (`seaBuilding(o,api,gfx,partsFn)`, `seaBand` z opcjami tile/glass/frame).
+- Budynki i pojazdy z kruszonymi modelami: spichlerze (cegła, drewniane luki, dach dwuspadowy), Żuraw (dwie ceglane wieże, drewniany środek, belka), magazyny (blacha, brama rolowana), biurowiec stoczni (szyld), cysterny, wagony, holownik. 33/81 pięter.
+- Kontenery (kolor każdego piętra stosu), beczki paliwa, wózki widłowe – kruszone lokalnie (42/105).
+- Zostają voxelowe: kontenerowiec, zbiorniki paliwa (wybuchają), dźwigi portowe, dźwig stoczniowy (finał).
+- Efekty 4.0 włączone (`fxMap`). Misje bez zmian; bot Dzikiem 11/11 w 131 s.
