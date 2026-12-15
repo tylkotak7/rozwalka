@@ -1951,7 +1951,29 @@ function makeGroundPlane(w,d,x,z,c,y,kind,finish=kind){
  return mesh;
 }
 const groundTown=new THREE.Group(),groundZak=new THREE.Group();scene.add(groundTown,groundZak);groundZak.visible=false;let groundTarget=groundTown;
-function plane(w,d,x,z,c,y=0,kind,finish){const mesh=makeGroundPlane(w,d,x,z,c,y,kind,finish);groundTarget.add(mesh);return mesh;}
+// Dwie nachodzące na siebie płaszczyzny na tej samej wysokości migają w pasy (z-fighting).
+// Mniejsza (np. trawnik na chodniku) idzie minimalnie wyżej, większa – niżej.
+function planeLevel(w,d,x,z,y){
+ const mine=[...surfacePlanes,...plainGroundCovers].filter(p=>p.mesh.parent===groundTarget),area=w*d;
+ for(let guard=0;guard<12;guard++){
+  const hit=mine.find(p=>Math.abs(p.y-y)<.0025&&Math.abs(p.x-x)<p.w+w/2-.01&&Math.abs(p.z-z)<p.d+d/2-.01);
+  if(!hit)break;
+  y=area<=4*hit.w*hit.d?hit.y+.003:hit.y-.003;
+ }
+ return y;
+}
+// To samo po zbudowaniu mapy dla płaszczyzn dodanych lub przesuniętych inną drogą: mniejsza idzie wyżej.
+function unstackPlanes(){
+ const vis=[...surfacePlanes,...plainGroundCovers].filter(p=>p.mesh.parent?.visible&&!p.mesh.userData.unstacked).sort((a,b)=>b.w*b.d-a.w*a.d);
+ const Y=p=>p.mesh.position.y;
+ for(let i=1;i<vis.length;i++){const p=vis[i];
+  for(let guard=0;guard<12;guard++){
+   const hit=vis.slice(0,i).find(q=>q.mesh.parent===p.mesh.parent&&Math.abs(Y(q)-Y(p))<.0025&&Math.abs(q.x-p.x)<q.w+p.w-.01&&Math.abs(q.z-p.z)<q.d+p.d-.01);
+   if(!hit)break;const dy=Y(hit)+.003-Y(p);p.mesh.position.y+=dy;p.y+=dy;}
+ }
+ for(const p of vis)p.mesh.userData.unstacked=true;
+}
+function plane(w,d,x,z,c,y=0,kind,finish){y=planeLevel(w,d,x,z,y);const mesh=makeGroundPlane(w,d,x,z,c,y,kind,finish);groundTarget.add(mesh);return mesh;}
 const wakeSpot={value:new THREE.Vector4()};
 const inlandEdge=`
  #ifdef INLAND
@@ -8297,6 +8319,7 @@ function resetBoarGroundFx(){
  meadowReady=false;
  routeCount=0;traceReady=false;
  Object.assign(boarFx,{hard:0,impactReady:0,slip:0,wet:null,shakeOff:0,dripIn:0,dir:null});
+ unstackPlanes();
  roundSurfaces=surfacePlanes.filter(({mesh})=>mesh.parent?.visible);resetField();lastMirror=-1;
  for(const track of Object.values(groundTraces)){track.head=0;track.mesh.count=0;}
 }
@@ -11941,7 +11964,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1215225019';
+const BUILD='1215225336';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
