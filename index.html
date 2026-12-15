@@ -131,7 +131,11 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #pause span{display:block;width:14px;height:16px;border-inline:5px solid currentColor}
 .icon-button:focus-visible,.btn:focus-visible,.setting input:focus-visible,.setting select:focus-visible{outline:3px solid #197948;outline-offset:3px}
 .btn:disabled{opacity:.62;cursor:default}
-#settings{margin:auto;border:0;max-height:calc(100% - 32px);width:min(380px,calc(100% - 32px))}
+#settings{margin:auto;border:0;max-height:calc(100% - 32px);width:min(380px,calc(100% - 32px));overflow-y:auto}
+.vol-head{margin:10px 0 0;text-align:left;font-weight:800;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#8a5a2a}
+.setting.vol{min-height:40px}
+.setting.vol input{flex:1;width:auto;height:22px;margin-inline:6px 0;min-width:0}
+.setting.vol output{width:38px;text-align:right;font-weight:700;font-size:13px;color:#f3c66b}
 #settings::backdrop{background:rgba(14,24,30,.6)}
 #settings h2{color:#a82e1c;font-size:30px;margin-bottom:12px}
 .setting{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;text-align:left;border-bottom:1px solid #ead8b9}
@@ -804,7 +808,7 @@ body #toast{top:auto!important;bottom:calc(max(18px,env(safe-area-inset-bottom))
   <div class="big" id="combo"></div>
   <div id="roundRight">
     <div id="time"><div class="lab">Czas</div><div class="big" id="timer">1:40</div></div>
-    <button class="icon-button" id="pause" aria-label="Pauza i ustawienia" type="button"><span aria-hidden="true"></span></button>
+    <button class="icon-button" id="pause" aria-label="Pauza i opcje" type="button"><span aria-hidden="true"></span></button>
   </div>
   <div id="lvlwrap">
     <div id="lvltxt">POZ. <strong id="lvlNumber">1</strong></div>
@@ -850,7 +854,7 @@ body #toast{top:auto!important;bottom:calc(max(18px,env(safe-area-inset-bottom))
       <div class="home-tools" aria-label="Opcje gry">
         <button id="showUpgrades" type="button"><span aria-hidden="true">◆</span>Garaż</button>
         <button id="showRecords" type="button"><span aria-hidden="true">★</span>Rekordy</button>
-        <button id="menuSettings" type="button"><span aria-hidden="true">⚙</span>Ustawienia</button>
+        <button id="menuSettings" type="button"><span aria-hidden="true">⚙</span>Opcje</button>
       </div>
     </div>
   </section>
@@ -1044,9 +1048,15 @@ body #toast{top:auto!important;bottom:calc(max(18px,env(safe-area-inset-bottom))
 </template>
 
 <dialog id="settings" class="card" aria-labelledby="settingsTitle">
-  <h2 id="settingsTitle">Ustawienia</h2>
+  <h2 id="settingsTitle">Opcje</h2>
   <label class="setting">Dźwięk <input type="checkbox" id="soundSetting"></label>
   <label class="setting">Muzyka <input type="checkbox" id="musicSetting"></label>
+  <div class="vol-head">Głośność</div>
+  <label class="setting vol">Ogólna <input type="range" min="0" max="100" step="5" id="volMaster"><output></output></label>
+  <label class="setting vol">Muzyka <input type="range" min="0" max="100" step="5" id="volMusic"><output></output></label>
+  <label class="setting vol">Efekty <input type="range" min="0" max="100" step="5" id="volSfx"><output></output></label>
+  <label class="setting vol">Rozwałka <input type="range" min="0" max="100" step="5" id="volBreak"><output></output></label>
+  <label class="setting vol">Wiatr tornada <input type="range" min="0" max="100" step="5" id="volWind"><output></output></label>
   <label class="setting">Jakość grafiki
     <select id="qualitySetting">
       <option value="auto">Auto</option>
@@ -1110,13 +1120,14 @@ const UNLOCK_FRANCE={2:'paryskie samochody',3:'kawiarnie i fontanna',4:'kamienic
 const UNLOCK_BY_MAP={dino:{2:'gniazda, sagowce i kości',3:'olbrzymie drzewa, głazy i szkielety',4:'jaskinie, gejzery i skalny most',5:'ściany kanionu',6:'Skała Czaszka'},rzym:{2:'posągi, wozy, kolumny i domy',3:'insule i termy',4:'świątynie i łuk triumfalny',5:'akwedukt',6:'amfiteatr'},nevada:{2:'łaziki i kosmici w słojach',3:'anteny satelitarne i wieże strażnicze',4:'hangary, wrak UFO i zbiorniki paliwa',5:'hala montażowa',6:'wieża startowa rakiety'},rejs:{2:'bary, szalupy i zjeżdżalnie',3:'kasyno i restauracje',4:'apartamenty i śmigłowiec',5:'kominy',6:'mostek kapitański'},nowyjork:{2:'taksówki, food trucki, bilbordy i metro',3:'kamienice z cegły i wieże ciśnień',4:'teatr na Broadwayu',5:'wieżowce i Chrysler Building',6:'EMPIRE STATE BUILDING! Podetnij podstawę'},chiny:{2:'domy nad rzeką',3:'wieże strażnicze',4:'Wielki Mur',5:'świątynia',6:'Tama Trzech Przełomów'},magia:{2:'biblioteki i domy uczniów',3:'wieże zaklęć i archiwum',4:'obserwatoria',5:'strażnice',6:'Iglica Zaćmienia na północy!'},japonia:{2:'wiśnie, manga i automaty do gier',3:'bary ramen i bramy torii',4:'wieżowce Tokio',5:'pagoda',6:'Robot! Uderz w nogi'},zakopane:UNLOCK_ZAK,morze:UNLOCK_SEA,port:UNLOCK_PORT,poznan:UNLOCK_POZ,krakow:UNLOCK_KRK,warszawa:UNLOCK_WAW,egipt:UNLOCK_EGYPT,francja:UNLOCK_FRANCE,miasto:UNLOCK,mega:UNLOCK};
 const SETTINGS_KEY='rozwalka_settings';
 const qualityPresets={auto:3,low:0,medium:2,high:3};
-const prefs={sound:true,music:true,quality:'auto',vibration:true};
+const prefs={sound:true,music:true,quality:'auto',vibration:true,vol:{master:100,music:100,sfx:100,break:100,wind:100}};
 try{
  const saved=JSON.parse(localStorage.getItem(SETTINGS_KEY));
  if(typeof saved?.sound==='boolean')prefs.sound=saved.sound;
  if(saved&&Object.hasOwn(qualityPresets,saved.quality))prefs.quality=saved.quality;
  if(typeof saved?.vibration==='boolean')prefs.vibration=saved.vibration;
  if(typeof saved?.music==='boolean')prefs.music=saved.music;
+ if(saved?.vol)for(const k in prefs.vol)if(Number.isFinite(saved.vol[k]))prefs.vol[k]=Math.max(0,Math.min(100,saved.vol[k]));
 }catch(e){}
 function saveSettings(){
  try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(prefs));}catch(e){}
@@ -8114,7 +8125,8 @@ function syncAudio(){
  syncTheme();
  const audible=canHear();
  if(!audible)breakHits.fill(0);
- if(audioOut)audioOut.gain.value=audible?1:0;
+ if(audioOut)audioOut.gain.value=audible?prefs.vol.master/100:0;
+ applyVolumes();
  if(audible&&mode==='tornado')windStart();else windStop();
 }
 function activateAudio(){
@@ -8129,6 +8141,7 @@ function initAudio(){
   AC=new(window.AudioContext||window.webkitAudioContext)();
   audioOut=AC.createGain();audioOut.gain.value=0;audioOut.connect(AC.destination);
   sfxBus=AC.createGain();sfxBus.gain.value=0.45;sfxBus.connect(audioOut);
+  breakBus=AC.createGain();breakBus.connect(audioOut);windBus=AC.createGain();windBus.connect(audioOut);applyVolumes();
   const n=AC.sampleRate;
   noiseBuf=AC.createBuffer(1,n,n);
   const d=noiseBuf.getChannelData(0);
@@ -8137,7 +8150,9 @@ function initAudio(){
  }catch(e){AC=null;audioOut=null;}
 }
 // Jedna pętla Web Audio. Dekodowanie dopiero po odblokowaniu audio przez użytkownika.
-let sfxBus=null,theme=null,pendingTheme=null;
+let sfxBus=null,breakBus=null,windBus=null,theme=null,pendingTheme=null;
+// Suwaki w Opcjach: osobna głośność muzyki, efektów, dźwięków rozwałki i wiatru tornada.
+function applyVolumes(){if(!AC)return;const v=prefs.vol;sfxBus.gain.value=.45*v.sfx/100;if(breakBus)breakBus.gain.value=.45*v.break/100;if(windBus)windBus.gain.value=.45*v.wind/100;}
 function themeId(){
  if(state!=='play')return 'menu';
  if(mapId==='city3')return 'aurora';
@@ -8145,7 +8160,7 @@ function themeId(){
 }
 function musicLevel(){
  if(!prefs.sound||!prefs.music||sdkMuted||adPending||document.hidden)return 0;
- return state==='menu' ? .55 : state==='play' ? .31 : 0;
+ return (state==='menu' ? .55 : state==='play' ? .31 : 0)*prefs.vol.master/100*prefs.vol.music/100;
 }
 async function syncTheme(){
  if(!AC)return;
@@ -8295,14 +8310,14 @@ function flushBreakSounds(){
    source.buffer=breakClips[best]||(breakClips[best]=buildBreakClip(best));
    source.playbackRate.value=.87+soundRand()*.26;
    gain.gain.value=(.68+.32*Math.min(1,breakHits[best]/8))*(slot ? .72 : 1);
-   source.connect(gain).connect(sfxBus);source.start(t+slot*.013);
+   source.connect(gain).connect(breakBus||sfxBus);source.start(t+slot*.013);
    nextMaterialSound[best]=t+breakCooldown[best];breakSlot=t+.046;
   }
  }
  breakHits.fill(0);
 }
 function thump(){if(!AC||!canHear())return;try{const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.frequency.setValueAtTime(110,t);o.frequency.exponentialRampToValueAtTime(35,t+0.5);g.gain.setValueAtTime(0.6,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.6);o.connect(g).connect(sfxBus||audioOut);o.start(t);o.stop(t+0.65);}catch(e){}noise(0.5,300,0.7,'lowpass');}
-function windStart(){if(!AC||wind)return;try{const s=AC.createBufferSource();s.buffer=noiseBuf;s.loop=true;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=400;const g=AC.createGain();g.gain.value=0.08;s.connect(f).connect(g).connect(sfxBus||audioOut);s.start();wind={s,f,g};}catch(e){}}
+function windStart(){if(!AC||wind)return;try{const s=AC.createBufferSource();s.buffer=noiseBuf;s.loop=true;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=400;const g=AC.createGain();g.gain.value=0.08;s.connect(f).connect(g).connect(windBus||sfxBus||audioOut);s.start();wind={s,f,g};}catch(e){}}
 function windStop(){if(wind){try{wind.s.stop();}catch(e){}wind=null;}}
 
 function box3(w,h,d,c,x,y,z,parent){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color:c}));m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m;}
@@ -13422,7 +13437,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1216003434';
+const BUILD='1216004942';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -13600,6 +13615,7 @@ function openSettings(){
  }
  $('soundSetting').checked=prefs.sound;$('musicSetting').checked=prefs.music;
  $('qualitySetting').value=prefs.quality;
+ for(const [id,k] of VOL_IDS){const el=$(id);el.value=prefs.vol[k];el.nextElementSibling.textContent=prefs.vol[k]+'%';}
  $('vibrationSetting').checked=prefs.vibration;
  $('closeSettings').textContent=state==='paused'?'Wznów grę':'Zamknij';
  $('leaveRound').classList.toggle('hide',state!=='paused');
@@ -13615,6 +13631,9 @@ $('soundSetting').onchange=e=>{
  prefs.sound=e.target.checked;saveSettings();activateAudio();syncAudio();
 };
 $('musicSetting').onchange=e=>{prefs.music=e.target.checked;saveSettings();activateAudio();syncTheme();};
+const VOL_IDS=[['volMaster','master'],['volMusic','music'],['volSfx','sfx'],['volBreak','break'],['volWind','wind']];
+for(const [id,k] of VOL_IDS)$(id).oninput=e=>{prefs.vol[k]=+e.target.value;e.target.nextElementSibling.textContent=prefs.vol[k]+'%';saveSettings();activateAudio();
+ if(audioOut&&canHear())audioOut.gain.value=prefs.vol.master/100;applyVolumes();syncTheme();};
 $('qualitySetting').onchange=e=>{
  prefs.quality=e.target.value;saveSettings();applyQualityPreference();
 };
