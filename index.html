@@ -1422,7 +1422,11 @@ const focusMaterial=new THREE.ShaderMaterial({
    vec3 graded=color.rgb+texture2D(bloom,screenUV).rgb*0.24;
    float luma=dot(graded,vec3(0.299,0.587,0.114));
    graded=mix(vec3(luma),graded,1.12);
-   graded=mix(graded,graded*graded*(3.0-2.0*graded),0.18);
+   // Kontrast w półtonach bez odwracania jasności świateł HDR.
+   vec3 mid=clamp(graded,0.,1.);
+   graded=max(graded,vec3(0.))+.16*(mid*mid*(3.-2.*mid)-mid);
+   graded+=vec3(.005,.009,.016)*(1.-smoothstep(.0,.32,luma));
+   graded*=mix(vec3(.99,1.,1.02),vec3(1.055,1.018,.98),smoothstep(.22,.85,luma));
    gl_FragColor=vec4(graded*vignette,color.a);
    #include <tonemapping_fragment>
    #include <colorspace_fragment>
@@ -1614,7 +1618,7 @@ function render(){
  fitVoxelShadows();
  updateRoofFixtures();renderPoznanNeons();updatePozPools();
  animateNYSigns();animateTokyoNeons();
- renderNightLights();
+ renderNightLights();actionLights();
  if(quality>=2&&!meadowReady&&roundSurfaces.length)buildMeadow();
  if(meadow){
   meadow.visible=quality>=2;
@@ -9523,6 +9527,112 @@ function explode(b){
  dustBurst(b.x,0.4,b.z,METAL,Math.round(10+b.r*4),b.r*0.8,true);thump();noise(0.6,180,0.9,'lowpass');noise(0.4,1400,0.35,'highpass');
  shake=Math.max(shake,0.5+b.r*0.12);hitStop=Math.max(hitStop,0.04);haptic(60+Math.round(b.r*15));
 }
+// Grafika 6.0 – dwa stałe źródła i wspólny bufor miękkich poświat.
+// Liczba świateł nie zmienia się przy starcie pościgu lub szarży.
+const actionLights=(()=>{
+ const key=new THREE.PointLight(0xff943b,0,9,1.65);
+ const beacon=new THREE.PointLight(0x408aff,0,10,1.65);
+ const geo=new THREE.PlaneGeometry(1,1);
+ const mat=new THREE.ShaderMaterial({
+  transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false,
+  vertexShader:`
+   varying vec2 localUV;
+   varying vec3 tint;
+   attribute float kind;
+   varying float form;
+   void main(){
+    localUV=uv; tint=instanceColor; form=kind;
+    gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
+   }`,
+  fragmentShader:`
+   varying vec2 localUV;
+   varying vec3 tint;
+   varying float form;
+   void main(){
+    vec2 p=localUV*2.-1.;
+    float s=max(0.,1.-dot(p,p));
+    float a=s*s*s;
+    if(form>1.5){
+     float t=localUV.y;
+     float spread=.15+.85*t;
+     a=(1.-smoothstep(.0,spread,abs(p.x)))*(1.-smoothstep(.05,1.,t))*smoothstep(0.,.065,t);
+    }else if(form>.5){
+     a=s*s/(1.+12.*dot(p,p));
+    }
+    gl_FragColor=vec4(tint,a);
+    #include <colorspace_fragment>
+   }`
+ });
+ const capacity=64,forms=new THREE.InstancedBufferAttribute(new Float32Array(capacity),1);
+ geo.setAttribute('kind',forms);
+ const layers=new THREE.InstancedMesh(geo,mat,capacity);
+ layers.frustumCulled=false;layers.renderOrder=3;layers.count=0;
+ layers.setColorAt(0,new THREE.Color());
+ for(const attr of [forms,layers.instanceMatrix,layers.instanceColor])attr.setUsage(THREE.DynamicDrawUsage);
+ scene.add(key,beacon,layers);
+ const pose=new THREE.Object3D(),color=new THREE.Color();
+ function paint(x,y,z,w,h,hex,power,form=0,yaw=0){
+  if(power<=.001||layers.count>=capacity)return;
+  const i=layers.count++;
+  pose.position.set(x,y,z);pose.scale.set(w,h,1);
+  if(form===1)pose.quaternion.copy(camera.quaternion);
+  else pose.rotation.set(-Math.PI/2,yaw,0,'YXZ');
+  pose.updateMatrix();layers.setMatrixAt(i,pose.matrix);
+  layers.setColorAt(i,color.setHex(hex).multiplyScalar(power));forms.setX(i,form);
+ }
+ return function(){
+  layers.count=0;key.intensity=beacon.intensity=0;
+  key.visible=quality>=2;beacon.visible=quality===3;
+  if((state!=='play'&&state!=='paused')||flyover)return;
+  const night=nightOn?1:.42,quiet=reducedMotion.matches,windMode=mode==='tornado';
+  const power=P.dash>0?1:0,scale=P.scale;
+  const hue=windMode?0x52dfff:0xff862e;
+  if(scatterT<=0&&(windMode?tor.visible:boar.visible)){
+   const reach=scale*(windMode?.48:1.04),x=P.x+Math.sin(P.dir)*reach,z=P.z+Math.cos(P.dir)*reach;
+   const y=(windMode?tor:boar).position.y;
+   key.position.set(x,y+1.35*scale,z);
+   key.color.setHex(hue);key.distance=5+3*scale+power*3;
+   key.intensity=night*(windMode?3.4:1.7)*(1+power*4)*Math.pow(scale,1.35);
+   if(power||windMode){
+    const r=(power?6:4)*scale;
+    paint(x,y+.095,z,r,r,hue,night*(power?.44:.12));
+    if(power)paint(x,y+scale,z,r*.7,r*.7,hue,night*.36,1);
+   }
+  }
+  let nearest=32*32;
+  for(const c of chasers){
+   if(!c.on||!c.g.visible||!c.car.visible)continue;
+   const d=(c.x-P.x)**2+(c.z-P.z)**2;
+   if(d>45*45)continue;
+   const a=c.g.rotation.y,dx=Math.sin(a),dz=Math.cos(a),y=c.g.position.y;
+   const red=c.red.visible;
+   const tint=quiet?0x986eff:red?0xff273b:0x267dff;
+   const pulse=(!red&&!c.blue.visible)?0:quiet?.65:.36+.64*Math.abs(Math.sin(clock*10));
+   if(d<nearest){
+    nearest=d;beacon.color.setHex(tint);
+    beacon.position.set(c.x,y+2.06,c.z);
+    beacon.intensity=night*pulse*21*(1-THREE.MathUtils.smoothstep(d,400,1024));
+   }
+   paint(c.x,y+.105,c.z,7,7,tint,night*pulse*.52);
+   paint(c.x,y+1.74,c.z,4.7,4.7,tint,night*pulse*1.6,1);
+   for(const side of [-.49,.49]){
+    const x=c.x+dx*1.44+dz*side,z=c.z+dz*1.44-dx*side;
+    paint(x,y+.66,z,1.15,1.15,0xffefbf,.95,1);
+    if(quality>0)paint(x+dx*3,y+.11,z+dz*3,3.8,6,0xffe7ac,night*.59,2,a+Math.PI);
+   }
+  }
+  for(const f of fireballs)if(f.m.visible){
+   const p=f.m.position,r=f.m.scale.x*4.5;
+   paint(p.x,p.y,p.z,r,r,0xff7623,(1-f.t/.55)*(quiet?.46:1.35),1);
+  }
+  if(quality>0&&nightOn)for(const l of nightPool){
+   if(!l.visible||l.intensity<=0)continue;
+   const p=l.position;
+   paint(p.x,p.y,p.z,4,4,l.color.getHex(),Math.min(.6,l.intensity*.024),1);
+  }
+  if(layers.count)forms.needsUpdate=layers.instanceMatrix.needsUpdate=layers.instanceColor.needsUpdate=true;
+ };
+})();
 function updBooms(dt){
  for(let n=boomQ.length-1;n>=0;n--)if(boomQ[n].t<=clock){const b=boomQ.splice(n,1)[0];explode(b);}
  for(const f of fireballs){if(!f.m.visible)continue;f.t+=dt;const k=f.t/0.55;if(k>=1){f.m.visible=false;continue;}f.m.scale.setScalar(f.r*(0.35+k*0.9));f.m.material.opacity=(1-k)*0.95;f.m.material.color.setHSL(0.09-k*0.06,1,0.6-k*0.25);}
@@ -10411,16 +10521,16 @@ function updChase(dt){
  hitCd=Math.max(0,hitCd-dt);slowT=Math.max(0,slowT-dt);invulnT=Math.max(0,invulnT-dt);updScatter(dt);
  if(!chaseOn)return;
  if(power>=4&&!chaseFled&&!chasers[2].on&&chasers[2].dead<=0)spawnChaser(chasers[2]);
- const lim=isDemo()?76*DX():46,blink=Math.sin(clock*18)>0;
+ const lim=isDemo()?76*DX():46,blink=Math.sin(clock*10)>0;
  for(const c of chasers){
   if(!c.on){if(c.dead>0&&!chaseFled){c.dead-=dt;if(c.dead<=0)spawnChaser(c);}continue;}
   if(c.stun>0){c.stun-=dt;c.x+=c.kx*dt;c.z+=c.kz*dt;c.kx*=Math.exp(-dt*3);c.kz*=Math.exp(-dt*3);c.x=Math.max(-lim-4,Math.min(lim+4,c.x));c.z=Math.max(-lim-4,Math.min(lim+4,c.z));
-   c.g.position.set(c.x,0,c.z);c.g.rotation.y=c.dir+Math.sin(clock*14)*0.25*Math.min(1,c.stun);c.g.rotation.z=Math.sin(clock*9)*0.08;c.red.visible=c.blue.visible=Math.sin(clock*6)>0;
+   c.g.position.set(c.x,0,c.z);c.g.rotation.y=c.dir+Math.sin(clock*14)*0.25*Math.min(1,c.stun);c.g.rotation.z=Math.sin(clock*9)*0.08;c.red.visible=c.blue.visible=reducedMotion.matches||Math.sin(clock*6)>0;
    if(c.stun<=0){c.g.rotation.z=0;c.spd=0;}continue;}
   const dx=P.x-c.x,dz=P.z-c.z,d=Math.hypot(dx,dz)||1,want=chaseFled?Math.atan2(-dx,-dz):Math.atan2(dx,dz);let a=want-c.dir;while(a>Math.PI)a-=6.283;while(a<-Math.PI)a+=6.283;c.dir+=a*Math.min(1,dt*3);
   const vmax=(chaseFled?9:6.2)+power*0.75,tgt=scatterT>0?0:(Math.abs(a)>1.2?vmax*0.5:vmax);c.spd+=(tgt-c.spd)*Math.min(1,dt*2);
   c.x+=Math.sin(c.dir)*c.spd*dt;c.z+=Math.cos(c.dir)*c.spd*dt;if(chaseFled){if(Math.max(Math.abs(c.x),Math.abs(c.z))>lim+6){c.on=false;c.g.visible=false;continue;}}else{c.x=Math.max(-lim,Math.min(lim,c.x));c.z=Math.max(-lim,Math.min(lim,c.z));}
-  c.g.position.set(c.x,wading(c.x,c.z)?-0.25:0,c.z);c.g.rotation.y=c.dir;c.red.visible=blink;c.blue.visible=!blink;
+  c.g.position.set(c.x,wading(c.x,c.z)?-0.25:0,c.z);c.g.rotation.y=c.dir;c.red.visible=reducedMotion.matches||(c===chasers[1]?!blink:blink);c.blue.visible=reducedMotion.matches||!c.red.visible;
   if(wading(c.x,c.z)&&c.spd>2&&Math.random()<dt*8){splashBudget+=4;splash(c.x,c.z,2,3);}
   const R=0.9+0.75*P.scale;
   if(d<R&&scatterT<=0){
