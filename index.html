@@ -1439,12 +1439,12 @@ for(const [pass,material] of [[focusScene,focusMaterial],[bloomScene,bloomMateri
 const bufferSize=new THREE.Vector2();
 const districtGlass={value:0},voxelGlow={value:0};
 const qualityModes=[
- {ratio:0.8,shadowSize:0,focus:false},
+ {ratio:0.8,shadowSize:256,focus:false},
  {ratio:1,shadowSize:512,focus:false},
  {ratio:1.15,shadowSize:512,focus:false},
  {ratio:1.4,shadowSize:1024,focus:true}
 ];
-let quality=3,focusTarget=null,bloomTarget=null,pixelRatio=1,qualityTime=0,qualityFrames=0,fastWindows=0;
+let qualityDrops=0,quality=3,focusTarget=null,bloomTarget=null,pixelRatio=1,qualityTime=0,qualityFrames=0,fastWindows=0;
 function resize(){
  const settings=qualityModes[quality];
  pixelRatio=Math.min(devicePixelRatio,settings.ratio);
@@ -1484,7 +1484,7 @@ function applyTextureQuality(){
 function setQuality(level){
  quality=level;
  const {shadowSize,focus}=qualityModes[level];
- renderer.shadowMap.enabled=shadowSize>0;
+ renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;
  qualityGlow=focus?(hdrBuffer?1:0.55):0;applyGlow();
  applyTextureQuality();
  applyWaterQuality();
@@ -1510,14 +1510,17 @@ function measureQuality(elapsed){
  qualityTime=qualityFrames=0;
  if(fps<53){
   fastWindows=0;
-  if(quality>0)setQuality(quality-1);
+  if(quality>0){setQuality(quality-1);qualityDrops++;}
  }else if(fps>=59){
-  if(++fastWindows>=4&&quality<qualityModes.length-1){
+  if(++fastWindows>=(qualityDrops>1?8:5)&&quality<qualityModes.length-1){
    fastWindows=0;setQuality(quality+1);
   }
  }else fastWindows=0;
 }
+// Mapa cieni: co klatkę przy najwyższej jakości, co 2. klatkę przy średniej, co 3. przy najniższej.
+let shadowTick=0;
 function fitVoxelShadows(){
+ shadowTick++;renderer.shadowMap.needsUpdate=shadowTick%(quality>=3?1:quality>=1?2:3)===0;
  if(quality===0)return;
  // Na zbliżeniu mapa cienia obejmuje mniejszy obszar, przy oddaleniu cały kadr.
  const distance=camera.position.distanceTo(camLook);
@@ -1896,7 +1899,8 @@ function renderMirror(){
  mirrorOn.value=0;
  if(!wet)return;
  mirrorOn.value=1;
- if(clock-lastMirror<.045&&mirrorRT&&lastMirror<=clock)return;
+ if(quality===0){mirrorOn.value=0;return;}
+ if(clock-lastMirror<(quality>=3?.045:.1)&&mirrorRT&&lastMirror<=clock)return;
  lastMirror=clock;
  if(!mirrorRT){mirrorRT=new THREE.WebGLRenderTarget(256,320);mirrorMap.value=mirrorRT.texture}
  const h=flood?1.25:.07;
@@ -7307,7 +7311,16 @@ function bakeVoxelColors(){
   stat.setColorAt(i,tc);
  }
 }
-let stat=null,statDirty=false;
+let stat=null,statDirty=false;const statChanged=[];
+function flushStat(){
+ const a=stat.instanceMatrix;a.clearUpdateRanges();
+ if(!statChanged.full&&statChanged.length){
+  statChanged.sort((x,y)=>x-y);let s0=statChanged[0],e=s0;
+  for(let k=1;k<statChanged.length;k++){const i=statChanged[k];if(i<=e+32)e=Math.max(e,i);else{a.addUpdateRange(s0*16,(e-s0+1)*16);s0=e=i;}}
+  a.addUpdateRange(s0*16,(e-s0+1)*16);
+ }
+ a.needsUpdate=true;statChanged.length=0;statChanged.full=false;
+}
 // Wyposażenie parteru jest dekoracją, bez wpisów w siatce kolizji.
 const furnishings=new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshLambertMaterial(),2400);
 furnishings.count=0;furnishings.frustumCulled=false;furnishings.receiveShadow=true;
@@ -7429,6 +7442,8 @@ function buildStatic(){furnish();if(stat){scene.remove(stat);stat.dispose();}
  lightVoxels();
  stat=new THREE.InstancedMesh(vGeo,vMat,NV);stat.layers.enable(4);stat.castShadow=stat.receiveShadow=true;stat.frustumCulled=false;
  stat.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+ // Optymalizacja: zapamiętujemy zmienione klocki i wysyłamy do GPU tylko ich fragmenty, a nie całe ~3 MB macierzy co klatkę.
+ statChanged.length=0;statChanged.full=true;{const sm=stat.setMatrixAt.bind(stat);stat.setMatrixAt=(i,m)=>{sm(i,m);if(statChanged.length<5000)statChanged.push(i);else statChanged.full=true;};}
  for(let i=0;i<NV;i++){if(alive[i])M.makeTranslation(vx[i],vy[i],vz[i]);else M.makeScale(0,0,0);stat.setMatrixAt(i,M);}
  bakeVoxelColors();
  resetNYSigns();resetTokyoNeons();
@@ -11876,7 +11891,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1215022103';
+const BUILD='1215200204';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -12742,8 +12757,8 @@ function frame(now){requestAnimationFrame(frame);fpsTick(now);
  if(flyover&&state==='play'){drawFlyover(elapsed);return;}
  chipBudget=quality===0?12:30;
  measureQuality(elapsed);
- // Do 20 FPS gra liczy pełny czas klatki; wcześniej poniżej 30 FPS wszystko (też postać) zwalniało.
- const realDt=Math.max(0,Math.min(0.05,elapsed));
+ // Do ok. 15 FPS gra liczy pełny czas klatki, żeby przy spadkach FPS postać i świat nie zwalniały.
+ const realDt=Math.max(0,Math.min(0.066,elapsed));
  let roundDt=realDt,dt=realDt;
  sfxBudget=2;impactDustBudget=24+quality*8;fallDustBudget=12+quality*4;
  if(hitStop>0){hitStop-=realDt;roundDt*=0.12;dt=roundDt;}
@@ -12755,10 +12770,10 @@ function frame(now){requestAnimationFrame(frame);fpsTick(now);
  processDirty();
  updChunks(dt);
  updRoofSnow(dt);updateRooms(dt);
- if(statDirty){stat.instanceMatrix.needsUpdate=true;statDirty=false;}
+ if(statDirty){flushStat();statDirty=false;}
  if(mapId!=='magia'&&mapId!=='chiny'&&mapId!=='rejs'&&!(mapId==='nevada'&&nev.phase==='moon')){updLife(dt);updateStreet(dt);}updBooms(dt);if(state==='play'&&!roundFree)updMissions();updCoach(dt);updDebris(dt);updCracks(dt);updDragon(dt);updMetro(dt);updBoss(dt);updBoarEffects(dt);updNight(dt);updateDust(dt);updChase(dt);updCamera(realDt);updModels(dt);chaseVisual();updNet(dt);updArrow();if(state==='play')updMini(realDt);{const f=cine>0;$('film').classList.toggle('hide',!f);if(f){$('mission').style.visibility=$('arrow').style.visibility='hidden';}else if($('mission').style.visibility){$('mission').style.visibility=$('arrow').style.visibility='';}}if(state==='play')updHud();
  if(state==='play'&&mapId==='rejs'&&(roundFree?destroyedBy['Mostek']>0:mi===MISSIONS.length))splitLiner();
- if(state==='menu'){updateMenuEffects(now);drawHome(now);}
+ if(state==='menu'){renderer.shadowMap.needsUpdate=true;updateMenuEffects(now);drawHome(now);}
  else{if(menuLast!==null)updateMenuEffects(now);render();storeRoundFrame(now);}}
 requestAnimationFrame(frame);
 }

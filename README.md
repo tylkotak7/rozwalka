@@ -502,3 +502,11 @@ Mapa `rzym` przerobiona na Pompeje (id bez zmian, nazwa „Pompeje · 79 r.”).
 - Misje: 14 (amfory → … → amfiteatr → portal). Bot: Dzik 14/14 w 112 s (poz. 6 w 85 s), Tornado 14/14 w 117 s.
 - (v141) Lawa od 100 s: świecący shader `lavaMesh` rozlewa się z północy (1,6 j/s), topi obiekty po drodze. Zniszczenia lawą i inne zniszczenia środowiska w tej fazie nie dają punktów, XP, combo ani % mapy (`noCredit`, `o.lava`, `pomp.lavaBroken`); misje nadal się liczą, żeby nic się nie zablokowało.
 - (v141) Finał: portal wciąga postać – przez 1,6 s dzik/tornado jest przyciągany do środka, wiruje, unosi się i maleje (`pomp.suck`, `suckK/suckSpin/suckLift`), dopiero potem misja się zalicza.
+
+## Claude: optymalizacja (v142)
+- Klocki (`stat`, ~50 tys. instancji): do GPU idą tylko zmienione fragmenty macierzy (`statChanged` → `addUpdateRange`), zamiast ~3 MB w każdej klatce, w której coś się niszczy.
+- Cienie: mapa cieni odświeżana co klatkę na jakości 3, co 2. klatkę na 1–2, co 3. na 0 (`shadowMap.autoUpdate=false`, `fitVoxelShadows`). Najniższa jakość ma mały cień 256 zamiast wyłączenia – przełączanie jakości nie przebudowuje już wszystkich shaderów (to dawało kilkusetmilisekundowe zacięcia).
+- Odbicia w wodzie: co 0,1 s poniżej jakości 3, wyłączone na jakości 0.
+- Automatyczna jakość: po spadkach wolniej wraca w górę (5–8 okien po 2 s), żeby nie skakała tam i z powrotem.
+- Krok czasu do 0,066 s: gra nie zwalnia aż do ok. 15 FPS.
+- Pomiar logiki (Pompeje, Tornado, bot): ~1,8 ms na klatkę średnio – wąskim gardłem był GPU (wysyłanie danych, cienie, odbicia), nie JS.
