@@ -3507,7 +3507,7 @@ function bossStart(){if(!boss.tank){boss.tank=bossTankMesh();boss.helis=[bossHel
  boss.on=true;boss.kills=0;destroyedBy['Boss']=0;timeLeft+=30;sirenSound();shake=Math.max(shake,0.8);
  toast('BOSS! Czołg i 2 śmigłowce · +30 s');popup('CZOŁG: 3 SZARŻE!',P.x,4,P.z,'red');}
 function bossHitPlayer(msg){if(invulnT>0||hitCd>0||scatterT>0)return;hitCd=1.3;slowT=1.5;combo=0;hitsTaken++;
- if(hitsTaken>=3)scatterBoar();else{toast(msg+' '+hitsTaken+'/3');noise(0.3,800,0.25,'bandpass');haptic(90);}}
+ if(hitsTaken>=3)scatterPlayer();else{toast(msg+' '+hitsTaken+'/3');noise(0.3,800,0.25,'bandpass');haptic(90);}}
 function bossKill(name,x,z){boss.kills++;destroyedBy['Boss']=boss.kills;score+=name==='CZOŁG'?5000:2500;popup(name+' ZNISZCZONY! +'+(name==='CZOŁG'?5000:2500),x,4,z,'red');thump();haptic(220);shake=Math.max(shake,1.4);hitStop=0.08;
  if(boss.kills>=3){boss.won=true;toast('WARSZAWA ZDOBYTA! Koniec podróży po Polsce');}}
 function bossDebris(x,y,z,cols,n,sp){for(let k=0;k<n;k++)spawnRaw(x+(Math.random()-0.5)*3,y+Math.random()*1.5,z+(Math.random()-0.5)*3,cols[k%cols.length],k%5?METAL:GLASS,(Math.random()-0.5)*sp,3+Math.random()*sp*0.8,(Math.random()-0.5)*sp);}
@@ -7853,7 +7853,7 @@ function dropOrbit(i){
  if(caught[i]){caught[i]=0;carried--}
 }
 function grabOrbit(i){
- if(mode!=='tornado'||state!=='play'||reducedMotion.matches||carried>=Math.round((P.dash>0?360:216)*(1+0.6*(P.level-1)))||dmat[i]===WATER)return;
+ if(scatterT>0||mode!=='tornado'||state!=='play'||reducedMotion.matches||carried>=Math.round((P.dash>0?360:216)*(1+0.6*(P.level-1)))||dmat[i]===WATER)return;
  const x=dpx[i]-P.x,z=dpz[i]-P.z,r=Math.hypot(x,z);
  if(r>4*P.scale||dpy[i]>7*P.scale)return;
  caught[i]=.001;carried++;orbitAngle[i]=Math.atan2(z,x);orbitRadius[i]=r;orbitY[i]=dpy[i];
@@ -10384,7 +10384,12 @@ function smashChaser(c){const L=CHASE_LOOK[mapId]||CHASE_LOOK.miasto;c.on=false;
  for(let n=0;n<44;n++){const col=n%5===0?0x1e1e1e:n%3===0?L.stripe:n%11===0?0x2050ff:L.body;spawnRaw(c.x+(Math.random()-0.5)*1.4,0.3+Math.random()*1.3,c.z+(Math.random()-0.5)*2.6,col,METAL,(Math.random()-0.5)*9+Math.sin(P.dir)*5,3+Math.random()*6,(Math.random()-0.5)*9+Math.cos(P.dir)*5);}
  if(mapId==='port'||isDemo())queueBoom(c.x,0.8,c.z,3.2,9,0.1);
  score+=1000;combo++;comboT=2.5;if(combo>maxCombo)maxCombo=combo;popup(L.name.toUpperCase()+' ROZWALONY! +1000',c.x,2.5,c.z,'red');thump();haptic(140);shake=Math.max(shake,0.9);}
-function scatterBoar(){scatterT=2.3;hitsTaken=0;combo=0;P.dash=0;P.spd=0;bits.count=0;bitP0.length=bitV.length=0;
+function scatterPlayer(){scatterT=2.3;hitsTaken=0;combo=0;P.dash=0;P.spd=0;bits.count=0;bitP0.length=bitV.length=0;
+ if(mode==='tornado'){
+  wirRelease();wasWir=false;sweepMesh.count=0;
+  noise(.48,420,.35,'bandpass');haptic(130);toast('Wir się rozpada!');
+  return;
+ }
  boar.updateMatrixWorld(true);const seen=new Set(),v=new THREE.Vector3(),cc=new THREE.Color();const list=[];
  boar.traverse(m=>{if(!m.isMesh||!m.visible)return;const pa=m.geometry.attributes.position,ca=m.geometry.attributes.color;for(let i=0;i<pa.count;i+=3){v.fromBufferAttribute(pa,i).applyMatrix4(m.matrixWorld);const k=Math.round(v.x*8)+','+Math.round(v.y*8)+','+Math.round(v.z*8);if(seen.has(k))continue;seen.add(k);
   if(ca)cc.fromBufferAttribute(ca,i);else cc.copy(m.material.color||cc.setHex(0x75432f));list.push([v.x,v.y,v.z,cc.r,cc.g,cc.b]);}});
@@ -10419,15 +10424,15 @@ function updChase(dt){
   if(wading(c.x,c.z)&&c.spd>2&&Math.random()<dt*8){splashBudget+=4;splash(c.x,c.z,2,3);}
   const R=0.9+0.75*P.scale;
   if(d<R&&scatterT<=0){
-   if(mode==='tornado'||P.level>=5){smashChaser(c);continue;}
-   if(P.dash>0){const l=d||1;c.stun=3;c.kx=-dx/l*14;c.kz=-dz/l*14;c.spd=0;P.spd*=0.7;score+=150;popup('OGŁUSZONY! +150',c.x,2.2,c.z,'gold');thump();haptic(90);shake=Math.max(shake,0.6);
+   if(P.level>=5||(mode==='tornado'&&P.dash>0)){smashChaser(c);continue;}
+   if(P.dash>0){const l=d||1;c.stun=3;c.kx=-dx/l*14;c.kz=-dz/l*14;c.spd=0;score+=150;popup('OGŁUSZONY! +150',c.x,2.2,c.z,'gold');thump();haptic(90);shake=Math.max(shake,0.6);
     for(let n=0;n<10;n++)spawnRaw(c.x+(Math.random()-0.5)*1.4,0.6+Math.random(),c.z+(Math.random()-0.5)*2,n%2?0x9fd3ef:(CHASE_LOOK[mapId]||CHASE_LOOK.miasto).body,n%2?GLASS:METAL,-dx/l*5+(Math.random()-0.5)*4,3+Math.random()*3,-dz/l*5+(Math.random()-0.5)*4);continue;}
    if(invulnT>0||hitCd>0)continue;
-   hitCd=1.3;slowT=2;c.spd=-3;combo=0;
-   hitsTaken++;if(hitsTaken>=3)scatterBoar();else{toast('Złapali cię! '+hitsTaken+'/3 · szarżą ich ogłuszysz');noise(0.3,800,0.25,'bandpass');haptic(90);}
+   hitCd=1.3;c.spd=-3;combo=0;
+   hitsTaken++;if(hitsTaken>=3)scatterPlayer();else{toast('Złapali cię! '+hitsTaken+(mode==='tornado'?'/3 · użyj WIRU!':'/3 · szarżą ich ogłuszysz'));noise(0.3,800,0.25,'bandpass');haptic(90);}
   }}
 }
-function chaseVisual(){if(scatterT>0)boar.visible=tor.visible=false;else if(invulnT>0&&Math.sin(clock*30)<0){boar.visible=false;}}
+function chaseVisual(){if(scatterT>0)boar.visible=false;else if(invulnT>0&&Math.sin(clock*30)<0){boar.visible=false;}}
 // W stylu 3.0 parter i trzy piętra mają łącznie 12 jednostek wysokości.
 function facadeReach(normal){
  if(!style3())return normal;
@@ -10476,7 +10481,7 @@ function query(x,z,r,cb){const x0=Math.floor(x-r),x1=Math.floor(x+r),z0=Math.flo
 function updDebris(dt){
  if(fxMap())zakFx?.step(dt);
  if(roofPieces.length&&state==="play")flyRoofs(dt);
- const tw=mode==='tornado'&&state==='play';let R2=0,H=0;if(tw){R2=(0.7+P.scale*0.65)*2.6;H=2+P.scale*2.5;}
+ const tw=mode==='tornado'&&state==='play'&&scatterT<=0;let R2=0,H=0;if(tw){R2=(0.7+P.scale*0.65)*2.6;H=2+P.scale*2.5;}
  let any=false,debBreaks=25;splashBudget=70;
  for(let i=0;i<deb.count;i++){
   if(dsize[i]===0)continue;
@@ -10578,7 +10583,11 @@ function updModels(dt){
   boarFx.moving=moving;
  }
  if(tv){
-  sweepTerrain();tor.position.set(P.x,-footDepth*.5+suckLift,P.z);tor.scale.set(P.scale*suckK,(3+P.scale*2.6)/5.6*suckK,P.scale*suckK);
+  // Najpierw zapada się kolumna, potem od ziemi odrasta nowy lej.
+  const reform=scatterT>0,age=2.3-scatterT;
+  const strength=!reform?1:age<.55?1-THREE.MathUtils.smoothstep(age,0,.55):THREE.MathUtils.smoothstep(age,.85,2.3);
+  if(!reform)sweepTerrain();else sweepMesh.count=0;
+  tor.position.set(P.x,-footDepth*.5+suckLift,P.z);tor.scale.set(P.scale*suckK,(3+P.scale*2.6)/5.6*suckK,P.scale*suckK);
   // Kierunek wyznacza joystick, także po jego puszczeniu zachowujemy ostatni zwrot.
   // Tornado płynnie obraca się w stronę ruchu o pełne 360°, a twarz jedzie razem z nim po obwodzie leja.
   // Gdy twarz jest z tyłu (odwrócona od kamery), chowamy ją, żeby nie prześwitywała przez chmury.
@@ -10586,11 +10595,16 @@ function updModels(dt){
    const cy=Math.atan2(camera.position.x-P.x,camera.position.z-P.z),c=Math.cos(torYaw-cy),mk=storm.face.userData.mask;
    // Z tyłu oczy delikatnie prześwitują przez lej (ok. 20%), z przodu pełna widoczność.
    if(mk){mk.material.side=THREE.DoubleSide;mk.material.opacity=.2+.74*THREE.MathUtils.smoothstep(c,-.35,.25);}}
+  if(reform){
+   tor.visible=strength>.005;
+   const width=Math.sqrt(strength);
+   tor.scale.x*=width;tor.scale.z*=width;tor.scale.y*=strength*strength;
+  }
   const pitch=.29;
   const active=P.dash>0;
-  if(!reducedMotion.matches)stormTime+=dt*(active?2.1:1);
+  if(!reducedMotion.matches)stormTime+=dt*(reform?strength*(1+2.5*Math.sin(Math.PI*strength)):active?2.1:1);
   storm.animate(stormTime,active,pitch,Math.min(quality,zoomI>=2?1:2),0);
-  if(wind){const sp=Math.min(1,Math.abs(P.spd)/8),t=AC.currentTime;wind.f.frequency.setTargetAtTime(330+P.level*90+sp*260+(active?420:0),t,0.15);wind.g.gain.setTargetAtTime(0.045+P.level*0.025+sp*0.05+(active?0.06:0),t,0.15);}
+  if(wind){const sp=Math.min(1,Math.abs(P.spd)/8),t=AC.currentTime;wind.f.frequency.setTargetAtTime(330+P.level*90+sp*260+(active?420:0),t,0.15);wind.g.gain.setTargetAtTime(strength*(0.045+P.level*0.025+sp*0.05+(active?0.06:0)),t,0.15);}
   if(wasWir&&!active)wirRelease();wasWir=active;
   {const F=stormFace,k=Math.min(1,dt*6);if(carried>lastCarried)chompT=0.6;lastCarried=carried;chompT=Math.max(0,chompT-dt);
    let dd=P.dir-lastDir;while(dd>Math.PI)dd-=6.283;while(dd<-Math.PI)dd+=6.283;lastDir=P.dir;
@@ -11728,7 +11742,7 @@ function dnHitPlayer(fx,fz,knock,slow,msg){
  hitCd=1.1;slowT=Math.max(slowT,slow);dino.kx=dx/l*knock*4;dino.kz=dz/l*knock*4;P.spd=0;combo=0;
  shake=Math.max(shake,.4+knock*.12);haptic(90+knock*15);noise(.3,700,.25,'bandpass');thump();
  // Dzik rozsypuje się po 5 trafieniach (dinozaury i T-Rex liczą się razem), potem składa się z powrotem.
- if(mode==='dzik'){hitsTaken++;if(hitsTaken>=5){dino.kx=dino.kz=0;scatterBoar();toast('Dinozaury rozbiły dzika! Składa się z powrotem…');return true;}if(msg){dino.msgT=0;dnSay(msg+' '+hitsTaken+'/5',1.5);}return true;}
+ if(mode==='dzik'){hitsTaken++;if(hitsTaken>=5){dino.kx=dino.kz=0;scatterPlayer();toast('Dinozaury rozbiły dzika! Składa się z powrotem…');return true;}if(msg){dino.msgT=0;dnSay(msg+' '+hitsTaken+'/5',1.5);}return true;}
  if(msg)dnSay(msg,1.5);return true;
 }
 // Dinozaury niszczą mapę bez punktów (jak metro czy czołg: hitBy = 'opp').
@@ -14073,7 +14087,7 @@ $('again').onclick=()=>{if(NET.on){netLeave();showMenu('onlineMenu','onlineTitle
 $('toMenu').onclick=()=>{if(NET.on)netLeave();if(!adPending)showMenu('mainMenu','menuTitle');};
 let lastCharge=-1;
 const abilityCooldown=()=>3.5-roundUpgrades.cd;
-function action(){if(state!=='play'||P.cd>0)return;P.dash=1.2+roundUpgrades.dur;P.cd=abilityCooldown();noise(0.45,mode==='dzik'?180:500,0.5,'lowpass');shake=Math.max(shake,0.25);}
+function action(){if(state!=='play'||scatterT>0||P.cd>0)return;P.dash=1.2+roundUpgrades.dur;P.cd=abilityCooldown();noise(0.45,mode==='dzik'?180:500,0.5,'lowpass');shake=Math.max(shake,0.25);}
 $('act').addEventListener('pointerdown',e=>{e.stopPropagation();action();});
 addEventListener('keydown',e=>{
  if(state!=='play'||settingsDialog.open||linerFilm)return;
