@@ -12301,6 +12301,51 @@ for(const [x,y] of [[292,465],[314,462],[419,456],[439,454],[469,451],[491,458],
  for(let j=0;j<2;j++)titleTiles.push({x,y:y+j*20,delay:((x+j*13)%17)*.031});
 }
 let titleStart=0,titleStatic=false;
+// Kamienny podpis pod logo. Rysujemy raz, również przy animacji odłamków.
+const stoneSubtitle=document.createElement('canvas');
+stoneSubtitle.width=928;stoneSubtitle.height=90;
+function makeStoneSubtitle(){
+ const c=stoneSubtitle.getContext('2d');
+ const shapes={
+ T:'M0 0H44V14H30V54H14V14H0Z',
+ O:'M7 0H37L44 7V47L37 54H7L0 47V7Z M15 13V41H29V13Z',
+ R:'M0 0H37L44 7V28L35 34L45 54H28L19 36H15V54H0Z M15 12V24H29V12Z',
+ N:'M0 0H15L30 26V0H44V54H30L14 28V54H0Z',
+ A:'M10 0H34L46 54H30L28 44H16L14 54H-1Z M22 12L18 32H26Z',
+ D:'M0 0H33L44 11V43L33 54H0Z M15 13V41H25L29 37V17L25 13Z',
+ I:'M0 0H16V54H0Z',
+ Z:'M0 0H42V12L19 41H42V54H0V42L23 13H0Z',
+ K:'M0 0H15V21L28 0H45L28 26L46 54H28L15 33V54H0Z'
+ };
+ let x=0,seed=17;
+ const rand=()=>((seed=seed*16807%2147483647)/2147483647);
+ const letters=Array.from('TORNADO I DZIK',ch=>{
+  const w=ch==='I'?16:ch===' '?15:44;
+  const item={path:new Path2D(shapes[ch]||''),x:x+w/2,w,angle:(rand()-.5)*.11,y:rand()*4};
+  x+=w+6;return item;
+ });
+ c.translate(464-(x-6)/2,10);
+ c.lineJoin='round';
+ for(let layer=0;layer<2;layer++)for(const {path,x,w,angle,y} of letters){
+  c.save();c.translate(x,y);c.rotate(angle);c.translate(-w/2,0);
+  if(!layer){
+   for(const [dy,width,color] of [[10,13,'#211821'],[6,9,'#354050'],[0,7,'#131d2b']]){
+    c.save();c.translate(0,dy);c.strokeStyle=color;c.lineWidth=width;c.stroke(path);c.fillStyle=color;c.fill(path,'evenodd');c.restore();
+   }
+  }else{
+   c.clip(path,'evenodd');c.fillStyle='#54728d';c.fillRect(-2,0,50,54);
+   for(let j=0;j<54;j+=9)for(let i=-2;i<46;i+=9){
+    c.fillStyle=['#b5dcf3','#c5e7f7','#a8d1eb','#cfeafa'][Math.floor(rand()*4)];
+    c.fillRect(i,j,8.35,8.35);
+    c.fillStyle='#edfaff';c.fillRect(i,j,8,1.3);
+   }
+   c.strokeStyle='#385069';c.lineWidth=1.6;c.beginPath();
+   const h=12+rand()*30;c.moveTo(0,h);c.lineTo(7,h-4);c.lineTo(9,h-2);c.lineTo(18,h-10);c.stroke();
+  }
+  c.restore();
+ }
+}
+makeStoneSubtitle();
 function drawTitle(now,tornado){
  if(homeType!==selChar){titleStart=now;titleStatic=false;}
  const t=(now-titleStart)%7200/1000;
@@ -12309,11 +12354,7 @@ function drawTitle(now,tornado){
  titleStatic=!active;
  const g=titleCtx;
  g.setTransform(942/928,0,0,1,0,0);g.clearRect(0,0,928,960);
- g.textAlign='center';g.font='1000 50px Arial, sans-serif';g.lineJoin='round';
- g.strokeStyle='#281714';g.lineWidth=15;
- g.strokeText('TORNADO I DZIK',464,600);
- g.fillStyle='#914225';g.fillText('TORNADO I DZIK',464,604);
- g.fillStyle='#ffe2a5';g.fillText('TORNADO I DZIK',464,595);
+ g.drawImage(stoneSubtitle,0,531);
  if(!active)return;
  for(const {x,y,delay} of titleTiles){
   const u=t-1.3-delay;
