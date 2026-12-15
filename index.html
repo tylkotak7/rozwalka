@@ -5874,8 +5874,40 @@ function cityGraphics(options={}){
    }
   });
  }
- function sedan(col,taxi=false){
-  return model((taxi?'cab':'sedan')+col,(p,ball,wheel)=>{
+ function sedan(col,taxi=false,patrol=null){
+  return model(patrol?'patrol:'+col+':'+patrol.stripe+':'+patrol.kind:(taxi?'cab':'sedan')+col,(p,ball,wheel)=>{
+   if(patrol?.kind==='quad'||patrol?.kind==='snow'){
+    const ski=patrol.kind==='snow',dark=0x192331,metal=0xa9bbc5;
+    p(0,.51,0,1.13,.45,2.52,dark);
+    p(0,.81,.64,1.24,.46,1.53,col);
+    p(0,1.06,.86,1.13,.06,.21,patrol.stripe);
+    p(0,.85,-.56,.74,.38,1.2,0x263344);
+    p(0,.94,-1.13,1.34,.42,.48,col);
+    p(0,1.32,.42,1.12,.52,.09,0x89cfee,CITY_TILE.glass,0,new THREE.BoxGeometry().rotateX(-.38));
+    p(0,1.18,.24,1.46,.085,.12,dark);
+    if(ski)p(0,.26,-.58,1.14,.47,1.73,dark);
+    for(const side of [-1,1]){
+     p(side*.42,.85,1.424,.32,.16,.07,0xfff8ca);
+     p(side*.49,.88,-1.39,.26,.12,.08,0xff4539);
+     if(ski){
+      p(side*.79,.09,.96,.29,.15,1.94,dark);
+      p(side*.79,.22,1.92,.29,.13,.48,col,0,0,new THREE.BoxGeometry().rotateX(-.65));
+      p(side*.68,.39,.86,.14,.67,.16,metal,0,0,undefined,.34*side);
+     }else for(const z of [-.89,.89]){
+      p(side*.76,.45,z,.45,.48,.45,dark,0,0,wheel,Math.PI/2);
+      p(side*1.01,.45,z,.24,.055,.24,metal,0,0,wheel,Math.PI/2);
+      p(side*1.05,.45,z,.14,.06,.14,dark,0,0,wheel,Math.PI/2);
+      p(side*.72,.94,z,.65,.13,1.02,col);
+     }
+    }
+    // Ratownik w kasku za kierownicą.
+    p(0,1.38,-.46,.63,.79,.49,col);
+    p(0,1.48,-.46,.66,.15,.52,patrol.stripe);
+    p(0,1.99,-.42,.58,.55,.58,patrol.stripe);
+    p(0,2,-.18,.59,.22,.15,0x192939);
+    for(const side of [-1,1])p(side*.37,1.4,-.14,.19,.2,.77,col,0,0,new THREE.BoxGeometry().rotateX(.48));
+    return;
+   }
    p(0,.51,0,1.88,.42,4.14,col);
    p(0,.81,0,1.82,.29,3.98,col);
    p(0,.98,1.51,1.66,.08,.91,col);
@@ -5895,9 +5927,36 @@ function cityGraphics(options={}){
     p(.891*side,.831,1.96,.105,.164,.14,0xff9d20);
    }
    p(0,1.49,-.16,1.66,.15,1.97,col);
-   if(!taxi){
+   if(!taxi&&!patrol){
     p(0,1.57,-.09,1.22,.024,1.24,0x172b3b);
     p(0,1.589,-.09,1.13,.02,1.16,0x76a8c6,CITY_TILE.glass);
+   }
+   if(patrol){
+    const stripe=patrol.stripe,dark=0x172636,metal=0xb3c3cf,fire=patrol.kind==='fire';
+    p(0,1.61,-.12,1.48,.1,.38,dark);
+    p(0,1.7,-.12,1.4,.15,.28,0x7f9db8);
+    p(0,1.03,1.59,1.57,.034,.23,stripe);
+    p(0,.64,-2.083,1.72,.13,.05,stripe);
+    p(0,.41,-2.09,1.8,.14,.1,dark);
+    p(0,.4,2.15,1.45,.12,.12,dark);
+    for(const side of [-1,1]){
+     p(side*.947,.626,0,.03,.214,3.98,stripe);
+     p(side*.95,.48,0,.035,.038,3.88,0xffd64b);
+     p(side*.46,.59,2.165,.07,.45,.085,dark);
+     p(side*.66,1.605,-.66,.08,.08,.66,metal);
+     for(let i=0;i<6;i++)p(side*.968,.62+(i%2?.05:-.05),-.62+i*.22,.025,.1,.19,col);
+     for(let i=0;i<3;i++)p(side*(.21+i*.25),.8,-2.055,.15,.09,.04,0xffca4e);
+    }
+    if(fire||patrol.kind==='suv'){
+     p(0,1.33,-1.19,1.84,fire?1.54:.91,1.78,col);
+     p(0,1.33,-2.092,1.59,.48,.035,fire?metal:0x223447);
+     for(const side of [-1,1]){
+      p(side*.928,1.35,-1.24,.045,fire?.94:.48,1.44,fire?metal:0x223447);
+      if(fire)for(let i=0;i<6;i++)p(side*.954,1+i*.15,-1.24,.04,.034,1.39,0x637581);
+      p(side*.45,fire?2.16:1.83,-1.19,.075,.09,1.73,metal);
+     }
+     if(fire)for(let i=0;i<7;i++)p(0,2.16,-1.93+i*.24,.9,.07,.06,metal);
+    }
    }
    if(taxi){
     p(0,1.77,-.2,.87,.23,.37,0xffedb5);
@@ -7448,7 +7507,7 @@ function playerVisibility(){
  const blowing=mode==='tornado'&&state==='play'&&!reducedMotion.matches;
  pullField.value.set(P.x,P.z,blowing?windReach():0);
  if(!blowing)windSheet.visible=false;
- sightTint.value=(state==='play'||state==='paused')&&cine<=0?(nightOn?.52:.22):0;
+ sightTint.value=mode!=='tornado'&&(state==='play'||state==='paused')&&cine<=0?(nightOn?.52:.22):0;
  camera.updateMatrixWorld();
 }
 vMat.onBeforeCompile=shader=>{
@@ -9585,18 +9644,16 @@ const actionLights=(()=>{
   key.visible=quality>=2;beacon.visible=quality===3;
   if((state!=='play'&&state!=='paused')||flyover)return;
   const night=nightOn?1:.42,quiet=reducedMotion.matches,windMode=mode==='tornado';
-  const power=P.dash>0?1:0,scale=P.scale;
-  const hue=windMode?0x52dfff:0xff862e;
-  if(scatterT<=0&&(windMode?tor.visible:boar.visible)){
-   const reach=scale*(windMode?.48:1.04),x=P.x+Math.sin(P.dir)*reach,z=P.z+Math.cos(P.dir)*reach;
-   const y=(windMode?tor:boar).position.y;
+  if(!windMode&&scatterT<=0&&boar.visible){
+   const power=P.dash>0?1:0,scale=P.scale,hue=0xff862e;
+   const reach=scale*1.04,x=P.x+Math.sin(P.dir)*reach,z=P.z+Math.cos(P.dir)*reach,y=boar.position.y;
    key.position.set(x,y+1.35*scale,z);
    key.color.setHex(hue);key.distance=5+3*scale+power*3;
-   key.intensity=night*(windMode?3.4:1.7)*(1+power*4)*Math.pow(scale,1.35);
-   if(power||windMode){
-    const r=(power?6:4)*scale;
-    paint(x,y+.095,z,r,r,hue,night*(power?.44:.12));
-    if(power)paint(x,y+scale,z,r*.7,r*.7,hue,night*.36,1);
+   key.intensity=night*1.7*(1+power*4)*Math.pow(scale,1.35);
+   if(power){
+    const r=6*scale;
+    paint(x,y+.095,z,r,r,hue,night*.44);
+    paint(x,y+scale,z,r*.7,r*.7,hue,night*.36,1);
    }
   }
   let nearest=32*32;
@@ -9616,7 +9673,7 @@ const actionLights=(()=>{
    paint(c.x,y+.105,c.z,7,7,tint,night*pulse*.52);
    paint(c.x,y+1.74,c.z,4.7,4.7,tint,night*pulse*1.6,1);
    for(const side of [-.49,.49]){
-    const x=c.x+dx*1.44+dz*side,z=c.z+dz*1.44-dx*side;
+    const x=c.x+dx*c.front+dz*side,z=c.z+dz*c.front-dx*side;
     paint(x,y+.66,z,1.15,1.15,0xffefbf,.95,1);
     if(quality>0)paint(x+dx*3,y+.11,z+dz*3,3.8,6,0xffe7ac,night*.59,2,a+Math.PI);
    }
@@ -10465,13 +10522,13 @@ const CHASE_LOOK={rzym:{name:'Legion',body:0xa8322a,stripe:0xd4af37,what:'rydwan
  port:{name:'Straż',body:0xc8102e,stripe:0xf2f2f2,what:'wóz strażacki'},warszawa:{name:'Policja',body:0x2f4f9e,stripe:0xf2f2f2,what:'radiowóz'},krakow:{name:'Policja',body:0x2f4f9e,stripe:0xf2f2f2,what:'radiowóz'},poznan:{name:'Straż Miejska',body:0xf2f2f2,stripe:0x2f9a4a,what:'radiowóz straży miejskiej'},miasto:{name:'Policja',body:0x2f4f9e,stripe:0xf2f2f2,what:'radiowóz'}};
 const chasers=[],CH_MAX=3;let chaseOn=false,chaseFled=false,hitsTaken=0,hitCd=0,slowT=0,scatterT=0,invulnT=0,sirenT=0;
 for(let n=0;n<CH_MAX;n++){const g=new THREE.Group();g.visible=false;scene.add(g);
- const body=box3(1.5,0.7,2.8,0xffffff,0,0.55,0,g),cab=box3(1.3,0.55,1.3,0xffffff,0,1.15,-0.2,g),st=box3(1.54,0.18,2.84,0xffffff,0,0.62,0,g);
- const win=box3(1.32,0.36,0.1,0x9fd3ef,0,1.2,0.46,g);
- const red=new THREE.Mesh(new THREE.BoxGeometry(0.42,0.18,0.3),new THREE.MeshBasicMaterial({color:0xff2020}));red.position.set(-0.3,1.52,-0.2);g.add(red);
- const blue=new THREE.Mesh(new THREE.BoxGeometry(0.42,0.18,0.3),new THREE.MeshBasicMaterial({color:0x2050ff}));blue.position.set(0.3,1.52,-0.2);g.add(blue);
- for(const[x,z]of[[-0.62,0.9],[0.62,0.9],[-0.62,-0.9],[0.62,-0.9]])box3(0.3,0.42,0.5,0x1e1e1e,x,0.22,z,g);
+ const car=new THREE.Group();car.scale.set(.88,.9,.8);g.add(car);
+ const lens=new THREE.BoxGeometry(.61,.19,.32);
+ const red=new THREE.Mesh(lens,new THREE.MeshBasicMaterial({color:0xff2020}));
+ const blue=new THREE.Mesh(lens,new THREE.MeshBasicMaterial({color:0x2050ff}));
+ car.add(red,blue);
  // Rydwan legionistów (Pompeje): te same zasady pościgu, inny model.
- const car=new THREE.Group();while(g.children.length)car.add(g.children[0]);g.add(car);
+
  const ch=new THREE.Group(),L=(c)=>new THREE.MeshLambertMaterial({color:c}),bx=(w,h,d,c,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),L(c));m.position.set(x,y,z);ch.add(m);return m;};
  bx(1.2,.5,.9,0xa8322a,0,.75,-.6);bx(1.25,.12,.95,0xd4af37,0,1.02,-.6);
  for(const s of [-1,1]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,.1,14),L(0x5a3a1e));w.rotation.z=Math.PI/2;w.position.set(s*.7,.5,-.6);ch.add(w);}
@@ -10479,7 +10536,7 @@ for(let n=0;n<CH_MAX;n++){const g=new THREE.Group();g.visible=false;scene.add(g)
  for(const s of [-1,1]){bx(.45,.55,1.3,0x6a4a30,s*.4,1.05,1.75);bx(.3,.35,.55,0x6a4a30,s*.4,1.45,2.5);for(const z of [1.3,2.2])bx(.12,.8,.12,0x4a3424,s*.4,.4,z);bx(.08,.25,.5,0x2a1a10,s*.4,1.75,2.25);}
  bx(.5,.7,.35,0xa8322a,0,1.45,-.7);bx(.32,.32,.32,0xe0b888,0,2,-.7);bx(.42,.2,.42,0xd4af37,0,2.2,-.7);bx(.08,.28,.42,0xc0392b,0,2.42,-.7);bx(.1,.8,.6,0xc0392b,.36,1.4,-.5);
  ch.visible=false;g.add(ch);
- chasers.push({g,body,cab,st,red,blue,car,ch,x:0,z:0,dir:0,spd:0,dead:0,on:false,stun:0,kx:0,kz:0});}
+ chasers.push({g,vehicle:null,red,blue,car,ch,x:0,z:0,dir:0,spd:0,dead:0,on:false,stun:0,kx:0,kz:0});}
 const BITS=260,bits=new THREE.InstancedMesh(new THREE.BoxGeometry(0.1,0.1,0.1),new THREE.MeshLambertMaterial(),BITS);bits.frustumCulled=false;bits.count=0;scene.add(bits);
 const bitP0=[],bitV=[];
 function resetChase(){chaseOn=false;chaseFled=false;hitsTaken=0;hitCd=0;slowT=0;scatterT=0;invulnT=0;bits.count=0;for(const c of chasers){c.on=false;c.dead=0;c.g.visible=false;}}
@@ -10487,7 +10544,17 @@ function sirenSound(){for(let k=0;k<3;k++)setTimeout(()=>{ring(720,0.06,0.28);se
 function spawnChaser(c){const L=CHASE_LOOK[mapId]||CHASE_LOOK.miasto,lim=isDemo()?74*DX():43;
  const a=Math.random()*6.283;c.x=Math.max(-lim,Math.min(lim,P.x+Math.cos(a)*26));c.z=Math.max(-lim,Math.min(lim,P.z+Math.sin(a)*26));
  c.dir=Math.atan2(P.x-c.x,P.z-c.z);c.spd=0;c.stun=0;c.kx=c.kz=0;c.on=true;c.dead=0;c.g.visible=true;
- c.body.material.color.setHex(L.body);c.cab.material.color.setHex(L.body);c.st.material.color.setHex(L.stripe);c.car.visible=!L.chariot;c.ch.visible=!!L.chariot;}
+ const kind=({zakopane:'snow',morze:'quad',port:'fire',nevada:'suv',egipt:'suv'})[mapId]||'patrol';
+ if(!L.chariot&&c.look!==L){
+  if(c.vehicle)c.car.remove(c.vehicle);
+  c.vehicle=streetModels.car(L.body,false,{stripe:L.stripe,kind});
+  c.car.add(c.vehicle);c.look=L;
+  const rescue=kind==='snow'||kind==='quad';
+  c.red.position.set(-.37,rescue?1.23:1.74,rescue?-1.12:-.12);
+  c.blue.position.set(.37,c.red.position.y,c.red.position.z);
+  c.front=rescue?1.17:1.76;
+ }
+ c.car.visible=!L.chariot;c.ch.visible=!!L.chariot;}
 function startChase(){chaseOn=true;const n=isDemo()?3:2;for(let k=0;k<n;k++)spawnChaser(chasers[k]);if((CHASE_LOOK[mapId]||{}).chariot){for(let k=0;k<3;k++)setTimeout(()=>ring(392,.12,.3),k*260);}else sirenSound();
  toast('POŚCIG! '+(CHASE_LOOK[mapId]||CHASE_LOOK.miasto).name+' cię goni');haptic(120);}
 function smashChaser(c){const L=CHASE_LOOK[mapId]||CHASE_LOOK.miasto;c.on=false;c.dead=8;c.g.visible=false;
