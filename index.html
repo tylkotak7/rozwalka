@@ -6203,6 +6203,17 @@ function zakEffects(){
 }
 let zakFx;
 const streetModels=cityGraphics();
+// Wzór z Krakowa. Dla drzew z maską uszkodzeń skala musi być w geometrii,
+// bo maska i animacja przewracania operują w jednostkach świata.
+const compactCrowns=new Map();
+function krakowTree(k,compact=true){
+ const mesh=streetModels.tree(k);
+ if(compact){
+  if(!compactCrowns.has(k))compactCrowns.set(k,mesh.geometry.clone().scale(.81,.68,.81));
+  mesh.geometry=compactCrowns.get(k);
+ }
+ return mesh;
+}
 function basicStreetModel(o,api){
  if(o.parked){
   const mesh=streetModels.car(o.parked.c);
@@ -6211,6 +6222,9 @@ function basicStreetModel(o,api){
  }else if(o.deciduous){
   const mesh=streetModels.tree(o.id%3);mesh.scale.set(.81,.68,.81);
   api.model(o,mesh,o.cx,o.cz);
+ }else if(o.name==='Drzewo'){
+  const trunk=o.ids[0];
+  api.model(o,krakowTree(o.id%3,false),vx[trunk],vz[trunk]);
  }
 }
 // Efekty 4.0 (pękające szyby, drobny gruz, dym z kominów) – Zakopane i Kołobrzeg.
@@ -6270,7 +6284,7 @@ function fitSkins(){
   prop(o,mesh,x,z,tree,tint){
    const s=o.skin=attachModel(mesh,x,0,z,o.ids);
    s.prop=true;s.rotation=mesh.quaternion.clone();s.left=o.ids.length;
-   s.tile=[6+12*(propIndex%21),paneCuts.image.height-122+24*Math.floor(propIndex/21),5,tree ? .5:0];
+   s.tile=[6+12*(propIndex%21),paneCuts.image.height-122+24*Math.floor(propIndex/21),5,tree && !o.deciduous ? .5:0];
    propIndex++;
    for(const i of o.ids)stat.setColorAt(i,tc.setHex(tint(i)).multiplyScalar(tree ? .82:1));
   }
@@ -6314,8 +6328,13 @@ function cityKit({palette,building=o=>o.facade,object,background,car,clouds=true
     api.model(o,prop,o.cx,o.cz);
    }else if(o.name==='Drzewo'){
     const trunk=o.ids[0];
-    api.prop(o,gfx.tree(o.id%3),vx[trunk],vz[trunk],true,
-     i=>vmat[i]===WOOD?p.bark:p.leaves[vy[i]<4?0:vy[i]<5?1:vy[i]<6?2:3]);
+    const mesh=krakowTree(o.id%3,!!o.deciduous),colors=streetModels.palette;
+    // Zwykłe drzewa mają pień 2×2, wysokie lipy Aurory pojedynczy.
+    const x=o.deciduous?o.cx:vx[trunk],z=o.deciduous?o.cz:vz[trunk];
+    api.prop(o,mesh,x,z,true,i=>{
+     const h=vy[i]/(o.deciduous?.68:1);
+     return vmat[i]===WOOD?colors.bark:colors.leaves[h<4?0:h<5?1:h<6?2:3];
+    });
    }else if(o.name==='Auto'){
     const body=o.ids.find(i=>vy[i]===.75&&Math.abs(vz[i]-o.cz)<1.6&&Math.abs(vx[i]-o.cx)<1.6);
     const mesh=vehicle(vcol[body]??0xc04830);
@@ -7074,7 +7093,7 @@ function drawCityBackground(group,gfx,{blocks=[],trees=[],towers=[]}){
   mesh.receiveShadow=true;group.add(mesh);
  }
  if(blocks.length)batch(new THREE.BoxGeometry(),new THREE.MeshLambertMaterial(),blocks);
- if(trees.length)batch(gfx.tree(1).geometry,cityMaterial(),trees);
+ if(trees.length)batch(krakowTree(1,false).geometry,cityMaterial(),trees);
  towers.forEach((list,k)=>{
   if(!list.length)return;
   const tile=document.createElement('canvas');tile.width=256;tile.height=384;
