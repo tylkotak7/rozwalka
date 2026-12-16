@@ -67,3 +67,13 @@ for(const yaw of [0,.64,Math.PI/2,Math.PI]){
  assert(new THREE.Vector3(0,0,1).applyQuaternion(plane.quaternion).y>.999);
 }
 console.log('OK: menu shadow orientation and dash');
+// Trafienie w podporę na poziomie ziemi, zanim gracz dosięgnie samej lampy.
+Object.assign(c,{S:.5,pick:a=>a[0],paint:(_,mat)=>mat,nightLight:()=>{},
+ obj:name=>({name}),put:(o,x,z,i,j,k,mat)=>{if(j===0){c.objs[0]=o;c.vmat[0]=mat;}}});
+runInNewContext([part('function lamp(x,z)', '\n'),part('function neon(x0,z0)','function wejscieMetra('),
+ part('function nyBillboard(','function nySubway(')].join('\n'),c);
+for(const [id,build] of [['poznan',c.lamp],['japonia',c.neon],['nowyjork',c.nyBillboard]]){
+ fx.reset();c.mapId=id;build(1,3,10);fx.hit(0,true);
+ assert.equal(fx.voltage(1,3),0,id);
+}
+console.log('OK: Poznan lamp, Tokyo neon, New York billboard');

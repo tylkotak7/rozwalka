@@ -8887,9 +8887,11 @@ const environment7=(()=>{
  }
  function hit(i,direct){
   const mat=vmat[i];
-  if(mat===LIGHT&&direct&&lock<=0){
+  if(direct&&lock<=0&&(mat===LIGHT||mat===METAL||mat===GLASS)){
    const o=objs[vobj[i]];
-   if(!o.tripped7&&/^(Latarnia|Neon|Bilbord|Sygnalizator|Automat|Gra arcade|Wieżowiec|Kamienica|Salon gier|Food truck|Teatr)/.test(o.name)){
+   // Żarówka latarni jest ze szkła, a szyldy często tracą najpierw metalowy słup.
+   const circuit=/^(Latarnia|Neon|Bilbord|Sygnalizator|Automat|Gra arcade)$/.test(o.name);
+   if(!o.tripped7&&(circuit||mat===LIGHT&&/^(Wieżowiec|Kamienica|Salon gier|Food truck|Teatr)/.test(o.name))){
     o.tripped7=true;trip(vx[i],vz[i],13);
    }
   }
