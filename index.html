@@ -660,6 +660,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #recordsMenu .campaign-switch button{background:#252526;border-color:#807665;border-radius:6px;min-height:35px;font-size:12px;color:#eee7d6}
 #recordsMenu .campaign-switch button[aria-pressed=true]{background:#62543e;border-color:#d5b57a;color:#ffebc2;box-shadow:inset 0 0 0 1px #d5b57a}
 #recTabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin:6px 0}
+#recTabs .rec-group{grid-column:1/-1;margin:6px 0 0;text-align:left;font:800 11px/1.2 Rubik,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#f3c66b}
+#recTabs .rec-group:first-child{margin-top:0}
 #recTabs button{grid-column:span 2;min-height:36px;padding:4px 1px;border:1px solid #736956;border-radius:6px;background:#232529;color:#eee7da;font:700 clamp(11px,3.2vw,13px)/1.1 Rubik,sans-serif;letter-spacing:0;text-transform:none;text-shadow:none}
 
 #recTabs button[aria-pressed=true]{background:#ffcf60;border-color:#ffe39a;color:#241d12}
@@ -13290,7 +13292,7 @@ function saveRoundRecords(roundScore){
  try{localStorage.setItem(recordsKey(mode),JSON.stringify(best));}catch(e){}
  return {best,newScore};
 }
-function renderRecords(){recChar=selChar||'dzik';recMap=REC_MAPS.some(m=>m[0]===mapId)?mapId:'zakopane';renderMapRecords();
+function renderRecords(){recChar=selChar||'dzik';recMap=REC_MAPS.some(m=>m[0]!=='#'&&m[0]===mapId)?mapId:'zakopane';renderMapRecords();
  for(const [character,suffix] of [['dzik','Dzik'],['tornado','Tornado']]){
   const best=readRecords(character);
   $('recordScore'+suffix).textContent=fmt(best.score)+' zł';
@@ -13448,7 +13450,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1216013429';
+const BUILD='1216014457';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -13476,7 +13478,11 @@ async function netTransport(){if(NET.tr)return NET.tr;
  NET.uid=NET.tr.uid;return NET.tr;}
 const netStatus=t=>{$('netStatus').textContent=t;};
 // ===== Rekordy na mapach: twój (lokalnie) i top online (Firebase: top/{mapa}) =====
-const REC_MAPS=[['dino','Dolina Dinozaurów'],['rzym','Pompeje'],['zakopane','Zakopane'],['morze','Kołobrzeg'],['port','Port Gdańsk'],['poznan','Poznań nocą'],['krakow','Kraków'],['warszawa','Warszawa'],['egipt','Egipt'],['francja','Paryż'],['japonia','Tokio'],['chiny','Chiny'],['nowyjork','Nowy Jork'],['nevada','Nevada'],...(LINER_ON?[['rejs','Wycieczkowiec']]:[]),['miasto','DEMOLKA'],['city3','Miasto 3.0'],['mega','DEMOLKA XL'],['magia','Akademia']];
+// Kolejność jak w kampanii, z nagłówkami rozdziałów ('#' = nagłówek).
+const REC_MAPS=[['#','Rozdział I · Polska'],['zakopane','Zakopane'],['morze','Kołobrzeg'],['port','Port Gdańsk'],['poznan','Poznań'],['krakow','Kraków'],['warszawa','Warszawa'],
+ ['#','Rozdział II · Świat'],['egipt','Egipt'],['francja','Paryż'],['japonia','Tokio'],['chiny','Chiny'],['nowyjork','Nowy Jork'],['nevada','Nevada'],...(LINER_ON?[['rejs','Wycieczkowiec']]:[]),
+ ['#','Rozdział III · Podróż w czasie'],['rzym','Pompeje'],['dino','Dinozaury'],
+ ['#','Inne tryby'],['city3','Miasto 3.0'],['miasto','Demolka'],['mega','Demolka XL'],['magia','Akademia']];
 function mapBestKey(character){return character==='tornado'?'rozwalka_mapy_tornado':'rozwalka_mapy';}
 function loadMapBest(character='dzik'){try{return JSON.parse(localStorage.getItem(mapBestKey(character))||'{}')||{};}catch(e){return {};}}
 function saveMapBest(id,sc,character='dzik'){const b=loadMapBest(character);if(sc>(b[id]||0)){b[id]=sc;try{localStorage.setItem(mapBestKey(character),JSON.stringify(b));}catch(e){}}return Math.max(sc,b[id]||0);}
@@ -13494,12 +13500,13 @@ async function submitTop(id,sc,character='dzik'){const el=$('eTop');el.textConte
 async function renderMapRecords(){try{$('recNick').value=localStorage.getItem('rozwalka_nick')||'';}catch(e){}
  const tabs=$('recTabs');
  if(!tabs.childElementCount)for(const [id,name] of REC_MAPS){
+  if(id==='#'){const h=document.createElement('div');h.className='rec-group';h.textContent=name;tabs.append(h);continue;}
   const button=document.createElement('button');
   button.type='button';button.value=id;button.textContent=name;
   button.onclick=()=>{recMap=id;renderMapRecords();};
   tabs.append(button);
  }
- for(const button of tabs.children)button.setAttribute('aria-pressed',String(button.value===recMap));
+ for(const button of tabs.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.value===recMap));
  const b=loadMapBest(recChar),ol=$('top5List');
  $('recDzik').setAttribute('aria-pressed',String(recChar==='dzik'));$('recTornado').setAttribute('aria-pressed',String(recChar==='tornado'));$('myBest').textContent='Twój rekord: '+(b[recMap]?fmt(b[recMap])+' zł':'jeszcze brak');
  ol.replaceChildren();const li0=document.createElement('li');li0.textContent='Ładuję…';ol.append(li0);
