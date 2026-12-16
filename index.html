@@ -5262,23 +5262,153 @@ const groundMoon=new THREE.Group();groundMoon.visible=false;scene.add(groundMoon
 {const prev=groundTarget;groundTarget=groundMoon;
  plane(520,520,0,0,0x8d8d93,0,'stone','moon');
  for(const[x,z,r]of[[-22,8,7],[18,-6,9],[-8,-30,6],[26,22,5],[-28,-16,5],[6,14,4],[44,40,8],[-24,48,7],[50,12,6],[-40,-30,8],[24,-22,7],[8,44,6]]){
-  for(let a=0;a<20;a++){const u=a/20*6.283;plane(1.6,1.6,x+Math.cos(u)*r,z+Math.sin(u)*r,0xa6a6ad,.006,'stone','moon');}
-  plane(r*1.3,r*1.3,x,z,0x77777e,.004,'stone','moon');}
+  // Koncentryczne warstwy krateru ze skalistym, nieregularnym brzegiem.
+  const profile=[[0,.014,0x494754],[.61,.013,0x504f5d],[.81,.024,0x716e80],[.95,.32,0xb7b0bb],[1.17,.009,0x918c98]];
+  const verts=[],colors=[],tint=new THREE.Color();
+  function rim(j,k){
+   const a=k*Math.PI/16,[size,h,c]=profile[j],rad=r*size*(1+.037*Math.sin(5*a+x)+.032*Math.sin(9*a+z));
+   verts.push(x+Math.sin(a)*rad,h*(1+.24*Math.cos(7*a)),z+Math.cos(a)*rad);
+   tint.setHex(c).multiplyScalar(.96+.09*Math.sin(a*3));colors.push(tint.r,tint.g,tint.b);
+  }
+  for(let j=1;j<profile.length;j++)for(let k=0;k<32;k++){
+   rim(j-1,k);rim(j,k+1);rim(j,k);
+   rim(j-1,k);rim(j-1,k+1);rim(j,k+1);
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.computeVertexNormals();
+  const crater=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));crater.receiveShadow=true;groundMoon.add(crater);
+ }
  groundTarget=prev;}
+// Po jednym buforze na krajobraz. Dekoracje poza obszarem gry i płaskie oznaczenia.
+function nvLandscape(parent,moon){
+ const list=[],add=(...args)=>list.push(args);
+ if(!moon){
+  for(const s of [-1,1]){
+   add(0,.026,12+s*3.16,124,.012,.09,0xffe6bc);
+   add(-56+s*3.6,.026,-30,.11,.012,55,0xd1d3cb);
+   for(let j=0;j<14;j++)add(-56+s*3.84,.086,-56+j*4,.2,.16,.28,0xffac2a);
+   for(let j=0;j<16;j++)add(22*s,.028,-56+4*j,.12,.012,1.9,0xedd79c);
+   for(let j=0;j<7;j++)add(-59+j,.028,-30+s*24,.46,.014,3,0xf2eee3);
+   for(const x of [-10.5,22.5])for(let k=-3;k<=3;k++)add(x+k*1.65,.03,19,.085,.014,4.5,0xffedcd);
+  }
+  for(const [j,row] of ['1110010','1000110','1110010','0010010','1110111'].entries())
+   for(let i=0;i<7;i++)if(row[i]==='1')add(-56+(i-3)*.74,.026,-12+j*.96,.75,.015,.97,0xffede0);
+  for(let i=0;i<40;i++){
+   const a=i*Math.PI/20;
+   add(44+9.4*Math.cos(a),.035,-44+9.4*Math.sin(a),.62,.02,1.47,i%2?0x343543:0xffae22,-a);
+  }
+  for(let i=0;i<6;i++)add(33+i*3,.036,-18,.32,.017,5.3,0xffb52b,-.46);
+ }
+ for(let k=0;k<49;k++){
+  const a=k*2.39996,r=104+k%5*5,h=(moon?4:8)+(k*31%19);
+  for(let j=0;j<5;j++){
+   const w=30-j*4;
+   add(Math.sin(a)*r,h*(j+.45)/5,Math.cos(a)*r,w,h*.23,w*.88,moon?[0x464351,0x5c5769,0x716d7b,0x8c8691,0x9c98a7][j]:[0xad5939,0x8d3f32,0xc86442,0xea9756,0xffc080][j],a);
+  }
+ }
+ const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshLambertMaterial(),list.length),pose=new THREE.Object3D();
+ list.forEach(([x,y,z,w,h,d,c,a=0],i)=>{
+  pose.position.set(x,y,z);pose.scale.set(w,h,d);pose.rotation.y=a;pose.updateMatrix();
+  mesh.setMatrixAt(i,pose.matrix);mesh.setColorAt(i,new THREE.Color(c));
+ });
+ mesh.receiveShadow=true;parent.add(mesh);
+}
+nvLandscape(groundNev,false);nvLandscape(groundMoon,true);
+
 // Ziemia widziana z Księżyca.
 const earthBall=new THREE.Mesh(new THREE.SphereGeometry(26,24,16),new THREE.MeshBasicMaterial({color:0x3f86d8,toneMapped:false}));
 earthBall.position.set(-150,95,-260);earthBall.visible=false;scene.add(earthBall);
 {const land=new THREE.Mesh(new THREE.SphereGeometry(26.3,24,16,0,2.2,0.6,1.3),new THREE.MeshBasicMaterial({color:0x5fb45a,toneMapped:false}));earthBall.add(land);}
-// Rakieta: zwykłe bryły three.js (nie klocki), żeby mogła odlecieć w całości.
-const rocketG=new THREE.Group();rocketG.visible=false;scene.add(rocketG);
-{const W=0xf4f4f2,K=0x1c1c22,G=0x9aa0a8;
- box3(4.6,26,4.6,W,0,13,0,rocketG);box3(4.7,1.2,4.7,K,0,8,0,rocketG);box3(4.7,1.2,4.7,K,0,24,0,rocketG);
- box3(3.8,10,3.8,W,0,31,0,rocketG);box3(3.9,.8,3.9,K,0,30,0,rocketG);
- box3(3,3,3,W,0,37.5,0,rocketG);box3(2,2.4,2,W,0,40,0,rocketG);box3(1,2,1,K,0,42,0,rocketG);
- for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){box3(a?1.8:.4,5,b?1.8:.4,K,a*2.9,2.5,b*2.9,rocketG);}
- for(const[a,b]of[[1,1],[-1,1],[1,-1],[-1,-1]])box3(1.3,1.4,1.3,G,a*1.1,-.2,b*1.1,rocketG);}
-const rocketFlame=new THREE.Mesh(new THREE.ConeGeometry(2.6,12,12,1,true),new THREE.MeshBasicMaterial({color:0xffb23a,transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}));
-rocketFlame.rotation.x=Math.PI;rocketFlame.position.y=-6.5;rocketFlame.visible=false;rocketG.add(rocketFlame);
+// Ekspres 51. Łączymy kolorowe części w jedną geometrię na ruchomy moduł.
+const rocketG=new THREE.Group(),rocketFlame=new THREE.Group();
+rocketG.visible=rocketFlame.visible=false;scene.add(rocketG);rocketG.add(rocketFlame);
+const rocketPods=[],rocketJets=[];
+{
+ const ivory=0xf6f2de,red=0xe53e29,ink=0x172639,metal=0x70849a,gold=0xffac27;
+ const hull=new THREE.MeshStandardMaterial({vertexColors:true,metalness:.18,roughness:.48});
+ function model(draw){
+  const pos=[],rgb=[],norm=[],color=new THREE.Color();
+  function add(g,c,x,y,z,rz=0,ry=0){
+   g.rotateZ(rz);g.rotateY(ry);g.translate(x,y,z);color.setHex(c);
+   const p=g.attributes.position,n=g.attributes.normal;
+   for(let j=0;j<g.index.count;j++){
+    const i=g.index.getX(j);
+    pos.push(p.getX(i),p.getY(i),p.getZ(i));norm.push(n.getX(i),n.getY(i),n.getZ(i));rgb.push(color.r,color.g,color.b);
+   }
+   g.dispose();
+  }
+  draw((y,h,r,b,c)=>add(new THREE.CylinderGeometry(r,b,h,16),c,0,y,0),
+   (x,y,z,w,h,d,c,rz,ry)=>add(new THREE.BoxGeometry(w,h,d),c,x,y,z,rz,ry));
+  const g=new THREE.BufferGeometry();
+  for(const [name,data] of [['position',pos],['normal',norm],['color',rgb]])g.setAttribute(name,new THREE.Float32BufferAttribute(data,3));
+  const mesh=new THREE.Mesh(g,hull);mesh.castShadow=mesh.receiveShadow=true;return mesh;
+ }
+ rocketG.add(model((ring,box)=>{
+  ring(1,2,1.15,1.94,ink);ring(.22,.24,1.94,1.96,metal);
+  ring(2.6,1.7,2.4,1.68,metal);ring(13,20,2.42,2.42,ivory);
+  ring(4.5,2.9,2.48,2.48,red);ring(7,.85,2.46,2.46,ink);
+  for(const y of [6,10,19,21.8,23])ring(y,.15,2.47,2.47,metal);
+  for(let i=0;i<16;i++){
+   const a=(i+.5)*Math.PI/8,x=Math.sin(a),z=Math.cos(a);
+   box(x*2.39,8.35,z*2.39,.89,1.56,.09,i%2?ivory:ink,0,a);
+   box(x*2.41,22.94,z*2.41,.84,.68,.09,i%2?gold:ink,0,a);
+  }
+  ring(24.6,3.2,1.97,2.42,red);ring(29.4,6.6,1.99,1.99,ivory);
+  ring(27,.75,2.04,2.04,ink);ring(31,.32,2.04,2.04,gold);
+  ring(33.1,1.15,2.29,1.98,metal);ring(35.12,3,2.24,2.31,ink);
+  for(let i=0;i<12;i++){
+   const a=i*Math.PI/6,x=Math.sin(a),z=Math.cos(a);
+   box(2.21*x,35,z*2.21,.94,1.59,.18,0x2698b8,0,a);
+   box(2.23*x,35.6,z*2.23,.92,.28,.2,0xa0faff,0,a);
+  }
+  ring(37.4,2.1,1.78,2.29,ivory);ring(40.15,3.5,.51,1.78,red);ring(42.32,1,.13,.54,ink);
+  for(const side of [-1,1]){
+   box(0,14.7,side*2.39,3.12,3.96,.14,ink);
+   for(const [j,row] of ['1110010','1000110','1110010','0010010','1110111'].entries())
+    for(let i=0;i<7;i++)if(row[i]==='1')box(side*(i-3)*.36,15.92-j*.61,side*2.49,.37,.62,.08,ivory);
+   box(0,18,side*2.41,1.93,.36,.15,red);
+   box(0,18.36,side*2.41,1.93,.36,.15,ivory);
+   box(side*2.38,14,0,.26,16,.43,metal);
+  }
+ }));
+ const pod=model((ring,box)=>{
+  ring(1,1.4,.63,1.1,ink);ring(10.3,17.4,1.11,1.11,ivory);ring(3.1,3,1.15,1.15,red);
+  ring(20.8,3.7,.12,1.12,red);
+  for(const y of [5,14,18.5])ring(y,.61,1.15,1.15,ink);
+  for(const y of [6,16])box(-1.22,y,0,.78,.85,.85,metal);
+  box(1.37,3.64,0,1.06,5.75,.48,red,.38);box(2.12,1.23,0,.74,1.43,.5,ink);
+ });
+ const flameMat=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.91,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+ function plume(parent,size){
+  const jet=new THREE.Group();parent.add(jet);rocketJets.push(jet);
+  for(const [r,h,c] of [[1.63,13,0xff4815],[1.24,9,0xffb52c],[.84,5.8,0xfffee1]]){
+   const geo=new THREE.CylinderGeometry(r*size,.03,h*size,9,1,true);
+   const colors=[],col=new THREE.Color(c);
+   for(let i=0;i<geo.attributes.position.count;i++){
+    const k=geo.attributes.position.getY(i)>0?.84:.012;colors.push(col.r*k,col.g*k,col.b*k);
+   }
+   geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+   const m=new THREE.Mesh(geo,flameMat);m.position.y=-h*size/2;jet.add(m);
+  }
+ }
+ plume(rocketFlame,1);
+ for(const side of [-1,1]){
+  const m=pod.clone();m.scale.x=side;m.position.x=side*3.67;rocketG.add(m);rocketPods.push(m);
+  plume(rocketFlame,.55);rocketJets.at(-1).position.set(side*3.67,.42,0);
+ }
+}
+function rocketPose(t,landed=false){
+ const split=THREE.MathUtils.smoothstep(t,3.65,5.45),motion=reducedMotion.matches?0:1;
+ rocketPods.forEach((m,i)=>{
+  const side=i?1:-1;m.visible=!landed&&split<1;
+  m.position.set(side*(3.67+split*11),-split*split*42,0);m.rotation.z=-side*split*.65*motion;
+ });
+ rocketJets.forEach((jet,i)=>{
+  jet.visible=!i||t<3.65;
+  jet.scale.y=(.42+.85*THREE.MathUtils.smoothstep(t,0,2.5))*(1+motion*.085*Math.sin(27*t+i));
+ });
+}
+
 // UFO nad Strefą 51: talerz, kopuła, światełka i zielony promień.
 const ufoG=new THREE.Group();ufoG.visible=false;scene.add(ufoG);
 const ufoLights=[];
@@ -5304,8 +5434,13 @@ function nevSpace(u){
  skyUniforms.night.value=Math.max(skyUniforms.night.value,u);
 }
 function resetNevada(){
+ nev.hangars=[];nev.lab=null;nev.core=false;nev.mother=null;
+ if(nev.room)nev.room.visible=nev.gem.visible=false;
+ if(nev.queenFx){const f=nev.queenFx;f.ship.visible=f.marker.visible=f.beam.visible=false;}
+ nev.saved=nev.jam=0;nvJars.length=0;ufoBeam.visible=true;
+ for(const r of nvRunners)r.visible=false;
  Object.assign(nev,{phase:'earth',launch:null,ufo:0,ufoOn:false,beamT:0,beamMsg:0,ufoAway:0,earthBroken:0,earthTotal:0});gravMul=1;
- rocketG.position.set(NEV_PAD.x,0,NEV_PAD.z);rocketG.rotation.set(0,0,0);rocketFlame.visible=false;ufoG.visible=false;
+ rocketPose(0);rocketG.position.set(NEV_PAD.x,0,NEV_PAD.z);rocketG.rotation.set(0,0,0);rocketFlame.visible=false;ufoG.visible=false;
  $('nevFade').classList.remove('on');
 }
 // ----- Obiekty Nevady -----
@@ -5325,16 +5460,17 @@ function nevPickup(x0,z0){const o=obj('Pick-up',2,10,.5),c=pick([0xb8442e,0x3a6e
   if(i<4){put(o,x0,z0,i,2,k,paint(i===0||k===0||k===3?0x9fd3ef:c,i===0||k===0||k===3?GLASS:METAL));put(o,x0,z0,i,3,k,paint(c,METAL));}
   else if(k===0||k===3||i===8)put(o,x0,z0,i,2,k,paint(c,METAL));}}
 function nevDiner(x0,z0){const W=14,D=8,H=6,o=obj('Bar UFO',3,5,.35);
- box(o,x0,z0,W,H,D,(i,j,k)=>{if(j===H-1)return paint(0xd23a3a,METAL);if(k===D-1&&j>0&&j<4&&i%3)return paint(0xffe9a8,LIGHT);return paint(j===0?0x8c8c90:0xf2f0e8,METAL);},true);
+ box(o,x0,z0,W,H,D,(i,j,k)=>{if(j===H-1)return paint(i===0||k===0||i===W-1||k===D-1?0xff4933:(i+k)%2?0xe3e6dc:0x303743,METAL);if(k===D-1&&j>0&&j<4&&i%3)return paint(0xffe9a8,LIGHT);return paint(j===0?0x8c8c90:0xf2f0e8,METAL);},true);
  for(let i=3;i<11;i++)for(let j=H;j<H+3;j++)put(o,x0,z0,i,j,D-1,paint(j===H+1&&i>3&&i<10?0x7dff9a:0x2a2a30,j===H+1&&i>3&&i<10?LIGHT:METAL));}
 function nevMotel(x0,z0){const W=18,D=8,H=5,o=obj('Motel',3,4,.35);
- box(o,x0,z0,W,H,D,(i,j,k)=>{if(j===H-1)return paint(0x8a5a3a,BRICK);if(k===D-1&&j>0&&j<3&&i%3===1)return paint(0x2f6fa8,WOOD);if(k===D-1&&j===3&&i%3===1)return paint(0xffd890,LIGHT);return paint(0xe8c89a,PLASTER);},true);
+ box(o,x0,z0,W,H,D,(i,j,k)=>{if(j===H-1)return paint(k%2?0xd46449:0xaa443c,BRICK);if(k===D-1&&j>0&&j<3&&i%3===1)return paint(0x2f6fa8,WOOD);if(k===D-1&&j===3&&i%3===1)return paint(0xffd890,LIGHT);return paint(0xe8c89a,PLASTER);},true);
  for(let j=0;j<10;j++)put(o,x0,z0,W,j,D-1,paint(0x5a5a62,METAL));for(let i=W-3;i<W+3;i++)for(let j=10;j<13;j++)put(o,x0,z0,i,j,D-1,paint(j===11?0xff4fa0:0x2a2a30,j===11?LIGHT:METAL));}
 function nevFence(x0,z0,alongZ){const o=obj('Płot',1,6,.4);for(let n=0;n<8;n++){const i=alongZ?0:n,k=alongZ?n:0;put(o,x0,z0,i,0,k,paint(0x8a8f98,METAL));put(o,x0,z0,i,1,k,paint(n%4===0?0x8a8f98:0xc0c6cc,METAL));put(o,x0,z0,i,2,k,paint(0x8a8f98,METAL));}}
 function nevHangar(x0,z0){const W=20,D=12,H=7,o=obj('Hangar',4,4,.3);
+ o.hatch=[x0+5,z0+3];nev.hangars.push(o);
  // Otwarta brama od południa: dzik wbiega do środka i podcina ściany, a wtedy spada dach.
- box(o,x0,z0,W,H,D,(i,j,k)=>{if(k===D-1&&i>4&&i<15&&j<5)return null;return paint(j%2?0xa9b0b8:0x9aa1a9,METAL);},true);
- for(let l=0;l<3;l++)for(let i=l;i<W-l;i++)for(let k=0;k<D;k++)put(o,x0,z0,i,H+l,k,paint(l===2?0x6c7680:0x8f969e,METAL));
+ box(o,x0,z0,W,H,D,(i,j,k)=>{if(k===D-1&&i>4&&i<15&&j<5)return null;return paint(k===D-1&&(i===4||i===15)?(j%2?0xffb623:0x333139):j===4?0xbb4320:i%4===0?0x526576:0x93a7ae,METAL);},true);
+ for(let l=0;l<3;l++)for(let i=l;i<W-l;i++)for(let k=0;k<D;k++)put(o,x0,z0,i,H+l,k,paint(l===2&&['1110010','1000110','1110010','0010010','1110111'][k-4]?.[i-7]==='1'?0xffdd94:l===2&&(i===3||i===16)?0x89cee0:l===2?0x405265:0x8f969e,l===2&&(i===3||i===16)?GLASS:METAL));
  for(let i=6;i<14;i++)put(o,x0,z0,i,H-1,D,paint(0xf2e64a,METAL));}
 function nevUfoWreck(cx,cz){const o=obj('Rozbite UFO',4,7,.3);const R=7;
  for(let i=-R;i<=R;i++)for(let k=-R;k<=R;k++){const d=Math.hypot(i,k);if(d>R+.4)continue;
@@ -5354,7 +5490,7 @@ function nevGuardTower(x0,z0){const o=obj('Wieża strażnicza',3,6,.35);o.topple
  for(const[i,k]of[[-1,-1],[4,-1],[-1,4],[4,4]])put(o,x0,z0,i,12,k,paint(0x6a5a48,WOOD));
  put(o,x0,z0,2,12,2,paint(0xfff2b0,LIGHT));}
 function nevLab(x0,z0){const W=22,D=14,H=10,o=obj('Laboratorium',5,4,.3);
- box(o,x0,z0,W,H,D,(i,j,k)=>{if(j===H-1)return paint(0x5a6068,METAL);const e=(i===0||i===W-1)?k:i;if(j%3===1&&e%3===1)return paint(0x7dff9a,LIGHT);return paint(0xd8dce0,PLASTER);},true);
+ box(o,x0,z0,W,H,D,(i,j,k)=>{if(j===H-1)return paint(0x5a6068,METAL);const e=(i===0||i===W-1)?k:i;if(e%5===0)return paint(0x264252,METAL);if(j===6||j===3)return paint(e%5===2?0x7dff9a:0x256877,e%5===2?LIGHT:GLASS);return paint(j===1?0x0ba790:0xbacccc,PLASTER);},true);
  for(let i=8;i<14;i++)for(let k=5;k<9;k++)for(let j=H;j<H+3;j++)if(j<H+2||(i>9&&i<12))put(o,x0,z0,i,j,k,paint(0x9aa0a8,METAL));}
 function nevRover(x0,z0){const o=obj('Łazik',2,9,.4);
  for(let i=0;i<6;i++)for(let k=0;k<4;k++){const wheel=(i===0||i===2||i===5)&&(k===0||k===3);put(o,x0,z0,i,0,k,paint(wheel?0x2a2a2e:0x8a8f98,METAL));put(o,x0,z0,i,1,k,paint(0xf2f2f2,METAL));}
@@ -5386,6 +5522,7 @@ function nevBillboard(x0,z0){const o=obj('Bilbord UFO',2,7,.35);
  for(let i=0;i<12;i++)for(let j=6;j<12;j++){const e=i===0||i===11||j===6||j===11,ufo=Math.abs(i-5.5)<3.5&&j>=8&&j<=9||Math.abs(i-5.5)<1.5&&j===10;put(o,x0,z0,i,j,0,paint(e?0x2a2a30:ufo?0x7dff9a:0x1a1f3a,e?METAL:LIGHT));}}
 function nevGantry(x0,z0){for(let n=0;n<3;n++)nevFence(x0+n*4,z0,false);}
 function buildNevada(){
+ nvJars.length=0;
  // Kosmodrom (północny wschód)
  nevAssembly(8,-58);nevControl(36,-14);
  zbiornik(14,-28);zbiornik(14,-8);zbiornik(30,-30);
@@ -5424,30 +5561,21 @@ function moonSaucer(cx,cz){const o=obj('Spodek UFO',5,6,.3);o.toppleAt=.5;const 
  function j0(d){return d<4.6;}
  nightLight(o,cx,3,cz,glow,false);}
 function moonModule(x0,z0,alongZ){const W=alongZ?12:20,D=alongZ?20:12,H=9,o=obj('Moduł bazy',5,4,.3);
- box(o,x0,z0,W,H,D,(i,j,k)=>{if(j===H-1)return paint(0xc8ccd2,METAL);const e=(i===0||i===W-1)?k:i;if(j>=3&&j<=5&&e%4===2)return paint(0x6fd8ff,GLASS);if(j===1)return paint(0x2f6fa8,METAL);return paint(0xe8ebee,METAL);},true);
+ box(o,x0,z0,W,H,D,(i,j,k)=>{if(j===H-1)return paint(i%5===0||k%5===0?0x738da6:0xe9eff5,METAL);const e=(i===0||i===W-1)?k:i;if(j>=3&&j<=5&&e%4===2)return paint(0x6fd8ff,GLASS);if(j===1)return paint(0x2f6fa8,METAL);return paint(0xe8ebee,METAL);},true);
  // Panele słoneczne na wysięgnikach z dachu.
  const cx=Math.floor(W/2),cz=Math.floor(D/2);for(let j=H;j<H+4;j++)put(o,x0,z0,cx,j,cz,paint(0x9aa0a8,METAL));
- for(let a=-8;a<=8;a++)for(let b=-2;b<=2;b++){const i=alongZ?cx+b:cx+a,k=alongZ?cz+a:cz+b;put(o,x0,z0,i,H+4,k,paint(b===0||a===0?0x9aa0a8:0x1f3f8a,b===0||a===0?METAL:GLASS));}}
+ for(let a=-8;a<=8;a++)for(let b=-2;b<=2;b++){const i=alongZ?cx+b:cx+a,k=alongZ?cz+a:cz+b;put(o,x0,z0,i,H+4,k,paint(b===0||a===0?0xdfe7eb:a%3===0?0x5084cf:0x182b68,b===0||a===0?METAL:GLASS));}}
 function moonReactor(cx,cz){const o=obj('Reaktor',5,5,.3);o.explode={r:7,p:14,at:.08};const R=6,H=12;
  for(let j=0;j<=H;j++)for(let i=-R;i<=R;i++)for(let k=-R;k<=R;k++){const d=Math.hypot(i,k);if(d>R+.4)continue;
   if(j<H&&d<R-.8){if(d<2.2&&j>1)put(o,cx,cz,i,j,k,paint(0x7dff9a,LIGHT));continue;}
-  put(o,cx,cz,i,j,k,paint(j===H?0x9aa0a8:j%4===2?0xf0c040:0xdfe3e7,j%4===2&&d>R-.6&&Math.round(Math.atan2(k,i)*4)%2?LIGHT:METAL));}
+  put(o,cx,cz,i,j,k,paint(j===H?(d<2?0x72ffdb:d<3||d>5.6?0x253448:0xa0adbd):j%4===2?0xf0c040:Math.abs(i)%4===0?0x465970:0xdfe3e7,j%4===2&&d>R-.6&&Math.round(Math.atan2(k,i)*4)%2?LIGHT:METAL));}
  nightLight(o,cx,3,cz,0x7dff9a,false);}
 function moonRadar(x0,z0){const o=obj('Wieża radarowa',5,5,.3);o.toppleAt=.5;const H=34;
  for(let j=0;j<H;j++)for(let i=0;i<4;i++)for(let k=0;k<4;k++){if(i>0&&i<3&&k>0&&k<3)continue;put(o,x0,z0,i,j,k,paint(j%6===0?0xd8202e:0xe8ebee,METAL));}
  for(let i=-5;i<9;i++)for(let k=-5;k<9;k++){const d=Math.hypot(i-1.5,k-1.5);if(d>6.6)continue;for(let j=H;j<=H+Math.round(d*.45);j++)put(o,x0,z0,i,j,k,paint(j===H+Math.round(d*.45)?0xf4f6f8:0xc8ccd2,METAL));}
  for(let j=H;j<H+5;j++)put(o,x0,z0,1,j,1,paint(0x9aa0a8,METAL));put(o,x0,z0,1,H+5,1,paint(0xff3a3a,LIGHT));}
-function moonMothership(cx,cz){const o=obj('UFO-matka',6,5,.3);o.toppleAt=.55;o.finale=true;const R=22;
- // Sześć grubych nóg: podetnij je, a matka runie.
- for(let n=0;n<6;n++){const a=n/6*6.283,i0=Math.round(Math.cos(a)*14),k0=Math.round(Math.sin(a)*14);
-  for(let j=0;j<9;j++)for(let u=0;u<3;u++)for(let v=0;v<3;v++)put(o,cx,cz,i0+u-1,j,k0+v-1,paint(j<1?0x2a2d33:0x50565e,METAL));}
- for(let i=-R;i<=R;i++)for(let k=-R;k<=R;k++){const d=Math.hypot(i,k);if(d>R+.4)continue;
-  for(let j=9;j<14;j++){if((j===10||j===11)&&d<R-1.5)continue;if(j===13&&d>R-3)continue;const rim=j===11&&d>R-1.5;
-   put(o,cx,cz,i,j,k,paint(rim?((Math.round(Math.atan2(k,i)*6))%2?0x7dff9a:0xfff27a):j===9&&d<6?0x7dff9a:0x8f98a3,rim||(j===9&&d<6)?LIGHT:METAL));}
-  if(d<8)for(let j=14;j<14+Math.round(8-d);j++)put(o,cx,cz,i,j,k,paint(d>6.5?0x8f98a3:0x7dff9a,d>6.5?METAL:GLASS));}
- nightLight(o,cx,4,cz,0x7dff9a,false);o.mother={x:cx,z:cz};}
 function buildMoon(){
- moonMothership(0,-36);
+ nev.mother=null;
  // Baza księżycowa na zachodzie: moduły, reaktory i radar.
  moonModule(-50,-6,false);moonModule(-50,14,false);moonModule(-26,-2,true);moonModule(-48,34,false);
  moonModule(28,26,false);moonModule(36,-4,true);
@@ -5475,23 +5603,23 @@ const MISSIONS_MOON=[
  {name:'Moduł bazy',need:4,lvl:5,t:'KSIĘŻYC: zburz 4 moduły bazy księżycowej'},
  {name:'Reaktor',need:2,lvl:5,t:'KSIĘŻYC: wysadź 2 reaktory'},
  {name:'Wieża radarowa',need:2,lvl:5,t:'KSIĘŻYC: przewróć 2 wieże radarowe'},
- {name:'UFO-matka',need:1,lvl:6,t:'FINAŁ: podetnij nogi UFO-matki i ją zniszcz'}
+ {name:'UFO-matka',need:1,lvl:6,t:'FINAŁ: pokonaj UFO-matkę · zielony rdzeń ×2'}
 ];
 function startNevLaunch(){
  nev.launch={t:0,puff:0};
  rocketFlame.visible=true;$('film').classList.remove('hide');
- toast('Rakieta startuje! Dzik leci na Księżyc!');thump();haptic(200);
+ toast('Ekspres 51 · Kierunek Księżyc!');thump();haptic(200);
 }
 function goMoon(){
  nev.earthBroken=objs.reduce((a,o)=>a+Math.min(o.broken,o.total),0);nev.earthTotal=demoTotal;
- nev.phase='moon';gravMul=.4;
+ nev.phase='moon';gravMul=.4;nev.jam=0;ufoBeam.visible=true;nvJars.length=0;
  applyMapLook();genWorld();buildStatic();resetBoarGroundFx();resetRoofSnow();clearDebris();clearDust();
  collapseQ.length=0;chunks.length=0;dirtyObjs.clear();resetBooms();cracking.length=0;resetLife();resetChase();chaseFled=true;
  demoTotal=Math.max(1,objs.reduce((a,o)=>a+o.total,0));
  Object.assign(P,{x:0,z:40,px:0,pz:40,dir:Math.PI,spd:0,dash:0,jump:null});
- rocketG.position.set(9,0,48);rocketG.rotation.set(0,0,0);rocketFlame.visible=false;
- // Na Księżycu UFO czeka od razu, a UFO-matka strzela.
- nev.ufoOn=true;ufoG.visible=true;ufoG.position.set(20,30,10);nev.motherT=6;nev.shots=[];
+ rocketPose(0,true);rocketG.position.set(9,0,48);rocketG.rotation.set(0,0,0);rocketFlame.visible=false;
+ // Na Księżycu małe UFO patroluje teren do rozpoczęcia walki.
+ nev.ufoOn=true;ufoG.visible=true;ufoG.position.set(20,30,10);
  if(!roundFree)timeLeft+=60;
  followPlayer(0,true);nev.launch=null;$('film').classList.add('hide');
  showMission();toast(roundFree?'KSIĘŻYC! Uwaga na UFO':'KSIĘŻYC! Uwaga na UFO · +60 s');
@@ -5501,13 +5629,14 @@ function updNevada(dt,roundDt){
  // Rakieta jest bryłą, przez którą nie da się przejść.
  if(!nev.launch){const dx=P.x-rocketG.position.x,dz=P.z-rocketG.position.z,d=Math.hypot(dx,dz),R=3.4+P.scale*.5;if(d<R){P.x=rocketG.position.x+dx/(d||1)*R;P.z=rocketG.position.z+dz/(d||1)*R;}}
  if(nev.phase==='earth'){
+  if(!nev.launch){nvRescue(dt);nvResearch(dt);}
   if(!nev.launch&&(roundFree||!MISSIONS.length?(destroyedBy['Wieża startowa']||0)>0:mi>=MISSIONS_NEV.length))startNevLaunch();
   // W połowie rundy nad Strefę 51 nadlatuje UFO, a zachód słońca zmienia się w zielone światło.
   if(!nev.ufoOn&&!nev.launch&&(mDone>=6||playT>70||(roundFree&&playT>40))){nev.ufoOn=true;ufoG.visible=true;ufoG.position.set(-34,40,-30);toast('UFO nad Strefą 51!');}
   if(nev.ufoOn&&!nev.launch){nev.ufo=Math.min(1,nev.ufo+dt/4);nevSky(nev.ufo);nevUfo(dt,.45);}
  }else if(nev.phase==='moon'){
   if(nev.ufoOn)nevUfo(dt,.75);
-  nevMother(dt);
+  nevMother(dt,roundDt);
  }
  nevLaunchStep(dt,roundDt);
 }
@@ -5523,6 +5652,10 @@ function nevUfo(dt,speed){
    ufoG.position.x+=(tx-ufoG.position.x)*Math.min(1,dt*speed);ufoG.position.z+=(tz-ufoG.position.z)*Math.min(1,dt*speed);ufoG.position.y+=(ty-ufoG.position.y)*Math.min(1,dt*.8);
    ufoG.rotation.y+=dt*1.4;for(let k=0;k<ufoLights.length;k++)ufoLights[k].visible=((k+Math.floor(t*8))%3)!==0;
    ufoBeam.material.opacity=(.18+.1*Math.sin(t*7))*Math.max(.35,ufoMats[0].opacity);
+   if(nev.jam>0){
+    nev.jam=Math.max(0,nev.jam-dt);nev.beamT=0;ufoBeam.visible=false;return;
+   }
+   ufoBeam.visible=true;
    const bx=P.x-ufoG.position.x,bz=P.z-ufoG.position.z,bd=Math.hypot(bx,bz);
    if(bd<3.6&&!P.jump&&state==='play'){
     if(P.dash>0&&nev.beamT>.3){nev.beamT=0;nev.ufoAway=7;score+=500;popup('WYRWAŁEŚ SIĘ! +500',P.x,3,P.z,'gold');haptic(120);}
@@ -5530,25 +5663,199 @@ function nevUfo(dt,speed){
      if(nev.beamT>1&&clock>nev.beamMsg){nev.beamMsg=clock+5;toast('UFO cię wciąga! Szarża!');}}
    }else nev.beamT=Math.max(0,nev.beamT-dt);
 }
-// UFO-matka ostrzeliwuje dzika seriami zielonych wybuchów (jak smok w Krakowie). Trafienie liczy się jak w walce z bossem.
-function nevMother(dt){
- const o=objs.find(q=>q.mother);if(!o||o.done||o.collapsed||state!=='play')return;
- const M=o.mother,dx=P.x-M.x,dz=P.z-M.z,d=Math.hypot(dx,dz);
- nev.motherT-=dt;
- if(d<42&&nev.motherT<=0){nev.motherT=3.4+Math.random()*1.2;const tx=P.x+Math.sin(P.dir)*P.spd*.5,tz=P.z+Math.cos(P.dir)*P.spd*.5;
-  for(let k=1;k<=4;k++){const u=k/4;queueBoom(M.x+(tx-M.x)*u,1+(1-u)*7,M.z+(tz-M.z)*u,1.5+u*.8,6,.12*k,true);}
-  nev.shots.push({x:tx,z:tz,t:clock+.5});popup('UFO-MATKA STRZELA!',M.x,12,M.z,'red');noise(.35,900,.5,'bandpass');}
- for(let n=nev.shots.length-1;n>=0;n--){const sh=nev.shots[n];if(clock<sh.t)continue;nev.shots.splice(n,1);
-  if(Math.hypot(P.x-sh.x,P.z-sh.z)<2.4+P.scale*.4)bossHitPlayer('Trafił cię laser UFO-matki!');}
+// Po zniszczeniu hangaru otwieramy podłogę tym samym polem wysokości co kratery.
+function nvResearch(dt){
+ if(nev.core)return;
+ if(!nev.lab){
+  const hangar=nev.hangars.find(o=>o.done||o.collapsed);
+  if(!hangar)return;
+  const [x,z]=hangar.hatch;
+  nev.lab={x,z,t:0};
+  for(let i=-9;i<9;i++)for(let j=-5;j<10;j++){
+   const k=fieldIndex(x+i*.5,z+j*.5);
+   fieldData[k]=j<5?250:(10-j)*42;pits.add(k);
+  }
+  pitsDirty=fieldDirty=true;
+  queryRubble(x,z,7,r=>{
+   if(inLab(rbx[r],rbz[r])){
+    rba[r]=0;rubble.setMatrixAt(r,ZERO);rubbleDirty=true;hmap.delete(hkey(rbx[r],rbz[r]));
+   }
+  });
+  if(!nev.room){
+   const room=nev.room=cityModel('nv:underground',(p,b,c)=>{
+    const steel=0x20384e,cyan=0x4afbe6;
+    p(0,-1.23,0,9,.085,5,steel);
+    for(let i=-4;i<=4;i++)for(let j=-2;j<=2;j++)
+     p(i,-1.16,j,.94,.06,.94,(i+j)%2?0x445470:0x344962);
+    for(const s of [-1,1]){
+     p(s*2.35,-1.11,0,.08,.04,4.87,cyan);
+     for(const j of [-1.6,0,1.6]){
+      p(s*3.65,-.74,j,1.28,.82,1.34,steel);
+      p(s*3.65,-.28,j,.94,.12,1.14,0x0e1e37);
+      for(let k=0;k<3;k++)p(s*3.65,-.205,j-.32+k*.32,.69,.05,.13,k===1?0xff9638:cyan);
+     }
+     p(s*1.65,-.55,-2.09,1.38,1.14,.6,steel);
+     p(s*1.65,-.49,-1.76,1.1,.69,.09,cyan);
+     for(let j=0;j<5;j++)p(s*1.44,-.99+j*.21,2.77+j*.5,.34,.043,.4,0xffc143);
+    }
+    p(0,-.96,0,1.12,.34,1.12,0x0c1929,0,0,c);
+    p(0,-.75,0,.94,.1,.94,cyan,0,0,c);
+   });
+   const gem=nev.gem=new THREE.Mesh(new THREE.OctahedronGeometry(.82),new THREE.MeshStandardMaterial({color:0x7afffa,emissive:0x14bdb2,flatShading:true}));
+   groundNev.add(room,gem);
+  }
+  nev.room.visible=nev.gem.visible=true;nev.room.position.set(x,0,z);
+  toast('TAJNE LABORATORIUM · Zjedź po rdzeń!');
+ }
+ const lab=nev.lab;lab.t+=dt;
+ nev.gem.position.set(lab.x,.59+(reducedMotion.matches?0:.19*Math.sin(clock*4)),lab.z);
+ if(!reducedMotion.matches)nev.gem.rotation.y=clock*2;
+ if(lab.t>.65&&Math.hypot(P.x-lab.x,P.z-lab.z)<1.9){
+  nev.gem.visible=false;nev.core=true;ring(1140,.14,.4);haptic(100);
+  popup('RDZEŃ 51',lab.x,2,lab.z,'gold');toast('Rdzeń 51 · UFO-matka straci 25% życia!');
+ }
+}
+function nvMotherModel(){
+ const ship=cityModel('nv:queen',(p,b,c)=>{
+  const ink=0x17263b,steel=0x72889a,light=0xb3cad0;
+  for(const [y,r,h,col] of [[-.85,2.4,.65,ink],[-.4,3.8,.58,steel],[0,5,.43,ink],[.35,4.62,.35,light],[.66,3.53,.39,steel],[.98,2.49,.38,ink]])
+   p(0,y,0,r,h,r,col,0,0,c);
+  p(0,1.17,0,1.98,1.64,1.98,0x4eeac4,CITY_TILE.glass,0,b);
+  for(let i=0;i<16;i++){
+   const a=i*Math.PI/8,x=Math.sin(a),z=Math.cos(a);
+   p(x*4.85,0,z*4.85,1.13,.28,.27,i%2?0x48ffe4:0xffb938,0,a);
+   p(x*3.39,.94,z*3.39,.63,.24,1.42,i%2?ink:light,0,a);
+   if(i%4===0){
+    p(x*4,-.78,z*4,1.48,1.24,2.2,ink,0,a);
+    p(x*4,-1.44,z*4,1.12,.17,1.76,0xff642c,0,a);
+   }
+  }
+ });
+ const heart=new THREE.Mesh(new THREE.IcosahedronGeometry(1.34,1),new THREE.MeshBasicMaterial({color:0x55ffe0}));
+ heart.position.y=-1.24;ship.add(heart);
+ const marker=new THREE.Mesh(new THREE.RingGeometry(.87,1,48),new THREE.MeshBasicMaterial({color:0xff3434,transparent:true,opacity:.9,depthWrite:false,side:THREE.DoubleSide}));
+ marker.rotation.x=-Math.PI/2;marker.visible=false;
+ const beam=new THREE.Mesh(new THREE.CylinderGeometry(.19,.62,1,10),new THREE.MeshBasicMaterial({color:0xff6742,transparent:true,opacity:.86,depthWrite:false}));
+ beam.visible=false;groundMoon.add(ship,marker,beam);ship.visible=false;
+ return {ship,heart,marker,beam};
+}
+function nvMotherEnd(m){
+ m.dead=true;m.ship.visible=m.beam.visible=m.marker.visible=false;showBoss(false);
+ destroyedBy['UFO-matka']=1;score+=20000;
+ for(let i=0;i<56;i++){
+  const a=i*2.4;spawnRaw(m.x+Math.sin(a)*3,3+i%3,m.z+Math.cos(a)*3,i%3?0x748693:0x52ffbf,METAL,Math.sin(a)*11,4+i%8,Math.cos(a)*11);
+ }
+ queueBoom(m.x,2,m.z,6,12,0,true);shake=Math.max(shake,1.2);haptic(210);
+ popup('UFO-MATKA +20 000',m.x,6,m.z,'gold');toast('UFO-matka pokonana!');
+}
+function nvExpose(m){
+ m.marker.visible=false;m.state='open';m.t=3.1;popup('ODSŁONIĘTY RDZEŃ!',m.x,5,m.z,'gold');
+}
+function nevMother(dt,roundDt){
+ if(state!=='play')return;
+ if(!nev.mother){
+  if(roundFree?Math.hypot(P.x,P.z+36)>26:MISSIONS[mi]?.name!=='UFO-matka')return;
+  const fx=nev.queenFx??=nvMotherModel();
+  fx.ship.position.set(0,7,-36);fx.ship.rotation.y=0;
+  nev.mother={...fx,x:0,z:-36,hp:nev.core?90:120,time:90,cd:0,turn:0,state:'hunt',t:0,flash:0,acc:0};
+  fx.ship.visible=true;nev.ufoOn=false;ufoG.visible=false;showBoss(true);
+  toast(nev.core?'Rdzeń 51 zadziałał! −30 HP':'UFO-MATKA · Unikaj czerwonego pola!');
+ }
+ const m=nev.mother;if(m.dead)return;
+ if(!roundFree){
+  timeLeft+=roundDt;m.time-=roundDt;
+  if(m.time<=0){timeLeft=0;toast('UFO-matka wygrała!');return;}
+ }
+ const phase=m.hp>80?1:m.hp>40?2:3;
+ const dx=P.x-m.x,dz=P.z-m.z,d=Math.hypot(dx,dz)||.001;
+ m.t-=dt;m.cd-=dt;m.flash-=dt;
+ const range=4.4+.42*P.scale;
+ if(m.state==='hunt'){
+  const step=Math.min(Math.max(0,d-3),dt*(6+phase*2));
+  m.x+=dx/d*step;m.z+=dz/d*step;
+  if(m.t<=0&&d<14){
+   m.state='warn';m.t=m.wind=1.48-.12*phase;
+   m.turn++;m.count=phase===3?2:1;m.attack=phase;
+   m.r=3.45+.53*phase;m.tx=P.x;m.tz=P.z;
+   m.marker.visible=true;noise(.26,680,.19,'bandpass');
+  }
+ }else if(m.state==='warn'){
+  m.marker.position.set(m.tx,.48,m.tz);m.marker.scale.setScalar(m.r);
+  m.marker.material.color.setHex(m.t<.4?0xff2815:0xff932d);
+  if(m.t<=0){
+   m.state='fire';m.t=.26;
+   const a=m.beam.position;a.set(m.x,5,m.z);
+   const v=new THREE.Vector3(m.tx,0,m.tz).sub(a);
+   a.addScaledVector(v,.5);m.beam.scale.y=v.length();m.beam.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());
+   m.beam.visible=true;queueBoom(m.tx,.4,m.tz,m.r,7,0,true);
+   if(Math.hypot(P.x-m.tx,P.z-m.tz)<m.r)bossHitPlayer('Promień UFO!');
+  }
+ }else if(m.state==='fire'&&m.t<=0){
+  m.beam.visible=false;
+  if(--m.count>0){
+   m.state='warn';m.t=.96;m.tx=P.x;m.tz=P.z;
+  }else{
+   if(m.attack===1)nvExpose(m);
+   else{
+    m.state='dive';m.t=1.35;m.sx=m.x;m.sz=m.z;
+    m.tx=P.x;m.tz=P.z;m.marker.position.set(m.tx,.48,m.tz);m.marker.scale.setScalar(4.4);
+    m.marker.material.color.setHex(0xff3d19);popup('UNIK!',m.tx,3,m.tz,'red');
+   }
+  }
+ }else if(m.state==='dive'){
+  const f=1-THREE.MathUtils.smoothstep(m.t,0,.62);
+  m.x=m.sx+(m.tx-m.sx)*f;m.z=m.sz+(m.tz-m.sz)*f;
+  if(m.t<=0){
+   queueBoom(m.x,1,m.z,4.4,10,0,true);shake=Math.max(shake,.8);
+   if(Math.hypot(P.x-m.x,P.z-m.z)<4.4)bossHitPlayer('Uderzenie UFO!');
+   if(m.attack===3){m.state='wave';m.t=1.65;m.waveHit=false;}
+   else nvExpose(m);
+  }
+ }else if(m.state==='wave'){
+  const radius=4.4+10*(1-m.t/1.65);
+  m.marker.scale.setScalar(radius);
+  if(!m.waveHit&&Math.abs(d-radius*.935)<radius*.07+.38&&P.dash<=0){
+   bossHitPlayer('Fala UFO!');m.waveHit=true;
+  }
+  if(m.t<=0)nvExpose(m);
+ }else if(m.state==='open'&&m.t<=0){m.state='hunt';m.t=1.8;}
+ const open=m.state==='open';
+ const y=open||m.state==='wave'?2.54:m.state==='dive'?2.4+5*THREE.MathUtils.smoothstep(m.t,0,.65):5.1+(reducedMotion.matches?0:Math.sin(clock*2)*.36);
+ m.ship.position.set(m.x,m.ship.position.y+(y-m.ship.position.y)*Math.min(1,dt*6),m.z);
+ if(!reducedMotion.matches)m.ship.rotation.y+=dt*(open?.3:phase*.66);
+ m.heart.material.color.setHex(m.flash>0?0xffffff:open?0x36ffad:0xff4640);
+ if(d<range&&scatterT<=0){
+  let damage=0;
+  if(mode==='dzik'&&P.dash>0&&m.cd<=0){damage=8;m.cd=1.4;}
+  if(mode==='tornado'){
+   m.acc+=dt*(P.dash>0?8:2.6)*(1+Math.min(.6,carried/260));
+   if(m.acc>=2){damage=m.acc;m.acc=0;}
+  }
+  if(damage){
+   damage=Math.min(m.hp,damage*(open?2:1));m.hp-=damage;m.flash=.19;
+   popup('−'+Math.ceil(damage),m.x,5,m.z,'red');thump();
+  }
+ }
+ $('bossName').textContent='UFO-MATKA · '+(open?'×2':'FAZA '+phase);
+ $('bossTime').textContent=roundFree?'':Math.ceil(m.time)+' s';
+ $('bossFill').style.width=m.hp/1.2+'%';$('bossFill').className=phase===3?'rage':'';
+ if(m.hp<=0)nvMotherEnd(m);
 }
 function nevLaunchStep(dt,roundDt){
  const L=nev.launch;
  if(L){
   L.t+=dt;timeLeft+=roundDt;P.spd=0;input.x=input.z=0;
   const t=L.t,rise=t<1.4?0:(t-1.4)*(t-1.4)*7;
-  rocketG.position.y=rise;rocketG.position.x=NEV_PAD.x+(t>2?Math.sin(t*9)*.08:0);
-  rocketFlame.scale.set(1+.15*Math.sin(t*40),1+.4*Math.min(1,t)+.2*Math.sin(t*23),1);
-  if(t<3.2){shake=Math.max(shake,.55);L.puff-=dt;if(L.puff<=0){L.puff=.12;dustBurst(NEV_PAD.x+(Math.random()-.5)*6,.4,NEV_PAD.z+(Math.random()-.5)*6,BRICK,12,4,true);}}
+  rocketG.position.y=rise;rocketG.position.x=NEV_PAD.x+(t>2&&!reducedMotion.matches?Math.sin(t*9)*.08:0);
+  rocketPose(t);
+  if(t<3.2){
+   if(!reducedMotion.matches)shake=Math.max(shake,.38);
+   L.puff-=dt;
+   if(L.puff<=0){
+    L.puff=.12;
+    for(const side of [-1,1])dustBurst(NEV_PAD.x+side*(2+t),.4,NEV_PAD.z,PLASTER,8,4,true);
+   }
+  }
   if(nev.ufoOn)ufoG.position.y+=dt*6;
   const u=THREE.MathUtils.smoothstep(t,2.4,5.6);if(u>0){nevSky(nev.ufo);nevSpace(u);}
   if(t>5.4)$('nevFade').classList.add('on');
@@ -5558,9 +5865,11 @@ function nevLaunchStep(dt,roundDt){
 // Kamera filmowa startu: z boku stanowiska, patrzy w górę za rakietą.
 function nevLaunchCamera(){
  const L=nev.launch;if(!L)return;
- const y=rocketG.position.y,portrait=innerWidth<innerHeight;
- camera.position.set(NEV_PAD.x-(portrait?30:40),6+y*.35,NEV_PAD.z+(portrait?44:34));
- camera.lookAt(NEV_PAD.x,14+y*.9,NEV_PAD.z);
+ const t=L.t,y=rocketG.position.y,u=THREE.MathUtils.smoothstep(t,1.25,5.45);
+ const angle=reducedMotion.matches?-.38:-.78+u*1.14;
+ const radius=Math.max(55+u*13,14/camera.aspect);
+ camera.position.set(NEV_PAD.x+Math.sin(angle)*radius,y+11-16*u,NEV_PAD.z+Math.cos(angle)*radius);
+ camera.lookAt(NEV_PAD.x,20+y-u*6,NEV_PAD.z);
 }
 
 function buildNewYork(){
@@ -6311,7 +6620,7 @@ function basicStreetModel(o,api){
  }
 }
 // Efekty 4.0 (pękające szyby, drobny gruz, dym z kominów) – Zakopane i Kołobrzeg.
-const fxMap=()=>mapId==='zakopane'||mapId==='morze'||mapId==='port'||mapId==='rzym'||mapId==='dino';
+const fxMap=()=>mapId==='nevada'||mapId==='zakopane'||mapId==='morze'||mapId==='port'||mapId==='rzym'||mapId==='dino';
 function fitSkins(){
  if(fxMap())zakFx??=zakEffects();
  if(!fxMap())zakFx?.reset();
@@ -6854,6 +7163,121 @@ function seaFrame(o){
  const x=a+Math.floor(Math.round((b-a)*2)/2)*.5,z=c+Math.floor(Math.round((d-c)*2)/2)*.5;
  return {x,z,dx:(a+b)/2-x,dz:(c+d)/2-z,W:b-a,D:d-c,top:h+.25};
 }
+// Nevada 5.0 • modele powiązane z istniejącymi klockami i maskami uszkodzeń.
+function nvVisitor(p,ball,x,y,z,s){
+ const green=0x93f359,ink=0x142236;
+ p(x,y+.31*s,z,.23*s,.32*s,.17*s,0x337880,0,0,ball);
+ p(x,y+.81*s,z,.41*s,.38*s,.33*s,green,0,0,ball);
+ for(const side of [-1,1]){
+  p(x+side*.17*s,y+.82*s,z+.275*s,.104*s,.15*s,.045*s,ink,0,0,ball,-side*.36);
+  p(x+side*.13*s,y+.09*s,z,.15*s,.14*s,.24*s,green);
+  p(x+side*.26*s,y+.36*s,z,.1*s,.32*s,.12*s,green,0,0,undefined,side*.6);
+ }
+}
+const nvJars=[],nvRunners=[];
+function nvProp(o,api,gfx){
+ const n=o.name;
+ if(!['Kaktus','Stragan z pamiątkami','Znak Strefy 51','Słój z kosmitą','Pick-up','Łazik','Antena satelitarna'].includes(n))return false;
+ const f=seaFrame(o),body=n==='Pick-up'?vcol[o.ids[1]]:n==='Stragan z pamiątkami'?vcol[o.ids[5]]:0;
+ const variant=n==='Kaktus'?o.id%3:0;
+ const mesh=gfx.model('nv:'+n+':'+[body,f.top,f.dx,f.dz,variant],(part,ball,cyl)=>{
+  const p=(x,y,z,...args)=>part(x+f.dx,y,z+f.dz,...args);
+  const dark=0x223043,steel=0xa7b7bf,white=0xf5ebd7,orange=0xff952d,glass=CITY_TILE.glass;
+  if(n==='Kaktus'){
+   const green=[0x398556,0x448958,0x6a9944][variant];
+   p(0,f.top/2,0,.32,f.top,.32,green,0,0,cyl);
+   for(let i=0;i<8;i++){
+    const a=i*Math.PI/4;p(.29*Math.cos(a),f.top/2,.29*Math.sin(a),.068,f.top-.13,.068,i%2?0x80b74a:0x25654a);
+   }
+   for(const side of [-1,1]){
+    const h=1.5+side*.25;
+    p(.55*side,h,0,1,.41,.42,green);
+    p(.94*side,h+.43,0,.24,1.19,.24,green,0,0,cyl);
+    p(.94*side,h+1,0,.24,.21,.24,0x83b749,0,0,ball);
+   }
+   p(0,f.top,0,.31,.2,.31,green,0,0,ball);
+   for(let i=-1;i<=1;i++)p(i*.12,f.top+.2,0,.13,.22,.15,i?0xf64267:orange,0,0,ball,-i*.66);
+  }else if(n==='Znak Strefy 51'){
+   p(0,1,0,.16,2,.16,steel);p(0,2.7,0,2.55,1.5,.18,dark);
+   for(const side of [-1,1]){
+    p(0,2.7,side*.1,2.4,1.35,.04,0xffcb38);
+    for(const [j,row] of ['1110010','1000110','1110010','0010010','1110111'].entries())
+     for(let i=0;i<7;i++)if(row[i]==='1')p(side*(i-3)*.2,3.1-j*.2,side*.14,.205,.205,.05,dark);
+    for(let i=0;i<4;i++)p(side,2.25+i*.3,0,.19,.12,.27,dark,0,0,undefined,.5);
+   }
+  }else if(n==='Słój z kosmitą'){
+   for(const y of [.22,2.26]){
+    p(0,y,0,.82,.39,.82,dark,0,0,cyl);
+    p(0,y,0,.83,.09,.83,0x60ffd4,0,0,cyl);
+   }
+   for(const side of [-1,1])p(side*.66,1.25,0,.12,1.8,.24,steel);
+   p(0,1.25,-.46,1.25,1.8,.15,0x26a6a7,glass);
+   nvVisitor(p,ball,0,.49,.09,1.29);
+   p(0,2.49,0,.43,.09,.43,0x95ff64,0,0,cyl);
+  }else if(n==='Stragan z pamiątkami'){
+   for(const x of [-1.34,1.34])for(const z of [-.61,.61])p(x,1.09,z,.14,2.18,.14,0x783b26,CITY_TILE.wood);
+   p(0,.45,0,2.82,.88,1.3,0xb05d38,CITY_TILE.wood);p(0,.96,0,3.08,.13,1.57,white);
+   for(let i=-3;i<=3;i++){
+    const c=i%2?white:body;p(i*.46,2.32,0,.46,.17,1.84,c);
+    p(i*.46,2.14,.83,.46,.27,.15,c);
+   }
+   for(const x of [-.84,0,.84])nvVisitor(p,ball,x,1.03,.31,.78);
+  }else if(n==='Antena satelitarna'){
+   p(0,.24,0,1.1,.48,1.1,dark,0,0,cyl);p(0,1.52,0,.24,2.65,.24,steel,0,0,cyl);
+   for(let i=0;i<6;i++)p(0,2.63+i*i*.042,0,.45+i*.36,.26,.45+i*.36,i===5?orange:white,0,0,cyl);
+   p(0,3.7,0,.085,2.35,.085,dark);p(0,4.87,0,.22,.23,.22,orange,0,0,ball);
+  }else{
+   const rover=n==='Łazik',w=rover?2.75:4.34,col=rover?white:body;
+   p(0,.52,0,w,.35,1.67,dark);p(0,.83,0,w,.46,1.84,col);
+   for(const side of [-1,1]){
+    for(const x of rover?[-1.16,0,1.16]:[-1.49,1.49]){
+     p(x,.42,side*.89,.425,.36,.425,0x192331,0,0,cyl,Math.PI/2);
+     p(x,.42,side*1.08,.26,.04,.26,steel,0,0,cyl,Math.PI/2);
+     p(x,.42,side*1.11,.12,.05,.12,dark,0,0,cyl,Math.PI/2);
+    }
+    p(-w/2,.8,side*.62,.1,.21,.44,0xffef99);
+    p(w/2,.8,side*.62,.1,.18,.38,0xe73926);
+   }
+   if(rover){
+    p(0,1.26,0,1.85,.54,1.25,white);p(.6,1.55,0,.57,.09,1.13,0x2d639d,glass);
+    p(-.73,2,0,.12,1.34,.12,dark);p(-.73,2.7,0,.51,.39,.94,orange);
+    for(const side of [-1,1])p(-1,2.72,side*.24,.12,.26,.25,dark);
+   }else{
+    p(-.84,1.46,0,1.87,.91,1.7,0x69aed1,glass);p(-.84,1.94,0,1.99,.16,1.84,col);
+    p(1.11,1.08,0,2,.12,1.66,dark);p(2.07,1.23,0,.18,.45,1.8,col);
+    for(const side of [-1,1]){
+     p(1.09,1.23,side*.84,2,.43,.16,col);
+     for(const x of [-1.72,-.71,.04])p(x,1.48,side*.85,.1,.8,.1,col);
+    }
+    p(-2.2,.53,0,.15,.13,1.92,steel);
+   }
+  }
+ });
+ api.prop(o,mesh,f.x,f.z,false,i=>vcol[i]);
+ if(n==='Słój z kosmitą')nvJars.push(o);
+ return true;
+}
+STYLE3_KITS.nevada=cityKit({object:nvProp,clouds:false});
+function nvRescue(dt){
+ for(const o of nvJars)if(o.done&&!o.rescued){
+  o.rescued=true;
+  const i=nev.saved++,runner=nvRunners[i]??=cityModel('nv:runner',(p,b)=>nvVisitor(p,b,0,0,0,1.12));
+  if(!runner.parent)groundNev.add(runner);
+  runner.visible=true;runner.position.set(o.cx,0,o.cz);runner.userData.age=0;
+  runner.rotation.y=(i%2?1:-1)*.52;
+  if(nev.saved===4){
+   nev.jam=9;nev.beamT=0;
+   toast(nev.ufoOn?'Kosmici wyłączyli promień UFO na 9 s!':'Kosmici wyłączą promień przy nalocie na 9 s!');
+  }
+ }
+ for(const r of nvRunners)if(r.visible){
+  const t=r.userData.age+=dt;
+  r.position.x+=Math.sin(r.rotation.y)*dt*3;r.position.z+=dt*3.5;
+  r.position.y=reducedMotion.matches?0:Math.abs(Math.sin(t*9))*.52;
+  r.scale.setScalar(1-THREE.MathUtils.smoothstep(t,2.45,3));r.visible=t<3;
+ }
+}
+
 const seaColor=(o,mat,skip=[])=>{for(const i of o.ids)if(vmat[i]===mat&&!skip.includes(vcol[i]))return vcol[i];return null;};
 const SEA_GLASS=0x8fc6e6,SEA_FRAME=0xf4f1ea,SEA_DARK=0x24323e,SEA_STONE=0xc9c2b2;
 // Ściany obwodowe z oknami dla jednego pasa wysokości [y0,y0+hh).
@@ -7885,7 +8309,12 @@ rubble.receiveShadow=true;rubble.frustumCulled=false;rubble.count=0;scene.add(ru
 rubble.setColorAt(0,new THREE.Color(0xffffff));
 const rbx=new Float32Array(RB),rby=new Float32Array(RB),rbz=new Float32Array(RB),rbs=new Float32Array(RB),rbm=new Uint8Array(RB),rbc=new Uint32Array(RB),rba=new Uint8Array(RB);
 const freeRubble=[],rgrid=new Map(),hmap=new Map(),hkey=(x,z)=>(Math.floor(x/S)+1000)*4000+(Math.floor(z/S)+1000);let rN=0,rubbleDirty=false;
+function inLab(x,z){
+ const lab=nev.lab;
+ return mapId==='nevada'&&nev.phase==='earth'&&lab&&Math.abs(x-lab.x)<4.5&&z>=lab.z-2.5&&z<lab.z+5;
+}
 function toRubble(i){
+ if(inLab(dpx[i],dpz[i])){dsize[i]=0;return;}
  if(!freeRubble.length&&rN>=RB)return;const r=freeRubble.length?freeRubble.pop():rN++;rbx[r]=dpx[i];rby[r]=dpy[i];rbz[r]=dpz[i];rbs[r]=dsize[i];rbm[r]=dmat[i];rba[r]=1;
  deb.getColorAt(i,tc);rbc[r]=tc.getHex();rubble.setColorAt(r,tc);
  dum.position.set(dpx[i],dpy[i],dpz[i]);dum.rotation.set(drx[i],dry[i],0);shapeScale(dmat[i],dsize[i]);dum.updateMatrix();rubble.setMatrixAt(r,dum.matrix);
@@ -9454,11 +9883,32 @@ function buildRoofFixtures(){
  roofFixtures.count=roofSupports.length=0;
  for(const o of objs){
   const cottage=/^(Dom|Stodoła|Kamienica|Kamienica z cegły|Kamienica paryska|Pensjonat)$/.test(o.name);
-  if(!cottage&&!/^(Blok|Sklep|Magazyn|Biurowiec|Wieżowiec|Apartamentowiec|Grand Hotel|Galeria|Tarasy|Hotel Orion|Sklep na stacji)$/.test(o.name))continue;
+  if(!cottage&&!(mapId==='nevada'&&/^(Bar UFO|Motel|Laboratorium|Centrum kontroli|Hala montażowa|Moduł bazy)$/.test(o.name))&&!/^(Blok|Sklep|Magazyn|Biurowiec|Wieżowiec|Apartamentowiec|Grand Hotel|Galeria|Tarasy|Hotel Orion|Sklep na stacji)$/.test(o.name))continue;
   if(o.total<70||roofFixtures.count+26>roofFixtures.instanceMatrix.count)continue;
   const x=(o.x0+o.x1)/2,z=(o.z0+o.z1)/2;
   let top=0;
   for(const id of o.ids)if(alive[id]&&vmat[id]!==LIGHT)top=Math.max(top,vy[id]);
+  if(mapId==='nevada'){
+   const roofY={'Bar UFO':2.75,'Motel':2.25,'Laboratorium':4.75,'Centrum kontroli':4.25,'Moduł bazy':4.25}[o.name];
+   if(roofY)top=roofY;
+   if(o.name==='Bar UFO'){
+    // Spodek na dachu baru. Znika po rozbiciu podpory.
+    const id=o.ids.find(i=>vy[i]===top&&Math.abs(vx[i]-x)<.4&&Math.abs(vz[i]-z)<.4);
+    if(id!==undefined){
+     const start=roofFixtures.count;
+     for(let i=0;i<8;i++){
+      const a=i*Math.PI/4;
+      streetPart(roofFixtures,x,top+.65,z,2.85,.22,.59,a,0x718391);
+      streetPart(roofFixtures,x+1.35*Math.cos(a),top+.66,z-1.35*Math.sin(a),.22,.25,.24,a,i%2?0x56ffc8:0xff4977);
+     }
+     streetPart(roofFixtures,x,top+.4,z,.45,.37,.45,0x313d50);
+     streetPart(roofFixtures,x,top+.95,z,1.35,.42,1.35,0x3ec7c9);
+     streetPart(roofFixtures,x,top+1.24,z,.85,.21,.85,0x92ffe1);
+     roofSupports.push({id,start,end:roofFixtures.count});
+    }
+    continue;
+   }
+  }
   if(top<2.5)continue;
   function fit(tx,tz,type){
    let id=-1,best=Infinity;
@@ -9709,6 +10159,10 @@ const actionLights=(()=>{
   for(const f of fireballs)if(f.m.visible){
    const p=f.m.position,r=f.m.scale.x*4.5;
    paint(p.x,p.y,p.z,r,r,0xff7623,(1-f.t/.55)*(quiet?.46:1.35),1);
+  }
+  if(mapId==='nevada'&&nev.phase==='earth'){
+   for(const o of nvJars)if(!o.done)paint(o.cx,2.64,o.cz,2.35,2.35,0x77ffb8,.48,1);
+   if(nev.ufoOn&&ufoBeam.visible&&ufoG.visible)paint(ufoG.position.x,.12,ufoG.position.z,9,9,0x62ff95,.66);
   }
   if(quality>0&&nightOn)for(const l of nightPool){
    if(!l.visible||l.intensity<=0)continue;
@@ -10055,6 +10509,9 @@ function showMission(){const el=$('mission');
  if(isDemo()){const pc=demoPct();$('mText').textContent=mapId==='magia'?'Akademia · '+(pc<10?'Rozbij księgi i kryształy':'Obal wieże') :mapId==='mega'?'DEMOLKA XL! Rozwal całe miasto':'DEMOLKA! Rozwal całe miasteczko';$('mProg').textContent=(pc>=75?'★★★ ':pc>=55?'★★ ':pc>=35?'★ ':'')+pc+'%'+(pc>=75?'':' / '+(pc>=55?75:pc>=35?55:35)+'%');return;}
  if(mi>=MISSIONS.length){$('mText').textContent='Wszystkie misje zaliczone!';$('mProg').textContent='';return;}
  const m=MISSIONS[mi];$('mText').textContent=m.t;
+ if(mapId==='nevada'&&m.name==='UFO-matka'&&nev.mother){
+  $('mProg').textContent=(mode==='dzik'?'Uderz szarżą':'Atakuj wirem')+' · '+Math.ceil(nev.mother.hp)+' HP';return;
+ }
  if(mapId==='chiny'&&m.name==='Tama'){
   $('mProg').textContent='tama '+damPercent()+'%/50%  ·  misja '+(mi+1)+'/'+MISSIONS.length+(P.level<m.lvl?'  ·  łatwiej od poz. '+m.lvl:'');
   if(mode==='tornado')$('mText').textContent='FINAŁ · Wir · zniszcz 50% całej tamy';
@@ -10077,6 +10534,7 @@ function updMissions(){
 function missionTarget(){
  if(coach.on&&coach.step===1){const o=coach.starters.find(o=>!o.exploded);if(o){let x=0,z=0;for(const i of o.ids){x+=vx[i];z+=vz[i];}return[x/o.ids.length,1,z/o.ids.length];}}
  if(mi>=MISSIONS.length)return null;const m=MISSIONS[mi];let best=null,bd=1e9;
+ if(mapId==='nevada'&&m.name==='UFO-matka')return [nev.mother?.x??0,3,nev.mother?.z??-36];
  if(m.portal)return [pompPortal.position.x,1,pompPortal.position.z];
  if(mapId==='dino'){const t=dinoTarget(m);if(t!==undefined)return t;}
  if(m.eiffel){
