@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#d6452e">
 <title>Demolka: Tornado i Dzik</title>
-<script src="i18n.js?v=180-grunwald"></script>
+<script src="i18n.js?v=181-szlif"></script>
 <meta name="claude:search" content="Przeglądarkowa gra 3D w stylu voxel, w której grasz dzikiem albo trąbą powietrzną i rozwalasz miasteczko zbudowane z małych klocków. Sterujesz palcem, rośniesz z każdym zniszczeniem i odblokowujesz coraz większe cele: stragany, auta, domy, sklep i bloki. Gra zręcznościowa z fizyką rozpadu, podobna do gier typu rośnij i niszcz.">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/dzik-192.png">
@@ -742,18 +742,38 @@ body #toast{top:auto!important;bottom:calc(max(18px,env(safe-area-inset-bottom))
 .garage-directions button{background:#283749;border:1px solid #4a637c;color:white;min-height:36px;cursor:pointer}
 #trial{flex:2.6;background:linear-gradient(#ffda65,#f69e1b);border-color:#ffcf53;color:#291603;font-size:13px;text-shadow:none}
 #trial:disabled{opacity:.55}
-#coatList{flex:none;display:grid;grid-auto-flow:column;grid-auto-columns:max(80px,23%);gap:5px;margin:9px 0;padding:0;overflow-x:auto;scroll-snap-type:x proximity;touch-action:pan-x}
-#hatChoice{position:absolute;top:6px;left:6px;z-index:2;max-width:52%;height:34px;background:#132335ed;color:#ffd782;border:1px solid #e6ac45;border-radius:4px;font:bold 13px Rubik,sans-serif}
-#coatList .coat-card{scroll-snap-align:start;display:block;background:none;padding:0;border:0;min-width:0;box-shadow:none}
-#coatList .preview-coat{width:100%;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 0 6px;background:linear-gradient(#344658,#151f2c);border:2px solid #465569;border-radius:8px;color:#fff;aspect-ratio:auto;font:700 clamp(10px,2.9vw,13px) Rubik,sans-serif}
-#coatList [aria-pressed=true]{border-color:#ffbd35;background:linear-gradient(#826030,#34261c);color:#ffd86f}
-.preview-coat canvas{touch-action:pan-x;display:block;position:static;width:100%;height:auto;aspect-ratio:1.3}
-.preview-coat small{color:#ffd076;font-size:10px}
-#skinAction{display:flex;align-items:center;justify-content:space-between;font:700 13px Rubik,sans-serif;color:#ffdf98;gap:6px}
-#skinAction button{width:auto;min-width:42%;margin:0;min-height:39px;font-size:14px}
-#upgradeShop.workshop #closeShop{min-height:36px;margin-top:5px;font-size:14px}
+/* Garaż: duży podgląd, pod nim czytelna siatka skórek przewijana w pionie. */
+#upgradeShop.workshop[open]{overflow:hidden}
+#upgradeShop.workshop #garagePreview,.hat-row,#skinAction{flex:none}
+#garageCanvas{height:clamp(130px,23dvh,230px);max-height:none;aspect-ratio:auto}
+.hat-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0 0;font:700 14px Rubik,sans-serif;color:#eadfca}
+.hat-row:has(#hatChoice.hide){display:none}
+#hatChoice{flex:1;max-width:62%;min-height:40px;padding:0 8px;background:#15191f;color:#ffd782;border:1px solid #a98f5d;border-radius:6px;font:700 14px Rubik,sans-serif}
+#coatList{flex:1 1 230px;min-height:126px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-content:start;gap:7px;margin:8px 0;padding:0 2px 2px 0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+#coatList .coat-card{display:block;background:none;padding:0;border:0;min-width:0;box-shadow:none}
+#coatList .preview-coat{width:100%;display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 2px 8px;background:linear-gradient(#33465a,#17212e);border:2px solid #4d5e73;border-radius:8px;color:#fff;aspect-ratio:auto;font:800 clamp(12px,3.5vw,15px)/1.15 Rubik,sans-serif;touch-action:pan-y}
+#coatList [aria-pressed=true]{border-color:#ffbd35;background:linear-gradient(#826030,#34261c);color:#ffe08a;outline:0}
+.preview-coat canvas{touch-action:pan-y;display:block;position:static;width:100%;height:auto;aspect-ratio:1.3;max-height:88px;object-fit:contain}
+.workshop .shop-header h2{font-size:clamp(14px,4.7vw,21px);white-space:nowrap;overflow-wrap:normal}
+#upgradeShop.workshop .shop-balance{font-size:0}#upgradeShop.workshop #shopCoins{font-size:15px}
+.preview-coat small{white-space:nowrap;display:inline-flex;align-items:center;gap:4px;min-height:17px;font:700 13px/1.2 Rubik,sans-serif;color:#ffd076}
+@media(max-width:350px){.preview-coat small{font-size:11px;gap:2px}}
+.preview-coat small[data-state=price]::before,#skinPrice[data-state=price]::before{content:"";width:15px;height:15px;background:url(ui/coin.png) center/contain no-repeat}
+.preview-coat small[data-state=on]{color:#8be88f}.preview-coat small[data-state=owned]{color:#cfe3ff}
+.preview-coat small[data-state=locked]{color:#b9c0ca}
+.preview-coat:has([data-state=locked]) canvas{filter:brightness(.62) saturate(.7)}
+#skinAction{display:flex;align-items:center;justify-content:space-between;gap:8px;font:800 16px/1.2 Rubik,sans-serif;color:#ffe6b0}
+#skinPrice{display:inline-flex;align-items:center;gap:6px}
+#skinAction button{width:auto;min-width:46%;margin:0;min-height:46px;font-size:16px}
+#skinAction button:disabled{opacity:.75}
+#upgradeShop.workshop #closeShop{min-height:42px;margin-top:6px;font-size:15px}
 .workshop #shopStatus:empty{display:none}
-@media(max-height:800px){#garageCanvas{max-height:30dvh}.preview-coat canvas{max-height:50px;object-fit:contain}}
+.workshop .shop-sections .btn{font-size:13px;min-height:40px}
+#garageName{font:800 15px Rubik,sans-serif}
+.garage-directions button{font-size:13px}
+@media(max-height:640px){#upgradeShop.workshop[open]{overflow:auto}#coatList{flex:none;max-height:none;overflow:visible}}
+/* Menu: grafika przechodzi w rozmyte tło bez ostrej krawędzi. */
+@media(max-aspect-ratio:900/1672){#mainMenu.menu-home{box-shadow:none;-webkit-mask-image:linear-gradient(transparent,#000 5.5%,#000 95.5%,transparent);mask-image:linear-gradient(transparent,#000 5.5%,#000 95.5%,transparent)}}
 /* Drzewko garażu */
 #upgradeShop:not(.workshop){width:min(480px,98vw);max-height:98dvh;padding:4px;overflow:auto;touch-action:pan-y}
 #upgradeShop:not(.workshop) h2{font-size:clamp(16px,5vw,22px);margin:0}
@@ -897,7 +917,7 @@ dialog.card::backdrop{background:#090c11c9}
 #settings .options-scroll{overflow-y:auto;min-height:0;overscroll-behavior:contain;padding:0 5px 4px;touch-action:pan-y}
 #settings form{flex:none}
 #settings #closeSettings{min-height:44px;margin-top:6px;padding:8px 12px}
-#settings #settingsTitle{margin:0 0 7px}
+#settings #settingsTitle{margin:0 0 7px;color:var(--title-color,#ffd23f)}
 #settings .setting input[type=range]{touch-action:pan-y}
 #settings .setting input[type=checkbox]:checked::before{content:"✓";text-align:center;line-height:16px;font-weight:bold;color:#251f17}
 #skipReport{position:fixed;inset:0;z-index:120;border:0;width:100%;height:100%;background:transparent;color:#fff4d7;touch-action:manipulation}
@@ -1259,22 +1279,23 @@ dialog.card::backdrop{background:#090c11c9}
   </div>
   <section class="garage hide" id="garagePreview" aria-labelledby="garageName">
     <h3 id="garageName"></h3>
-    <select id="hatChoice" translate="no" aria-label="Nakrycie głowy dzika">
-      <option value="none">Bez dodatku</option>
-      <option value="helmet">Kask</option>
-      <option value="sailor">Kapitan</option>
-      <option value="royal">Korona</option>
-    </select>
     <div id="garageLive">
       <canvas id="garageCanvas" aria-label="Obracany model w wybranym kolorze"></canvas>
       <div class="garage-directions"><button type="button" id="garageFront">Przód</button><button type="button" id="garageSide">Bok</button><button type="button" id="garageBack">Tył</button><button type="button" id="trial">Rozwal!</button></div>
-      <p class="garage-hint">Przeciągnij, żeby obrócić · Stuknij w skrzynki</p>
     </div>
     <div class="garage-views hide" id="garageFallback">
       <figure><div class="garage-model" aria-hidden="true"></div><figcaption>Przód</figcaption></figure>
       <figure><div class="garage-model side" aria-hidden="true"></div><figcaption>Bok</figcaption></figure>
     </div>
   </section>
+  <label class="hat-row"><span>Dodatek dzika</span>
+    <select id="hatChoice" translate="no" aria-label="Nakrycie głowy dzika">
+      <option value="none">Bez dodatku</option>
+      <option value="helmet">Kask</option>
+      <option value="sailor">Kapitan</option>
+      <option value="royal">Korona</option>
+    </select>
+  </label>
   <div id="coatList" class="shop-list hide" tabindex="0" role="region" aria-label="Kolory dzika"></div>
   <div id="skinAction" class="hide"><span id="skinPrice"></span><button type="button" class="btn" id="skinEquip"></button></div>
   <p id="shopStatus" role="status"></p>
@@ -2666,6 +2687,8 @@ let mapId='zakopane';
 const nev={phase:'earth',launch:null,ufo:0,ufoOn:false,beamT:0,beamMsg:0,ufoAway:0,earthBroken:0,earthTotal:0};
 let gravMul=1;
 // ===== Okolice map: nie do rozwalenia, tylko tło, żeby mapa nie urywała się pustką =====
+// Drzewa w tle dostają ten sam wygląd co drzewa na mapie. Model powstaje później, więc tu tylko zajmujemy miejsce.
+const decorTrees=[];
 function decorRing(group,opt){
  let seed=opt.seed;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
  const box=new THREE.BoxGeometry(1,1,1),roofG=new THREE.ConeGeometry(0.78,1,4),coneG=new THREE.ConeGeometry(1,1,6),trunkG=new THREE.CylinderGeometry(0.15,0.2,1,5);
@@ -2680,8 +2703,8 @@ function decorRing(group,opt){
  for(let n=0;n<opt.trees;n++){const[x,z]=pt(50+R,100+R),h=opt.treeH*(0.7+rnd()*0.7);
   d.position.set(x,h*0.55,z);d.rotation.set(0,rnd()*3,0);d.scale.set(h*0.32,h*0.85,h*0.32);d.updateMatrix();tm.setMatrixAt(n,d.matrix);tm.setColorAt(n,c.setHex(opt.leaves[Math.floor(rnd()*opt.leaves.length)]));
   d.position.set(x,h*0.12,z);d.scale.set(1,h*0.25,1);d.updateMatrix();km.setMatrixAt(n,d.matrix);}
- group.add(hm,rm,tm,km);
  if(opt.winter){
+  group.add(hm,rm,tm,km);
   const caps=new THREE.InstancedMesh(coneG,new THREE.MeshLambertMaterial({color:0xe9f3ff}),opt.trees);
   for(let n=0;n<opt.trees;n++){
    tm.getMatrixAt(n,d.matrix);d.matrix.decompose(d.position,d.quaternion,d.scale);
@@ -2689,6 +2712,10 @@ function decorRing(group,opt){
   }
   group.add(caps);return;
  }
+ group.add(hm,rm);
+ const grove=[];
+ for(let n=0;n<opt.trees;n++){tm.getMatrixAt(n,d.matrix);d.matrix.decompose(d.position,d.quaternion,d.scale);grove.push([d.position.x,d.position.z,d.scale.y/.85,n*2.4]);}
+ tm.geometry.dispose();tm.dispose();km.geometry.dispose();km.dispose();
  // Zamiast obwódki przy krawędzi rozstaw nieregularne skupiska zabudowy i roślin.
  const city=opt.tall,extra=new THREE.InstancedMesh(box,new THREE.MeshLambertMaterial(),2100);
  let count=0;
@@ -2703,9 +2730,8 @@ function decorRing(group,opt){
   for(let j=0;j<7;j++){
    const X=x+rnd()*15-7,Z=z+rnd()*15-7;
    if(!ok(X,Z)||opt.seed===47&&(Math.abs(Z-12)<5||Math.abs(Z+11)<5))continue;
-   const height=opt.treeH*(.4+rnd()*.63),width=height*.64;
-   add(X,height*.24,Z,.38,height*.48,.38,0x563e33);
-   add(X,height*.74,Z,width,height*.68,width,opt.leaves[Math.floor(rnd()*opt.leaves.length)],a);
+   const height=opt.treeH*(.4+rnd()*.63);rnd();
+   if(j%3)grove.push([X,Z,height*1.12,a+j]);
   }
  }
  if(city)for(let i=0;i<opt.houses;i++){
@@ -2730,6 +2756,13 @@ function decorRing(group,opt){
  }
  if(city)rm.visible=false;
  extra.count=count;group.add(extra);
+ const trees=new THREE.InstancedMesh(new THREE.BufferGeometry(),new THREE.MeshLambertMaterial(),grove.length);
+ grove.forEach(([x,z,h,yaw],i)=>{
+  const k=h/6.9;d.position.set(x,0,z);d.rotation.set(0,yaw,0);d.scale.set(k*1.1,k,k*1.1);d.updateMatrix();
+  trees.setMatrixAt(i,d.matrix);trees.setColorAt(i,c.setScalar(.8+.3*((i*.618)%1)));
+ });
+ trees.computeBoundingSphere=()=>{trees.boundingSphere=new THREE.Sphere(new THREE.Vector3(),170);};
+ group.add(trees);decorTrees.push(trees);
 
 }
 {const ext=(g,both)=>{for(const[w,d]of both?[[6,240],[240,6]]:[[240,6]])g.add(makeGroundPlane(w,d,0,0,0x6e6e6a,0.011,'asphalt'));};ext(groundTown,true);ext(groundZak,false);ext(groundSea,false);}
@@ -7309,6 +7342,19 @@ function krakowTree(k,compact=true){
  }
  return mesh;
 }
+// Lekka wersja drzewa do tła: te same kolory i liście, ok. 6 razy mniej trójkątów.
+const farTree=crownOnly=>cityModel(crownOnly?'treefar:korona':'treefar',(p,ball)=>{
+ const leaves=streetModels.palette.leaves;
+ if(!crownOnly)p(0,1.7,0,.36,3.4,.36,streetModels.palette.bark,streetModels.palette.woodTile);
+ for(let i=0;i<7;i++){
+  const a=i*2.4,q=i<5?1.02:.3;
+  p(q*Math.cos(a),(i<5?3.75:5.35)+.35*Math.sin(a*2),-q*Math.sin(a),1.32-.1*(i%3),1.45-.12*(i%2),1.28,leaves[Math.min(3,Math.floor(i/2))],CITY_TILE.leaves,a,ball);
+ }
+}).geometry;
+function dressDecorTrees(){
+ for(const mesh of decorTrees.splice(0)){mesh.geometry.dispose();mesh.material.dispose();mesh.geometry=farTree(false);mesh.material=cityMaterial();}
+}
+dressDecorTrees();
 // Małe modele wspólnie renderowane według geometrii. Zostają oryginalne maski trafień.
 function worldMarket(o,api){
  const n=o.name;
@@ -7323,9 +7369,9 @@ function worldMarket(o,api){
    for(let j=0;j<9;j++){
     const a=j*2.4,r=j===8?0:1.55,x=r*Math.cos(a),z=-r*Math.sin(a),y=j===8?5.32:4.08+.39*(j%3);
     p(.67*Math.cos(a),3.22,-.67*Math.sin(a),.36,2.17,.37,0x71354b,0,a,undefined,-.81);
-    p(x,y,z,1.73,1.15,1.62,0xd94784);
-    p(x,y+.55,z,1.51,.79,1.44,j%2?0xff92bd:0xffb5cc);
-    p(x-.15,y+.94,z,.94,.33,1.09,0xffdaea);
+    p(x,y+.1,z,1.12,.95,1.05,0xd94784,CITY_TILE.leaves,a,ball);
+    p(x*.92,y+.62,z*.92,.92,.72,.88,j%2?0xff92bd:0xffb5cc,CITY_TILE.leaves,a+1,ball);
+    if(j%2===0)p(x*.8-.1,y+1.12,z*.8,.55,.4,.58,0xffdaea,CITY_TILE.leaves,a+2,ball);
    }
   }else if(n==='Lampion'){
    p(0,.15,0,.4,.3,.4,ink,0,0,cyl);p(0,1,0,.13,2,.13,wood,0,0,cyl);
@@ -7395,6 +7441,7 @@ function worldMarket(o,api){
 }
 
 function basicStreetModel(o,api){
+ if(mapId==='magia'&&o.name==='Świerk'){zakStreet(o,api,streetModels);return;}
  if(worldMap()&&worldMarket(o,api))return;
  if(o.parked){
   const mesh=streetModels.car(o.parked.c);
@@ -8773,6 +8820,7 @@ function districtGround(){
  lines.forEach(([x,z,w,d,c],i)=>{stripes.setMatrixAt(i,new THREE.Matrix4().makeScale(w,.01,d).setPosition(x,.033,z));stripes.setColorAt(i,new THREE.Color(c));});
  district.add(stripes);groundTarget=prev;
  decorRing(classicRing,{seed:94,noRoads:true,r:4,houses:175,trees:60,treeH:5,walls:[0x657484,0x89959f,0x967f70],roofs:[0x404550],leaves:[0x427844],hedge:0x416343,tall:true});
+ dressDecorTrees();
 }
 function buildDistrict(){
  districtGround();
@@ -14132,6 +14180,22 @@ const miniDino=document.createElement('canvas');miniDino.width=miniDino.height=M
 let dinoProps=0;
 function dinoStreet(o,api,gfx){
  const n=o.name;
+ if(n==='Olbrzymie drzewo'){
+  // Korona z tych samych kęp liści co zwykłe drzewa, w skali giganta. Po trafieniu zostają klocki.
+  const leaf=vcol[o.ids.find(i=>vmat[i]===LEAVES)],top=o.ids.reduce((m,i)=>Math.max(m,vy[i]),0);
+  const trunk=Math.round((top-3)*2)/2;
+  const mesh=gfx.model('treegiant:'+leaf+':'+trunk,(part,ball,cyl)=>{
+   const pale=new THREE.Color(leaf).lerp(new THREE.Color(0xb9d86a),.28).getHex(),deep=new THREE.Color(leaf).multiplyScalar(.72).getHex();
+   part(0,trunk/2,0,.92,trunk,.92,0x5d4130,CITY_TILE.wood,0,cyl);
+   for(let j=0;j<5;j++){const a=j*1.257;part(Math.cos(a)*1.05,.45,-Math.sin(a)*1.05,.85,.95,.45,0x4c3527,CITY_TILE.wood,a);}
+   for(let j=0;j<11;j++){
+    const a=j*2.4,r=j<7?2.75:1.1;
+    part(Math.cos(a)*r,trunk+.5+(j<7?0:1.15),-Math.sin(a)*r,1.95,1.4,1.85,j<7?(j%2?leaf:deep):pale,CITY_TILE.leaves,a,ball);
+   }
+   part(0,trunk+1.1,0,2.5,1.7,2.5,leaf,CITY_TILE.leaves,.4,ball);
+  });
+  api.model(o,mesh,(o.x0+o.x1)/2,(o.z0+o.z1)/2);return true;
+ }
  if(!['Paproć','Sagowiec','Jajo','Skałka'].includes(n))return false;
  if(dinoProps>=100)return false;dinoProps++;
  const f=seaFrame(o),cols=[...new Set(o.ids.map(i=>vcol[i]))];
@@ -14216,15 +14280,13 @@ function dinoBackground(group){
  // Ściana dżungli dookoła mapy (instancje: 3 wywołania rysowania zamiast setek).
  const spots=[];for(let k=0;k<70;k++){const a=k/70*6.283,r=74+((k*29)%18);const x=Math.cos(a)*r,z=Math.sin(a)*r;if(z<-70||falls.some(([cx,w])=>z<-56&&Math.abs(cx-x)<w/2+3))continue;spots.push([x,z,10+((k*17)%12),k]);}
  const trunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.6,.9,1,6),new THREE.MeshLambertMaterial({color:0x4a3426}),spots.length);
- const crowns=new THREE.InstancedMesh(new THREE.ConeGeometry(1,1,7),new THREE.MeshLambertMaterial(),spots.length);
- const fronds=new THREE.InstancedMesh(new THREE.BoxGeometry(5,.3,1.2),new THREE.MeshLambertMaterial(),spots.length*4);
- const pose=new THREE.Object3D(),col=new THREE.Color(),greens=[0x2f6a2a,0x3a7a30,0x2a5a26];
+ const crowns=new THREE.InstancedMesh(farTree(true),cityMaterial(),spots.length);
+ const pose=new THREE.Object3D(),col=new THREE.Color(),greens=[0xc4d8b0,0xe2ecc4,0xa9c69a];
  spots.forEach(([x,z,h,k],n)=>{
   pose.position.set(x,h/2,z);pose.rotation.set(0,0,0);pose.scale.set(1,h,1);pose.updateMatrix();trunks.setMatrixAt(n,pose.matrix);
-  const r=4+((k*7)%3);pose.position.set(x,h+1,z);pose.scale.set(r,5,r);pose.updateMatrix();crowns.setMatrixAt(n,pose.matrix);crowns.setColorAt(n,col.setHex(greens[k%3]));
-  for(let f=0;f<4;f++){pose.position.set(x+Math.cos(f*1.57)*2.2,h+.3,z+Math.sin(f*1.57)*2.2);pose.rotation.set(0,f*1.57,-.35);pose.scale.set(1,1,1);pose.updateMatrix();fronds.setMatrixAt(n*4+f,pose.matrix);fronds.setColorAt(n*4+f,col.setHex(greens[(k+f)%3]));}
+  const r=(4+((k*7)%3))/2.2;pose.position.set(x,h-2.6*r*.62,z);pose.rotation.y=k;pose.scale.set(r,r*.62,r);pose.updateMatrix();crowns.setMatrixAt(n,pose.matrix);crowns.setColorAt(n,col.setHex(greens[k%3]));
  });
- group.add(trunks,crowns,fronds);
+ group.add(trunks,crowns);
  dinoSmoke(0);
 }
 function dinoSmoke(e){
@@ -15406,9 +15468,11 @@ function skinChoices(){
  for(const {coat,preview,badge} of coatCards){
   const selected=coat.id===garageCoat,owned=ownsCoat(coat.id),equipped=(isStormSkin(coat.id)?wallet.stormSkin:wallet.boarCoat)===coat.id;
   preview.setAttribute('aria-pressed',String(selected));preview.disabled=purchasePending;
-  badge.textContent=equipped?'✓ Aktywna':owned?'Posiadasz':coat.career?'🔒 '+careerT('poz. ','lvl ')+coat.career:fmt(coatPrice)+' ●';
+  badge.dataset.state=equipped?'on':owned?'owned':coat.career?'locked':'price';
+  badge.textContent=equipped?'✓ Aktywna':owned?'Posiadasz':coat.career?'🔒 '+careerT('Poz. ','Lvl ')+coat.career:fmt(coatPrice);
   if(!selected)continue;
   const btn=$('skinEquip');
+  $('skinPrice').dataset.state=owned||coat.career?'':'price';
   $('skinPrice').textContent=owned?coat.name:coat.career?careerT('Poziom kariery ','Career level ')+coat.career:fmt(coatPrice)+' monet';
   btn.textContent=equipped?'Założona':owned?'Załóż':coat.career?careerT('Zablokowana','Locked'):'Kup i załóż';
   btn.disabled=equipped||purchasePending||(!owned&&(!!coat.career||wallet.coins<coatPrice));
@@ -16116,7 +16180,7 @@ function showShopSection(coats,tornado=false){
   requestAnimationFrame(()=>{
    if(!shopDialog.open||coatList.classList.contains('hide'))return;
    const card=coatCards.find(c=>c.coat.id===garageCoat).card;
-   coatList.scrollLeft+=card.getBoundingClientRect().left-coatList.getBoundingClientRect().left;
+   coatList.scrollTop+=card.getBoundingClientRect().top-coatList.getBoundingClientRect().top;
   });
  }
  if(shopDialog.open)menuTransition(shopDialog);
@@ -16346,7 +16410,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1216233638';
+const BUILD='1217005506';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -16410,7 +16474,7 @@ async function renderMapRecords(){try{$('recNick').value=localStorage.getItem('r
  $('recDzik').setAttribute('aria-pressed',String(recChar==='dzik'));$('recTornado').setAttribute('aria-pressed',String(recChar==='tornado'));$('myBest').textContent='Twój rekord: '+(b[recMap]?fmt(b[recMap])+' zł':'jeszcze brak');
  ol.replaceChildren();const li0=document.createElement('li');li0.textContent='Ładuję…';ol.append(li0);
  const request=++recRequest,list=await fetchTop5(recMap,recChar);if(request!==recRequest)return;ol.replaceChildren();
- if(!list||!list.length){const li=document.createElement('li');li.textContent=list?'Nikt jeszcze nie grał. Bądź pierwszy!':(/permission/i.test(topErr)?'Baza odrzuca odczyt: opublikuj nowe reguły w Firebase':'Brak połączenia z tabelą online ('+topErr.slice(0,60)+')');ol.append(li);return;}
+ if(!list||!list.length){const li=document.createElement('li');li.textContent=list?'Nikt jeszcze nie grał. Bądź pierwszy!':(/permission/i.test(topErr)?'Baza odrzuca odczyt: opublikuj nowe reguły w Firebase':'Brak połączenia z tabelą. Sprawdź internet i spróbuj ponownie.');ol.append(li);return;}
  list.forEach((e,n)=>{const li=document.createElement('li');const bb=document.createElement('b');bb.textContent=(n+1)+'.';const nm=document.createElement('span');nm.textContent=e.nick||'Anonim';const sc=document.createElement('span');sc.textContent=fmt(e.score)+' zł';li.append(bb,nm,sc);if(e.nick===myNick())li.classList.add('me');ol.append(li);});}
 
 $('recDzik').onclick=()=>{recChar='dzik';renderMapRecords();};$('recTornado').onclick=()=>{recChar='tornado';renderMapRecords();};

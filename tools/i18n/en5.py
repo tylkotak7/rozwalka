@@ -68,4 +68,6 @@ D = {
 "Przebudzenie Smoka": "The Dragon Awakens",
 "baszty": "towers",
 "zabudowania": "buildings",
+"Dodatek dzika": "Boar accessory",
+"Brak połączenia z tabelą. Sprawdź internet i spróbuj ponownie.": "No connection to the leaderboard. Check your internet and try again.",
 }
