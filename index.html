@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#d6452e">
 <title>Demolka: Tornado i Dzik</title>
-<script src="i18n.js?v=179-ny"></script>
+<script src="i18n.js?v=180-grunwald"></script>
 <meta name="claude:search" content="Przeglądarkowa gra 3D w stylu voxel, w której grasz dzikiem albo trąbą powietrzną i rozwalasz miasteczko zbudowane z małych klocków. Sterujesz palcem, rośniesz z każdym zniszczeniem i odblokowujesz coraz większe cele: stragany, auta, domy, sklep i bloki. Gra zręcznościowa z fizyką rozpadu, podobna do gier typu rośnij i niszcz.">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/dzik-192.png">
@@ -372,6 +372,8 @@ html[lang=en] #act.dzik{background-image:url(ui/round.png);color:var(--cream);te
 #mapEgypt .postcard-view,#mapFrance .postcard-view,#mapJapan .postcard-view,
 #mapChina .postcard-view,#mapNY .postcard-view,#mapReward.world-card .postcard-view,#mapNevada .postcard-view{background-image:url(ui/karty-swiat.webp)}
 #mapReward[data-map="rzym"] .postcard-view,#mapRome .postcard-view{background:#d9c9a3 url(ui/karty-pompeje.webp) center/cover no-repeat}
+#mapGrunwald .postcard-view{background:linear-gradient(165deg,#542f4c,#ff9956 54%,#766c39 55%,#332c28)}
+#mapGrunwald .postcard-view::before{content:'🏰';display:grid;place-items:center;height:90%;font-size:clamp(36px,12vw,70px)}
 #mapReward[data-map="dino"] .postcard-view,#mapDino .postcard-view{background:#4a6a30 url(ui/dino.webp?v=valley2) center/cover no-repeat}
 #bossBar{flex:1;min-width:0;pointer-events:none;font:800 11px/1.2 Rubik,sans-serif;color:#fff4dc;text-shadow:0 1px 2px #000}
 #hud.boss #lvltrack{display:none}
@@ -1095,6 +1097,7 @@ dialog.card::backdrop{background:#090c11c9}
       <button id="mapPoz" class="map" type="button" aria-pressed="false">Poznań nocą</button>
       <button id="mapKrk" class="map" type="button" aria-pressed="false">Kraków</button>
       <button id="mapWaw" class="map" type="button" aria-pressed="false">Warszawa</button>
+      <button id="mapGrunwald" class="map hide" type="button">Grunwald 1410</button>
       <button id="mapEgypt" class="map" type="button" aria-pressed="false">Egipt</button>
       <button id="mapFrance" class="map" type="button" aria-pressed="false">Paryż</button><button id="mapJapan" class="map" type="button" aria-pressed="false">Tokio</button><button id="mapChina" class="map" type="button">Chiny</button><button id="mapNY" class="map" type="button">Nowy Jork</button><button id="mapNevada" class="map" type="button">Nevada</button><button id="mapRome" class="map" type="button">Pompeje</button><button id="mapDino" class="map" type="button">Dolina Dinozaurów</button><button id="mapLiner" class="map" type="button">Wycieczkowiec</button>
     </div>
@@ -1366,7 +1369,7 @@ const UNLOCK_ZAK={2:'choinka, budki i auta',3:'góralskie chaty i wagonik kolejk
 const UNLOCK={6:'WIEŻOWIEC! Podetnij go z dwóch stron',2:'auta, karuzela, przystanki i krowy',3:'domy, stodoła i dmuchany zamek',4:'supermarket',5:'bloki i diabelski młyn!'};
 const UNLOCK_EGYPT={2:'palmy przy oazie',3:'paleniska przed piramidą',4:'obeliski i brama Sfinksa',5:'Sfinks',6:'Wielka Piramida i ZŁOTY DZIK na placu przed nią'};
 const UNLOCK_FRANCE={2:'paryskie samochody',3:'kawiarnie i fontanna',4:'kamienice i Łuk Triumfalny',5:'Luwr i szklana piramida',6:'WIEŻA EIFFLA! Podetnij trzy z czterech nóg'};
-const UNLOCK_BY_MAP={dino:{2:'gniazda, sagowce i kości',3:'olbrzymie drzewa, głazy i szkielety',4:'jaskinie, gejzery i skalny most',5:'ściany kanionu',6:'Skała Czaszka'},rzym:{2:'posągi, wozy, kolumny i domy',3:'insule i termy',4:'świątynie i łuk triumfalny',5:'akwedukt',6:'amfiteatr'},nevada:{2:'łaziki i kosmici w słojach',3:'anteny satelitarne i wieże strażnicze',4:'hangary, wrak UFO i zbiorniki paliwa',5:'hala montażowa',6:'wieża startowa rakiety'},rejs:{2:'bary, szalupy i zjeżdżalnie',3:'kasyno i restauracje',4:'apartamenty i śmigłowiec',5:'kominy',6:'mostek kapitański'},nowyjork:{2:'taksówki, food trucki, bilbordy i metro',3:'kamienice z cegły i wieże ciśnień',4:'teatr na Broadwayu',5:'wieżowce i Chrysler Building',6:'Empire State Building i Statua Wolności'},chiny:{2:'domy nad rzeką',3:'wieże strażnicze',4:'Wielki Mur',5:'świątynia',6:'Tama Trzech Przełomów'},magia:{2:'biblioteki i domy uczniów',3:'wieże zaklęć i archiwum',4:'obserwatoria',5:'strażnice',6:'Iglica Zaćmienia na północy!'},japonia:{2:'wiśnie, manga i automaty do gier',3:'bary ramen i bramy torii',4:'wieżowce Tokio',5:'pagoda',6:'Robot! Uderz w nogi'},zakopane:UNLOCK_ZAK,morze:UNLOCK_SEA,port:UNLOCK_PORT,poznan:UNLOCK_POZ,krakow:UNLOCK_KRK,warszawa:UNLOCK_WAW,egipt:UNLOCK_EGYPT,francja:UNLOCK_FRANCE,miasto:UNLOCK,mega:UNLOCK};
+const UNLOCK_BY_MAP={grunwald:{2:'chaty',3:'zabudowania',4:'baszty'},dino:{2:'gniazda, sagowce i kości',3:'olbrzymie drzewa, głazy i szkielety',4:'jaskinie, gejzery i skalny most',5:'ściany kanionu',6:'Skała Czaszka'},rzym:{2:'posągi, wozy, kolumny i domy',3:'insule i termy',4:'świątynie i łuk triumfalny',5:'akwedukt',6:'amfiteatr'},nevada:{2:'łaziki i kosmici w słojach',3:'anteny satelitarne i wieże strażnicze',4:'hangary, wrak UFO i zbiorniki paliwa',5:'hala montażowa',6:'wieża startowa rakiety'},rejs:{2:'bary, szalupy i zjeżdżalnie',3:'kasyno i restauracje',4:'apartamenty i śmigłowiec',5:'kominy',6:'mostek kapitański'},nowyjork:{2:'taksówki, food trucki, bilbordy i metro',3:'kamienice z cegły i wieże ciśnień',4:'teatr na Broadwayu',5:'wieżowce i Chrysler Building',6:'Empire State Building i Statua Wolności'},chiny:{2:'domy nad rzeką',3:'wieże strażnicze',4:'Wielki Mur',5:'świątynia',6:'Tama Trzech Przełomów'},magia:{2:'biblioteki i domy uczniów',3:'wieże zaklęć i archiwum',4:'obserwatoria',5:'strażnice',6:'Iglica Zaćmienia na północy!'},japonia:{2:'wiśnie, manga i automaty do gier',3:'bary ramen i bramy torii',4:'wieżowce Tokio',5:'pagoda',6:'Robot! Uderz w nogi'},zakopane:UNLOCK_ZAK,morze:UNLOCK_SEA,port:UNLOCK_PORT,poznan:UNLOCK_POZ,krakow:UNLOCK_KRK,warszawa:UNLOCK_WAW,egipt:UNLOCK_EGYPT,francja:UNLOCK_FRANCE,miasto:UNLOCK,mega:UNLOCK};
 const SETTINGS_KEY='rozwalka_settings';
 const qualityPresets={auto:3,low:0,medium:2,high:3};
 const prefs={sound:true,music:true,quality:'auto',vibration:true,fps:false,full:true,lang:'auto',vol:{master:100,music:100,sfx:100,break:100,wind:100}};
@@ -1401,6 +1404,7 @@ sun.shadow.bias=-0.0006;sun.shadow.normalBias=0.035;scene.add(sun,sun.target);
 
 // Klimat każdej mapy: pora dnia, kierunek i barwa słońca, chłodne cienie od nieba.
 const skyColors={
+ grunwald:{night:.16,horizon:0xffae6a,zenith:0x575276,sun:0xffd49b,hemi:0xffebd8,ground:0x876441,light:0xffc585,hemiI:1.55,sunI:2.55,dir:[-.56,.44,.47],exp:1.08},
  rejs:{horizon:0xffe6c1,zenith:0x358dda,sun:0xffedb5,hemi:0xd9f4ff,ground:0x80b9cd,light:0xffe2b9,hemiI:1.55,sunI:2.55,dir:[-.46,.81,.37],exp:1},
  magia:{night:1,horizon:0x5274ac,zenith:0x060b28,sun:0xc2dcff,hemi:0x8caaf5,ground:0x544d87,light:0xaccaff,hemiI:1.04,sunI:1.16,dir:[-.25,.76,-1],exp:1.08},
  chiny:{horizon:0xffbb89,zenith:0x4874a7,sun:0xffda8b,hemi:0xffe6d9,ground:0x97845d,light:0xffc880,hemiI:1.55,sunI:2.4,dir:[-.38,.46,-.8],exp:1},
@@ -1880,6 +1884,7 @@ function render(){
  renderWeather();
  fitVoxelShadows();
  updateRoofFixtures();renderPoznanNeons();updatePozPools();
+ if(grLand.visible&&grBattle&&state==='play')grBattle.frame();
  animateNYSigns();nyBroadcast();animateTokyoNeons();
  renderNightLights();actionLights();
  if(quality>=2&&!meadowReady&&roundSurfaces.length)buildMeadow();
@@ -3228,11 +3233,12 @@ applyWaterQuality();
 const terrainTail=new THREE.Mesh(new THREE.CircleGeometry(430,80),new THREE.MeshLambertMaterial({color:0x566859}));
 terrainTail.rotation.x=-Math.PI/2;terrainTail.position.y=-1.8;scene.add(terrainTail);
 function applyMapLook(){
+ grLand.visible=mapId==='grunwald';
  liner.visible=mapId==='rejs';terrainTail.visible=!liner.visible;
  terrainTail.material.color.setHex(mapId==='nevada'&&nev.phase==='moon'?0x7a7a80:({city3:0x75797d,city2:0x75797d,nevada:0xc48656,nydemo:0x6a6872,nowyjork:0x6a6872,japonia:0x646079,chiny:0x69905a,egipt:0xe3b678,francja:0xc5b79e,rzym:0xb9a27a,dino:0x4a6a30,zakopane:0xe4efff,magia:0x789080,port:0x286783,morze:0x3479a1})[mapId]||0x678069);
 
  china.visible=mapId==='chiny';groundTokyo.visible=mapId==='japonia';groundEgypt.visible=mapId==='egipt';groundRome.visible=mapId==='rzym';groundDino.visible=mapId==='dino';groundFrance.visible=mapId==='francja';groundNY.visible=isNY();groundNev.visible=mapId==='nevada'&&nev.phase!=='moon';groundMoon.visible=mapId==='nevada'&&nev.phase==='moon';earthBall.visible=groundMoon.visible;rocketG.visible=mapId==='nevada';if(mapId!=='nevada')ufoG.visible=false;
- const z=mapId==='zakopane',pt=mapId==='port',m=mapId==='morze'||pt;groundPoz.visible=mapId==='poznan';groundKrk.visible=mapId==='krakow';snowFx.visible=mapId==='poznan';for(const L of nightPool)L.visible=(mapId==='krakow'&&nightPool.indexOf(L)<4)||mapId==='poznan'||mapId==='warszawa'||mapId==='japonia'||mapId==='magia'||isNY();groundWaw.visible=mapId==='warszawa';metro.g.visible=mapId==='warszawa';district.visible=inAurora();groundTown.visible=!district.visible&&!isNY()&&isDemo()&&mapId!=='magia';academy.visible=mapId==='magia';for(const m of townDecor)m.visible=mapId==='miasto';groundMega.visible=mapId==='mega';groundZak.visible=z;groundSea.visible=mapId==='morze';groundPort.visible=pt;
+ const z=mapId==='zakopane',pt=mapId==='port',m=mapId==='morze'||pt;groundPoz.visible=mapId==='poznan';groundKrk.visible=mapId==='krakow';snowFx.visible=mapId==='poznan';for(const L of nightPool)L.visible=mapId==='grunwald'||(mapId==='krakow'&&nightPool.indexOf(L)<4)||mapId==='poznan'||mapId==='warszawa'||mapId==='japonia'||mapId==='magia'||isNY();groundWaw.visible=mapId==='warszawa';metro.g.visible=mapId==='warszawa';district.visible=inAurora();groundTown.visible=!district.visible&&!isNY()&&isDemo()&&mapId!=='magia';academy.visible=mapId==='magia';for(const m of townDecor)m.visible=mapId==='miasto';groundMega.visible=mapId==='mega';groundZak.visible=z;groundSea.visible=mapId==='morze';groundPort.visible=pt;
  setSkyLook(mapId==='nevada'&&nev.phase==='moon'?'ksiezyc':isNY()?'nowyjork':mapId);nightOn=mapId==='poznan'||mapId==='warszawa'||mapId==='japonia'||mapId==='magia'||isNY();applyGlow();scene.fog.far=mapId==='chiny'?246:z||m?220:mapId==='poznan'?153:182;scene.fog.near=scene.fog.far*0.6;
  if(typeof birdMesh!=='undefined')birdMesh.material.color.setHex(m?0xf4f4f4:0x8a8f98);
 }
@@ -4122,7 +4128,7 @@ const nightPool=[];for(let n=0;n<6;n++){const L=new THREE.PointLight(0xffc080,0,
 let nightT=0;const nightPick=[],nightCandidates=[];
 function renderNightLights(){
  const poznan=mapId==='poznan';
- if(!poznan&&!isNY()&&mapId!=='krakow'&&mapId!=='warszawa'&&mapId!=='japonia'&&mapId!=='magia')return;
+ if(!poznan&&!isNY()&&mapId!=='grunwald'&&mapId!=='krakow'&&mapId!=='warszawa'&&mapId!=='japonia'&&mapId!=='magia')return;
  for(let i=0;i<nightPool.length;i++){
   const source=nightPick[i],light=nightPool[i];
   if(!source){light.intensity=0;continue;}
@@ -4142,7 +4148,7 @@ function renderNightLights(){
 }
 function updNight(dt){
  const poznan=mapId==='poznan';
- if(!poznan&&!isNY()&&mapId!=='krakow'&&mapId!=='warszawa'&&mapId!=='japonia'&&mapId!=='magia')return;
+ if(!poznan&&!isNY()&&mapId!=='grunwald'&&mapId!=='krakow'&&mapId!=='warszawa'&&mapId!=='japonia'&&mapId!=='magia')return;
  nightT-=dt;
  if(nightT<=0){
   nightT=0.2;nightPick.length=0;nightCandidates.length=0;
@@ -8815,10 +8821,128 @@ function buildDistrict(){
   }
  }
 }
+// Grunwald – alternatywna historia. Stała pula postaci i ognia, osobna od fizyki klocków.
+const grLand=new THREE.Group();
+grLand.visible=false;scene.add(grLand);
+let grBattle=null;
+function grField(){
+ const previous=groundTarget;groundTarget=grLand;
+ plane(380,380,0,0,0x829346,0,'grass');
+ plane(7,94,0,0,0xb3935c,.018,'sand');
+ plane(86,5,0,27,0xc0a469,.026,'sand');
+ plane(78,6,0,-24,0xa99273,.027,'stone');
+ groundTarget=previous;
+ const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshLambertMaterial(),960);
+ mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+ mesh.setColorAt(0,new THREE.Color());mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
+ mesh.count=0;grLand.add(mesh);
+ const pose=new THREE.Object3D(),color=new THREE.Color();
+ function piece(x,y,z,w,h,d,c,roll=0){
+  pose.position.set(x,y,z);pose.scale.set(w,h,d);pose.rotation.z=roll;pose.updateMatrix();
+  mesh.setMatrixAt(mesh.count,pose.matrix);mesh.setColorAt(mesh.count++,color.setHex(c));
+ }
+ const fires=[];
+ function frame(){
+  mesh.count=0;
+  const still=reducedMotion.matches,t=still?0:playT;
+  const ranks=quality===0?2:3;
+  for(let row=0;row<8;row++)for(let rank=0;rank<ranks;rank++){
+   const k=t*1.6+row*2.7,phase=(t+row*.74)%8;
+   const line=3*Math.sin(k*.42),gap=.68+Math.max(0,3-phase)*3;
+   for(const side of [-1,1]){
+    const red=side<0,cloth=red?0xba2735:0xeee7d6,iron=0x323441;
+    const retreat=!still&&rank===0&&phase>5&&((row%2===0)===red);
+    const x=line+side*(gap+rank*2.2+(retreat?1.9*Math.sin((phase-5)*Math.PI/3):0));
+    const z=16-row*4.2+Math.sin(k+rank)*.6,dx=x-P.x,dz=z-P.z,dist=Math.hypot(dx,dz);
+    const push=Math.max(0,2.4+P.scale-dist)/Math.max(.15,dist);
+    const X=x+dx*push,Z=z+dz*push;
+    const beat=still?0:Math.sin(7*t+row+rank*4),step=beat*(gap>1?.28:.12);
+    const y=.09*Math.abs(beat),strike=rank===0&&gap<1&&!retreat;
+    for(const dir of [-1,1])piece(X+step*dir,.38,Z+.17*dir,.29,.72,.26,iron,step*dir);
+    piece(X,1+y,Z,.63,.94,.77,cloth);
+    piece(X,1.56+y,Z,.55,.31,.54,0xc18a60);
+    piece(X,1.86+y,Z,.7,.42,.67,0x9ca6af);
+    piece(X-.32*side,1.71+y,Z,.08,.11,.58,iron);
+    const shield=X-.37*side;
+    piece(shield,1+y,Z+.34,.23,.96,.78,cloth);
+    piece(shield,1+y,Z+.75,.14,.81,.06,red?0xffe6a2:iron);
+    piece(shield,1.11+y,Z+.75,.27,.12,.07,red?0xffe6a2:iron);
+    piece(X-side*.54,1.49+y,Z-.41,.12,1.25,.13,0xc7d4da,side*(strike?.87+.7*beat:.34));
+    if(rank===ranks-1&&row%3===0){
+     piece(X,2,Z,.1,4,.1,0x54351d);
+     for(let j=0;j<5;j++)piece(X+side*(j+.5)*.37,3.54+.12*Math.sin(k+j),Z,.38,.94,.12,cloth);
+     piece(X+side*.84,3.54,Z+.1,.18,.72,.08,red?0xffe6a2:iron);
+     piece(X+side*.84,3.58,Z+.1,.83,.15,.08,red?0xffe6a2:iron);
+    }
+    if(strike&&red&&beat>.84)piece(line,1.7,Z-.4,.22,.33,.23,0xffdb63,.54);
+   }
+  }
+  for(const f of fires){
+   if(f.o.collapsed||f.o.done)continue;
+   for(let j=0;j<7;j++){
+    const u=(t*1.35+j*.36)%1,h=(1-u)*1.6+.15;
+    piece(f.x+Math.sin(j*3)*1.4+u*.58,f.y+u*2,f.z+Math.cos(j),h*.63,h,h*.64,j%2?0xff6a18:0xffbc22,.27);
+   }
+   for(let j=0;j<5;j++){
+    const u=(t*.24+j*.2)%1;
+    piece(f.x+u*u*5,f.y+2+u*7,f.z+.6*Math.sin(j),1.2+u,1+u,1.35+u,j%2?0x554940:0x73655a,u*2);
+   }
+  }
+  mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true;
+ }
+ return {fires,frame};
+}
+function buildGrunwald(){
+ grBattle??=grField();grBattle.fires.length=0;
+ function hall(x,z,tower,burn){
+  const o=obj(tower?'Baszta':'Chata',tower?4:2,6,.35);
+  const h=tower?22:8,w=12;
+  for(let i=0;i<w;i++)for(let j=0;j<h;j++)for(let k=0;k<w;k++){
+   if(i&&k&&i<w-1&&k<w-1)continue;
+   if(k===11&&i>=5&&i<=6&&j<5)continue;
+   const beam=i%11===0&&k%11===0||j%6===0||i===3||i===8;
+   const window=(j%7===4||j%7===5)&&(i===2||i===9||k===2||k===9);
+   put(o,x,z,i,j,k,window?paint(0xffad48,LIGHT):tower?paint((i+j+k)%3?0x908478:0xb1a397,BRICK):paint(beam?0x543221:0xe9c690,WOOD));
+  }
+  for(let i=-1;i<=12;i++)for(let k=-1;k<=12;k++){
+   const r=Math.min(i+1,12-i,k+1,12-k);
+   if(tower){
+    put(o,x,z,i,h,k,paint(0x696267,BRICK));
+    if(!r&&(i+k+16)%4<2)for(let y=1;y<=3;y++)put(o,x,z,i,h+y,k,paint(0xb1a397,BRICK));
+   }else{
+    const top=Math.min(i+1,12-i);
+    for(let n=(k===0||k===11)?0:Math.max(0,top-1);n<=top;n++)
+     put(o,x,z,i,h+n,k,paint((i+k+2)%3?0x924127:0xaf562c,WOOD));
+   }
+  }
+  if(burn){
+   const f={o,x:x+3,z:z+3,y:h*.5+3.3};
+   grBattle.fires.push(f);nightLight(o,f.x,f.y,f.z,0xff6b23,true);
+  }
+ }
+ for(const x of [-36,-24,-12,6,18,30]){
+  hall(x,33,false,false);hall(x,-28,false,x===-24||x===6||x===30);
+  hall(x,-42,true,false);
+ }
+ for(const x of [-42,-30,-16,10,26,38]){
+  hay(x,24);hay(x,30);fence(x,21);tree(x,42);
+ }
+ for(const side of [-1,1])for(let n=0;n<6;n++){
+  tree(side*42,n*9-32);
+  const o=obj('Namiot',1,5,.32),z=n*6-16;
+  for(let i=0;i<10;i++)for(let k=0;k<8;k++){
+   const h=Math.min(i,9-i);
+   for(let y=k===0?0:Math.max(0,h-1);y<=h;y++)
+    put(o,side*27,z,i,y,k,paint(k%4===0?0xe4cda0:side<0?0xb82d39:0xeae3d8,WOOD));
+  }
+ }
+ grBattle.frame();
+}
+
 function genWorld(){
  libertyNY=null;
  eiffelTower=null;NV=0;objs.length=0;nightSrc.length=0;grid.clear();cols.clear();cellMap.clear();
- if(inAurora())buildDistrict();else if(mapId==='nevada'){if(nev.phase==='moon')buildMoon();else buildNevada();}else if(mapId==='rejs')buildLiner();else if(mapId==='rzym')buildRome();else if(mapId==='dino'){dinoProps=0;buildDino();}else if(isNY())buildNewYork();else if(mapId==='chiny')buildChina();else if(mapId==='magia')buildAcademy();else if(mapId==='japonia')buildTokyo();else if(mapId==='francja')buildFrance();else if(mapId==='egipt')buildEgypt();else if(mapId==='zakopane')buildZakopane();else if(mapId==='morze')buildSea();else if(mapId==='port')buildPort();else if(mapId==='poznan')buildPoznan();else if(mapId==='krakow')buildKrakow();else if(mapId==='warszawa')buildWarszawa();else if(mapId==='mega')buildMega();else buildTown();
+ if(mapId==="grunwald")buildGrunwald();else if(inAurora())buildDistrict();else if(mapId==='nevada'){if(nev.phase==='moon')buildMoon();else buildNevada();}else if(mapId==='rejs')buildLiner();else if(mapId==='rzym')buildRome();else if(mapId==='dino'){dinoProps=0;buildDino();}else if(isNY())buildNewYork();else if(mapId==='chiny')buildChina();else if(mapId==='magia')buildAcademy();else if(mapId==='japonia')buildTokyo();else if(mapId==='francja')buildFrance();else if(mapId==='egipt')buildEgypt();else if(mapId==='zakopane')buildZakopane();else if(mapId==='morze')buildSea();else if(mapId==='port')buildPort();else if(mapId==='poznan')buildPoznan();else if(mapId==='krakow')buildKrakow();else if(mapId==='warszawa')buildWarszawa();else if(mapId==='mega')buildMega();else buildTown();
  coachStarters();
  indexWorld();
 }
@@ -11804,7 +11928,7 @@ function updateStreet(dt){
  }
 }
 function resetLife(){
- const town=mapId!=='magia'&&mapId!=='chiny'&&mapId!=='rejs'&&mapId!=='dino'&&!(mapId==='nevada'&&nev.phase==='moon');
+ const town=mapId!=='grunwald'&&mapId!=='magia'&&mapId!=='chiny'&&mapId!=='rejs'&&mapId!=='dino'&&!(mapId==='nevada'&&nev.phase==='moon');
  for(const mesh of [birdMesh,pplMesh,accents,bulbs,contacts,beams])mesh.visible=town;
  ppl.length=0;ppl.push(...peoplePool.slice(0,abroad()?48:PN));pplMesh.count=ppl.length*PK;
  ZONES=inAurora()?[[-45,45,5,7],[-45,45,-7,-5],[5,7,-45,45],[-7,-5,-45,45],[-44,-34,-44,-34],[34,44,34,44]]:mapId==='rzym'?[[-24,24,19,41],[-20,20,-35,-9],[-3,3,-60,60],[-60,60,10,14],[-30,-14,-50,-30],[40,58,20,50]]:mapId==='nevada'?[[-40,40,18,56],[-60,60,9,15],[-30,30,20,30],[-55,-10,-8,2],[8,55,-6,2],[-20,20,40,56]]:isNY()?[[-60,60,5,7.5],[-60,60,16.5,19],[-7.5,-4.5,-60,60],[4.5,7.5,-60,8],[-14,14,-3,3],[12,56,24,56]]:mapId==='japonia'?[[-6,6,18,53],[-12,12,-19,-3],[-14,14,-30,4],[-25,27,15,30],[-31,31,-40,-32],[-37,37,2,6]]:mapId==='francja'?ZONES_FRANCE:mapId==='egipt'?ZONES_EGYPT:mapId==='zakopane'?ZONES_ZAK:mapId==='morze'?ZONES_SEA:mapId==='port'?ZONES_PORT:mapId==='poznan'?ZONES_POZ:mapId==='krakow'?ZONES_KRK:mapId==='warszawa'?ZONES_WAW:ZONES_TOWN;
@@ -12284,7 +12408,15 @@ const MISSIONS_FRANCE=[
  {t:'Rozwal Luwr',name:'Luwr',need:1,lvl:5},
  {t:'FINAŁ: podetnij 3 nogi Wieży Eiffla',name:'Wieża Eiffla',eiffel:true,need:3,lvl:6}
 ];
-const MAPS={zakopane:{name:'Zakopane',m:()=>MISSIONS_ZAK,need:null,story:'Rozdział 1. Dzik wyrusza na poszukiwanie Napoju Mocy. Najpierw Zakopane: Krupówki, Gubałówka i na koniec Wielka Krokiew.'},
+const MAPS={
+ grunwald:{name:'Grunwald 1410',need:null,story:'Przebudzenie Smoka',m:()=>[
+  {name:'Siano',need:4,lvl:1,t:'Rozrzuć 4 stogi siana',xp:200},
+  {name:'Płot',need:3,lvl:1,t:'Rozbij 3 płoty',xp:200},
+  {name:'Chata',need:2,lvl:2,t:'Zburz 2 chaty'},
+  {name:'Namiot',need:4,lvl:1,t:'Rozwal 4 namioty w obozach'},
+  {name:'Baszta',need:1,lvl:4,t:'Przewróć basztę na północy'}
+ ]},
+ zakopane:{name:'Zakopane',m:()=>MISSIONS_ZAK,need:null,story:'Rozdział 1. Dzik wyrusza na poszukiwanie Napoju Mocy. Najpierw Zakopane: Krupówki, Gubałówka i na koniec Wielka Krokiew.'},
  morze:{name:'Kołobrzeg',m:()=>MISSIONS_SEA,need:['zakopane',2],story:'Rozdział 2. Wakacje w Kołobrzegu nad Bałtykiem: parawany, molo, statek Pirat i wielka latarnia morska na finał.'},
  warszawa:{name:'Warszawa',m:()=>MISSIONS_WAW,need:['krakow',2],story:'Rozdział 6, finał podróży po Polsce. Wieczorna Warszawa w neonach: metro, które pędzi przez miasto, lotnisko Okęcie z samolotami, Stadion Narodowy, Zamek Królewski, Kolumna Zygmunta i na koniec Pałac Kultury i Nauki. Na końcu czeka czołg, dwa śmigłowce i Napój Mocy.'},
  krakow:{name:'Kraków',m:()=>MISSIONS_KRK,need:['poznan',2],story:'Rozdział 5. Wieczór w Krakowie: Rynek z Sukiennicami, dorożki, obwarzanki, Barbakan i Wawel. Nad Wisłą czeka Smok Wawelski, który zieje ogniem, a na finał Kościół Mariacki.'},
@@ -12919,7 +13051,7 @@ function updScatter(dt){if(scatterT<=0)return;scatterT-=dt;const T=2.3-scatterT,
 function updChase(dt){
  if(state!=='play'||mapId==='magia'||mapId==='rejs')return;
  hitCd=Math.max(0,hitCd-dt);slowT=Math.max(0,slowT-dt);invulnT=Math.max(0,invulnT-dt);updScatter(dt);
- if(mapId==='dino'||(mapId==='nevada'&&nev.mother))return;
+ if(mapId==='grunwald'||mapId==='dino'||(mapId==='nevada'&&nev.mother))return;
  const power=destructionLevel();
  if(!chaseOn&&!chaseFled&&power>=3&&power<6)startChase();
  if(chaseOn&&power>=6&&!chaseFled){chaseFled=true;toast((CHASE_LOOK[mapId]||CHASE_LOOK.miasto).name+' UCIEKA Z MAPY!');}
@@ -13282,6 +13414,17 @@ addEventListener('pointerdown',e=>{if(state!=='play'||e.target.closest('button')
 addEventListener('pointermove',e=>{if(e.pointerId!==rotId)return;camYawT-=(e.clientX-rotX)*0.009;rotX=e.clientX;});
 for(const ev of['pointerup','pointercancel'])addEventListener(ev,e=>{if(e.pointerId===rotId)rotId=null;});
 const miniC=$('miniC'),mctx=miniC.getContext('2d'),MS=200;let mH=82,mk=MS/164;const mpx=x=>(x+mH)*mk;
+const miniGr=document.createElement('canvas');miniGr.width=miniGr.height=MS;
+{
+ const g=miniGr.getContext('2d');g.scale(MS/96,MS/96);g.translate(48,48);
+ g.fillStyle='#758b40';g.fillRect(-48,-48,96,96);
+ g.fillStyle='#c39863';g.fillRect(-3,-48,6,96);g.fillRect(-43,24,86,6);g.fillRect(-39,-27,78,6);
+ for(const x of [-36,-24,-12,6,18,30]){
+  g.fillStyle='#5e5654';g.fillRect(x,-42,6,6);
+  g.fillStyle='#9f4b24';g.fillRect(x,33,6,6);g.fillRect(x,-28,6,6);
+ }
+ for(const s of [-1,1])for(let n=0;n<6;n++){g.fillStyle=s<0?'#ab2635':'#ece6d0';g.fillRect(s*27,n*6-16,5,4);}
+}
 const miniBg=document.createElement('canvas');miniBg.width=miniBg.height=MS;
 {const g=miniBg.getContext('2d');g.fillStyle='#7fae55';g.fillRect(0,0,MS,MS);
  g.fillStyle='#a9b56c';g.fillRect(mpx(-48),mpx(-46),96*mk,16*mk);
@@ -14771,7 +14914,7 @@ function updMapPct(){const pc=demoPct(),el=$('mapPct');if(el._pc===pc)return;el.
 function updMini(dt){
  miniT-=dt;if(miniT>0)return;miniT=0.12;updMapPct();mH=isDemo()?82*DX():worldHalf();mk=MS/(2*mH);
  const RZ=$('mini').classList.contains('big')?1.25:2.3;mctx.setTransform(1,0,0,1,0,0);mctx.fillStyle='#3a4a3a';mctx.fillRect(0,0,MS,MS);mctx.translate(MS/2,MS/2);mctx.scale(RZ,RZ);mctx.rotate(camYaw);mctx.translate(-mpx(P.x),-mpx(P.z));
- mctx.drawImage(mapId==='rzym'?miniRome:mapId==='dino'?miniDino:inAurora()?miniDistrict:mapId==='nevada'?(nev.phase==='moon'?miniMoon:miniNev):mapId==='rejs'?miniLiner:isNY()?miniNY:mapId==='chiny'?miniCN:mapId==='magia'?miniMagic:mapId==='japonia'?miniTokyo:mapId==='francja'?miniBgFrance:mapId==='egipt'?miniBgEgypt:mapId==='zakopane'?miniBgZak:mapId==='morze'?miniBgSea:mapId==='port'?miniBgPort:mapId==='poznan'?miniBgPoz:mapId==='krakow'?miniBgKrk:mapId==='warszawa'?miniBgWaw:mapId==='mega'?miniBgMega:miniBg,0,0);
+ mctx.drawImage(mapId==='grunwald'?miniGr:mapId==='rzym'?miniRome:mapId==='dino'?miniDino:inAurora()?miniDistrict:mapId==='nevada'?(nev.phase==='moon'?miniMoon:miniNev):mapId==='rejs'?miniLiner:isNY()?miniNY:mapId==='chiny'?miniCN:mapId==='magia'?miniMagic:mapId==='japonia'?miniTokyo:mapId==='francja'?miniBgFrance:mapId==='egipt'?miniBgEgypt:mapId==='zakopane'?miniBgZak:mapId==='morze'?miniBgSea:mapId==='port'?miniBgPort:mapId==='poznan'?miniBgPoz:mapId==='krakow'?miniBgKrk:mapId==='warszawa'?miniBgWaw:mapId==='mega'?miniBgMega:miniBg,0,0);
  if(mapId==='chiny'&&floodCN.open){
   mctx.save();mctx.beginPath();mctx.rect(0,0,MS,MS);mctx.clip();mctx.fillStyle='rgba(20,164,218,.56)';
   mctx.beginPath();mctx.ellipse(mpx(0),mpx(-55),floodCN.front*mk/.83,floodCN.front*mk,0,0,Math.PI*2);mctx.fill();mctx.restore();
@@ -15736,7 +15879,7 @@ function redrawGlobe(){
  const ok=drawMenu3D($('globeCanvas'),globe3d);
  $('globeFallback').classList.toggle('hide',ok);
 }
-const TIME_MAPS=['rzym','dino'];
+const TIME_MAPS=['rzym','dino','grunwald'];
 const regionForMap=id=>worldCountries.polska.maps.includes(id)?'polska':TIME_MAPS.includes(id)?'czas':'swiat';
 const REGION_LABEL={polska:['Polska','Rozdział I'],swiat:['Świat','Rozdział II'],czas:['Podróż w czasie','Rozdział III']};
 const regionMaps=region=>CAMPAIGN_MAPS.filter(id=>regionForMap(id)===region);
@@ -16472,7 +16615,7 @@ function startGame(m,free=false){
  if(m==='tornado')MISSIONS=MISSIONS.map(mission=>({...mission,t:mission.name==='Metro'?'Porwij pociąg metra':mission.boss?'BOSS: czołg (3 trafienia) i 2 śmigłowce':mission.t}));if(mapId==='nevada')resetNevada();else gravMul=1;applyMapLook();resetWeather();netGenWorld();buildStatic();resetPoznanNeons();nightT=0;nightPick.length=0;footDepth=0;resetBoarGroundFx();resetRoofSnow();clearDebris();clearDust();collapseQ.length=0;chunks.length=0;dirtyObjs.clear();resetBooms();$('damProgress').hidden=true;resetLife();xp=growthBank=0;playT=0;cine=0;
  shake=shakePhase=hitStop=slowMotion=0;lastSlowAt=-9;
  Object.assign(P,{x:0,z:10,px:0,pz:10,dir:Math.PI,spd:0,level:1,scale:1,dash:0,cd:0,y:0,jump:null});jumpCd=0;
- if(mapId==='zakopane'){P.x=P.px=0;P.z=P.pz=42;}
+ if(mapId==='zakopane'||mapId==='grunwald'){P.x=P.px=0;P.z=P.pz=42;}
  queueMicrotask(coachStart);
  if(mapId==='morze'){P.x=P.px=-8;P.z=P.pz=-9;}
  if(mapId==='port'){P.x=P.px=-4;P.z=P.pz=9;}
@@ -16490,7 +16633,7 @@ function startGame(m,free=false){
  if(mapId==='dino'){P.x=P.px=-10;P.z=P.pz=50;}
  resetPompeii();dinoReset();
  if(mapId==='francja'){P.x=P.px=46;P.z=P.pz=-50;P.dir=0;}
- cracking.length=0;bossReset();metro.x=-70;metro.dir=1;metro.wait=3;metro.dead=0;metro.on=true;score=0;combo=0;comboT=0;maxCombo=0;destroyed=0;timeLeft=mapId==='rzym'?160+roundUpgrades.time:mapId==='dino'?180+roundUpgrades.time:mapId==='nevada'?170+roundUpgrades.time:mapId==='rejs'?140+roundUpgrades.time:mapId==='chiny'?180+roundUpgrades.time:mapId==='nydemo'?120:mapId==='nowyjork'?120+roundUpgrades.time:mapId==='magia'?150:inAurora()?60:mapId==='mega'?DEMO_XL_T:mapId==='miasto'?70:GAME_T+roundUpgrades.time;xpBoost=mapId==='magia'?1.25:isDemo()?3.2:1;demoTotal=Math.max(1,objs.reduce((a,o)=>a+o.total,0));
+ cracking.length=0;bossReset();metro.x=-70;metro.dir=1;metro.wait=3;metro.dead=0;metro.on=true;score=0;combo=0;comboT=0;maxCombo=0;destroyed=0;timeLeft=mapId==='rzym'?160+roundUpgrades.time:mapId==='grunwald'?180+roundUpgrades.time:mapId==='dino'?180+roundUpgrades.time:mapId==='nevada'?170+roundUpgrades.time:mapId==='rejs'?140+roundUpgrades.time:mapId==='chiny'?180+roundUpgrades.time:mapId==='nydemo'?120:mapId==='nowyjork'?120+roundUpgrades.time:mapId==='magia'?150:inAurora()?60:mapId==='mega'?DEMO_XL_T:mapId==='miasto'?70:GAME_T+roundUpgrades.time;xpBoost=mapId==='magia'?1.25:isDemo()?3.2:1;demoTotal=Math.max(1,objs.reduce((a,o)=>a+o.total,0));
  const fromMenu=state==='menu'||state==='end';
  state='play';$('menu').classList.add('hide');$('end').classList.add('hide');$('hud').classList.remove('hide');$('act').classList.remove('hide');$('mini').classList.remove('hide');$('zoom').classList.remove('hide');$('rotL').classList.remove('hide');$('rotR').classList.remove('hide');camYaw=camYawT=mapId==='francja'?Math.PI:0;
  lastCharge=-1;$('act').classList.remove('ready');
@@ -16504,7 +16647,7 @@ function startGame(m,free=false){
  $('mission').classList.toggle('hide',roundFree);
  updHud();
  syncAudio();syncGameplay();
- toast(inAurora()?'Aurora · Rozbij zapory! Widok ulicy pod zoomem 1×':mapId==='rejs'?(roundFree?'Zburz mostek, aby zatopić statek':'M/S Laguna · Zacznij od leżaków na rufie'):isNY()?'Nowy Jork! Times Square przed tobą':mapId==='chiny'?(roundFree?'Zniszcz 50% tamy na północy':'Zacznij na targu pod lampionami'):mapId==='magia'?'Złoty krąg odnawia moc • kolory łączą portale':roundFree?'Tryb swobodny · bez limitu czasu':mapId==='japonia'?'Tokio! Zacznij od lampionów':mapId==='francja'?'Paryż! Zacznij od bagietek nad Sekwaną':mapId==='egipt'?'Egipt! Zacznij od dzbanów w osadzie':mapId==='warszawa'?'Warszawa! Uważaj na metro':mapId==='krakow'?'Kraków! Uważaj na smoka nad Wisłą':mapId==='poznan'?'Betlejem Poznańskie! Rozwalaj kramy i gaś światła':mapId==='mega'?`DEMOLKA XL! ${DEMO_XL_T} sekund, całe miasto do rozwalenia!`:mapId==='miasto'?'DEMOLKA! 70 sekund, rozwal wszystko!':mapId==='port'?'Port! Beczki z paliwem wybuchają, uważaj na reakcje łańcuchowe':mapId==='morze'?(m==='dzik'?'Plaża! Zacznij od parawanów':'Plaża! Porwij parawany i leżaki'):mapId==='zakopane'?(m==='dzik'?'Krupówki! Zacznij od oscypków':'Krupówki! Zacznij od bałwanów i straganów'):(m==='dzik'?'Taranuj stragany i płoty!':'Zacznij od drzew i straganów!'));
+ toast(mapId==='grunwald'?'Grunwald 1410 · Prototyp':inAurora()?'Aurora · Rozbij zapory! Widok ulicy pod zoomem 1×':mapId==='rejs'?(roundFree?'Zburz mostek, aby zatopić statek':'M/S Laguna · Zacznij od leżaków na rufie'):isNY()?'Nowy Jork! Times Square przed tobą':mapId==='chiny'?(roundFree?'Zniszcz 50% tamy na północy':'Zacznij na targu pod lampionami'):mapId==='magia'?'Złoty krąg odnawia moc • kolory łączą portale':roundFree?'Tryb swobodny · bez limitu czasu':mapId==='japonia'?'Tokio! Zacznij od lampionów':mapId==='francja'?'Paryż! Zacznij od bagietek nad Sekwaną':mapId==='egipt'?'Egipt! Zacznij od dzbanów w osadzie':mapId==='warszawa'?'Warszawa! Uważaj na metro':mapId==='krakow'?'Kraków! Uważaj na smoka nad Wisłą':mapId==='poznan'?'Betlejem Poznańskie! Rozwalaj kramy i gaś światła':mapId==='mega'?`DEMOLKA XL! ${DEMO_XL_T} sekund, całe miasto do rozwalenia!`:mapId==='miasto'?'DEMOLKA! 70 sekund, rozwal wszystko!':mapId==='port'?'Port! Beczki z paliwem wybuchają, uważaj na reakcje łańcuchowe':mapId==='morze'?(m==='dzik'?'Plaża! Zacznij od parawanów':'Plaża! Porwij parawany i leżaki'):mapId==='zakopane'?(m==='dzik'?'Krupówki! Zacznij od oscypków':'Krupówki! Zacznij od bałwanów i straganów'):(m==='dzik'?'Taranuj stragany i płoty!':'Zacznij od drzew i straganów!'));
 }
 function endGame(){coachHide();if(coach.on&&coach.step>=3)coach.on=false;
  if(state!=='play')return;
@@ -16671,7 +16814,7 @@ $('skipReport').onclick=()=>tickReport(0,true);
 
 // Trasa rysuje się w przyspieszeniu (3 s), z kropką dzika na czele.
 function drawRoute(canvas,upto=routeCount){const g=canvas.getContext('2d'),size=canvas.width;
- const backgrounds={rzym:miniRome,dino:miniDino,city3:miniDistrict,city2:miniDistrict,rejs:miniLiner,nowyjork:miniNY,nydemo:miniNY,chiny:miniCN,magia:miniMagic,miasto:miniBg,mega:miniBgMega,zakopane:miniBgZak,morze:miniBgSea,port:miniBgPort,poznan:miniBgPoz,krakow:miniBgKrk,warszawa:miniBgWaw,egipt:miniBgEgypt,francja:miniBgFrance,japonia:miniTokyo};
+ const backgrounds={grunwald:miniGr,rzym:miniRome,dino:miniDino,city3:miniDistrict,city2:miniDistrict,rejs:miniLiner,nowyjork:miniNY,nydemo:miniNY,chiny:miniCN,magia:miniMagic,miasto:miniBg,mega:miniBgMega,zakopane:miniBgZak,morze:miniBgSea,port:miniBgPort,poznan:miniBgPoz,krakow:miniBgKrk,warszawa:miniBgWaw,egipt:miniBgEgypt,francja:miniBgFrance,japonia:miniTokyo};
  const half=isDemo()?82*DX():worldHalf(),screen=n=>(n+half)*size/(2*half),n=Math.max(1,Math.min(routeCount,Math.floor(upto)));
  g.drawImage(mapId==='nevada'?(nev.phase==='moon'?miniMoon:miniNev):backgrounds[mapId],0,0,size,size);
  g.fillStyle='#24293365';
@@ -17062,8 +17205,8 @@ function chooseCampaignCharacter(char){
  updateCampaignHome();
 }
 for(const [button,char] of [['homeDzik','dzik'],['homeTornado','tornado']])$(button).onclick=()=>chooseCampaignCharacter(char);
-const MAP_BTN={zakopane:'mapZak',morze:'mapSea',port:'mapPort',poznan:'mapPoz',krakow:'mapKrk',warszawa:'mapWaw',egipt:'mapEgypt',francja:'mapFrance',japonia:'mapJapan',chiny:'mapChina',nowyjork:'mapNY',nevada:'mapNevada',rzym:'mapRome',dino:'mapDino',rejs:'mapLiner'};
-const LANDMARKS={dino:'T-Rex i wulkan',rzym:'Amfiteatr i Wezuwiusz',zakopane:'Krupówki',morze:'Molo i Pirat',port:'Portowe żurawie',poznan:'Diabelski młyn',krakow:'Kościół Mariacki',warszawa:'Pałac Kultury',egipt:'Sfinks i piramida',francja:'Wieża Eiffla i Luwr',japonia:'Shibuya i robot',chiny:'Wielki Mur i tama',nowyjork:'Times Square i Statua Wolności',nevada:'Rakieta, Strefa 51 i Księżyc',rejs:'Baseny i mostek kapitański'};
+const MAP_BTN={grunwald:'mapGrunwald',zakopane:'mapZak',morze:'mapSea',port:'mapPort',poznan:'mapPoz',krakow:'mapKrk',warszawa:'mapWaw',egipt:'mapEgypt',francja:'mapFrance',japonia:'mapJapan',chiny:'mapChina',nowyjork:'mapNY',nevada:'mapNevada',rzym:'mapRome',dino:'mapDino',rejs:'mapLiner'};
+const LANDMARKS={grunwald:'Prototyp · żywa bitwa',dino:'T-Rex i wulkan',rzym:'Amfiteatr i Wezuwiusz',zakopane:'Krupówki',morze:'Molo i Pirat',port:'Portowe żurawie',poznan:'Diabelski młyn',krakow:'Kościół Mariacki',warszawa:'Pałac Kultury',egipt:'Sfinks i piramida',francja:'Wieża Eiffla i Luwr',japonia:'Shibuya i robot',chiny:'Wielki Mur i tama',nowyjork:'Times Square i Statua Wolności',nevada:'Rakieta, Strefa 51 i Księżyc',rejs:'Baseny i mostek kapitański'};
 const postcardLandmarks=['Krupówki','Molo i Pirat','Portowe żurawie','Diabelski młyn','Kościół Mariacki','Pałac Kultury','Sfinks i piramida','Wieża Eiffla i Luwr','Shibuya i robot','Wielki Mur i tama','Times Square i Empire State','Baseny i mostek kapitański'];
 function starsKey(character){return character==='tornado'?'rozwalka_kampania_tornado':'rozwalka_kampania';}
 // Gdy przeglądarka blokuje zapis, postęp działa przynajmniej do zamknięcia gry.
@@ -17122,6 +17265,7 @@ function updateNextMap(){
 }
 function renderMaps(){
  const st=loadStars(),best=loadMapBest(selChar||'dzik'),maps=regionMaps(mapRegion);
+ if(mapRegion==='czas')maps.push('grunwald');
  $('mapCount').textContent=maps.length+' '+(maps.length===1?'mapa':maps.length>=2&&maps.length<=4?'mapy':'map');
  for(const [id,btn] of Object.entries(MAP_BTN)){
   const b=$(btn),ok=mapUnlocked(id),n=MAPS[id].need,index=CAMPAIGN_MAPS.indexOf(id);
@@ -17146,6 +17290,7 @@ function renderMaps(){
 }
 function pickMap(id){mapId=id;renderMaps();}
 function roundStars(){
+ if(mapId==='grunwald')return +(mDone>=2)+(mDone>=4)+(mDone>=5);
  if(mapId==='rejs')return +(mDone>=4)+(mDone>=8)+(mDone===linerJobs.length);
  if(['egipt','francja','japonia','chiny','nowyjork','nevada'].includes(mapId)){
   if(!MISSIONS.length)return 0;
@@ -17154,7 +17299,7 @@ function roundStars(){
   return Number(first)+Number(second)+Number(mDone>=MISSIONS.length);
  }
  if(isDemo()){const pc=demoPct();return (pc>=35?1:0)+(pc>=55?1:0)+(pc>=75?1:0);}const last=MISSIONS[MISSIONS.length-1];return (mDone>=3?1:0)+(mDone>=6?1:0)+(last.portal?(pomp.escaped?1:0):(mode==='tornado'||last.eiffel||last.name==='Robot')?(mDone>=MISSIONS.length?1:0):((destroyedBy[last.name]||0)>=last.need?1:0));}
-$('mapLiner').onclick=()=>pickMap('rejs');$('mapNY').onclick=()=>pickMap('nowyjork');$('mapNevada').onclick=()=>pickMap('nevada');$('mapRome').onclick=()=>pickMap('rzym');$('mapDino').onclick=()=>pickMap('dino');$('mapZak').onclick=()=>pickMap('zakopane');$('mapSea').onclick=()=>pickMap('morze');$('mapPort').onclick=()=>pickMap('port');$('mapPoz').onclick=()=>pickMap('poznan');$('mapKrk').onclick=()=>pickMap('krakow');$('mapWaw').onclick=()=>pickMap('warszawa');$('mapEgypt').onclick=()=>pickMap('egipt');$('mapChina').onclick=()=>pickMap('chiny');$('mapJapan').onclick=()=>pickMap('japonia');$('mapFrance').onclick=()=>pickMap('francja');
+$('mapLiner').onclick=()=>pickMap('rejs');$('mapGrunwald').onclick=()=>pickMap('grunwald');$('mapNY').onclick=()=>pickMap('nowyjork');$('mapNevada').onclick=()=>pickMap('nevada');$('mapRome').onclick=()=>pickMap('rzym');$('mapDino').onclick=()=>pickMap('dino');$('mapZak').onclick=()=>pickMap('zakopane');$('mapSea').onclick=()=>pickMap('morze');$('mapPort').onclick=()=>pickMap('port');$('mapPoz').onclick=()=>pickMap('poznan');$('mapKrk').onclick=()=>pickMap('krakow');$('mapWaw').onclick=()=>pickMap('warszawa');$('mapEgypt').onclick=()=>pickMap('egipt');$('mapChina').onclick=()=>pickMap('chiny');$('mapJapan').onclick=()=>pickMap('japonia');$('mapFrance').onclick=()=>pickMap('francja');
 {const h=location.hash.slice(1);mapId=MAPS[h]&&mapUnlocked(h)?h:'zakopane';mapRegion=regionForMap(mapId);if(!isDemo())renderMaps();}
 const TUT=[
  {t:'Zacznij od małych rzeczy',x:'Rozwalaj <b>stragany, płoty, drzewa, latarnie i auta</b>. Każdy klocek to doświadczenie, a dzik z każdym poziomem rośnie i jest silniejszy.',p:'<img src="ui/boar.png" alt=""><span class="ar">→</span><img src="ui/boar.png" alt="" style="height:120px">'},
@@ -17309,7 +17454,7 @@ function frame(now){requestAnimationFrame(frame);fpsTick(now);
  updChunks(dt);
  updRoofSnow(dt);updateRooms(dt);
  if(statDirty){flushStat();statDirty=false;}
- if(mapId!=='magia'&&mapId!=='chiny'&&mapId!=='rejs'&&mapId!=='dino'&&!(mapId==='nevada'&&nev.phase==='moon')){updLife(dt);updateStreet(dt);}updBooms(dt);if(state==='play'&&!roundFree)updMissions();updCoach(dt);updDebris(dt);updCracks(dt);updDragon(dt);updMetro(dt);updBoss(dt);updBoarEffects(dt);updNight(dt);environment7.update(dt);updateDust(dt);updChase(dt);if(reportRun)reportCamera(reportRun);else updCamera(realDt);updModels(dt);chaseVisual();updNet(dt);updArrow();if(state==='play')updMini(realDt);{const f=cine>0;$('film').classList.toggle('hide',!f);if(f){$('mission').style.visibility=$('arrow').style.visibility='hidden';}else if($('mission').style.visibility){$('mission').style.visibility=$('arrow').style.visibility='';}}if(state==='play')updHud();
+ if(mapId!=='grunwald'&&mapId!=='magia'&&mapId!=='chiny'&&mapId!=='rejs'&&mapId!=='dino'&&!(mapId==='nevada'&&nev.phase==='moon')){updLife(dt);updateStreet(dt);}updBooms(dt);if(state==='play'&&!roundFree)updMissions();updCoach(dt);updDebris(dt);updCracks(dt);updDragon(dt);updMetro(dt);updBoss(dt);updBoarEffects(dt);updNight(dt);environment7.update(dt);updateDust(dt);updChase(dt);if(reportRun)reportCamera(reportRun);else updCamera(realDt);updModels(dt);chaseVisual();updNet(dt);updArrow();if(state==='play')updMini(realDt);{const f=cine>0;$('film').classList.toggle('hide',!f);if(f){$('mission').style.visibility=$('arrow').style.visibility='hidden';}else if($('mission').style.visibility){$('mission').style.visibility=$('arrow').style.visibility='';}}if(state==='play')updHud();
  if(state==='play'&&mapId==='dino'&&dino.won&&pomp.escaped&&dino.ast&&!dino.ast.boom&&!dino.ast.film){
   dino.ast.film=beginImpact();
  }
