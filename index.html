@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#d6452e">
 <title>Demolka: Tornado i Dzik</title>
+<script src="i18n.js?v=170"></script>
 <meta name="claude:search" content="Przeglądarkowa gra 3D w stylu voxel, w której grasz dzikiem albo trąbą powietrzną i rozwalasz miasteczko zbudowane z małych klocków. Sterujesz palcem, rośniesz z każdym zniszczeniem i odblokowujesz coraz większe cele: stragany, auta, domy, sklep i bloki. Gra zręcznościowa z fizyką rozpadu, podobna do gier typu rośnij i niszcz.">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/dzik-192.png">
@@ -184,6 +185,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 .shop-balance,.card .record-badge{background:#f2b705 url(ui/coin.png) 7px center/18px no-repeat;padding-left:30px;color:#1d1b19}
 #act{width:98px;height:98px;border:0;border-radius:50%;background:url(ui/round.png) center/100% 100% no-repeat;box-shadow:none;font-family:Bungee,Rubik,sans-serif;font-weight:400;font-size:15px;color:var(--cream);text-shadow:0 2px 0 #000}
 #act.dzik{background-image:url(ui/szarza.png);color:transparent;text-shadow:none}
+html[lang=en] #act.dzik{background-image:url(ui/round.png);color:var(--cream);text-shadow:0 2px 0 #000}
 #act:active{box-shadow:none;transform:scale(.94)}
 #act.cd{box-shadow:none}
 #act::after{content:"";position:absolute;inset:-4px;border-radius:50%;pointer-events:none;
@@ -1149,7 +1151,7 @@ dialog.card::backdrop{background:#090c11c9}
   </div>
   <label class="setting">Jakość grafiki
     <select id="qualitySetting">
-      <option value="auto">Auto</option>
+      <option value="auto" translate="no">Auto</option>
       <option value="low">Niska</option>
       <option value="medium">Średnia</option>
       <option value="high">Wysoka</option>
@@ -1157,6 +1159,13 @@ dialog.card::backdrop{background:#090c11c9}
   </label>
   <label class="setting">Wibracje <input type="checkbox" id="vibrationSetting"></label>
   <label class="setting">Pełny ekran <input type="checkbox" id="fullSetting"></label>
+  <label class="setting"><span translate="no">Język / Language</span>
+    <select id="langSetting" translate="no">
+      <option value="auto">Auto</option>
+      <option value="pl">Polski</option>
+      <option value="en">English</option>
+    </select>
+  </label>
   <button class="btn alt hide" id="leaveRound" type="button">Menu główne</button>
   <button class="btn alt hide" id="finishFreeRound" type="button">Zakończ jazdę</button>
   </div>
@@ -1212,7 +1221,7 @@ const UNLOCK_FRANCE={2:'paryskie samochody',3:'kawiarnie i fontanna',4:'kamienic
 const UNLOCK_BY_MAP={dino:{2:'gniazda, sagowce i kości',3:'olbrzymie drzewa, głazy i szkielety',4:'jaskinie, gejzery i skalny most',5:'ściany kanionu',6:'Skała Czaszka'},rzym:{2:'posągi, wozy, kolumny i domy',3:'insule i termy',4:'świątynie i łuk triumfalny',5:'akwedukt',6:'amfiteatr'},nevada:{2:'łaziki i kosmici w słojach',3:'anteny satelitarne i wieże strażnicze',4:'hangary, wrak UFO i zbiorniki paliwa',5:'hala montażowa',6:'wieża startowa rakiety'},rejs:{2:'bary, szalupy i zjeżdżalnie',3:'kasyno i restauracje',4:'apartamenty i śmigłowiec',5:'kominy',6:'mostek kapitański'},nowyjork:{2:'taksówki, food trucki, bilbordy i metro',3:'kamienice z cegły i wieże ciśnień',4:'teatr na Broadwayu',5:'wieżowce i Chrysler Building',6:'EMPIRE STATE BUILDING! Podetnij podstawę'},chiny:{2:'domy nad rzeką',3:'wieże strażnicze',4:'Wielki Mur',5:'świątynia',6:'Tama Trzech Przełomów'},magia:{2:'biblioteki i domy uczniów',3:'wieże zaklęć i archiwum',4:'obserwatoria',5:'strażnice',6:'Iglica Zaćmienia na północy!'},japonia:{2:'wiśnie, manga i automaty do gier',3:'bary ramen i bramy torii',4:'wieżowce Tokio',5:'pagoda',6:'Robot! Uderz w nogi'},zakopane:UNLOCK_ZAK,morze:UNLOCK_SEA,port:UNLOCK_PORT,poznan:UNLOCK_POZ,krakow:UNLOCK_KRK,warszawa:UNLOCK_WAW,egipt:UNLOCK_EGYPT,francja:UNLOCK_FRANCE,miasto:UNLOCK,mega:UNLOCK};
 const SETTINGS_KEY='rozwalka_settings';
 const qualityPresets={auto:3,low:0,medium:2,high:3};
-const prefs={sound:true,music:true,quality:'auto',vibration:true,full:true,vol:{master:100,music:100,sfx:100,break:100,wind:100}};
+const prefs={sound:true,music:true,quality:'auto',vibration:true,full:true,lang:'auto',vol:{master:100,music:100,sfx:100,break:100,wind:100}};
 try{
  const saved=JSON.parse(localStorage.getItem(SETTINGS_KEY));
  if(typeof saved?.sound==='boolean')prefs.sound=saved.sound;
@@ -1220,6 +1229,7 @@ try{
  if(typeof saved?.vibration==='boolean')prefs.vibration=saved.vibration;
  if(typeof saved?.music==='boolean')prefs.music=saved.music;
  if(typeof saved?.full==='boolean')prefs.full=saved.full;
+ if(['auto','pl','en'].includes(saved?.lang))prefs.lang=saved.lang;
  if(saved?.vol)for(const k in prefs.vol)if(Number.isFinite(saved.vol[k]))prefs.vol[k]=Math.max(0,Math.min(100,saved.vol[k]));
 }catch(e){}
 function saveSettings(){
@@ -14965,7 +14975,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1216155426';
+const BUILD='1216163521';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -15197,6 +15207,7 @@ function openSettings(){
  for(const [id,k] of VOL_IDS){const el=$(id);el.value=prefs.vol[k];el.nextElementSibling.textContent=prefs.vol[k]+'%';}
  $('vibrationSetting').checked=prefs.vibration;
  $('fullSetting').checked=prefs.full;
+ $('langSetting').value=prefs.lang;
  $('closeSettings').textContent=state==='paused'?'Wznów grę':'Zamknij';
  $('leaveRound').classList.toggle('hide',state!=='paused');
  $('finishFreeRound').classList.toggle('hide',state!=='paused'||!roundFree);
@@ -15227,6 +15238,7 @@ let fullAsked=false;
 function goFull(force=false){if((fullAsked&&!force)||!prefs.full||!canFull()||document.fullscreenElement||matchMedia('(display-mode: fullscreen)').matches)return;
  fullAsked=true;document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{});}
 addEventListener('pointerup',e=>{if(!e.target.closest?.('#settings'))goFull();},true);
+$('langSetting').onchange=e=>{prefs.lang=e.target.value;saveSettings();const u=new URL(location.href);u.searchParams.delete('lang');location.replace(u.href);};
 $('fullSetting').onchange=e=>{prefs.full=e.target.checked;saveSettings();if(prefs.full)goFull(true);else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});};
 $('vibrationSetting').onchange=e=>{
  prefs.vibration=e.target.checked;saveSettings();
