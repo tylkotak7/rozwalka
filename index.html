@@ -5434,6 +5434,9 @@ function nevSpace(u){
  skyUniforms.night.value=Math.max(skyUniforms.night.value,u);
 }
 function resetNevada(){
+ nev.hangars=[];nev.lab=null;nev.core=false;nev.mother=null;
+ if(nev.room)nev.room.visible=nev.gem.visible=false;
+ if(nev.queenFx){const f=nev.queenFx;f.ship.visible=f.marker.visible=f.beam.visible=false;}
  nev.saved=nev.jam=0;nvJars.length=0;ufoBeam.visible=true;
  for(const r of nvRunners)r.visible=false;
  Object.assign(nev,{phase:'earth',launch:null,ufo:0,ufoOn:false,beamT:0,beamMsg:0,ufoAway:0,earthBroken:0,earthTotal:0});gravMul=1;
@@ -5464,6 +5467,7 @@ function nevMotel(x0,z0){const W=18,D=8,H=5,o=obj('Motel',3,4,.35);
  for(let j=0;j<10;j++)put(o,x0,z0,W,j,D-1,paint(0x5a5a62,METAL));for(let i=W-3;i<W+3;i++)for(let j=10;j<13;j++)put(o,x0,z0,i,j,D-1,paint(j===11?0xff4fa0:0x2a2a30,j===11?LIGHT:METAL));}
 function nevFence(x0,z0,alongZ){const o=obj('Płot',1,6,.4);for(let n=0;n<8;n++){const i=alongZ?0:n,k=alongZ?n:0;put(o,x0,z0,i,0,k,paint(0x8a8f98,METAL));put(o,x0,z0,i,1,k,paint(n%4===0?0x8a8f98:0xc0c6cc,METAL));put(o,x0,z0,i,2,k,paint(0x8a8f98,METAL));}}
 function nevHangar(x0,z0){const W=20,D=12,H=7,o=obj('Hangar',4,4,.3);
+ o.hatch=[x0+5,z0+3];nev.hangars.push(o);
  // Otwarta brama od południa: dzik wbiega do środka i podcina ściany, a wtedy spada dach.
  box(o,x0,z0,W,H,D,(i,j,k)=>{if(k===D-1&&i>4&&i<15&&j<5)return null;return paint(k===D-1&&(i===4||i===15)?(j%2?0xffb623:0x333139):j===4?0xbb4320:i%4===0?0x526576:0x93a7ae,METAL);},true);
  for(let l=0;l<3;l++)for(let i=l;i<W-l;i++)for(let k=0;k<D;k++)put(o,x0,z0,i,H+l,k,paint(l===2&&['1110010','1000110','1110010','0010010','1110111'][k-4]?.[i-7]==='1'?0xffdd94:l===2&&(i===3||i===16)?0x89cee0:l===2?0x405265:0x8f969e,l===2&&(i===3||i===16)?GLASS:METAL));
@@ -5570,17 +5574,8 @@ function moonRadar(x0,z0){const o=obj('Wieża radarowa',5,5,.3);o.toppleAt=.5;co
  for(let j=0;j<H;j++)for(let i=0;i<4;i++)for(let k=0;k<4;k++){if(i>0&&i<3&&k>0&&k<3)continue;put(o,x0,z0,i,j,k,paint(j%6===0?0xd8202e:0xe8ebee,METAL));}
  for(let i=-5;i<9;i++)for(let k=-5;k<9;k++){const d=Math.hypot(i-1.5,k-1.5);if(d>6.6)continue;for(let j=H;j<=H+Math.round(d*.45);j++)put(o,x0,z0,i,j,k,paint(j===H+Math.round(d*.45)?0xf4f6f8:0xc8ccd2,METAL));}
  for(let j=H;j<H+5;j++)put(o,x0,z0,1,j,1,paint(0x9aa0a8,METAL));put(o,x0,z0,1,H+5,1,paint(0xff3a3a,LIGHT));}
-function moonMothership(cx,cz){const o=obj('UFO-matka',6,5,.3);o.toppleAt=.55;o.finale=true;const R=22;
- // Sześć grubych nóg: podetnij je, a matka runie.
- for(let n=0;n<6;n++){const a=n/6*6.283,i0=Math.round(Math.cos(a)*14),k0=Math.round(Math.sin(a)*14);
-  for(let j=0;j<9;j++)for(let u=0;u<3;u++)for(let v=0;v<3;v++)put(o,cx,cz,i0+u-1,j,k0+v-1,paint(j<1?0x2a2d33:0x50565e,METAL));}
- for(let i=-R;i<=R;i++)for(let k=-R;k<=R;k++){const d=Math.hypot(i,k);if(d>R+.4)continue;
-  for(let j=9;j<14;j++){if((j===10||j===11)&&d<R-1.5)continue;if(j===13&&d>R-3)continue;const rim=j===11&&d>R-1.5;
-   put(o,cx,cz,i,j,k,paint(rim?((Math.round(Math.atan2(k,i)*6))%2?0x7dff9a:0xfff27a):j===9&&d<6?0x7dff9a:0x8f98a3,rim||(j===9&&d<6)?LIGHT:METAL));}
-  if(d<8)for(let j=14;j<14+Math.round(8-d);j++)put(o,cx,cz,i,j,k,paint(d>6.5?0x8f98a3:0x7dff9a,d>6.5?METAL:GLASS));}
- nightLight(o,cx,4,cz,0x7dff9a,false);o.mother={x:cx,z:cz};}
 function buildMoon(){
- moonMothership(0,-36);
+ nev.mother=null;
  // Baza księżycowa na zachodzie: moduły, reaktory i radar.
  moonModule(-50,-6,false);moonModule(-50,14,false);moonModule(-26,-2,true);moonModule(-48,34,false);
  moonModule(28,26,false);moonModule(36,-4,true);
@@ -5608,7 +5603,7 @@ const MISSIONS_MOON=[
  {name:'Moduł bazy',need:4,lvl:5,t:'KSIĘŻYC: zburz 4 moduły bazy księżycowej'},
  {name:'Reaktor',need:2,lvl:5,t:'KSIĘŻYC: wysadź 2 reaktory'},
  {name:'Wieża radarowa',need:2,lvl:5,t:'KSIĘŻYC: przewróć 2 wieże radarowe'},
- {name:'UFO-matka',need:1,lvl:6,t:'FINAŁ: podetnij nogi UFO-matki i ją zniszcz'}
+ {name:'UFO-matka',need:1,lvl:6,t:'FINAŁ: pokonaj UFO-matkę · zielony rdzeń ×2'}
 ];
 function startNevLaunch(){
  nev.launch={t:0,puff:0};
@@ -5623,8 +5618,8 @@ function goMoon(){
  demoTotal=Math.max(1,objs.reduce((a,o)=>a+o.total,0));
  Object.assign(P,{x:0,z:40,px:0,pz:40,dir:Math.PI,spd:0,dash:0,jump:null});
  rocketPose(0,true);rocketG.position.set(9,0,48);rocketG.rotation.set(0,0,0);rocketFlame.visible=false;
- // Na Księżycu UFO czeka od razu, a UFO-matka strzela.
- nev.ufoOn=true;ufoG.visible=true;ufoG.position.set(20,30,10);nev.motherT=6;nev.shots=[];
+ // Na Księżycu małe UFO patroluje teren do rozpoczęcia walki.
+ nev.ufoOn=true;ufoG.visible=true;ufoG.position.set(20,30,10);
  if(!roundFree)timeLeft+=60;
  followPlayer(0,true);nev.launch=null;$('film').classList.add('hide');
  showMission();toast(roundFree?'KSIĘŻYC! Uwaga na UFO':'KSIĘŻYC! Uwaga na UFO · +60 s');
@@ -5634,14 +5629,14 @@ function updNevada(dt,roundDt){
  // Rakieta jest bryłą, przez którą nie da się przejść.
  if(!nev.launch){const dx=P.x-rocketG.position.x,dz=P.z-rocketG.position.z,d=Math.hypot(dx,dz),R=3.4+P.scale*.5;if(d<R){P.x=rocketG.position.x+dx/(d||1)*R;P.z=rocketG.position.z+dz/(d||1)*R;}}
  if(nev.phase==='earth'){
-  if(!nev.launch)nvRescue(dt);
+  if(!nev.launch){nvRescue(dt);nvResearch(dt);}
   if(!nev.launch&&(roundFree||!MISSIONS.length?(destroyedBy['Wieża startowa']||0)>0:mi>=MISSIONS_NEV.length))startNevLaunch();
   // W połowie rundy nad Strefę 51 nadlatuje UFO, a zachód słońca zmienia się w zielone światło.
   if(!nev.ufoOn&&!nev.launch&&(mDone>=6||playT>70||(roundFree&&playT>40))){nev.ufoOn=true;ufoG.visible=true;ufoG.position.set(-34,40,-30);toast('UFO nad Strefą 51!');}
   if(nev.ufoOn&&!nev.launch){nev.ufo=Math.min(1,nev.ufo+dt/4);nevSky(nev.ufo);nevUfo(dt,.45);}
  }else if(nev.phase==='moon'){
   if(nev.ufoOn)nevUfo(dt,.75);
-  nevMother(dt);
+  nevMother(dt,roundDt);
  }
  nevLaunchStep(dt,roundDt);
 }
@@ -5668,16 +5663,183 @@ function nevUfo(dt,speed){
      if(nev.beamT>1&&clock>nev.beamMsg){nev.beamMsg=clock+5;toast('UFO cię wciąga! Szarża!');}}
    }else nev.beamT=Math.max(0,nev.beamT-dt);
 }
-// UFO-matka ostrzeliwuje dzika seriami zielonych wybuchów (jak smok w Krakowie). Trafienie liczy się jak w walce z bossem.
-function nevMother(dt){
- const o=objs.find(q=>q.mother);if(!o||o.done||o.collapsed||state!=='play')return;
- const M=o.mother,dx=P.x-M.x,dz=P.z-M.z,d=Math.hypot(dx,dz);
- nev.motherT-=dt;
- if(d<42&&nev.motherT<=0){nev.motherT=3.4+Math.random()*1.2;const tx=P.x+Math.sin(P.dir)*P.spd*.5,tz=P.z+Math.cos(P.dir)*P.spd*.5;
-  for(let k=1;k<=4;k++){const u=k/4;queueBoom(M.x+(tx-M.x)*u,1+(1-u)*7,M.z+(tz-M.z)*u,1.5+u*.8,6,.12*k,true);}
-  nev.shots.push({x:tx,z:tz,t:clock+.5});popup('UFO-MATKA STRZELA!',M.x,12,M.z,'red');noise(.35,900,.5,'bandpass');}
- for(let n=nev.shots.length-1;n>=0;n--){const sh=nev.shots[n];if(clock<sh.t)continue;nev.shots.splice(n,1);
-  if(Math.hypot(P.x-sh.x,P.z-sh.z)<2.4+P.scale*.4)bossHitPlayer('Trafił cię laser UFO-matki!');}
+// Po zniszczeniu hangaru otwieramy podłogę tym samym polem wysokości co kratery.
+function nvResearch(dt){
+ if(nev.core)return;
+ if(!nev.lab){
+  const hangar=nev.hangars.find(o=>o.done||o.collapsed);
+  if(!hangar)return;
+  const [x,z]=hangar.hatch;
+  nev.lab={x,z,t:0};
+  for(let i=-9;i<9;i++)for(let j=-5;j<10;j++){
+   const k=fieldIndex(x+i*.5,z+j*.5);
+   fieldData[k]=j<5?250:(10-j)*42;pits.add(k);
+  }
+  pitsDirty=fieldDirty=true;
+  queryRubble(x,z,7,r=>{
+   if(inLab(rbx[r],rbz[r])){
+    rba[r]=0;rubble.setMatrixAt(r,ZERO);rubbleDirty=true;hmap.delete(hkey(rbx[r],rbz[r]));
+   }
+  });
+  if(!nev.room){
+   const room=nev.room=cityModel('nv:underground',(p,b,c)=>{
+    const steel=0x20384e,cyan=0x4afbe6;
+    p(0,-1.23,0,9,.085,5,steel);
+    for(let i=-4;i<=4;i++)for(let j=-2;j<=2;j++)
+     p(i,-1.16,j,.94,.06,.94,(i+j)%2?0x445470:0x344962);
+    for(const s of [-1,1]){
+     p(s*2.35,-1.11,0,.08,.04,4.87,cyan);
+     for(const j of [-1.6,0,1.6]){
+      p(s*3.65,-.74,j,1.28,.82,1.34,steel);
+      p(s*3.65,-.28,j,.94,.12,1.14,0x0e1e37);
+      for(let k=0;k<3;k++)p(s*3.65,-.205,j-.32+k*.32,.69,.05,.13,k===1?0xff9638:cyan);
+     }
+     p(s*1.65,-.55,-2.09,1.38,1.14,.6,steel);
+     p(s*1.65,-.49,-1.76,1.1,.69,.09,cyan);
+     for(let j=0;j<5;j++)p(s*1.44,-.99+j*.21,2.77+j*.5,.34,.043,.4,0xffc143);
+    }
+    p(0,-.96,0,1.12,.34,1.12,0x0c1929,0,0,c);
+    p(0,-.75,0,.94,.1,.94,cyan,0,0,c);
+   });
+   const gem=nev.gem=new THREE.Mesh(new THREE.OctahedronGeometry(.82),new THREE.MeshStandardMaterial({color:0x7afffa,emissive:0x14bdb2,flatShading:true}));
+   groundNev.add(room,gem);
+  }
+  nev.room.visible=nev.gem.visible=true;nev.room.position.set(x,0,z);
+  toast('TAJNE LABORATORIUM · Zjedź po rdzeń!');
+ }
+ const lab=nev.lab;lab.t+=dt;
+ nev.gem.position.set(lab.x,.59+(reducedMotion.matches?0:.19*Math.sin(clock*4)),lab.z);
+ if(!reducedMotion.matches)nev.gem.rotation.y=clock*2;
+ if(lab.t>.65&&Math.hypot(P.x-lab.x,P.z-lab.z)<1.9){
+  nev.gem.visible=false;nev.core=true;ring(1140,.14,.4);haptic(100);
+  popup('RDZEŃ 51',lab.x,2,lab.z,'gold');toast('Rdzeń 51 · UFO-matka straci 25% życia!');
+ }
+}
+function nvMotherModel(){
+ const ship=cityModel('nv:queen',(p,b,c)=>{
+  const ink=0x17263b,steel=0x72889a,light=0xb3cad0;
+  for(const [y,r,h,col] of [[-.85,2.4,.65,ink],[-.4,3.8,.58,steel],[0,5,.43,ink],[.35,4.62,.35,light],[.66,3.53,.39,steel],[.98,2.49,.38,ink]])
+   p(0,y,0,r,h,r,col,0,0,c);
+  p(0,1.17,0,1.98,1.64,1.98,0x4eeac4,CITY_TILE.glass,0,b);
+  for(let i=0;i<16;i++){
+   const a=i*Math.PI/8,x=Math.sin(a),z=Math.cos(a);
+   p(x*4.85,0,z*4.85,1.13,.28,.27,i%2?0x48ffe4:0xffb938,0,a);
+   p(x*3.39,.94,z*3.39,.63,.24,1.42,i%2?ink:light,0,a);
+   if(i%4===0){
+    p(x*4,-.78,z*4,1.48,1.24,2.2,ink,0,a);
+    p(x*4,-1.44,z*4,1.12,.17,1.76,0xff642c,0,a);
+   }
+  }
+ });
+ const heart=new THREE.Mesh(new THREE.IcosahedronGeometry(1.34,1),new THREE.MeshBasicMaterial({color:0x55ffe0}));
+ heart.position.y=-1.24;ship.add(heart);
+ const marker=new THREE.Mesh(new THREE.RingGeometry(.87,1,48),new THREE.MeshBasicMaterial({color:0xff3434,transparent:true,opacity:.9,depthWrite:false,side:THREE.DoubleSide}));
+ marker.rotation.x=-Math.PI/2;marker.visible=false;
+ const beam=new THREE.Mesh(new THREE.CylinderGeometry(.19,.62,1,10),new THREE.MeshBasicMaterial({color:0xff6742,transparent:true,opacity:.86,depthWrite:false}));
+ beam.visible=false;groundMoon.add(ship,marker,beam);ship.visible=false;
+ return {ship,heart,marker,beam};
+}
+function nvMotherEnd(m){
+ m.dead=true;m.ship.visible=m.beam.visible=m.marker.visible=false;showBoss(false);
+ destroyedBy['UFO-matka']=1;score+=20000;
+ for(let i=0;i<56;i++){
+  const a=i*2.4;spawnRaw(m.x+Math.sin(a)*3,3+i%3,m.z+Math.cos(a)*3,i%3?0x748693:0x52ffbf,METAL,Math.sin(a)*11,4+i%8,Math.cos(a)*11);
+ }
+ queueBoom(m.x,2,m.z,6,12,0,true);shake=Math.max(shake,1.2);haptic(210);
+ popup('UFO-MATKA +20 000',m.x,6,m.z,'gold');toast('UFO-matka pokonana!');
+}
+function nvExpose(m){
+ m.marker.visible=false;m.state='open';m.t=3.1;popup('ODSŁONIĘTY RDZEŃ!',m.x,5,m.z,'gold');
+}
+function nevMother(dt,roundDt){
+ if(state!=='play')return;
+ if(!nev.mother){
+  if(roundFree?Math.hypot(P.x,P.z+36)>26:MISSIONS[mi]?.name!=='UFO-matka')return;
+  const fx=nev.queenFx??=nvMotherModel();
+  fx.ship.position.set(0,7,-36);fx.ship.rotation.y=0;
+  nev.mother={...fx,x:0,z:-36,hp:nev.core?90:120,time:90,cd:0,turn:0,state:'hunt',t:0,flash:0,acc:0};
+  fx.ship.visible=true;nev.ufoOn=false;ufoG.visible=false;showBoss(true);
+  toast(nev.core?'Rdzeń 51 zadziałał! −30 HP':'UFO-MATKA · Unikaj czerwonego pola!');
+ }
+ const m=nev.mother;if(m.dead)return;
+ if(!roundFree){
+  timeLeft+=roundDt;m.time-=roundDt;
+  if(m.time<=0){timeLeft=0;toast('UFO-matka wygrała!');return;}
+ }
+ const phase=m.hp>80?1:m.hp>40?2:3;
+ const dx=P.x-m.x,dz=P.z-m.z,d=Math.hypot(dx,dz)||.001;
+ m.t-=dt;m.cd-=dt;m.flash-=dt;
+ const range=4.4+.42*P.scale;
+ if(m.state==='hunt'){
+  const step=Math.min(Math.max(0,d-3),dt*(6+phase*2));
+  m.x+=dx/d*step;m.z+=dz/d*step;
+  if(m.t<=0&&d<14){
+   m.state='warn';m.t=m.wind=1.48-.12*phase;
+   m.turn++;m.count=phase===3?2:1;m.attack=phase;
+   m.r=3.45+.53*phase;m.tx=P.x;m.tz=P.z;
+   m.marker.visible=true;noise(.26,680,.19,'bandpass');
+  }
+ }else if(m.state==='warn'){
+  m.marker.position.set(m.tx,.48,m.tz);m.marker.scale.setScalar(m.r);
+  m.marker.material.color.setHex(m.t<.4?0xff2815:0xff932d);
+  if(m.t<=0){
+   m.state='fire';m.t=.26;
+   const a=m.beam.position;a.set(m.x,5,m.z);
+   const v=new THREE.Vector3(m.tx,0,m.tz).sub(a);
+   a.addScaledVector(v,.5);m.beam.scale.y=v.length();m.beam.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());
+   m.beam.visible=true;queueBoom(m.tx,.4,m.tz,m.r,7,0,true);
+   if(Math.hypot(P.x-m.tx,P.z-m.tz)<m.r)bossHitPlayer('Promień UFO!');
+  }
+ }else if(m.state==='fire'&&m.t<=0){
+  m.beam.visible=false;
+  if(--m.count>0){
+   m.state='warn';m.t=.96;m.tx=P.x;m.tz=P.z;
+  }else{
+   if(m.attack===1)nvExpose(m);
+   else{
+    m.state='dive';m.t=1.35;m.sx=m.x;m.sz=m.z;
+    m.tx=P.x;m.tz=P.z;m.marker.position.set(m.tx,.48,m.tz);m.marker.scale.setScalar(4.4);
+    m.marker.material.color.setHex(0xff3d19);popup('UNIK!',m.tx,3,m.tz,'red');
+   }
+  }
+ }else if(m.state==='dive'){
+  const f=1-THREE.MathUtils.smoothstep(m.t,0,.62);
+  m.x=m.sx+(m.tx-m.sx)*f;m.z=m.sz+(m.tz-m.sz)*f;
+  if(m.t<=0){
+   queueBoom(m.x,1,m.z,4.4,10,0,true);shake=Math.max(shake,.8);
+   if(Math.hypot(P.x-m.x,P.z-m.z)<4.4)bossHitPlayer('Uderzenie UFO!');
+   if(m.attack===3){m.state='wave';m.t=1.65;m.waveHit=false;}
+   else nvExpose(m);
+  }
+ }else if(m.state==='wave'){
+  const radius=4.4+10*(1-m.t/1.65);
+  m.marker.scale.setScalar(radius);
+  if(!m.waveHit&&Math.abs(d-radius*.935)<radius*.07+.38&&P.dash<=0){
+   bossHitPlayer('Fala UFO!');m.waveHit=true;
+  }
+  if(m.t<=0)nvExpose(m);
+ }else if(m.state==='open'&&m.t<=0){m.state='hunt';m.t=1.8;}
+ const open=m.state==='open';
+ const y=open||m.state==='wave'?2.54:m.state==='dive'?2.4+5*THREE.MathUtils.smoothstep(m.t,0,.65):5.1+(reducedMotion.matches?0:Math.sin(clock*2)*.36);
+ m.ship.position.set(m.x,m.ship.position.y+(y-m.ship.position.y)*Math.min(1,dt*6),m.z);
+ if(!reducedMotion.matches)m.ship.rotation.y+=dt*(open?.3:phase*.66);
+ m.heart.material.color.setHex(m.flash>0?0xffffff:open?0x36ffad:0xff4640);
+ if(d<range&&scatterT<=0){
+  let damage=0;
+  if(mode==='dzik'&&P.dash>0&&m.cd<=0){damage=8;m.cd=1.4;}
+  if(mode==='tornado'){
+   m.acc+=dt*(P.dash>0?8:2.6)*(1+Math.min(.6,carried/260));
+   if(m.acc>=2){damage=m.acc;m.acc=0;}
+  }
+  if(damage){
+   damage=Math.min(m.hp,damage*(open?2:1));m.hp-=damage;m.flash=.19;
+   popup('−'+Math.ceil(damage),m.x,5,m.z,'red');thump();
+  }
+ }
+ $('bossName').textContent='UFO-MATKA · '+(open?'×2':'FAZA '+phase);
+ $('bossTime').textContent=roundFree?'':Math.ceil(m.time)+' s';
+ $('bossFill').style.width=m.hp/1.2+'%';$('bossFill').className=phase===3?'rage':'';
+ if(m.hp<=0)nvMotherEnd(m);
 }
 function nevLaunchStep(dt,roundDt){
  const L=nev.launch;
@@ -8147,7 +8309,12 @@ rubble.receiveShadow=true;rubble.frustumCulled=false;rubble.count=0;scene.add(ru
 rubble.setColorAt(0,new THREE.Color(0xffffff));
 const rbx=new Float32Array(RB),rby=new Float32Array(RB),rbz=new Float32Array(RB),rbs=new Float32Array(RB),rbm=new Uint8Array(RB),rbc=new Uint32Array(RB),rba=new Uint8Array(RB);
 const freeRubble=[],rgrid=new Map(),hmap=new Map(),hkey=(x,z)=>(Math.floor(x/S)+1000)*4000+(Math.floor(z/S)+1000);let rN=0,rubbleDirty=false;
+function inLab(x,z){
+ const lab=nev.lab;
+ return mapId==='nevada'&&nev.phase==='earth'&&lab&&Math.abs(x-lab.x)<4.5&&z>=lab.z-2.5&&z<lab.z+5;
+}
 function toRubble(i){
+ if(inLab(dpx[i],dpz[i])){dsize[i]=0;return;}
  if(!freeRubble.length&&rN>=RB)return;const r=freeRubble.length?freeRubble.pop():rN++;rbx[r]=dpx[i];rby[r]=dpy[i];rbz[r]=dpz[i];rbs[r]=dsize[i];rbm[r]=dmat[i];rba[r]=1;
  deb.getColorAt(i,tc);rbc[r]=tc.getHex();rubble.setColorAt(r,tc);
  dum.position.set(dpx[i],dpy[i],dpz[i]);dum.rotation.set(drx[i],dry[i],0);shapeScale(dmat[i],dsize[i]);dum.updateMatrix();rubble.setMatrixAt(r,dum.matrix);
@@ -10342,6 +10509,9 @@ function showMission(){const el=$('mission');
  if(isDemo()){const pc=demoPct();$('mText').textContent=mapId==='magia'?'Akademia · '+(pc<10?'Rozbij księgi i kryształy':'Obal wieże') :mapId==='mega'?'DEMOLKA XL! Rozwal całe miasto':'DEMOLKA! Rozwal całe miasteczko';$('mProg').textContent=(pc>=75?'★★★ ':pc>=55?'★★ ':pc>=35?'★ ':'')+pc+'%'+(pc>=75?'':' / '+(pc>=55?75:pc>=35?55:35)+'%');return;}
  if(mi>=MISSIONS.length){$('mText').textContent='Wszystkie misje zaliczone!';$('mProg').textContent='';return;}
  const m=MISSIONS[mi];$('mText').textContent=m.t;
+ if(mapId==='nevada'&&m.name==='UFO-matka'&&nev.mother){
+  $('mProg').textContent=(mode==='dzik'?'Uderz szarżą':'Atakuj wirem')+' · '+Math.ceil(nev.mother.hp)+' HP';return;
+ }
  if(mapId==='chiny'&&m.name==='Tama'){
   $('mProg').textContent='tama '+damPercent()+'%/50%  ·  misja '+(mi+1)+'/'+MISSIONS.length+(P.level<m.lvl?'  ·  łatwiej od poz. '+m.lvl:'');
   if(mode==='tornado')$('mText').textContent='FINAŁ · Wir · zniszcz 50% całej tamy';
@@ -10364,6 +10534,7 @@ function updMissions(){
 function missionTarget(){
  if(coach.on&&coach.step===1){const o=coach.starters.find(o=>!o.exploded);if(o){let x=0,z=0;for(const i of o.ids){x+=vx[i];z+=vz[i];}return[x/o.ids.length,1,z/o.ids.length];}}
  if(mi>=MISSIONS.length)return null;const m=MISSIONS[mi];let best=null,bd=1e9;
+ if(mapId==='nevada'&&m.name==='UFO-matka')return [nev.mother?.x??0,3,nev.mother?.z??-36];
  if(m.portal)return [pompPortal.position.x,1,pompPortal.position.z];
  if(mapId==='dino'){const t=dinoTarget(m);if(t!==undefined)return t;}
  if(m.eiffel){
