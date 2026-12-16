@@ -380,6 +380,7 @@ html[lang=en] #act.dzik{background-image:url(ui/round.png);color:var(--cream);te
 #bossBar i.rage{background:linear-gradient(#ffb03a,#ff2a1a);animation:bossPulse .4s infinite alternate}
 #bossBar i.doom{background:linear-gradient(#ffe07a,#ff7a1a)}
 @keyframes bossPulse{to{filter:brightness(1.5)}}
+#duelHearts{color:#ff6962;letter-spacing:3px;font:900 15px/1.1 sans-serif;text-shadow:0 1px 3px #000}
 #bossBar.hide{display:none}
 #nevFade{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .55s;z-index:40}#nevFade.on{opacity:1}
 .postcard-meta{display:block;font:800 9px Rubik,sans-serif;color:var(--cream);line-height:1.1}
@@ -916,6 +917,8 @@ dialog.card::backdrop{background:#090c11c9}
  #mapReward .postcard-view{flex-basis:60px;height:36px}
  #mapReward{margin-block:3px;padding-block:3px}
 }
+#hatReward{margin:4px 0;padding:5px 2px;color:#ffdf80;background:linear-gradient(90deg,transparent,#643c14,transparent);font:800 14px Rubik,sans-serif}
+#hatChoice option:disabled{color:#b4bdc6}
 </style>
 </head>
 <body>
@@ -1095,7 +1098,7 @@ dialog.card::backdrop{background:#090c11c9}
   </section>
 </div>
 <button type="button" class="hide" id="skipReport" aria-label="Pomiń animację i pokaż wyniki">
- <span>Demolka<br>zakończona!</span><b>Pomiń »</b>
+ <span id="reportTitle">Demolka<br>zakończona!</span><b>Pomiń »</b>
 </button>
 <div id="end" class="panel hide">
   <section class="card screen-card" aria-labelledby="rank">
@@ -1118,6 +1121,7 @@ dialog.card::backdrop{background:#090c11c9}
       <span class="reward-label">NOWA MAPA ODBLOKOWANA<strong id="rewardName"></strong></span>
       <span class="reward-lock" aria-hidden="true"></span>
     </div>
+    <p id="hatReward" translate="no" role="status" hidden></p>
     <p id="eStars" class="stars-line"></p>
     <p id="eTop" class="small"></p>
     <p class="record-badge hide" id="newRecord">Nowy rekord!</p>
@@ -1169,11 +1173,11 @@ dialog.card::backdrop{background:#090c11c9}
   </div>
   <section class="garage hide" id="garagePreview" aria-labelledby="garageName">
     <h3 id="garageName"></h3>
-    <select id="hatChoice" aria-label="Nakrycie głowy dzika">
+    <select id="hatChoice" translate="no" aria-label="Nakrycie głowy dzika">
       <option value="none">Bez dodatku</option>
       <option value="helmet">Kask</option>
-      <option value="royal">Korona</option>
       <option value="sailor">Kapitan</option>
+      <option value="royal">Korona</option>
     </select>
     <div id="garageLive">
       <canvas id="garageCanvas" aria-label="Obracany model w wybranym kolorze"></canvas>
@@ -6101,7 +6105,7 @@ function nvMotherModel(){
  marker.rotation.x=-Math.PI/2;marker.visible=false;
  const beam=new THREE.Mesh(new THREE.CylinderGeometry(.19,.62,1,10),new THREE.MeshBasicMaterial({color:0xff6742,transparent:true,opacity:.86,depthWrite:false}));
  beam.visible=false;groundMoon.add(ship,marker,beam);ship.visible=false;
- return {ship,heart,marker,beam};
+ return {ship,heart,marker,beam,plates:bossPlates(ship,true)};
 }
 function nvMotherEnd(m){
  m.dead=true;m.ship.visible=m.beam.visible=m.marker.visible=false;showBoss(false);
@@ -6122,13 +6126,13 @@ function nevMother(dt,roundDt){
   const fx=nev.queenFx??=nvMotherModel();
   fx.ship.position.set(0,7,-36);fx.ship.rotation.y=0;
   nev.mother={...fx,x:0,z:-36,hp:nev.core?90:120,time:90,cd:0,turn:0,state:'hunt',t:0,flash:0,acc:0};
-  fx.ship.visible=true;nev.ufoOn=false;ufoG.visible=false;showBoss(true);
+  fx.ship.visible=true;nev.ufoOn=false;ufoG.visible=false;beginDuel(nev.mother);
   toast(nev.core?'Rdzeń 51 zadziałał! −30 HP':'UFO-MATKA · Unikaj czerwonego pola!');
  }
  const m=nev.mother;if(m.dead)return;
  if(!roundFree){
   timeLeft+=roundDt;m.time-=roundDt;
-  if(m.time<=0){timeLeft=0;toast('UFO-matka wygrała!');return;}
+  if(m.time<=0){duelLost=true;timeLeft=0;toast('UFO-matka wygrała!');return;}
  }
  const phase=m.hp>80?1:m.hp>40?2:3;
  const dx=P.x-m.x,dz=P.z-m.z,d=Math.hypot(dx,dz)||.001;
@@ -6152,7 +6156,7 @@ function nevMother(dt,roundDt){
    const v=new THREE.Vector3(m.tx,0,m.tz).sub(a);
    a.addScaledVector(v,.5);m.beam.scale.y=v.length();m.beam.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());
    m.beam.visible=true;queueBoom(m.tx,.4,m.tz,m.r,7,0,true);
-   if(Math.hypot(P.x-m.tx,P.z-m.tz)<m.r)bossHitPlayer('Promień UFO!');
+   if(Math.hypot(P.x-m.tx,P.z-m.tz)<m.r)duelHit(m,'Promień UFO!');
   }
  }else if(m.state==='fire'&&m.t<=0){
   m.beam.visible=false;
@@ -6171,7 +6175,7 @@ function nevMother(dt,roundDt){
   m.x=m.sx+(m.tx-m.sx)*f;m.z=m.sz+(m.tz-m.sz)*f;
   if(m.t<=0){
    queueBoom(m.x,1,m.z,4.4,10,0,true);shake=Math.max(shake,.8);
-   if(Math.hypot(P.x-m.x,P.z-m.z)<4.4)bossHitPlayer('Uderzenie UFO!');
+   if(Math.hypot(P.x-m.x,P.z-m.z)<4.4)duelHit(m,'Uderzenie UFO!');
    if(m.attack===3){m.state='wave';m.t=1.65;m.waveHit=false;}
    else nvExpose(m);
   }
@@ -6179,10 +6183,11 @@ function nevMother(dt,roundDt){
   const radius=4.4+10*(1-m.t/1.65);
   m.marker.scale.setScalar(radius);
   if(!m.waveHit&&Math.abs(d-radius*.935)<radius*.07+.38&&P.dash<=0){
-   bossHitPlayer('Fala UFO!');m.waveHit=true;
+   duelHit(m,'Fala UFO!');m.waveHit=true;
   }
   if(m.t<=0)nvExpose(m);
  }else if(m.state==='open'&&m.t<=0){m.state='hunt';m.t=1.8;}
+ if(duelLost)return;
  const open=m.state==='open';
  const y=open||m.state==='wave'?2.54:m.state==='dive'?2.4+5*THREE.MathUtils.smoothstep(m.t,0,.65):5.1+(reducedMotion.matches?0:Math.sin(clock*2)*.36);
  m.ship.position.set(m.x,m.ship.position.y+(y-m.ship.position.y)*Math.min(1,dt*6),m.z);
@@ -6200,6 +6205,7 @@ function nevMother(dt,roundDt){
    popup('−'+Math.ceil(damage),m.x,5,m.z,'red');thump();
   }
  }
+ shedPlates(m,m.hp>80?1:m.hp>40?2:3);
  $('bossName').textContent='UFO-MATKA · '+(open?'×2':'FAZA '+phase);
  $('bossTime').textContent=roundFree?'':Math.ceil(m.time)+' s';
  $('bossFill').style.width=m.hp/1.2+'%';$('bossFill').className=phase===3?'rage':'';
@@ -10372,7 +10378,38 @@ const wake=new THREE.Mesh(wakeGeo,new THREE.MeshBasicMaterial({side:THREE.Double
 wake.visible=false;wake.frustumCulled=false;scene.add(wake);
 const echo=bfxRing.clone();echo.material=bfxRing.material.clone();echo.material.color.setHex(0xffa722);echo.material.blending=THREE.NormalBlending;scene.add(echo);
 let wakeCount=0,heat=0,waveSize=1,burstDone=false;
+// Jedna pula złotych klocków. Animacja nie zasila fizyki gruzu ani punktacji.
+const maxBurst=new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshBasicMaterial({fog:false}),36);
+maxBurst.visible=false;maxBurst.frustumCulled=false;maxBurst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+const maxPose=new THREE.Object3D();
+for(let i=0;i<36;i++)maxBurst.setColorAt(i,new THREE.Color([0xffae19,0xfff2ae,0xff6724,0xffd64b][i%4]));
+scene.add(maxBurst);
+let maxAge=-1;
+function startMaxBurst(){
+ maxAge=reducedMotion.matches?-1:0;
+ maxBurst.count=quality===0?12:quality===1?24:36;
+ maxBurst.position.set(P.x,(P.y||0)+.18,P.z);
+ ring(523,.12,.32);
+}
+function updateMaxBurst(dt){
+ if(maxAge<0)return;
+ const prev=maxAge;maxAge+=dt;
+ if(maxAge>=1.15||state!=='play'||reducedMotion.matches){maxBurst.visible=false;maxAge=-1;return}
+ if(prev<.13&&maxAge>=.13)ring(659,.1,.32);
+ if(prev<.26&&maxAge>=.26)ring(1046,.11,.52);
+ maxBurst.visible=true;
+ for(let i=0;i<maxBurst.count;i++){
+  const t=Math.max(0,(maxAge-.06*(i%3))/(1.15-.06*(i%3)));
+  const angle=i*2.39996+.48*t,r=waveSize*(.72+(1-(1-t)**2)*(1.25+.35*(i%5)));
+  maxPose.position.set(Math.sin(angle)*r,waveSize*4*t*(1-t)*(1.05+.28*(i%6)),Math.cos(angle)*r);
+  maxPose.rotation.set(i+t*6,angle+t*5,t*8);
+  maxPose.scale.setScalar(waveSize*(.085+.023*(i%4))*Math.min(1,t*14,(1-t)*4));
+  maxPose.updateMatrix();maxBurst.setMatrixAt(i,maxPose.matrix);
+ }
+ maxBurst.instanceMatrix.needsUpdate=true;
+}
 function resetChargeVisuals(){
+ maxAge=-1;maxBurst.visible=false;
  wakeCount=heat=bfxStreakT=0;bfxSnortT=2;bfxWasDash=false;bfxRingT=-1;
  wake.visible=echo.visible=bfxRing.visible=bfxGlow.visible=false;
  for(const f of bfx)f.sp.visible=false;
@@ -10401,6 +10438,7 @@ function boarLevelFx(){
  bfxRing.position.set(P.x,.075,P.z);echo.position.copy(bfxRing.position);echo.visible=false;
 }
 function updBoarEffects(dt){
+ updateMaxBurst(dt);
  const quiet=reducedMotion.matches,dzik=mode==='dzik'&&state==='play'&&boar.visible;
  const dash=dzik&&P.dash>0,s=P.scale,x=Math.sin(P.dir),z=Math.cos(P.dir);
  const drag=Math.exp(-3.7*dt);
@@ -12175,7 +12213,7 @@ const roundThresholds=()=>mode==='tornado'?TORNADO_TH:TH;
 const roundLevelLimit=()=>roundThresholds().length;
 const destructionLevel=()=>mode==='tornado'?P.level*2:P.level;
 function growthTarget(){if(mode==='tornado')return 1+(TORNADO_SCALE_MAX-1)*Math.min(1,Math.max(0,xp/TORNADO_TH[1]));if(P.level>=6)return 3.5+Math.min(0.6,(xp-TH[5])/5000);const lo=TH[P.level-1],hi=TH[P.level],f=Math.max(0,Math.min(1,(xp-lo)/(hi-lo)));return 1+(P.level-1+f)*0.5;}
-function levelUp(){if(P.level>=roundLevelLimit())return;P.level++;haptic(60);boarLevelFx();if(mode==='tornado'){toast('Poziom 2 · maksymalny wir!');noise(0.4,1200,0.4,'highpass');return;}console.info('[Demolka] poziom '+P.level+' po '+Math.round(playT)+' s gry, xp '+xp);toast('Poziom '+P.level+'! Łatwiej: '+(UNLOCK_BY_MAP[mapId]||UNLOCK)[P.level]);noise(0.4,1200,0.4,'highpass');}
+function levelUp(){if(P.level>=roundLevelLimit())return;P.level++;haptic(60);boarLevelFx();if(mode==='dzik'&&P.level===6)startMaxBurst();if(mode==='tornado'){toast('Poziom 2 · maksymalny wir!');noise(0.4,1200,0.4,'highpass');return;}console.info('[Demolka] poziom '+P.level+' po '+Math.round(playT)+' s gry, xp '+xp);toast((P.level===6?'★ ':'')+'Poziom '+P.level+'! Łatwiej: '+(UNLOCK_BY_MAP[mapId]||UNLOCK)[P.level]);noise(0.4,1200,0.4,'highpass');}
 
 // ===== Skok dzika z Wielkiej Krokwi =====
 let jumpCd=0;const JPAD={x:37.5,z:-40},JTOP={x:31,y:KR.yTop*S+0.6,z:KR.zTop+0.5},JTAKE={x:31,y:KR.yTake*S+0.9,z:KR.zTake},JLAND={x:31.5,z:-8.5};
@@ -12265,12 +12303,12 @@ function updScatter(dt){if(scatterT<=0)return;scatterT-=dt;const T=2.3-scatterT,
  const s=Math.max(0.6,P.scale);for(let n=0;n<bits.count;n++){const q=bitPos(n,t);dum.position.set(q[0],q[1],q[2]);dum.rotation.set(t*9+n,t*7,0);dum.scale.setScalar(s);dum.updateMatrix();bits.setMatrixAt(n,dum.matrix);}
  bits.instanceMatrix.needsUpdate=true;if(scatterT<=0){bits.count=0;invulnT=2;ring(980,0.08,0.3);}}
 function updChase(dt){
- if(mapId==='magia'||mapId==='rejs'||mapId==='dino')return;
- if(state!=='play'){return;}
+ if(state!=='play'||mapId==='magia'||mapId==='rejs')return;
+ hitCd=Math.max(0,hitCd-dt);slowT=Math.max(0,slowT-dt);invulnT=Math.max(0,invulnT-dt);updScatter(dt);
+ if(mapId==='dino'||(mapId==='nevada'&&nev.mother))return;
  const power=destructionLevel();
  if(!chaseOn&&!chaseFled&&power>=3&&power<6)startChase();
  if(chaseOn&&power>=6&&!chaseFled){chaseFled=true;toast((CHASE_LOOK[mapId]||CHASE_LOOK.miasto).name+' UCIEKA Z MAPY!');}
- hitCd=Math.max(0,hitCd-dt);slowT=Math.max(0,slowT-dt);invulnT=Math.max(0,invulnT-dt);updScatter(dt);
  if(!chaseOn)return;
  // Po rozbiciu gracza pościg odjeżdża na ok. 12 s, potem wraca.
  const away=chaseFled||chaseBreak>0;
@@ -13573,9 +13611,65 @@ const asteroid=new THREE.Group();{
  const glow=new THREE.Mesh(new THREE.SphereGeometry(10,16,12),new THREE.MeshBasicMaterial({color:0xff8a30,transparent:true,opacity:.35,depthWrite:false,toneMapped:false}));asteroid.add(glow);
  for(let k=1;k<7;k++){const t=new THREE.Mesh(new THREE.SphereGeometry(8-k*.9,10,8),new THREE.MeshBasicMaterial({color:k<3?0xffc060:0xff5a20,transparent:true,opacity:.5-k*.06,depthWrite:false,toneMapped:false}));t.position.set(-k*5,k*4.5,-k*6);asteroid.add(t);}
  asteroid.visible=false;scene.add(asteroid);}
+// Odczepiane płyty są współdzielone między próbami, po jednym meshu na fazę.
+function bossPlates(root,ship){
+ return [0,1].map(stage=>{
+  const blocks=[];
+  if(ship){
+   for(let i=0;i<16;i++){
+    const a=i*Math.PI/8,r=stage?2.45:4.22;
+    blocks.push([Math.sin(a)*r,stage?1.18:.63,Math.cos(a)*r,stage?1.04:1.55,.52,.78,
+     i%3?(stage?0x45ebd2:0xbad3eb):0xf8a03a,a]);
+   }
+  }else{
+   for(let i=-3;i<=3;i++)for(const side of [-1,1]){
+    const h=1-Math.abs(i)*.08;
+    blocks.push([side*(stage?.34:1.47*h),stage?1.8*h:.76,i*.51,.64,stage?.92:.78,.49,
+     stage?(i%2?0xf9bd50:0xe98726):(i%2?0x9eca44:0x467c32),0]);
+   }
+  }
+  const mesh=cityModel('armor:'+ship+':'+stage,p=>{
+   for(const [x,y,z,w,h,d,c,a] of blocks)p(x,y,z,w,h,d,c,0,a);
+  });
+  root.add(mesh);return {mesh,blocks,ship};
+ });
+}
+function shedPlates(b,phase){
+ for(let i=0;i<phase-1;i++){
+  const {mesh,blocks,ship}=b.plates[i];
+  if(!mesh.visible)continue;
+  mesh.visible=false;mesh.updateWorldMatrix(true,false);
+  const v=new THREE.Vector3();
+  if(!reducedMotion.matches)for(const [x,y,z,,,,c] of blocks){
+   v.set(x,y,z).applyMatrix4(mesh.matrixWorld);
+   const dx=v.x-b.x,dz=v.z-b.z,k=8/Math.max(.5,Math.hypot(dx,dz));
+   spawnRaw(v.x,v.y,v.z,c,ship?METAL:PLASTER,dx*k,4+Math.random()*4,dz*k);
+  }
+  thump();haptic(100);
+ }
+}
+let duelLost=false;
+function beginDuel(b){
+ b.lives=5;hitsTaken=0;hitCd=0;
+ for(const p of b.plates)p.mesh.visible=true;
+ showBoss(true);drawHearts(b);
+}
+function drawHearts(b){
+ const el=$('duelHearts');el.hidden=false;el.textContent='♥'.repeat(b.lives)+'♡'.repeat(5-b.lives);
+}
+function duelHit(b,msg){
+ if(!b.lives||invulnT>0||hitCd>0||scatterT>0)return false;
+ hitCd=1.35;combo=0;b.lives--;drawHearts(b);
+ haptic(120);thump();shake=Math.max(shake,.55);
+ if(!b.lives){
+  duelLost=true;P.dash=P.spd=0;timeLeft=finishT=0;
+  toast(window.GAME_LANG==='en'?'Defeat!':'Porażka!');
+ }else if(msg)toast(msg);
+ return true;
+}
 const bossBar=document.createElement('div');bossBar.id='bossBar';bossBar.className='hide';
-bossBar.innerHTML='<div class="boss-top"><b id="bossName">T-REX</b><span id="bossTime"></span></div><div class="boss-track"><i id="bossFill"></i></div>';document.getElementById('lvlwrap').append(bossBar);
-function showBoss(on){bossBar.classList.toggle('hide',!on);document.getElementById('hud').classList.toggle('boss',on);}
+bossBar.innerHTML='<div class="boss-top"><b id="bossName">T-REX</b><span id="bossTime"></span></div><div class="boss-track"><i id="bossFill"></i></div><div id="duelHearts" hidden></div>';document.getElementById('lvlwrap').append(bossBar);
+function showBoss(on){if(!on)$('duelHearts').hidden=true;bossBar.classList.toggle('hide',!on);document.getElementById('hud').classList.toggle('boss',on);}
 function dnCaps(){return quality>=2?{raptor:4,trike:2,brachio:2,stego:2,ptera:2}:quality===1?{raptor:3,trike:2,brachio:2,stego:2,ptera:1}:{raptor:3,trike:2,brachio:1,stego:1,ptera:1};}
 function dnGet(sp){let d=dino.pool.find(d=>d.sp===sp&&!d.on);if(!d){d=dnBuild(sp);dino.pool.push(d);}return d;}
 function dnSpawn(sp,x,z,dir){
@@ -13604,6 +13698,10 @@ function dnSay(msg,t=2.5){if(clock<dino.msgT)return;dino.msgT=clock+t;toast(msg)
 function dnHitPlayer(fx,fz,knock,slow,msg){
  if(invulnT>0||hitCd>0||scatterT>0||pomp.suck)return false;
  const dx=P.x-fx,dz=P.z-fz,l=Math.hypot(dx,dz)||1;
+ if(dino.fight){
+  if(!duelHit(dino.rex,msg))return false;
+  dino.kx=dx/l*knock*4;dino.kz=dz/l*knock*4;P.spd=0;return true;
+ }
  hitCd=1.1;slowT=Math.max(slowT,slow);dino.kx=dx/l*knock*4;dino.kz=dz/l*knock*4;P.spd=0;combo=0;
  shake=Math.max(shake,.4+knock*.12);haptic(90+knock*15);noise(.3,700,.25,'bandpass');thump();
  // Dzik rozsypuje się po 5 trafieniach (dinozaury i T-Rex liczą się razem), potem składa się z powrotem.
@@ -13644,11 +13742,19 @@ function dnStage(){
  else s=6;
  return Math.min(6,s);
 }
+// Przesuń zwierzę od gracza, bez zmieniania kierunku sterowania.
+function separateDino(d,radius){
+ const x=d.x-P.x,z=d.z-P.z,len=Math.hypot(x,z);
+ if(len>=radius)return;
+ const nx=len>0?x/len:Math.cos(P.dir),nz=len>0?z/len:-Math.sin(P.dir);
+ const push=radius-len;
+ d.x+=nx*push;d.z+=nz*push;
+}
 function dnPlayerHitsDino(d,dist,R){
  if(dist>R||d.dead||scatterT>0)return false;
  const dx=d.x-P.x,dz=d.z-P.z,l=Math.hypot(dx,dz)||1;
  if(mode==='tornado'){if(d.sp==='raptor'||d.sp==='ptera'||P.dash>0){dnDamage(d,d.sp==='brachio'?1:2,dx/l*6,dz/l*6);return true;}if(Math.random()<.04)dnDamage(d,1,dx/l*3,dz/l*3);return false;}
- if(P.dash>0||P.level>=5&&d.sp==='raptor'){dnDamage(d,1+(P.level>=4?1:0),dx/l*9,dz/l*9);P.spd*=.6;score+=100;return true;}
+ if(P.dash>0||P.level>=5&&d.sp==='raptor'){if(d.hitT>0)return true;dnDamage(d,1+(P.level>=4?1:0),dx/l*9,dz/l*9);P.spd*=.6;score+=100;return true;}
  return false;
 }
 function updDinos(dt){
@@ -13699,10 +13805,11 @@ function updDinos(dt){
    const wet=d.sp!=='ptera'&&dinoWet(d.x,d.z)?.6:1;d.x+=Math.sin(d.dir)*d.spd*dt*wet;d.z+=Math.cos(d.dir)*d.spd*dt*wet;}
   if(!d.flee){d.x=Math.max(-59,Math.min(59,d.x));d.z=Math.max(-59,Math.min(59,d.z));}
   // Kontakt z graczem poza atakami: szarża dzika / wir rani.
-  if(d.sp!=='ptera'&&dist<R0+d.r*.8){
-   if(dnPlayerHitsDino(d,dist,R0+d.r*.8)){}
-   else if(!d.flee){const l=dist||1,push=(R0+d.r*.8-dist);P.x-=dx/l*push*.5;P.z-=dz/l*push*.5;}}
-  else if(d.sp==='ptera'&&d.y<3.5&&dist<R0+1.2)dnPlayerHitsDino(d,dist,R0+1.2);
+  if(d.sp!=='ptera'){
+   const radius=R0+d.r*.8,nowDist=Math.hypot(P.x-d.x,P.z-d.z);
+   if(nowDist<radius&&!dnPlayerHitsDino(d,nowDist,radius)&&!d.flee&&scatterT<=0)
+    separateDino(d,d.sp==='raptor'?R0+.48:radius);
+  }else if(d.y<3.5&&dist<R0+1.2)dnPlayerHitsDino(d,dist,R0+1.2);
   // Niszczenie otoczenia.
   d.smashT-=dt;if(d.smashT<=0&&d.spd>1){d.smashT=.12;const fx=Math.sin(d.dir),fz=Math.cos(d.dir),q=quality?1:.6;
    if(d.sp==='trike'&&(d.st==='charge'||d.panic>0))dnSmash(d.x+fx*2,d.z+fz*2,1.7,2.6,9,Math.round(30*q));
@@ -13739,7 +13846,8 @@ function rexStart(){
  for(const p of Object.values(r.P))p.rotation.set(0,0,0);r.g.rotation.set(0,0,0);r.g.position.y=0;r.P.body.position.y=4.3;r.mat.emissive.setHex(0);
  const sx=Math.max(-50,Math.min(50,P.x+(Math.random()-.5)*30)),sz=-62;
  Object.assign(r,{on:true,x:sx,z:sz,y:0,dir:Math.atan2(P.x-sx,P.z-sz),spd:0,hp:DINO_HP.rex,st:'enter',t:4,ph:0,hitT:0,flash:0,cd:2,stun:0,kx:0,kz:0,fall:0,dmgAcc:0,rage:0,burst:0,smashT:0,dec:null});
- r.g.visible=true;r.g.position.set(sx,0,sz);r.g.rotation.y=r.dir;dino.rex=r;dino.fight=true;dino.bossT=90;showBoss(true);
+ r.g.visible=true;r.g.position.set(sx,0,sz);r.g.rotation.y=r.dir;dino.rex=r;dino.fight=true;dino.bossT=90;
+ r.plates??=bossPlates(r.P.body,false);beginDuel(r);
  dinoRoar(true);shake=Math.max(shake,1.2);haptic(260);toast('T-REX! Pokonaj go · uważaj na sygnały przed atakiem');
  if(!roundFree&&!NET.on){const bi=MISSIONS.findIndex(m=>m.trex);if(bi>mi){mDone+=bi-mi;mi=bi;showMission();}}
  for(const d of dino.list)if(d.sp!=='brachio'){d.flee=true;}
@@ -13807,6 +13915,7 @@ function rexUpdate(dt){
  if(r.st!=='stompWind')r.P.body.rotation.z=.049*s*mv;
  if(r.st==='chase'||r.st==='enter'){r.P.tail1.rotation.y=Math.sin(r.ph*.5)*.12;r.P.tail2.rotation.y=Math.sin(r.ph*.5-.6)*.15;r.P.tail3.rotation.y=Math.sin(r.ph*.5-1.2)*.2;r.P.head.rotation.x=Math.sin(clock*1.7)*.08;r.P.head.rotation.y=Math.sin(clock*.9)*.15;r.P.jaw.rotation.x=r.st==='enter'?.28+.35*Math.abs(Math.sin(r.t*2)):.13+Math.max(0,Math.sin(clock*2.3))*.25;}
  if(Math.random()<dt*mv*1.8){shake=Math.max(shake,.22);}
+ if(duelLost)return;
  // Obrażenia od gracza.
  const contact=dist<3.4+P.scale*.6||Math.hypot(P.x-hx,P.z-hz)<2.2+P.scale*.5;
  if(contact&&scatterT<=0&&!pomp.suck){
@@ -13814,13 +13923,13 @@ function rexUpdate(dt){
   if(mode==='tornado'){r.dmgAcc+=dt*(P.dash>0?7:2)*(1+Math.min(.8,carried/250))*mult;if(r.dmgAcc>=2){dmg=r.dmgAcc;r.dmgAcc=0;}}
   else if(P.dash>0&&r.hitT<=0){dmg=(4+P.level*.4)*mult;r.hitT=1;P.spd*=.3;const l=dist||1;dino.kx=dx/l*10;dino.kz=dz/l*10;}
   if(dmg>0){r.hp=Math.max(0,r.hp-dmg);r.flash=.25;popup('-'+Math.round(dmg)+(mult>1?' x2!':''),r.x,8.5,r.z,'red');dnBurst(r,8);thump();haptic(80);shake=Math.max(shake,.5);
-   score+=Math.round(dmg*60);if(r.hp<=0)rexDie();}
+   score+=Math.round(dmg*60);shedPlates(r,rexPhase(r));if(r.hp<=0)rexDie();}
   else if(mode==='dzik'&&P.dash<=0){const l=dist||1;if(dist<3.4+P.scale*.6){P.x=r.x+dx/l*(3.4+P.scale*.6);P.z=r.z+dz/l*(3.4+P.scale*.6);}if(clock>dino.msgT&&r.st!=='stun')dnSay('Szarżą zadasz obrażenia T-Rexowi',3);}
  }
  // Faza 3: szał i erupcja wulkanu.
  if(ph===3&&!r.rage){r.rage=1;dinoRoar(true);toast('T-REX WPADA W SZAŁ! Wulkan wybucha!');shake=Math.max(shake,1.4);}
 }
-function rexDie(){const r=dino.rex;r.st='fall';r.t=0;r.burst=0;dnStars.visible=false;for(const k of dino.decals)k.visible=false;
+function rexDie(){$('duelHearts').hidden=true;const r=dino.rex;r.st='fall';r.t=0;r.burst=0;dnStars.visible=false;for(const k of dino.decals)k.visible=false;
  destroyedBy['T-Rex']=1;dino.won=true;dino.fight=false;const g=20000;score+=g;popup('T-REX POKONANY! +'+g,r.x,9,r.z,'red');dinoRoar(true);hitStop=.12;slowMotion=.8;toast('T-REX POKONANY!');earnGrowth(200);}
 function dinoAsteroid(){
  // Portal w odległości ok. 20 j. od gracza, w stronę środka mapy.
@@ -13870,7 +13979,7 @@ function updDino(dt){
  if(dino.stage>=5&&!dino.won){dino.tremorT-=dt;if(dino.tremorT<=0){dino.tremorT=2.2+Math.random()*1.5;shake=Math.max(shake,.7);thump();if(!dino.rex&&Math.random()<.5)dinoRoar(true);}}
  updDinos(dt);rexUpdate(dt);updDinoBombs(dt);updAsteroid(dt);
  // Odrębny czas na pokonanie bossa: zegar rundy stoi, liczy się czas walki.
- if(dino.fight&&!dino.won){if(!roundFree){timeLeft+=dt;dino.bossT-=dt;if(dino.bossT<=0){toast('Czas minął! T-Rex wygrał');timeLeft=0;}}}
+ if(dino.fight&&!dino.won){if(!roundFree){timeLeft+=dt;dino.bossT-=dt;if(dino.bossT<=0){duelLost=true;toast('Czas minął! T-Rex wygrał');timeLeft=0;}}}
  const rex=dino.rex;
  dino.ash=rex&&!dino.won&&rexPhase(rex)===3?Math.min(.8,dino.ash+dt*.3):Math.max(0,dino.ash-dt*.2);
  dinoSmoke(Math.max(dino.ash*1.2,dino.stage>=5?.35:0,dino.ast?1:0));
@@ -14095,6 +14204,21 @@ function treeBonus(character){
  for(const u of upgrades)if(u.char===character)for(let n=0;n<(wallet.levels[u.id]||0);n++)for(const k in u.nodes[n])if(k!=='t')r[k]+=u.nodes[n][k];
  return r;
 }
+// Wspólna garderoba. Cały rozdział musi być zaliczony jedną postacią.
+const chapterHats=[
+ {id:'helmet',region:'polska',final:'warszawa',chapter:'I',pl:'Kask',en:'Hard hat'},
+ {id:'sailor',region:'swiat',final:'nevada',chapter:'II',pl:'Kapitan',en:'Captain'},
+ {id:'royal',region:'czas',final:'dino',chapter:'III',pl:'Korona',en:'Crown'}
+];
+function earnedHats(){
+ const saves=[loadStars('dzik'),loadStars('tornado')];
+ return chapterHats.filter(h=>{
+  const maps=regionMaps(h.region);
+  return maps.length&&saves.some(st=>maps.every(id=>st[id]>=(id===h.final?3:1)));
+ });
+}
+function canWear(id){return id==='none'||earnedHats().some(h=>h.id===id)}
+function hatName(h){return window.GAME_LANG==='en'?h.en:h.pl}
 let wallet={coins:0,econ:ECON_VERSION,levels:Object.fromEntries(upgrades.map(({id})=>[id,0])),ownedCoats:[],boarCoat:defaultCoat,stormSkin:"storm",hat:"none"};
 let walletStorage=true,purchasePending=false;
 const ownsCoat=id=>id===defaultCoat||id==='storm'||wallet.ownedCoats.includes(id);
@@ -14120,7 +14244,7 @@ function readWallet(){
    ?[...boarCoats.slice(1),...stormSkins.slice(1)].map(coat=>coat.id).filter(id=>saved.ownedCoats.includes(id))
    :[];
   wallet.boarCoat=boarCoats.some(c=>c.id===saved?.boarCoat)&&ownsCoat(saved.boarCoat)?saved.boarCoat:defaultCoat;
-  wallet.hat=["helmet","royal","sailor"].includes(saved?.hat)?saved.hat:"none";
+  wallet.hat=canWear(saved?.hat)?saved.hat:"none";
   wallet.stormSkin=stormSkins.some(c=>c.id===saved?.stormSkin)&&ownsCoat(saved.stormSkin)?saved.stormSkin:'storm';
  }catch(e){}
 }
@@ -14854,14 +14978,22 @@ const hatChoice=$('hatChoice');
 hatChoice.onchange=async()=>{
  if(purchasePending||stormTabActive)return;
  const hat=hatChoice.value;
+ if(!canWear(hat)){renderShop();return}
  purchasePending=true;renderShop();
- await updateWallet(()=>{wallet.hat=hat;return true});
+ await updateWallet(()=>{if(!canWear(hat))return false;wallet.hat=hat;return true});
  purchasePending=false;
  dressBoar(boar,wallet.hat);
  homeDirty=true;renderShop();redrawGarage();
  shopStatus.textContent=walletStorage?'Zastosowano wybór':'Wybór działa tylko w tej sesji';
 };
 function renderShop(){
+ const earned=earnedHats(),en=window.GAME_LANG==='en';
+ for(const option of hatChoice.options){
+  const h=chapterHats.find(item=>item.id===option.value);
+  if(!h){option.textContent=en?'No accessory':'Bez dodatku';continue}
+  option.disabled=!earned.includes(h);
+  option.textContent=hatName(h)+(option.disabled?' 🔒 '+(en?'Chapter ':'Rozdział ')+h.chapter+' · '+MAPS[h.final].name+' 3★':'');
+ }
  hatChoice.disabled=purchasePending;hatChoice.value=wallet.hat;
  $('shopCoins').textContent=fmt(wallet.coins);
  $('stormTab').disabled=$('closeShop').disabled=shopUpgradesTab.disabled=shopCoatsTab.disabled=purchasePending;
@@ -15441,6 +15573,7 @@ function hideRoundUi(){if(typeof ashTint!=='undefined')ashTint.style.opacity='0'
 
 let roundFree=false;
 function startGame(m,free=false){
+ duelLost=false;
  clearLinerFilm();
  activateAudio();stopInput();
  readWallet();
@@ -15493,7 +15626,7 @@ function endGame(){coachHide();if(coach.on&&coach.step>=3)coach.on=false;
  state='end';stopInput();syncAudio();syncGameplay();
  hideRoundUi();showBoss(false);
  let outro='',awardCoins=0,rewardId=null;
- if(!roundFree&&!NET.on){
+ if(!duelLost&&!roundFree&&!NET.on){
   if(boss.won&&mapId==='warszawa')outro=mode==='tornado'?'outro_t':'outro';
   if(MISSIONS.length&&mDone>=MISSIONS.length){
    if(mapId==='nevada')outro=mode==='tornado'?'ufo_t':'ufo';
@@ -15502,7 +15635,7 @@ function endGame(){coachHide();if(coach.on&&coach.step>=3)coach.on=false;
  }
  updateMapRewards(true);
  const pc=demoPct();
- $('rank').textContent=damageRank(pc);
+ $('rank').textContent=duelLost?(window.GAME_LANG==='en'?'Defeat':'Porażka'):damageRank(pc);
  const roundScore=Math.round(score);
  const coins=roundFree?0:Math.round(score/1000*(1+roundUpgrades.coins))+rewardCoins;
  $('damageBonus').hidden=roundFree||NET.on;
@@ -15513,11 +15646,19 @@ function endGame(){coachHide();if(coach.on&&coach.step>=3)coach.on=false;
  }).then(()=>{if(shopDialog.open)renderShop();});
  const newScore=!roundFree&&!NET.on&&saveRoundRecords(roundScore).newScore;
  mapReward(null);
+ const hatBanner=$('hatReward');hatBanner.hidden=true;
  if(roundFree||NET.on){$('eRecord').textContent='–';$('eTop').textContent=NET.race?'Wyścig online':NET.on?'Pojedynek online':'Przejazd swobodny';$('eStars').textContent='';}
  else{$('eRecord').textContent=fmt(saveMapBest(mapId,roundScore,mode))+' zł';submitTop(mapId,roundScore,mode);}
  $('eMissionsLab').textContent=roundFree||isDemo()||NET.race?'Zniszczono':'Misje';$('eMissions').textContent=roundFree||isDemo()||NET.race?demoPct()+'%':mDone+'/'+MISSIONS.length;
  if(!roundFree&&!NET.on){const st=loadStars(mode),got=roundStars(),before=st[mapId]||0,lockedBefore=CAMPAIGN_MAPS.filter(id=>!mapUnlocked(id,mode));
-  if(got>before){st[mapId]=got;saveStars(st,mode);
+  if(got>before){
+   const prior=earnedHats();
+   st[mapId]=got;saveStars(st,mode);
+   const reward=earnedHats().find(h=>!prior.includes(h));
+   if(reward){
+    hatBanner.textContent=(window.GAME_LANG==='en'?'★ Boar accessory unlocked · ':'★ Dodatek dzika odblokowany · ')+hatName(reward);
+    hatBanner.hidden=false;
+   }
    // Monety za nowe gwiazdki (+50 za każdą) i za pierwsze przejście mapy (+200).
    const starCoins=(got-before)*50+(before===0?200:0);
    awardCoins=starCoins;
@@ -15579,6 +15720,9 @@ function reportCamera(r){
 }
 function startReport(pc,scoreValue,coins,outro,rewardId){
  const end=$('end'),card=end.querySelector('.card'),skip=$('skipReport');
+ const title=$('reportTitle'),en=window.GAME_LANG==='en';
+ title.replaceChildren(duelLost?(mapId==='dino'?'T-Rex':'UFO'):'Demolka',document.createElement('br'),
+  duelLost?(en?'wins!':'wygrywa!'):(en?'complete!':'zakończona!'));
  const totals=wreckTotals();
  if(mapId==='nevada'&&nev.phase==='moon'&&nev.earthReport)totals.forEach((v,i)=>totals[i]+=nev.earthReport[i]);
  const extent=Math.max(45,Math.min(108,worldHalf()));
@@ -15589,6 +15733,7 @@ function startReport(pc,scoreValue,coins,outro,rewardId){
  awards.forEach((el,i)=>cues.push([3130+i*210,el,[523,659,784][i]]));
  if(!$('newRecord').classList.contains('hide'))cues.push([3750,$('newRecord'),988]);
  if(rewardId)cues.push([3910,$('mapReward'),1175]);
+ if(!$('hatReward').hidden)cues.push([4070,$('hatReward'),1397]);
  card.classList.remove('shattered');
  for(const [,el] of cues)if(el){el.classList.remove('stamp');el.style.visibility='hidden'}
  reportRun={rewardId,pc,scoreValue,coins,outro,totals,cues,index:0,age:0,start:performance.now(),
@@ -15613,7 +15758,7 @@ function tickReport(now,finish=false){
    mapReward(r.rewardId);
    if(age>=4500)el.classList.remove('celebrate');
   }
-  if(at===2900&&pc>=95){card.classList.add('shattered');if(age<3100&&Element.prototype.animate)reportBurst()}
+  if(at===2900&&!duelLost&&pc>=95){card.classList.add('shattered');if(age<3100&&Element.prototype.animate)reportBurst()}
   if(age<at+180){if(el)el.classList.add('stamp');reportSound(note)}
  }
  if(age<1500)return;
@@ -16209,7 +16354,7 @@ function frame(now){requestAnimationFrame(frame);fpsTick(now);
  else if(slowMotion>0)dt*=1-0.65*Math.min(1,slowMotion/0.14);
  slowMotion=Math.max(0,slowMotion-Math.min(elapsed,0.25));clock+=dt;
  // Uderzenia dalej ustawiają 2,5 s. Magnes daje dodatkowy czas przed wyzerowaniem combo.
- if(state==='play'){if(!roundFree)timeLeft-=roundDt;comboT-=roundDt;if(comboT<=-roundUpgrades.combo)combo=0;updPlayer(cine>0?dt:roundDt);if(mapId==='rejs')linerMotion(dt);if(mapId==='rzym')updPompeii(dt);if(mapId==='dino')updDino(dt);if(mapId==='nevada')updNevada(dt,roundDt);if(mapId==='magia')updateMagic(roundDt);if(mapId==='chiny')updateChina(roundDt);releaseGrowth(roundDt);playT+=roundDt;cine=Math.max(0,cine-realDt);while(P.level<roundLevelLimit()&&xp>=roundThresholds()[P.level])levelUp();if(!roundFree&&finishT>0){finishT-=realDt;if(finishT<=0&&state==='play'){{const sec=Math.max(0,Math.round(timeLeft));timeBonus=Math.round(score*Math.min(0.6,sec*0.01))+sec*500;}score+=timeBonus;timeLeft=0;}}if(!roundFree&&timeLeft<=0)endGame();}
+ if(state==='play'){if(!roundFree)timeLeft-=roundDt;comboT-=roundDt;if(comboT<=-roundUpgrades.combo)combo=0;updPlayer(cine>0?dt:roundDt);if(mapId==='rejs')linerMotion(dt);if(mapId==='rzym')updPompeii(dt);if(mapId==='dino')updDino(dt);if(mapId==='nevada')updNevada(dt,roundDt);if(mapId==='magia')updateMagic(roundDt);if(mapId==='chiny')updateChina(roundDt);releaseGrowth(roundDt);playT+=roundDt;cine=Math.max(0,cine-realDt);while(P.level<roundLevelLimit()&&xp>=roundThresholds()[P.level])levelUp();if(!roundFree&&finishT>0){finishT-=realDt;if(finishT<=0&&state==='play'){{const sec=Math.max(0,Math.round(timeLeft));timeBonus=Math.round(score*Math.min(0.6,sec*0.01))+sec*500;}score+=timeBonus;timeLeft=0;}}if(duelLost||(!roundFree&&timeLeft<=0))endGame();}
  for(let n=collapseQ.length-1;n>=0;n--){const q=collapseQ[n];if(q[1]<=clock){const i=q[0];collapseQ.splice(n,1);if(alive[i])breakV(i,(Math.random()-0.5)*2,-0.5-Math.random(),(Math.random()-0.5)*2);}}
  processDirty();
  updChunks(dt);
