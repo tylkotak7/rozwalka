@@ -2512,6 +2512,33 @@ const groundEgypt=new THREE.Group();groundEgypt.visible=false;scene.add(groundEg
  plane(26,25,28,-44,0xd9b47f,.007,'stone');
  plane(41,6,3,-23,0xd2ab77,.006,'stone');
  groundTarget=previous;
+ // Kamienne intarsje i dywany bazaru, jedna partia bez kolizji.
+ {
+  const rows=[],line=(...r)=>rows.push(r),blue=0x21777b,gold=0xf5bd50,ivory=0xffe6ae;
+  for(const s of [-1,1]){
+   line(-16+2.42*s,-21,.27,7,blue);
+   line(-16+2.12*s,-21,.23,7,gold);
+   line(-25+1.79*s,2.7,.18,7.9,blue);
+   line(11+3.68*s,-15,.21,61,0x95623c);
+   for(let j=0;j<20;j++)line(11+3.31*s,13-j*3,.41,.41,ivory,.785);
+   for(let j=0;j<9;j++)line(-16+s*2.83,-18-j*.61,.39,.39,ivory,.785);
+  }
+  for(const [x,z,r] of [[-16,-20,1.52],[-25,2,1.3],[11,12,2.72],[29,-33,3.8]]){
+   for(let i=0;i<24;i++){
+    const a=i*Math.PI/12,u=r*Math.cos(a),v=r*Math.sin(a);
+    line(x+u,z+v,r*.19,r*.25,i%2?blue:ivory,-a);
+    if(i%3===0)line(x+.55*u,z+.55*v,r*.49,r*.16,gold,-a);
+   }
+   line(x,z,r*.38,r*.38,blue,.785);
+  }
+  for(const [x,z] of [[-38.25,35],[-26.25,34],[-15.25,38],[1.75,32],[17.75,24],[30.75,39],[49.75,44],[5.75,1]]){
+   for(let i=-5;i<=5;i++)line(x+i*.31,z,.31,1.85,[0xad3925,ivory,blue,0xa53723,0xa53723,gold][Math.abs(i)]);
+   for(let j=-5;j<=5;j++)for(const s of [-1,1])line(x+j*.31,z+s,.12,.17,ivory);
+  }
+ const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshLambertMaterial(),rows.length),pose=new THREE.Object3D();
+ rows.forEach(([x,z,w,d,c,a=0],i)=>{pose.position.set(x,.023,z);pose.scale.set(w,.009,d);pose.rotation.y=a;pose.updateMatrix();mesh.setMatrixAt(i,pose.matrix);mesh.setColorAt(i,new THREE.Color(c));});
+ mesh.receiveShadow=true;groundEgypt.add(mesh);
+}
  // Dalekie sylwetki piramid pozostają poza obszarem ruchu.
  const ranges=[[-75,-83,32,14],[42,-82,26,12],[89,-87,38,16],[-98,-99,48,20]];
  const dunes=[[-78,10,26,10],[78,19,32,12],[-82,39,42,18],[86,-10,38,15],[16,75,38,13]];
@@ -3907,10 +3934,85 @@ function buildSea(){
  {const p=freeSpot(-30,24,30,12,7.5,1.2)||freeSpot(-44,40,12,30,7.5,1);if(p)placZabaw(p[0],p[1]);}
 }
 const EGYPT_PYRAMID={x:-32,z:-55,width:64,height:32};
-const EGYPT_MATERIAL=[0xdaa367,0xe3ae71,0xe9b77d,0xe6b883,0xd29b60];
+const EGYPT_MATERIAL=[0xdca968,0xefc68d,0xedd19e,0xe6bb83,0xd7a268];
 function egyptRock(i,j,k){
  const block=Math.floor((i+k+2*(j%2))/3);
  return paint(EGYPT_MATERIAL[(block*7+j*3)%EGYPT_MATERIAL.length],BRICK);
+}
+
+function egyptTrim(o){
+ const n=o.name;
+ if(!['Sfinks','Wielka Piramida','Brama Sfinksa','Obelisk','Dom z gliny','Złoty Dzik'].includes(n))return;
+ const gold=0xffbc36,blue=0x106579,dark=0x241933,red=0xc53821,ivory=0xffedb5;
+ const grid=new Map();
+ for(const i of o.ids)grid.set(fieldIndex(vx[i],vz[i])+Math.floor(vy[i]*2)*1048576,i);
+ function at(x,y,z,draw){
+  let id;
+  for(const [a,b] of [[0,0],[.5,0],[-.5,0],[0,.5],[0,-.5]]){
+   id=grid.get(fieldIndex(x+a,z+b)+Math.floor(y*2)*1048576);
+   if(id!==undefined)break;
+  }
+  if(id===undefined)return;
+  const start=roofFixtures.count;
+  draw((u,v,w,W,H,D,col,angle=0,roll=0)=>streetPart(roofFixtures,x+u,y+v,z+w,W,H,D,angle,col,roll));
+  if(roofFixtures.count>start)roofSupports.push({id,start,end:roofFixtures.count});
+ }
+ const x=(o.x0+o.x1)/2,z=o.z1-.25;
+ function sun(p){
+  p(0,0,.4,.86,.86,.22,gold,0,.785);
+  p(0,0,.54,.56,.56,.15,red,0,.785);
+ }
+ if(n==='Sfinks'){
+  for(const s of [-1,1]){
+   at(-25+s*1.25,9.25,-4.75,p=>{
+    p(s*.25,0,.31,1.56,.55,.18,dark);p(s*.25,.04,.42,1.05,.34,.1,ivory);
+    p(s*.16,.04,.5,.37,.39,.1,dark);p(s*.16,.63,.36,1.55,.21,.23,dark,0,s*.16);
+    p(s*1.18,.13,.35,.64,.16,.17,dark,0,s*.39);
+   });
+   for(let j=0;j<8;j++)at(-25+s*(j<3?4.25:j<6?3.75:3.25),6.25+j*.5,-5.25,p=>p(0,0,.33,1.04,.45,.26,j%2?gold:blue));
+   for(let j=0;j<3;j++)at(-25+s*(3.25+j),.75,-1.25,p=>p(0,0,.3,.81,1.35,.44,0xeab778));
+  }
+  at(-25.25,10.75,-4.75,p=>sun((u,...a)=>p(u+.25,...a)));
+  for(const s of [-1,1])at(-25+s*.25,7.25,-4.75,p=>p(0,0,.34,.53,.27,.25,0x793624));
+ }else if(n==='Wielka Piramida'){
+  for(let j=0;j<10;j++)for(const s of [-1,1])for(let i=0;i<3;i++)
+   at(-16+s*(2.75+i*.5),j*.5+.25,-23.25-j*.5,p=>p(0,0,.32,.49,.5,.28,i===1?blue:gold));
+  for(let i=-9;i<9;i++)at(-15.75+i*.5,4.75,-27.75,p=>p(0,0,.52,.5,.72,.72,i%3?blue:gold));
+  for(let j=0;j<6;j++)for(let i=-6+j;i<6-j;i++)
+   at(-15.75+i*.5,5.25+j*.5,-28.25-j*.5,p=>p(0,0,.31,.51,.5,.23,i===-6+j||i===5-j?gold:blue));
+  at(-15.75,6.25,-29.25,sun);
+ }else if(n==='Brama Sfinksa'||n==='Obelisk'){
+  const gate=n==='Brama Sfinksa';
+  if(gate)at(-25.25,5.25,5.75,sun);
+  for(const s of gate?[-1,1]:[0]){
+   for(let j=0;j<6;j++)at(x+s*3+.25,1.25+j*.5,z-(gate?0:.5),p=>{
+    p(-.25,0,.31,.88,.51,.16,blue);
+    p(-.25,0,.43,.48,.12,.1,gold,0,j%2?.75:-.75);
+    p(-.25,.17,.43,.59,.07,.1,ivory);
+   });
+  }
+ }else if(n==='Dom z gliny'){
+  for(const s of [-1,1]){
+   for(let j=0;j<3;j++)at(x+s*2.25,2.25+j*.5,z,p=>{
+    p(0,0,.31,1.15,.5,.11,blue);p(0,0,.4,.49,.46,.12,dark);
+    p(0,0,.48,1.23,.1,.13,ivory);
+   });
+   for(let j=0;j<5;j++)at(x+s*1.25,.25+j*.5,z,p=>p(0,0,.35,.49,.5,.32,j%2?blue:0x168f94));
+   for(let j=0;j<6;j++)at(x+s*(j*.5+.25),4.75,z,p=>p(0,0,.37,.48,.39,.3,j%2?blue:ivory));
+   for(let i=0;i<3;i++)at(x+s*(i*.5+.25),2.75,z,p=>{
+    p(0,0,.8,.5,.18,1.68,i%2?ivory:red);p(0,-.17,1.59,.48,.37,.14,i%2?ivory:red);
+   });
+  }
+ }else{
+  for(const s of [-1,1]){
+   at(29+s*2.25,12.25,-38.25,p=>{
+    p(.25*s,.25,.32,1.32,1.05,.26,dark);p(.25*s,.25,.5,.53,.58,.16,red);
+    p(.25*s,1.02,.47,2,.42,.3,0x90420d,0,s*.28);
+   });
+   at(29+s*1.25,9.25,-36.25,p=>p(-s*.23,.25,.29,.85,1.05,.16,dark));
+   for(let j=0;j<5;j++)at(29+s*(j*.5+.25),2.75,-41.25,p=>p(0,0,.34,.5,.52,.26,j%2?blue:gold));
+  }
+ }
 }
 
 function egyptJar(x,z,tint){
@@ -3989,7 +4091,7 @@ function egyptPyramid(){
   const edge=Math.min(i-j,k-j,width-j-1-i,width-j-1-k);
   if(edge>2)continue;
   if(j<9&&i>=27&&i<37&&k>width-12)continue;
-  const c=j>=height-3?paint(0xffd17b,BRICK):egyptRock(i,j,k);
+  const c=j>=height-4?paint(j===height-4?0x986029:0xffcf47,BRICK):egyptRock(i,j,k);
   put(o,x,z,i,j,k,c);
  }
 }
@@ -7419,6 +7521,69 @@ STYLE3_KITS.krakow=cityKit({object:krkStreet,clouds:false});
 
 const seaColor=(o,mat,skip=[])=>{for(const i of o.ids)if(vmat[i]===mat&&!skip.includes(vcol[i]))return vcol[i];return null;};
 const SEA_GLASS=0x8fc6e6,SEA_FRAME=0xf4f1ea,SEA_DARK=0x24323e,SEA_STONE=0xc9c2b2;
+// Giza – wspólne geometrie, maski uszkodzeń na siatce oryginalnych obiektów.
+function egyptDetail(o,api,gfx){
+ const n=o.name;
+ if(!['Palma','Wielbłąd','Dzban','Kram z daktylami','Skrzynia z pamiątkami','Palenisko'].includes(n))return false;
+ const f=seaFrame(o),tint=n==='Dzban'?vcol[o.ids[0]]:n==='Kram z daktylami'?seaColor(o,WOOD,[0x87512a,0xffe6ad]):0;
+ const gold=0xf7b638,blue=0x137580,wood=0x854728,black=0x312232,cream=0xffe7ab,red=0xb82e26;
+ const mesh=gfx.model('giza:'+n+tint,(part,ball,cyl)=>{
+  const p=(x,y,z,...a)=>part(x+f.dx,y,z+f.dz,...a);
+  if(n==='Palma'){
+   for(let i=0;i<13;i++)p(.12*Math.sin(i*.27),.2+i*.38,0,.26,.41,.26,i%2?wood:0xb97539,0,0,cyl);
+   for(let i=0;i<11;i++){
+    const a=i*2.4;
+    for(let j=0;j<4;j++){
+     const r=.33+j*.57;
+     p(r*Math.cos(a),5.03+.29*(i%2)+[.11,.26,.19,-.12][j],-r*Math.sin(a),.73,.19,[.31,.65,.53,.27][j],[0x307448,0x829e24,0x429544][i%3],0,a,undefined,[.42,.09,-.31,-.68][j]);
+    }
+    if(i<6)p(.36*Math.cos(a),4.7,.36*Math.sin(a),.17,.29,.17,i%2?gold:0x9d401a,0,0,ball);
+   }
+  }else if(n==='Wielbłąd'){
+   const fur=0xc98843;
+   for(const s of [-1,1]){
+    for(const t of [-1,1]){
+     p(-.5+1.45*s,1.26,.49*t,.35,2.4,.36,fur);
+     p(-.41+1.45*s,.18,.49*t,.57,.36,.48,0x513028);
+    }
+    p(-.5+.78*s,3.54,0,.99,1.19,1.14,fur);
+    p(-.5,2.8,s*.76,1.94,1.43,.09,red);
+    for(let j=-1;j<=1;j++)p(-.5+.6*j,2.79,s*.82,.41,.41,.08,gold,0,0,undefined,.78);
+    p(-.5,2.22,s*.82,1.95,.16,.08,blue);
+    p(1.44,5.51,.45*s,.2,.24,.1,black);
+    p(1.23,5.96,.29*s,.18,.43,.22,fur);
+   }
+   p(-.5,2.79,0,3.48,1.56,1.45,fur);
+   p(1.03,4.27,0,.76,2.34,.83,fur,0,0,undefined,-.19);
+   p(1.51,5.44,0,1.24,.75,.86,fur);
+   p(2,5.25,0,.66,.45,.77,cream);p(1.86,5.36,0,.12,.94,.9,red);
+   p(-.5,4.16,0,2.14,.23,1.37,blue);p(-.5,4.35,0,1.38,.26,1,wood);
+  }else if(n==='Dzban'){
+   for(const [y,r,h,c] of [[.14,.46,.28,wood],[.65,.84,.83,tint],[1.14,.81,.21,gold],[1.39,.66,.32,tint],[1.7,.4,.36,tint],[1.94,.52,.13,gold],[2.01,.36,.03,black]])p(0,y,0,r,h,r,c,0,0,cyl);
+   for(const s of [-1,1])p(s*.61,1.43,0,1,1,1,tint,0,0,new THREE.TorusGeometry(.3,.078,5,10));
+  }else if(n==='Kram z daktylami'){
+   for(const s of [-1,1])for(const t of [-1,1])p(s*1.48,1.42,t*1.23,.17,2.84,.17,wood);
+   p(0,.52,.87,3.35,1,1.23,wood);
+   for(let i=-3;i<=3;i++){
+    const col=i%2?tint:cream;
+    p(i*.5,2.84,0,.5,.16,3,col);p(i*.5,2.59,1.46,.5,i%2?.62:.39,.12,col);
+    for(let j=0;j<3;j++)p(i*.45,1.19,.44+j*.36,.22,.21,.2,i<0?gold:i<2?0x832815:0x769423,0,0,ball);
+    p(i*.46,.65,1.5,.28,.29,.08,col,0,0,undefined,.78);
+   }
+  }else if(n==='Palenisko'){
+   p(0,.23,0,1.48,.46,1.48,black);p(0,1,0,.32,1.25,.32,gold,0,0,cyl);
+   p(0,1.66,0,.76,.35,.76,black,0,0,cyl);p(0,1.86,0,.8,.11,.8,gold,0,0,cyl);
+   for(let i=-2;i<=2;i++)p(.24*i,2.12,.21*(i%2),.34,1.25-.3*Math.abs(i),.38,i%2?0xff6812:0xffdd38,0,0,undefined,-i*.18);
+  }else{
+   p(0,.69,0,1.93,1.33,1.4,wood);p(0,1.37,0,2,.22,1.5,blue);
+   for(const s of [-1,1])p(.69*s,.75,0,.19,1.5,1.54,gold);
+   p(0,1,.75,.32,.38,.09,gold);
+  }
+ });
+ api.prop(o,mesh,f.x,f.z,false,i=>vcol[i]);return true;
+}
+STYLE3_KITS.egipt=cityKit({object:egyptDetail,clouds:false});
+
 // Ściany obwodowe z oknami dla jednego pasa wysokości [y0,y0+hh).
 function seaBand(parts,W,D,y0,hh,col,opt={}){
  const T=CITY_TILE.concrete,G=CITY_TILE.glass;
@@ -10129,6 +10294,7 @@ function buildRoofFixtures(){
  for(const o of objs){
   if(mapId==='krakow')krkTrim(o);
   const cottage=/^(Dom|Stodoła|Kamienica|Kamienica z cegły|Kamienica paryska|Pensjonat)$/.test(o.name);
+  if(mapId==='egipt')egyptTrim(o);
   if(!cottage&&!(mapId==='nevada'&&/^(Bar UFO|Motel|Laboratorium|Centrum kontroli|Hala montażowa|Moduł bazy)$/.test(o.name))&&!/^(Blok|Sklep|Magazyn|Biurowiec|Wieżowiec|Apartamentowiec|Grand Hotel|Galeria|Tarasy|Hotel Orion|Sklep na stacji)$/.test(o.name))continue;
   if(o.total<70||roofFixtures.count+26>roofFixtures.instanceMatrix.count)continue;
   const x=(o.x0+o.x1)/2,z=(o.z0+o.z1)/2;
