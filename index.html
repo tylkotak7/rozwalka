@@ -145,8 +145,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 .setting{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;text-align:left;border-bottom:1px solid #ead8b9}
 .setting input{width:22px;height:22px;margin-inline:8px;accent-color:#a82e1c}
 .setting select{max-width:60%;padding:8px;border:1px solid #b49b76;border-radius:8px;background:#fffdf7;color:#3a2a1a;font:inherit}
-#loading{z-index:2;background:#a8d8f0}
-#loading progress{display:block;width:100%;height:14px;margin-top:16px;accent-color:#a82e1c}
+#loading{z-index:2}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* ===== Motyw placu rozbiórki: grafiki z ChatGPT (ui/), czcionka Bungee ===== */
@@ -850,9 +849,31 @@ dialog.card::backdrop{background:#090c11c9}
 #hud>div:first-child,#hud #time{border-color:#f7c66592;border-radius:7px;background:#151619db}
 #end .round-score dd,#end .coin-reward,#recordsMenu .top5 li.me,#recordsMenu .rec-sub{color:var(--ui-accent)}
 #end .round-stats div{min-width:0;overflow-wrap:anywhere}
-#loadingProgress{width:90%;height:12px}
-#loadingProgress::-webkit-progress-value{background:var(--ui-stripe)}
-#loadingProgress::-webkit-progress-bar{background:var(--ui-ink)}
+#loading{background:radial-gradient(ellipse at 50% 40%,#ffe4ac 0%,#ed9767 40%,#673d50 82%,#302638)}
+#loading .card h1{font-size:clamp(16px,7.6vw,40px);white-space:nowrap;overflow-wrap:normal;line-height:1.15}
+#loading .card h1::after,#loading .card h1::before{min-width:0}
+#loadRun{position:relative;margin:0 31px;padding-top:68px;--pace:.34s}
+#loadRun::before{content:"";position:absolute;inset:12px -23px 10px;background:linear-gradient(#ffe5af22,#ffab4938);clip-path:polygon(0 100%,0 60%,8% 60%,8% 38%,16% 38%,16% 79%,24% 79%,24% 24%,27% 24%,27% 10%,30% 10%,30% 24%,34% 24%,34% 65%,42% 65%,42% 43%,51% 43%,51% 80%,63% 80%,63% 36%,69% 36%,69% 52%,74% 52%,74% 15%,82% 15%,82% 69%,92% 69%,92% 49%,100% 49%,100% 100%)}
+.loadRoad{position:relative;height:14px;background:#161316;border-radius:3px;box-shadow:0 0 0 3px #100f12,0 2px 0 3px #62534a;overflow:hidden}
+.loadRoad::after,.loadRoad::before{content:"";position:absolute;inset:0}
+.loadRoad::before{background:linear-gradient(#ffdf64,#ff9119);transform:translateX(calc(var(--run) - 100%));transition:transform var(--pace) ease-out}
+.loadRoad::after{background:repeating-linear-gradient(90deg,transparent 0 12px,#21191c 12px 14px)}
+.loadRunner{position:absolute;top:15px;left:0;width:100%;height:52px;transform:translateX(var(--run));transition:transform var(--pace) ease-out}
+.loadRunner svg{position:absolute;bottom:0;left:-42px;width:78px;overflow:visible;filter:drop-shadow(0 2px 1px #130e0c)}
+.loadLegs{transform-origin:40px 37px;animation:loadStride .29s linear infinite}
+.loadNear{animation-delay:-.145s}
+.loadBody{animation:loadBounce .145s ease-in-out infinite alternate}
+.loadDust{transform-origin:14px 48px;animation:loadGravel .32s ease-out infinite}
+@keyframes loadStride{0%,100%{transform:translateX(-6px)}25%{transform:translateY(-5px)}50%{transform:translateX(6px)}}
+@keyframes loadBounce{to{transform:translateY(-3px)}}
+@keyframes loadGravel{from{transform:translateX(10px)}to{opacity:0;transform:translate(-5px,-9px) rotate(-30deg)}}
+#loading #loadingProgress{position:absolute;width:1px;height:1px;margin:0;clip-path:inset(50%)}
+.loadCaption{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:8px}
+#loadingText{text-align:left;overflow-wrap:anywhere}
+#loadPct{color:#ffd05c;font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:reduce){#loadRun *{animation:none}.loadDust{display:none}#loadRun{--pace:0s}}
+@media(max-height:350px){#loading .card{padding-block:3px}#loading .card h1{font-size:24px}}
+
 @media(max-width:365px),(max-height:620px){
  #menu .screen-card,#settings.card,#story .card,#routeDialog.card{border-width:12px;padding:8px}
  #menu #onlineMenu .net-row{flex-wrap:wrap}
@@ -947,8 +968,29 @@ dialog.card::backdrop{background:#090c11c9}
 <div id="loading" class="panel">
   <div class="card">
     <h1>Demolka</h1>
-    <progress id="loadingProgress" max="100" value="8" aria-label="Postęp ładowania"></progress>
-    <p id="loadingText" role="status">Przygotowuję grę…</p>
+    <div id="loadRun" style="--run:8%">
+      <div class="loadRoad" aria-hidden="true"></div>
+      <div class="loadRunner" aria-hidden="true">
+        <svg viewBox="0 0 90 56" fill="#391d1c" xmlns="http://www.w3.org/2000/svg">
+          <g class="loadDust" fill="#fcb441"><path d="M12 47h5v5h-5zM4 40h4v4H4zM1 50h3v3H1z"/></g>
+          <g class="loadLegs"><path d="M27 37h8v17h-8zM53 37h8v17h-8z"/></g>
+          <g class="loadLegs loadNear"><path fill="#8f442b" d="M20 36h9v17h-9zM48 36h9v17h-9z"/><path d="M20 49h10v5H20zM48 49h10v5H48z"/></g>
+          <g class="loadBody">
+            <path d="M17 25H9v-9h7v4h-3v2h5v-6h8v-5h10V6h9v4h6V4h7v7h7v5h7v10h9v12h-9v5H58v3H25v-4h-8z"/>
+            <path fill="#92442b" d="M18 22h7v-5h26v-4h9v7h10v13h-6v8H29v-4H18z"/>
+            <path fill="#bf6240" d="M20 22h6v-5h20v5H32v5H20zM56 18h13v6H56z"/>
+            <path fill="#6a2c20" d="M35 32h10V20h6v19H35zM45 10h10v12h-7v-5h-3z"/>
+            <path fill="#f28a64" d="M48 13h5v5h-5z"/>
+            <path fill="#fff3cd" d="M59 22h9v7h-9zM57 37h-5v-8h4v4h5v7h-4zM79 32h3v-6h3v10h-6z"/>
+            <path fill="#21131a" d="M64 22h4v7h-4zM56 18h6v2h7v4h-7v-2h-6z"/>
+            <path fill="#d95242" d="M65 28h15v12H65z"/><path fill="#ff9270" d="M68 28h13v9H68z"/>
+            <path d="M70 30h3v5h-3zM76 30h3v5h-3z"/>
+          </g>
+        </svg>
+      </div>
+      <progress id="loadingProgress" max="100" value="8" aria-label="Postęp ładowania"></progress>
+    </div>
+    <div class="loadCaption"><p id="loadingText" role="status">Przygotowuję grę…</p><b id="loadPct" aria-hidden="true">8%</b></div>
     <button class="btn hide" id="retryLoad" type="button">Spróbuj ponownie</button>
   </div>
 </div>
@@ -1275,6 +1317,8 @@ dialog.card::backdrop{background:#090c11c9}
 const $=id=>document.getElementById(id);
 function loadStep(value,text){
  $('loadingProgress').value=value;
+ $('loadRun').style.setProperty('--run',value+'%');
+ $('loadPct').textContent=value+'%';
  $('loadingText').textContent=text;
 }
 async function loadCrazyGames(){
@@ -16467,12 +16511,16 @@ const jend=e=>{if(e.pointerId===jid)stopPointer();};
 addEventListener('pointerup',jend);addEventListener('pointercancel',jend);
 addEventListener('blur',stopInput);
 
+loadStep(80,'Buduję miasteczko…');
+await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
 genWorld();buildStatic();resetLife();
 updLife(0);updModels(0);updCamera(0);render();
 loadStep(95,'Kończę przygotowania…');
 sdkReady.then(connectCrazyGames);
 await sdkWindow;
+$('loadRun').style.setProperty('--pace','.2s');
 loadStep(100,'Gotowe!');
+if(!reducedMotion.matches&&!document.hidden)await new Promise(resolve=>setTimeout(resolve,230));
 $('loading').classList.add('hide');
 // Samoaktualizacja: jeśli na serwerze jest nowsza wersja niż ta z pamięci telefonu, przeładuj z nowym adresem (omija pamięć podręczną).
 fetch(location.pathname+'?sprawdz='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='([^']+)'/);
@@ -16519,7 +16567,7 @@ requestAnimationFrame(frame);
 bootGame().catch(error=>{
  console.error(error);
  $('loadingText').textContent='Nie udało się uruchomić gry. Sprawdź połączenie z internetem i obsługę WebGL.';
- $('loadingProgress').classList.add('hide');
+ $('loadRun').classList.add('hide');$('loadPct').hidden=true;
  $('retryLoad').classList.remove('hide');
  $('retryLoad').onclick=()=>location.reload();
 });
