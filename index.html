@@ -16346,7 +16346,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1216230205';
+const BUILD='1216230925';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -16968,6 +16968,12 @@ const titleCtx=$('demolkaLogo').getContext('2d'),titleTiles=[];
 for(const [x,y] of [[292,465],[314,462],[419,456],[439,454],[469,451],[491,458],[513,456],[535,450],[598,453],[619,451]]){
  for(let j=0;j<2;j++)titleTiles.push({x,y:y+j*20,delay:((x+j*13)%17)*.031});
 }
+// Klocki lica liter DEMOLKA (pary x,y w grafice menu). Wir zrywa je od dołu ku górze.
+const titleFace=[34,486,182,480,72,476,230,468,730,466,894,466,32,464,96,464,206,464,254,464,654,464,780,464,832,464,62,454,174,454,678,448,230,446,120,444,888,444,94,442,198,442,254,442,362,442,558,442,718,442,770,442,828,442,56,432,174,432,860,424,316,422,124,420,198,420,362,420,418,420,478,420,546,420,724,420,762,420,836,420,892,420,174,406,602,404,44,398,128,398,200,398,318,398,352,398,376,398,424,398,484,398,552,398,716,398,740,398,836,398,882,398,254,386,604,382,120,376,180,376,230,376,346,376,378,376,544,376,758,376,834,376,616,360,44,354,184,354,312,354,338,354,468,354,842,354,874,354,110,332,134,332,194,332,552,332,776,332,218,320];
+for(let i=0;i<titleFace.length;i+=2){
+ const x=titleFace[i],y=titleFace[i+1];
+ titleTiles.push({x,y,delay:.1+(490-y)*.0055+(i*7%19)*.016});
+}
 let titleStart=0,titleStatic=false;
 // Kamienny podpis pod logo. Rysujemy raz, również przy animacji odłamków.
 const stoneSubtitle=document.createElement('canvas');
@@ -17018,15 +17024,25 @@ makeStoneSubtitle();
 const subtitleRect=[340,512,668,65];
 const [leftSub,topSub,widthSub,heightSub]=subtitleRect;
 const subScaleX=widthSub/stoneSubtitle.width,subScaleY=heightSub/stoneSubtitle.height;
-for(const [i,sx] of [176,214,264,292,342,360,414,464,531,578,636,699].entries()){
- const sy=47+(i%3)*2;
+const subtitleBits=[176,214,264,292,342,360,414,464,531,578,636,699].map((sx,i)=>[sx,47+(i%3)*2]);
+{
+ // Kolejne 16 klocków wyżej, tylko tam, gdzie litera naprawdę jest.
+ const ink=stoneSubtitle.getContext('2d').getImageData(0,0,stoneSubtitle.width,90).data;
+ const lit=(x,y)=>{const k=4*(y*stoneSubtitle.width+x);return ink[k+3]>200&&ink[k+1]>185;};
+ const spots=[];
+ for(const sy of [29,11])for(let sx=160;sx<750;sx+=6){
+  if([[3,4],[14,4],[9,9],[3,14],[14,14]].every(([a,b])=>lit(sx+a,sy+b))&&!spots.some(p=>p[1]===sy&&Math.abs(p[0]-sx)<20))spots.push([sx,sy]);
+ }
+ for(let k=0;k<16&&k<spots.length;k++)subtitleBits.push(spots[Math.floor(k*spots.length/16)]);
+}
+for(const [i,[sx,sy]] of subtitleBits.entries()){
  titleTiles.push({x:leftSub+sx*subScaleX,y:topSub+sy*subScaleY,
-  sx,sy,blue:true,delay:.04+((i*7)%12)*.04});
+  sx,sy,blue:true,delay:.04+((i*7)%12)*.04+(i>11?.45:0)});
 }
 function drawTitle(now,tornado){
  if(homeType!==selChar){titleStart=now;titleStatic=false;}
  const t=(now-titleStart)%7200/1000;
- const active=tornado&&!reducedMotion.matches&&menuArt.naturalWidth&&t>1.3&&t<4.34;
+ const active=tornado&&!reducedMotion.matches&&menuArt.naturalWidth&&t>1.3&&t<5.3;
  if(!active&&titleStatic)return;
  titleStatic=!active;
  const g=titleCtx;
