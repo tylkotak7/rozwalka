@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#d6452e">
 <title>Demolka: Tornado i Dzik</title>
-<script src="i18n.js?v=174-report"></script>
+<script src="i18n.js?v=175-kariera"></script>
 <meta name="claude:search" content="Przeglądarkowa gra 3D w stylu voxel, w której grasz dzikiem albo trąbą powietrzną i rozwalasz miasteczko zbudowane z małych klocków. Sterujesz palcem, rośniesz z każdym zniszczeniem i odblokowujesz coraz większe cele: stragany, auta, domy, sklep i bloki. Gra zręcznościowa z fizyką rozpadu, podobna do gier typu rośnij i niszcz.">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/dzik-192.png">
@@ -919,6 +919,25 @@ dialog.card::backdrop{background:#090c11c9}
 }
 #hatReward{margin:4px 0;padding:5px 2px;color:#ffdf80;background:linear-gradient(90deg,transparent,#643c14,transparent);font:800 14px Rubik,sans-serif}
 #hatChoice option:disabled{color:#b4bdc6}
+/* Moja kariera */
+#careerGain{margin:4px 0;padding:5px 4px;color:#bfe3ff;font:800 13px/1.35 Rubik,sans-serif}
+#careerGain b{display:block;color:#ffdf80}
+#careerGain.up{color:#ffdf80;background:linear-gradient(90deg,transparent,#643c14,transparent)}
+#recordsMenu .records-tabs{flex:none}
+.career-level{margin:2px 0 8px;padding:9px 10px;border:1px solid #807665;border-radius:8px;background:#1d1f22}
+.career-level b{display:block;font:900 clamp(15px,4.6vw,19px)/1.2 Rubik,sans-serif;color:#ffda77}
+.career-level small{display:block;font:700 12px/1.4 Rubik,sans-serif;color:#e7d5b5}
+.career-track{height:13px;margin:7px 0 5px;border-radius:4px;background:#0c0d0f;overflow:hidden}
+.career-track i{display:block;height:100%;background:repeating-linear-gradient(90deg,#ffcf45 0 18px,#e2a21c 18px 20px)}
+#recordsMenu .career-table{table-layout:auto}
+#recordsMenu .career-table td{text-align:right;white-space:nowrap}
+#careerTrophies{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#careerTrophies li{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 3px;border:1px solid #4c4a45;border-radius:8px;background:#1b1c1f;color:#b9b2a5}
+#careerTrophies i{font:normal 27px/1.1 sans-serif;filter:grayscale(1);opacity:.5}
+#careerTrophies b{font:700 11px/1.2 Rubik,sans-serif;flex:1}
+#careerTrophies small{font:700 11px Rubik,sans-serif}
+#careerTrophies .won{border-color:#d5b57a;background:linear-gradient(#5a4520,#2a2117);color:#ffe9b8}
+#careerTrophies .won i{filter:none;opacity:1}
 </style>
 </head>
 <body>
@@ -1067,7 +1086,15 @@ dialog.card::backdrop{background:#090c11c9}
   </section>
   <section id="recordsMenu" class="card screen-card hide" aria-labelledby="recordsTitle">
     <h2 id="recordsTitle" tabindex="-1">Rekordy</h2>
-    <div class="records-content">
+    <div class="campaign-switch records-tabs" role="group" aria-label="Rekordy"><button id="recordsTab" type="button" aria-pressed="true">Rekordy</button><button id="careerTab" type="button" aria-pressed="false">Moja kariera</button></div>
+    <div class="records-content hide" id="careerPane" translate="no">
+      <div class="career-level"><b id="careerLevel"></b><div class="career-track"><i id="careerBar"></i></div><small id="careerXp"></small><small id="careerNext"></small></div>
+      <table class="record-table career-table"><tbody id="careerStats"></tbody></table>
+      <table class="record-table" id="careerDuel"><thead><tr><td></td><th scope="col">🐗 Dzik</th><th scope="col">🌪️ Tornado</th></tr></thead><tbody></tbody></table>
+      <h2 class="rec-sub" id="careerTrophyHead"></h2>
+      <ul id="careerTrophies"></ul>
+    </div>
+    <div class="records-content" id="recordsPane">
     <table class="record-table" aria-labelledby="recordsTitle">
       <thead><tr><td></td><th scope="col">Dzik</th><th scope="col">Tornado</th></tr></thead>
       <tbody>
@@ -1122,6 +1149,7 @@ dialog.card::backdrop{background:#090c11c9}
       <span class="reward-lock" aria-hidden="true"></span>
     </div>
     <p id="hatReward" translate="no" role="status" hidden></p>
+    <p id="careerGain" translate="no" role="status" hidden></p>
     <p id="eStars" class="stars-line"></p>
     <p id="eTop" class="small"></p>
     <p class="record-badge hide" id="newRecord">Nowy rekord!</p>
@@ -9604,7 +9632,13 @@ const boarCoats=[
  {id:'copper',name:'Miedziany',colors:[0x693522,0xc16a38,0xe4a463,0x483025]},
  {id:'night',name:'Nocny',colors:[0x282743,0x534b78,0x8c779b,0x1d1b32]},
  {id:'jadeBoar',name:'Szmaragd',colors:[0x093d40,0x1da985,0x97ead0,0x092331]},
- {id:'cyberBoar',name:'Cyber',colors:[0x301457,0x953bea,0xff75b9,0x12dfee]}
+ {id:'cyberBoar',name:'Cyber',colors:[0x301457,0x953bea,0xff75b9,0x12dfee]},
+ // Nagrody za poziomy kariery: nie można ich kupić.
+ {id:'berryBoar',career:5,name:'Malinowy',colors:[0x5c0f38,0xc22b66,0xffb3c4,0x3a0a2a]},
+ {id:'deepBoar',career:15,name:'Głębinowy',colors:[0x0a2350,0x1b62b8,0x8fe0f2,0x061433]},
+ {id:'toxicBoar',career:25,name:'Toksyczny',colors:[0x24330a,0x86c81a,0xeaff7a,0x3c1463]},
+ {id:'lavaBoar',career:35,name:'Wulkaniczny',colors:[0x1c1417,0x3b2a2c,0xff7a1c,0xff3a12]},
+ {id:'goldBoar',career:45,name:'Złoty',colors:[0x9a6208,0xf2b21c,0xfff0a6,0xc98a10]}
 ];
 const recolorSlots=new Map(boarCoats[0].colors.map((hex,i)=>[hex,i]));
 const recolorMeshes=[];
@@ -10535,7 +10569,13 @@ const stormSkins=[
  {id:'magma',name:'Żar',colors:[0x260d20,0x591323,0xa62919,0xf34a0d,0xff9421,0xffdf62,0xffb20a]},
  {id:'frost',name:'Zamieć',colors:[0x081b50,0x123484,0x1362c0,0x28b7e5,0xa0faff,0xeaffff,0x00eeff]},
  {id:'auroraWind',name:'Zorza',colors:[0x200746,0x5023a8,0x4356da,0x11acb3,0x56ffbc,0xe6fff7,0xf046cc]},
- {id:'duneWind',name:'Samum',colors:[0x442236,0x843920,0xc96a28,0xeeab49,0xffdb8b,0xfff1cc,0x41e0ec]}
+ {id:'duneWind',name:'Samum',colors:[0x442236,0x843920,0xc96a28,0xeeab49,0xffdb8b,0xfff1cc,0x41e0ec]},
+ // Nagrody za poziomy kariery.
+ {id:'candyWind',career:10,name:'Wata cukrowa',colors:[0x7a2a6a,0xc64a9a,0xf27ebc,0xffa9d4,0xffd3ea,0xfff5fb,0x58d8ff]},
+ {id:'venomWind',career:20,name:'Jadowity',colors:[0x10240f,0x1f5220,0x3c8f1f,0x7ccb1e,0xc6f23c,0xf6ffc0,0xb24bff]},
+ {id:'rubyWind',career:30,name:'Rubinowy',colors:[0x25020f,0x5c0620,0x9c0c34,0xd91f4d,0xff5f7c,0xffd0d6,0xffd447]},
+ {id:'voidWind',career:40,name:'Czarna dziura',colors:[0x05040c,0x0d0a20,0x191238,0x2d1b63,0x5a2fb0,0xd9b8ff,0xff8a1f]},
+ {id:'goldWind',career:50,name:'Złota burza',colors:[0x4a2a04,0x8a5208,0xc9830f,0xf2b21c,0xffdc62,0xfffbe0,0xffffff]}
 ];
 // Zadzior: jeden zakrzywiony płat. Odświeżamy teksturę tylko po zmianie miny.
 function makeZadzior(face){
@@ -14204,6 +14244,105 @@ function treeBonus(character){
  for(const u of upgrades)if(u.char===character)for(let n=0;n<(wallet.levels[u.id]||0);n++)for(const k in u.nodes[n])if(k!=='t')r[k]+=u.nodes[n][k];
  return r;
 }
+// ===== Moja kariera: suma wszystkich rund (kampania, demolka, online). Tryb swobodny się nie liczy. =====
+const CAREER_KEY='rozwalka_kariera',CAREER_MAX=50,CAREER_BLOCKS=10000000;
+const CAREER_SUMS=['xp','time','rounds','score','houses','cars','trees','blocks','coins','combo'];
+const CAREER_TITLES=[['Świeżak','Rookie'],['Psotnik','Mischief-maker'],['Łobuz osiedlowy','Neighborhood rascal'],['Legenda demolki','Demolition legend'],['Postrach dzielnicy','Terror of the district'],['Pogromca betonu','Concrete crusher'],['Król gruzu','Rubble king'],['Kula wyburzeniowa','Wrecking ball'],['Kataklizm','Cataclysm'],['Władca ruin','Lord of ruins'],['Niszczyciel światów','Destroyer of worlds']];
+const careerT=(pl,en)=>window.GAME_LANG==='en'?en:pl;
+let careerMem=null;
+function readCareer(){
+ let saved=careerMem;
+ try{saved=JSON.parse(localStorage.getItem(CAREER_KEY))||careerMem;}catch(e){}
+ const num=v=>Number.isFinite(v)&&v>=0?v:0,c={v:1};
+ for(const k of CAREER_SUMS)c[k]=num(saved?.[k]);
+ for(const who of ['dzik','tornado'])c[who]={rounds:num(saved?.[who]?.rounds),total:num(saved?.[who]?.total),bosses:num(saved?.[who]?.bosses)};
+ c.won={eiffel:!!saved?.won?.eiffel,rex:!!saved?.won?.rex,ufo:!!saved?.won?.ufo};
+ return c;
+}
+// Koszt kolejnych poziomów rośnie: 100, 142, 184… Razem ok. 54 tys. PD, czyli ok. 400 rund.
+const careerCost=level=>100+42*(level-1);
+function careerLevel(xp){
+ let level=1;xp=Math.floor(xp);
+ while(level<CAREER_MAX&&xp>=careerCost(level)){xp-=careerCost(level);level++;}
+ return level<CAREER_MAX?{level,into:xp,need:careerCost(level)}:{level,into:1,need:1};
+}
+const careerTitle=level=>careerT(...CAREER_TITLES[Math.floor(level/5)]);
+function careerRound(pc,roundScore,coins,newStars){
+ const el=$('careerGain');el.hidden=true;
+ if(roundFree||playT<10)return;
+ const c=readCareer(),before=careerLevel(c.xp).level;
+ // W pojedynku liczą się tylko obiekty, które jako ostatni uderzył gracz.
+ const all=wreckTotals(),mine=NET.on?wreckTotals(true):all.slice();
+ if(NET.on&&all[3])pc*=mine[3]/all[3];
+ if(mapId==='nevada'&&nev.phase==='moon'&&nev.earthReport)mine.forEach((v,i)=>mine[i]+=nev.earthReport[i]);
+ const eiffel=mapId==='francja'&&!!eiffelTower?.eiffel.falling,rex=mapId==='dino'&&!!dino.won,ufo=mapId==='nevada'&&!!destroyedBy['UFO-matka'];
+ const bosses=+(mapId==='warszawa'&&!!boss.won)+(mapId==='japonia'&&!!tokyoBoss?.robot.falling)+rex+ufo;
+ const total=!duelLost&&pc>=95;
+ const missions=!NET.on&&!isDemo()&&MISSIONS.length?60*Math.min(1,mDone/MISSIONS.length):pc*.6;
+ const gain=Math.round(40*Math.min(1,playT/60)+pc+missions+40*total+40*bosses+25*newStars);
+ c.xp+=gain;c.time+=playT;c.rounds++;c.score+=roundScore;c.coins+=coins;
+ c.houses+=mine[0];c.cars+=mine[1];c.trees+=mine[2];c.blocks+=mine[3];c.combo=Math.max(c.combo,maxCombo);
+ const who=c[mode];who.rounds++;who.total+=+total;who.bosses+=bosses;
+ c.won.eiffel||=eiffel;c.won.rex||=rex;c.won.ufo||=ufo;
+ careerMem=c;try{localStorage.setItem(CAREER_KEY,JSON.stringify(c));}catch(e){}
+ const now=careerLevel(c.xp),skins=careerSkins.filter(s=>s.career>before&&s.career<=now.level);
+ const line=document.createElement('span');
+ line.textContent=careerT('Kariera','Career')+' +'+fmt(gain)+careerT(' PD',' XP')+' · '+(now.level>before?careerT('AWANS! Poziom ','LEVEL UP! Level ')+now.level+' – '+careerTitle(now.level):careerT('poziom ','level ')+now.level+(now.level<CAREER_MAX?' · '+Math.floor(now.into/now.need*100)+'%':''));
+ el.replaceChildren(line);
+ for(const s of skins){const b=document.createElement('b');b.textContent='🎁 '+careerT('Nowa skórka w garażu: ','New garage skin: ')+(window.tr?window.tr(s.name):s.name);el.append(b);}
+ el.classList.toggle('up',now.level>before);el.hidden=false;
+}
+function renderCareer(){
+ const c=readCareer(),lv=careerLevel(c.xp),part=lv.level<CAREER_MAX?lv.into/lv.need:1;
+ $('careerLevel').textContent=careerT('Poziom ','Level ')+lv.level+' – '+careerTitle(lv.level);
+ $('careerBar').style.width=part*100+'%';
+ $('careerXp').textContent=lv.level<CAREER_MAX?fmt(lv.into)+' / '+fmt(lv.need)+careerT(' PD',' XP')+' · '+Math.floor(part*100)+'%':careerT('Najwyższy poziom!','Top level!');
+ const next=careerSkins.find(s=>s.career>lv.level);
+ $('careerNext').textContent=next?'🎁 '+careerT('Poziom ','Level ')+next.career+': '+careerT('skórka ','skin ')+(isStormSkin(next.id)?careerT('tornada','for the tornado'):careerT('dzika','for the boar'))+careerT(' „',' “')+(window.tr?window.tr(next.name):next.name)+'”':careerT('🎁 Wszystkie skórki zdobyte','🎁 All skins unlocked');
+ const stars={dzik:loadStars('dzik'),tornado:loadStars('tornado')},rec={dzik:readRecords('dzik'),tornado:readRecords('tornado')};
+ const got=id=>[+stars.dzik[id]||0,+stars.tornado[id]||0];
+ const starSum=CAMPAIGN_MAPS.reduce((a,id)=>a+got(id)[0]+got(id)[1],0);
+ const min=Math.floor(c.time/60),cash=n=>window.GAME_LANG==='en'?'$'+Math.round(n).toLocaleString('en-US'):fmt(n)+' zł';
+ const rows=(body,list)=>body.replaceChildren(...list.map(([name,...vals])=>{const tr=document.createElement('tr'),th=document.createElement('th');th.scope='row';th.textContent=name;tr.append(th);for(const v of vals){const td=document.createElement('td');td.textContent=v;tr.append(td);}return tr;}));
+ rows($('careerStats'),[
+  ['⏱️ '+careerT('Czas gry','Play time'),Math.floor(min/60)+' h '+min%60+' min'],
+  ['🎮 '+careerT('Rozegrane rundy','Rounds played'),fmt(c.rounds)],
+  ['💰 '+careerT('Wartość szkód','Total damage'),cash(c.score)],
+  ['🏢 '+careerT('Zniszczone budynki','Buildings destroyed'),fmt(c.houses)],
+  ['🚗 '+careerT('Rozwalone pojazdy','Vehicles wrecked'),fmt(c.cars)],
+  ['🌳 '+careerT('Powalone drzewa','Trees felled'),fmt(c.trees)],
+  ['🧱 '+careerT('Zniszczone klocki','Blocks destroyed'),fmt(c.blocks)],
+  ['🔥 '+careerT('Największe combo','Best combo'),'×'+fmt(Math.max(c.combo,rec.dzik.combo,rec.tornado.combo))],
+  ['🪙 '+careerT('Zdobyte monety','Coins earned'),fmt(c.coins)],
+  ['⭐ '+careerT('Zdobyte gwiazdki','Stars earned'),starSum+'/'+CAMPAIGN_MAPS.length*6]]);
+ $('careerDuel').tHead.rows[0].cells[1].textContent='🐗 '+careerT('Dzik','Boar');
+ rows($('careerDuel').tBodies[0],[
+  [careerT('Rundy','Rounds'),fmt(c.dzik.rounds),fmt(c.tornado.rounds)],
+  [careerT('Rekord','Record'),cash(rec.dzik.score),cash(rec.tornado.score)],
+  [careerT('Totalne demolki','Total demolitions'),fmt(c.dzik.total),fmt(c.tornado.total)],
+  [careerT('Pokonani bossowie','Bosses defeated'),fmt(c.dzik.bosses),fmt(c.tornado.bosses)]]);
+ // Rozdział na 100%: po trzy gwiazdki na każdej mapie, dowolną postacią.
+ const chapter=region=>{const maps=regionMaps(region),sum=maps.reduce((a,id)=>a+Math.min(3,Math.max(...got(id))),0);return [sum,maps.length*3];};
+ const pl=chapter('polska'),sw=chapter('swiat');
+ $('careerTrophyHead').textContent='🏅 '+careerT('Gablotka trofeów','Trophy cabinet');
+ $('careerTrophies').replaceChildren(...[
+  ['🗼',careerT('Zburzona Wieża Eiffla','Eiffel Tower toppled'),c.won.eiffel],
+  ['🦖',careerT('Pokonany T-Rex','T-Rex defeated'),c.won.rex],
+  ['🛸',careerT('Pokonana UFO-matka','UFO mothership defeated'),c.won.ufo],
+  ['🇵🇱',careerT('Polska na 100%','Poland at 100%'),pl[0]>=pl[1],pl[0]+'/'+pl[1]+' ⭐'],
+  ['🌍',careerT('Świat na 100%','World at 100%'),sw[0]>=sw[1],sw[0]+'/'+sw[1]+' ⭐'],
+  ['💀',careerT('10 milionów klocków','10 million blocks'),c.blocks>=CAREER_BLOCKS,(Math.floor(c.blocks/CAREER_BLOCKS*1000)/10).toLocaleString(careerT('pl-PL','en-US'))+'%']
+ ].map(([icon,name,done,progress])=>{
+  const li=document.createElement('li'),i=document.createElement('i'),b=document.createElement('b'),small=document.createElement('small');
+  li.classList.toggle('won',done);i.textContent=icon;b.textContent=name;small.textContent=done?careerT('✓ Zdobyte','✓ Earned'):progress||careerT('🔒 Do zdobycia','🔒 Locked');
+  li.append(i,b,small);return li;}));
+}
+function showRecordsTab(career){
+ $('recordsTab').setAttribute('aria-pressed',String(!career));$('careerTab').setAttribute('aria-pressed',String(career));
+ $('recordsPane').classList.toggle('hide',career);$('careerPane').classList.toggle('hide',!career);
+ $('recordsTitle').textContent=career?careerT('Kariera niszczyciela','Destroyer career'):careerT('Rekordy','Records');
+ if(career)renderCareer();
+}
 // Wspólna garderoba. Cały rozdział musi być zaliczony jedną postacią.
 const chapterHats=[
  {id:'helmet',region:'polska',final:'warszawa',chapter:'I',pl:'Kask',en:'Hard hat'},
@@ -14221,7 +14360,10 @@ function canWear(id){return id==='none'||earnedHats().some(h=>h.id===id)}
 function hatName(h){return window.GAME_LANG==='en'?h.en:h.pl}
 let wallet={coins:0,econ:ECON_VERSION,levels:Object.fromEntries(upgrades.map(({id})=>[id,0])),ownedCoats:[],boarCoat:defaultCoat,stormSkin:"storm",hat:"none"};
 let walletStorage=true,purchasePending=false;
-const ownsCoat=id=>id===defaultCoat||id==='storm'||wallet.ownedCoats.includes(id);
+// Skórki z kariery zależą tylko od poziomu, reszta od zakupów.
+const careerSkins=[...boarCoats,...stormSkins].filter(c=>c.career).sort((a,b)=>a.career-b.career);
+const careerSkin=id=>careerSkins.find(c=>c.id===id);
+const ownsCoat=id=>{const c=careerSkin(id);return c?careerLevel(readCareer().xp).level>=c.career:id===defaultCoat||id==='storm'||wallet.ownedCoats.includes(id);};
 
 function resetOldRecords(){
  try{for(const c of ['dzik','tornado']){localStorage.removeItem('rozwalka_records_'+c);localStorage.removeItem('rozwalka_best_'+c);localStorage.removeItem(c==='tornado'?'rozwalka_mapy_tornado':'rozwalka_mapy');}}catch(e){}
@@ -14360,12 +14502,12 @@ function skinChoices(){
  for(const {coat,preview,badge} of coatCards){
   const selected=coat.id===garageCoat,owned=ownsCoat(coat.id),equipped=(isStormSkin(coat.id)?wallet.stormSkin:wallet.boarCoat)===coat.id;
   preview.setAttribute('aria-pressed',String(selected));preview.disabled=purchasePending;
-  badge.textContent=equipped?'✓ Aktywna':owned?'Posiadasz':fmt(coatPrice)+' ●';
+  badge.textContent=equipped?'✓ Aktywna':owned?'Posiadasz':coat.career?'🔒 '+careerT('poz. ','lvl ')+coat.career:fmt(coatPrice)+' ●';
   if(!selected)continue;
   const btn=$('skinEquip');
-  $('skinPrice').textContent=owned?coat.name:fmt(coatPrice)+' monet';
-  btn.textContent=equipped?'Założona':owned?'Załóż':'Kup i załóż';
-  btn.disabled=equipped||purchasePending||(!owned&&wallet.coins<coatPrice);
+  $('skinPrice').textContent=owned?coat.name:coat.career?careerT('Poziom kariery ','Career level ')+coat.career:fmt(coatPrice)+' monet';
+  btn.textContent=equipped?'Założona':owned?'Załóż':coat.career?careerT('Zablokowana','Locked'):'Kup i załóż';
+  btn.disabled=equipped||purchasePending||(!owned&&(!!coat.career||wallet.coins<coatPrice));
  }
 }
 function drawSkins(view,wind){
@@ -15026,7 +15168,7 @@ async function chooseCoat(coat,button){
   const slot=isStormSkin(coat.id)?'stormSkin':'boarCoat';
   if(wallet[slot]===coat.id)return false;
   if(!ownsCoat(coat.id)){
-   if(wallet.coins<coatPrice)return false;
+   if(coat.career||wallet.coins<coatPrice)return false;
    wallet.coins-=coatPrice;
    wallet.ownedCoats.push(coat.id);
    bought=true;
@@ -15141,7 +15283,7 @@ function showMenu(view='mainMenu',focusId){
  $('end').classList.add('hide');
  const menu=$('menu');
  for(const screen of menu.children)screen.classList.toggle('hide',screen.id!==view);
- if(view==='recordsMenu')renderRecords();
+ if(view==='recordsMenu'){renderRecords();showRecordsTab(false);}
  if(view==='mainMenu'){readWallet();homeDirty=true;updateCampaignHome();}
  menu.classList.remove('hide');
  if(changing&&loaded){
@@ -15283,7 +15425,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1216182513';
+const BUILD='1216184019';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -15625,7 +15767,7 @@ function endGame(){coachHide();if(coach.on&&coach.step>=3)coach.on=false;
  $('showRoute').classList.toggle('hide',mode!=='dzik'||routeCount<2);if(mode==='dzik'&&routeCount>=2){drawRoute($('endRoute'));}
  state='end';stopInput();syncAudio();syncGameplay();
  hideRoundUi();showBoss(false);
- let outro='',awardCoins=0,rewardId=null;
+ let outro='',awardCoins=0,rewardId=null,newStars=0;
  if(!duelLost&&!roundFree&&!NET.on){
   if(boss.won&&mapId==='warszawa')outro=mode==='tornado'?'outro_t':'outro';
   if(MISSIONS.length&&mDone>=MISSIONS.length){
@@ -15653,7 +15795,7 @@ function endGame(){coachHide();if(coach.on&&coach.step>=3)coach.on=false;
  if(!roundFree&&!NET.on){const st=loadStars(mode),got=roundStars(),before=st[mapId]||0,lockedBefore=CAMPAIGN_MAPS.filter(id=>!mapUnlocked(id,mode));
   if(got>before){
    const prior=earnedHats();
-   st[mapId]=got;saveStars(st,mode);
+   newStars=got-before;st[mapId]=got;saveStars(st,mode);
    const reward=earnedHats().find(h=>!prior.includes(h));
    if(reward){
     hatBanner.textContent=(window.GAME_LANG==='en'?'★ Boar accessory unlocked · ':'★ Dodatek dzika odblokowany · ')+hatName(reward);
@@ -15674,17 +15816,22 @@ function endGame(){coachHide();if(coach.on&&coach.step>=3)coach.on=false;
  updateNextMap();
 
  $('newRecord').classList.toggle('hide',!newScore);
+ careerRound(pc,roundScore,coins+awardCoins,newStars);
  startReport(pc,roundScore,coins+awardCoins,outro,rewardId);
 }
 // Zapis wyniku następuje w endGame. Prezentacja korzysta z jednego odczytu liczników.
 function damageRank(pc){
  return pc>=95?'Totalna demolka':pc>=75?'Apokalipsa':pc>=50?'Katastrofa':pc>=25?'Niszczyciel':'Rozrabiaka';
 }
-function wreckTotals(){
+function wreckTotals(mineOnly=false){
  let houses=0,cars=0,trees=0,blocks=0;
- for(const o of objs)blocks+=Math.min(o.broken,o.total);
+ const counts={...destroyedBy};
+ for(const o of objs){
+  if(mineOnly&&o.hitBy==='opp'){if(mapId!=='dino'&&o.done&&counts[o.name]>0)counts[o.name]--;continue;}
+  blocks+=Math.min(o.broken,o.total);
+ }
  if(mapId==='rzym')blocks=Math.max(0,blocks-pomp.lavaBroken);
- for(const [name,n] of Object.entries(destroyedBy)){
+ for(const [name,n] of Object.entries(counts)){
   if(/^(Drzewo|Olbrzymie drzewo|Cyprys|Palma|Choinka|Świerk|Wiśnia|Sagowiec|Sosna)/i.test(name))trees+=n;
   else if(/^(Auto$|Autobus|Ciężarówka|Cysterna|Dostawa|Taksówka|Food truck|Pick-up|Dorożka|Tramwaj|Wagon$|Łazik|Riksza|Wóz$|Wózek widłowy|Metro$)/i.test(name))cars+=n;
   else if(/^(Dom|Blok|Kamienica|Wieżowiec|Biurowiec|Apartamentowiec|Chata|Pałac|Stodoła|Garaż|Hangar|Hala|Laboratorium|Bar |Zamek Królewski|Kościół|Ratusz|Sklep|Wawel|Pagoda|Świątynia|Magazyn|Sukiennice|Luwr|Spichlerz|Hotel|Grand Hotel|Motel|Pensjonat|Insula|Centrum kontroli|Moduł bazy|Teatr|Empire State|Chrysler|Supermarket|Termy|Stadion|Terminal|Stacja kolejki|Kawiarnia|Kwiaciarnia|Delikatesy|Smażalnia)/i.test(name))houses+=n;
@@ -15734,6 +15881,7 @@ function startReport(pc,scoreValue,coins,outro,rewardId){
  if(!$('newRecord').classList.contains('hide'))cues.push([3750,$('newRecord'),988]);
  if(rewardId)cues.push([3910,$('mapReward'),1175]);
  if(!$('hatReward').hidden)cues.push([4070,$('hatReward'),1397]);
+ if(!$('careerGain').hidden)cues.push([4230,$('careerGain'),$('careerGain').classList.contains('up')?1568:784]);
  card.classList.remove('shattered');
  for(const [,el] of cues)if(el){el.classList.remove('stamp');el.style.visibility='hidden'}
  reportRun={rewardId,pc,scoreValue,coins,outro,totals,cues,index:0,age:0,start:performance.now(),
@@ -16145,6 +16293,7 @@ $('modesBack').onclick=()=>showMenu('mainMenu','showModes');
 $('showFreeMode').onclick=()=>openWorldMenu(true);
 $('showRecords').onclick=()=>showMenu('recordsMenu','recordsTitle');
 $('backFromCharacters').onclick=()=>openWorldMenu(freeSelect);
+$('recordsTab').onclick=()=>showRecordsTab(false);$('careerTab').onclick=()=>showRecordsTab(true);
 $('backFromRecords').onclick=()=>showMenu('mainMenu','showRecords');
 // ===== Kampania: gwiazdki na mapach odblokowują kolejne rozdziały =====
 // 1 gwiazdka za 3 misje, 2 za 6 misji, 3 za finał. Kolejna mapa wymaga 2 gwiazdek na poprzedniej.
