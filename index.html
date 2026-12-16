@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#d6452e">
 <title>Demolka: Tornado i Dzik</title>
-<script src="i18n.js?v=170"></script>
+<script src="i18n.js?v=170-report"></script>
 <meta name="claude:search" content="Przeglądarkowa gra 3D w stylu voxel, w której grasz dzikiem albo trąbą powietrzną i rozwalasz miasteczko zbudowane z małych klocków. Sterujesz palcem, rośniesz z każdym zniszczeniem i odblokowujesz coraz większe cele: stragany, auta, domy, sklep i bloki. Gra zręcznościowa z fizyką rozpadu, podobna do gier typu rośnij i niszcz.">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/dzik-192.png">
@@ -426,7 +426,6 @@ html[lang=en] #act.dzik{background-image:url(ui/round.png);color:var(--cream);te
 #worldEnter{min-height:48px}
 .coat-card .preview-coat{padding:0;min-height:44px;background-color:#262321;border:1px solid #796144;cursor:pointer}
 .preview-coat[aria-pressed="true"]{outline:2px solid var(--gold);outline-offset:-2px}
-#end .round-hero{position:static;inset:auto;width:100%;height:auto;max-height:17dvh;aspect-ratio:2.5/1;object-fit:cover;border:1px solid #8a7047;border-radius:8px;margin:6px 0 2px}
 #end .report-map{margin:0 0 4px;color:#dfc89f;font:800 11px Rubik,sans-serif}
 #end .round-again{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 #end .round-again .btn{min-width:0;padding:4px;font-size:clamp(11px,3.2vw,16px)}
@@ -440,10 +439,8 @@ html[lang=en] #act.dzik{background-image:url(ui/round.png);color:var(--cream);te
 #end .end-links{grid-template-columns:1fr}
 #showRoute span{position:absolute;left:0;right:0;bottom:0;line-height:1.4;font:700 11px Rubik,sans-serif;color:#fff;background:#000a;padding:1px 0}
 #end .end-visuals{display:flex;gap:6px;align-items:stretch;justify-content:center;margin:6px 0 2px}
-#end .end-visuals .round-hero{flex:1;min-width:0;width:auto;max-height:none;height:min(36vw,17vh);aspect-ratio:auto;margin:0}
 #end .end-visuals #showRoute{margin:0;flex:none}
 #end .end-visuals #endRoute{width:min(46vw,21vh)}
-#end #roundHero{display:none!important}
 #mainMenu #homeOnline{color:#8fdcff}
 #mainMenu #menuSettings{grid-column:1/-1}
 #fpsMeter{position:fixed;left:50%;bottom:calc(4px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;pointer-events:none;font:600 10px/1.2 ui-monospace,Menlo,monospace;color:#fff;background:rgba(0,0,0,.45);padding:2px 6px;border-radius:6px;white-space:nowrap}#fpsMeter.bad{color:#ff8a7a}#fpsMeter.mid{color:#ffd76a}
@@ -867,6 +864,25 @@ dialog.card::backdrop{background:#090c11c9}
 #settings #settingsTitle{margin:0 0 7px}
 #settings .setting input[type=range]{touch-action:pan-y}
 #settings .setting input[type=checkbox]:checked::before{content:"✓";text-align:center;line-height:16px;font-weight:bold;color:#251f17}
+#skipReport{position:fixed;inset:0;z-index:120;border:0;width:100%;height:100%;background:transparent;color:#fff4d7;touch-action:manipulation}
+#skipReport b{position:absolute;bottom:max(9px,env(safe-area-inset-bottom));right:12px;padding:8px 14px;background:#17171bee;border:1px solid #ffc048;border-radius:6px;font:700 14px Rubik,sans-serif}
+#skipReport span{display:inline-block;font:clamp(25px,min(10vw,11vh),66px)/1.08 Bungee,sans-serif;text-transform:uppercase;text-shadow:0 4px #a24b16,0 8px #211a1b,0 10px 24px #000;animation:finalTitle 1.5s both}
+#skipReport.counting span{display:none}
+@keyframes finalTitle{0%,32%{opacity:0;transform:scale(1.7)}46%{opacity:1;transform:scale(.92) rotate(-4deg)}55%,86%{opacity:1;transform:scale(1) rotate(-3deg)}100%{opacity:0;transform:translateY(-28px)}}
+#end .end-visuals #endRoute{width:88px}
+#wreckList{margin:0;flex:1;display:grid;align-content:center;gap:2px;text-align:left;font:600 13px Rubik,sans-serif;color:#e3ddcf}
+#wreckList div{display:flex;justify-content:space-between;background:#111720a6;border-left:3px solid #edaa35;padding:3px 8px}
+#wreckList dd{margin:0;color:#ffda8a;font-variant-numeric:tabular-nums}
+#end #eStars i{display:inline-block;font:normal 23px/1 Rubik,sans-serif;letter-spacing:5px}
+#end #newRecord{background:#ffcb54;color:#28180e;border:2px solid #f89429;border-radius:4px;transform:rotate(-3deg);text-transform:uppercase}
+#end .stamp{animation:reportStamp .35s both}
+@keyframes reportStamp{from{opacity:0;scale:1.75}65%{opacity:1;scale:.87}to{scale:1}}
+#damageBar #damageFill{background:repeating-linear-gradient(90deg,transparent 0 12px,#21181080 12px 14px),linear-gradient(90deg,#ffdf55,#ff662b)}
+#end .shattered #rank{color:#ffd75a;text-shadow:0 3px #97371e,0 5px #160f10}
+#end .shattered .round-score{position:relative}
+#end .shattered .round-score::after{content:"";position:absolute;inset:0;background:#080808ca;clip-path:polygon(0 10%,14% 33%,9% 40%,24% 61%,11% 40%,17% 33%,0 4%,0 0,100% 0,100% 15%,88% 40%,92% 49%,80% 75%,90% 49%,85% 40%,100% 10%,100% 0,0 0);pointer-events:none}
+.reportChip{position:fixed;width:10px;height:10px;background:#ffbc46;box-shadow:inset -3px -3px #0005;z-index:121;pointer-events:none}
+@media(max-height:740px){#end{padding:6px}#end .screen-card{padding-block:5px}#end .btn{min-height:40px}#end .round-score{padding:3px}#end #eStars{margin:2px}#end .end-visuals #endRoute{width:76px}#wreckList div{padding-block:2px}}
 /* Widoczna panorama pod płytami. Cień przylega do przycisków. */
 #mainMenu .menu-actions{width:100%;margin-inline:auto;max-width:500px;background:none}
 #mainMenu .menu-actions button{filter:drop-shadow(0 3px 2px #1e110984)}
@@ -1078,6 +1094,9 @@ dialog.card::backdrop{background:#090c11c9}
     <button class="btn alt" id="storySkip" type="button">Pomiń</button>
   </section>
 </div>
+<button type="button" class="hide" id="skipReport" aria-label="Pomiń animację i pokaż wyniki">
+ <span>Demolka<br>zakończona!</span><b>Pomiń »</b>
+</button>
 <div id="end" class="panel hide">
   <section class="card screen-card" aria-labelledby="rank">
     <p class="report-map" id="reportMap"></p>
@@ -1086,7 +1105,12 @@ dialog.card::backdrop{background:#090c11c9}
     <dl class="round-score"><dt>Szkody</dt><dd id="eScore">0 zł</dd></dl>
     <div id="damageBox"><div id="damageHead"><b id="damagePct">0%</b> mapy zniszczone</div><div id="damageBar"><i id="damageFill"></i><span style="left:25%"></span><span style="left:50%"></span><span style="left:75%"></span><span style="left:95%"></span></div></div>
     <div class="end-visuals">
-      <canvas class="round-hero hide" id="roundHero" width="360" height="144" aria-label="Kadr z rundy"></canvas>
+      <dl id="wreckList">
+        <div><dt>Budynki</dt><dd id="wreckHouses"></dd></div>
+        <div><dt>Pojazdy</dt><dd id="wreckCars"></dd></div>
+        <div><dt>Drzewa</dt><dd id="wreckTrees"></dd></div>
+        <div><dt>Klocki</dt><dd id="wreckBlocks"></dd></div>
+      </dl>
       <button class="route-link hide" id="showRoute" type="button" aria-label="Trasa dzika, dotknij, żeby powiększyć"><canvas id="endRoute" width="300" height="300"></canvas><span>Trasa dzika</span></button>
     </div>
     <div id="mapReward" role="status" hidden>
@@ -5954,6 +5978,7 @@ function startNevLaunch(){
  toast('Ekspres 51 · Kierunek Księżyc!');thump();haptic(200);
 }
 function goMoon(){
+ nev.earthReport=wreckTotals();
  nev.earthBroken=objs.reduce((a,o)=>a+Math.min(o.broken,o.total),0);nev.earthTotal=demoTotal;
  nev.phase='moon';gravMul=.4;nev.jam=0;ufoBeam.visible=true;nvJars.length=0;
  applyMapLook();genWorld();buildStatic();resetBoarGroundFx();resetRoofSnow();clearDebris();clearDust();
@@ -15419,23 +15444,7 @@ function hideRoundUi(){if(typeof ashTint!=='undefined')ashTint.style.opacity='0'
  for(const id of ['hud','act','mission','arrow','mini','zoom','film','rotL','rotR'])$(id).classList.add('hide');
 }
 
-let roundFree=false,heroBest=-1,heroBaseline=0,heroSampleAt=0;
-const roundHero=$('roundHero'),heroContext=roundHero.getContext('2d',{alpha:false});
-function storeRoundFrame(now){
- if(state!=='play'&&state!=='end')return;
- if(state==='end'&&heroBest>=0)return;
- if(state==='play'&&now<heroSampleAt)return;
- heroSampleAt=now+350;
- const gain=score-heroBaseline;heroBaseline=score;
- const strength=gain+Math.min(12,combo)*55+(cine>0?1300:0);
- if(state==='play'&&(strength<=heroBest||strength<80))return;
- const source=renderer.domElement,ratio=roundHero.width/roundHero.height;
- const w=Math.min(source.width,source.height*ratio),h=w/ratio;
- if(w<1||h<1)return;
- heroContext.drawImage(source,(source.width-w)/2,(source.height-h)*0.46,w,h,0,0,roundHero.width,roundHero.height);
- heroBest=strength;
- if(state==='end')roundHero.classList.remove('hide');
-}
+let roundFree=false;
 function startGame(m,free=false){
  clearLinerFilm();
  activateAudio();stopInput();
@@ -15443,7 +15452,7 @@ function startGame(m,free=false){
  dressBoar(boar,wallet.hat);applyBoarCoat(wallet.boarCoat);storm.equip(wallet.stormSkin);
  roundUpgrades=treeBonus(m);
  upgradeRange=1+roundUpgrades.range;
- roundFree=free;heroBest=-1;heroBaseline=0;heroSampleAt=0;roundHero.classList.add('hide');
+ roundFree=free;
  mode=m;selChar=m;MISSIONS=free?[]:MAPS[mapId].m();
  if(m==='tornado')MISSIONS=MISSIONS.map(mission=>({...mission,t:mission.name==='Metro'?'Porwij pociąg metra':mission.boss?'BOSS: czołg (3 trafienia) i 2 śmigłowce':mission.t}));if(mapId==='nevada')resetNevada();else gravMul=1;applyMapLook();resetWeather();netGenWorld();buildStatic();resetPoznanNeons();nightT=0;nightPick.length=0;footDepth=0;resetBoarGroundFx();resetRoofSnow();clearDebris();clearDust();collapseQ.length=0;chunks.length=0;dirtyObjs.clear();resetBooms();$('damProgress').hidden=true;resetLife();xp=growthBank=0;playT=0;cine=0;
  shake=shakePhase=hitStop=slowMotion=0;lastSlowAt=-9;
@@ -15485,26 +15494,30 @@ function startGame(m,free=false){
 function endGame(){coachHide();if(coach.on&&coach.step>=3)coach.on=false;
  if(state!=='play')return;
  $('reportMap').textContent=(mode==='tornado'?'Tornado':'Dzik')+' · '+(isDemo()?MAPS[mapId].name.replace('DEMOLKA · ',''):MAPS[mapId].name);
- $('showRoute').classList.toggle('hide',mode!=='dzik'||routeCount<2);if(mode==='dzik'&&routeCount>=2){drawRoute($('endRoute'),2);setTimeout(()=>animateRoute($('endRoute')),350);}
+ $('showRoute').classList.toggle('hide',mode!=='dzik'||routeCount<2);if(mode==='dzik'&&routeCount>=2){drawRoute($('endRoute'));}
  state='end';stopInput();syncAudio();syncGameplay();
- hideRoundUi();showBoss(false);if(!roundFree&&boss.won&&mapId==='warszawa'){const k=mode==='tornado'?'outro_t':'outro';setTimeout(()=>{if(state==='end'&&mapId==='warszawa')showStory(k);},700);}
- if(!roundFree&&!NET.on&&(mapId==='nevada'||mapId==='dino')&&MISSIONS.length&&mDone>=MISSIONS.length){const k=mapId==='nevada'?(mode==='tornado'?'ufo_t':'ufo'):mode==='tornado'?'sen_t':'sen',id=mapId;setTimeout(()=>{if(state==='end'&&mapId===id)showStory(k);},700);}
+ hideRoundUi();showBoss(false);
+ let outro='',awardCoins=0,rewardId=null;
+ if(!roundFree&&!NET.on){
+  if(boss.won&&mapId==='warszawa')outro=mode==='tornado'?'outro_t':'outro';
+  if(MISSIONS.length&&mDone>=MISSIONS.length){
+   if(mapId==='nevada')outro=mode==='tornado'?'ufo_t':'ufo';
+   if(mapId==='dino')outro=mode==='tornado'?'sen_t':'sen';
+  }
+ }
  updateMapRewards(true);
- const ranks=mode==='dzik'?['Prosiaczek','Dzik z lasu','Postrach osiedla','Burmistrz rozwałki','Legenda powiatu']:['Wietrzyk','Wichura','Trąba','Huragan','Kataklizm'];
- $('rank').textContent=ranks[Math.min(4,Math.floor(Math.log2(1+score/1500)))];
+ const pc=demoPct();
+ $('rank').textContent=damageRank(pc);
  const roundScore=Math.round(score);
  const coins=roundFree?0:Math.round(score/1000*(1+roundUpgrades.coins))+rewardCoins;
  $('damageBonus').hidden=roundFree||NET.on;
- $('damageBonus').textContent='Premia za '+demoPct()+'% mapy: +'+fmt(damageBonusZl)+' zł';
- {const pc=demoPct();$('damagePct').textContent=pc+'%';$('damageFill').style.width=pc+'%';}
- $('eCoins').textContent='+'+fmt(coins);
+ $('damageBonus').textContent='Premia za '+pc+'% mapy: +'+fmt(damageBonusZl)+' zł';
  if(coins>0)updateWallet(()=>{
   wallet.coins=Math.min(Number.MAX_SAFE_INTEGER,wallet.coins+coins);
   return true;
  }).then(()=>{if(shopDialog.open)renderShop();});
  const newScore=!roundFree&&!NET.on&&saveRoundRecords(roundScore).newScore;
  mapReward(null);
- $('eScore').textContent=fmt(roundScore)+' zł';
  if(roundFree||NET.on){$('eRecord').textContent='–';$('eTop').textContent=NET.race?'Wyścig online':NET.on?'Pojedynek online':'Przejazd swobodny';$('eStars').textContent='';}
  else{$('eRecord').textContent=fmt(saveMapBest(mapId,roundScore,mode))+' zł';submitTop(mapId,roundScore,mode);}
  $('eMissionsLab').textContent=roundFree||isDemo()||NET.race?'Zniszczono':'Misje';$('eMissions').textContent=roundFree||isDemo()||NET.race?demoPct()+'%':mDone+'/'+MISSIONS.length;
@@ -15512,21 +15525,116 @@ function endGame(){coachHide();if(coach.on&&coach.step>=3)coach.on=false;
   if(got>before){st[mapId]=got;saveStars(st,mode);
    // Monety za nowe gwiazdki (+50 za każdą) i za pierwsze przejście mapy (+200).
    const starCoins=(got-before)*50+(before===0?200:0);
-   $('eCoins').textContent='+'+fmt(coins+starCoins);
+   awardCoins=starCoins;
    updateWallet(()=>{wallet.coins=Math.min(Number.MAX_SAFE_INTEGER,wallet.coins+starCoins);return true;}).then(()=>{if(shopDialog.open)renderShop();});}
-  const el=$('eStars');el.textContent=starStr(got);const sm=document.createElement('small');
+  const el=$('eStars');el.replaceChildren();
+  for(const symbol of starStr(got)){const star=document.createElement('i');star.textContent=symbol;el.append(star)}
+  const sm=document.createElement('small');
   const opened=lockedBefore.find(id=>mapUnlocked(id,mode));
-  if(opened)mapReward(opened);
+  rewardId=opened;
   sm.textContent=[timeBonus?'Premia za czas +'+fmt(timeBonus)+' zł':'',opened?'':got>before?'Nowy rekord gwiazdek!':'Najlepiej '+starStr(Math.max(got,before))+(isDemo()?' · zniszczono '+demoPct()+'%':'')].filter(Boolean).join(' · ');
   el.append(sm);renderMaps();}
  $('eCombo').textContent='x'+fmt(maxCombo);
  updateNextMap();
- roundHero.classList.toggle('hide',heroBest<0);
+
  $('newRecord').classList.toggle('hide',!newScore);
- $('end').classList.remove('hide');
- const report=$('end').firstElementChild;report.scrollTop=0;menuTransition(report);
- $('rank').focus({preventScroll:true});
+ startReport(pc,roundScore,coins+awardCoins,outro,rewardId);
 }
+// Zapis wyniku następuje w endGame. Prezentacja korzysta z jednego odczytu liczników.
+function damageRank(pc){
+ return pc>=95?'Totalna demolka':pc>=75?'Apokalipsa':pc>=50?'Katastrofa':pc>=25?'Niszczyciel':'Rozrabiaka';
+}
+function wreckTotals(){
+ let houses=0,cars=0,trees=0,blocks=0;
+ for(const o of objs)blocks+=Math.min(o.broken,o.total);
+ if(mapId==='rzym')blocks=Math.max(0,blocks-pomp.lavaBroken);
+ for(const [name,n] of Object.entries(destroyedBy)){
+  if(/^(Drzewo|Olbrzymie drzewo|Cyprys|Palma|Choinka|Świerk|Wiśnia|Sagowiec|Sosna)/i.test(name))trees+=n;
+  else if(/^(Auto$|Autobus|Ciężarówka|Cysterna|Dostawa|Taksówka|Food truck|Pick-up|Dorożka|Tramwaj|Wagon$|Łazik|Riksza|Wóz$|Wózek widłowy|Metro$)/i.test(name))cars+=n;
+  else if(/^(Dom|Blok|Kamienica|Wieżowiec|Biurowiec|Apartamentowiec|Chata|Pałac|Stodoła|Garaż|Hangar|Hala|Laboratorium|Bar |Zamek Królewski|Kościół|Ratusz|Sklep|Wawel|Pagoda|Świątynia|Magazyn|Sukiennice|Luwr|Spichlerz|Hotel|Grand Hotel|Motel|Pensjonat|Insula|Centrum kontroli|Moduł bazy|Teatr|Empire State|Chrysler|Supermarket|Termy|Stadion|Terminal|Stacja kolejki|Kawiarnia|Kwiaciarnia|Delikatesy|Smażalnia)/i.test(name))houses+=n;
+ }
+ return [houses,cars,trees,blocks];
+}
+let reportRun=null;
+function reportSound(note){
+ if(!AC||!prefs.sound||sdkMuted||adPending||document.hidden)return;
+ if(!note){sampleMaterial(BRICK);return}
+ if(!uiGain){uiGain=AC.createGain();uiGain.connect(AC.destination)}
+ refreshSamples();
+ const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;
+ o.frequency.value=note;g.gain.setValueAtTime(.14,t);g.gain.exponentialRampToValueAtTime(.0001,t+.28);
+ o.connect(g).connect(uiGain);o.start(t);o.stop(t+.29);
+}
+function reportBurst(){
+ const box=$('rank').getBoundingClientRect();
+ for(let i=0;i<16;i++){
+  const chip=document.createElement('i'),a=i*Math.PI/8;
+  chip.className='reportChip';chip.style.left=box.left+box.width/2+'px';chip.style.top=box.top+box.height/2+'px';
+  if(i%2)chip.style.background='#b78d66';
+  document.body.append(chip);
+  const x=Math.cos(a)*Math.min(190,innerWidth*.45),y=Math.sin(a)*110;
+  chip.animate([{transform:'scale(.4)'},{transform:'translate('+x+'px,'+y+'px) rotate(130deg)',offset:.55},
+   {transform:'translate('+x*1.3+'px,'+(y+145)+'px) rotate(290deg)',opacity:0}],620).onfinish=()=>chip.remove();
+ }
+}
+function reportCamera(r){
+ const k=THREE.MathUtils.smoothstep(r.age,0,1500);
+ camPos.lerpVectors(r.origin,r.dest,k);camera.position.copy(camPos);
+ camLook.lerpVectors(r.look,r.target,k);camera.lookAt(camLook);
+}
+function startReport(pc,scoreValue,coins,outro,rewardId){
+ const end=$('end'),card=end.querySelector('.card'),skip=$('skipReport');
+ const totals=wreckTotals();
+ if(mapId==='nevada'&&nev.phase==='moon'&&nev.earthReport)totals.forEach((v,i)=>totals[i]+=nev.earthReport[i]);
+ const extent=Math.max(45,Math.min(108,worldHalf()));
+ const target=new THREE.Vector3(P.x*.46,3,P.z*.46);
+ const dest=target.clone().add(new THREE.Vector3(Math.sin(camYaw)*extent*.64,extent*1.13,Math.cos(camYaw)*extent*.64));
+ const awards=[...$('eStars').querySelectorAll('i')].filter(el=>el.textContent==='★');
+ const cues=[[600,null,0],[1500,card,0],[2050,null,0],[2500,null,0],[2900,$('rank'),0]];
+ awards.forEach((el,i)=>cues.push([3130+i*210,el,[523,659,784][i]]));
+ if(!$('newRecord').classList.contains('hide'))cues.push([3750,$('newRecord'),988]);
+ if(rewardId)cues.push([3910,$('mapReward'),1175]);
+ card.classList.remove('shattered');
+ for(const [,el] of cues)if(el){el.classList.remove('stamp');el.style.visibility='hidden'}
+ reportRun={rewardId,pc,scoreValue,coins,outro,totals,cues,index:0,age:0,start:performance.now(),
+  origin:camera.position.clone(),look:camLook.clone(),dest,target,card,skip,
+  fields:['wreckHouses','wreckCars','wreckTrees','wreckBlocks'].map(id=>$(id))};
+ end.inert=true;skip.classList.remove('hide','counting');
+ if(reducedMotion.matches||NET.on){tickReport(0,true);return}
+ skip.focus({preventScroll:true});
+}
+function tickReport(now,finish=false){
+ const r=reportRun;if(!r)return;
+ const {skip,card,pc,totals,fields}=r;
+ if(state!=='end'){skip.classList.add('hide');$('end').inert=false;reportRun=null;return}
+ const age=r.age=finish||reducedMotion.matches?4500:Math.max(0,now-r.start);
+ while(r.index<r.cues.length&&age>=r.cues[r.index][0]){
+  const [at,el,note]=r.cues[r.index++];
+  if(el)el.style.visibility='';
+  if(el===card){
+   skip.classList.add('counting');$('end').classList.remove('hide');card.scrollTop=0;
+  }
+  if(at===3910){
+   mapReward(r.rewardId);
+   if(age>=4500)el.classList.remove('celebrate');
+  }
+  if(at===2900&&pc>=95){card.classList.add('shattered');if(age<3100&&Element.prototype.animate)reportBurst()}
+  if(age<at+180){if(el)el.classList.add('stamp');reportSound(note)}
+ }
+ if(age<1500)return;
+ const k=Math.min(1,(age-1500)/1400),progress=1-(1-k)**2;
+ $('damageFill').style.width=pc*progress+'%';$('damagePct').textContent=Math.round(pc*progress)+'%';
+ $('eScore').textContent=fmt(r.scoreValue*progress)+' zł';
+ totals.forEach((n,i)=>fields[i].textContent=fmt(n*progress));
+ $('eCoins').textContent='+'+fmt(r.coins*THREE.MathUtils.smoothstep(age,2850,3720));
+ if(age<4500)return;
+ reportRun=null;skip.classList.add('hide');$('end').inert=false;
+ if(finish)stopSample();
+ for(const [,el] of r.cues)if(el)el.classList.remove('stamp');
+ if(r.outro)showStory(r.outro);else $('rank').focus({preventScroll:true});
+}
+$('skipReport').onclick=()=>tickReport(0,true);
+
 // Trasa rysuje się w przyspieszeniu (3 s), z kropką dzika na czele.
 function drawRoute(canvas,upto=routeCount){const g=canvas.getContext('2d'),size=canvas.width;
  const backgrounds={rzym:miniRome,dino:miniDino,city3:miniDistrict,city2:miniDistrict,rejs:miniLiner,nowyjork:miniNY,chiny:miniCN,magia:miniMagic,miasto:miniBg,mega:miniBgMega,zakopane:miniBgZak,morze:miniBgSea,port:miniBgPort,poznan:miniBgPoz,krakow:miniBgKrk,warszawa:miniBgWaw,egipt:miniBgEgypt,francja:miniBgFrance,japonia:miniTokyo};
@@ -16091,6 +16199,7 @@ function fpsTick(now){if(!fpsEl)return;if(fpsM.prev){const d=now-fpsM.prev;if(d<
 function frame(now){requestAnimationFrame(frame);fpsTick(now);
  if(shopDialog.open&&!stormTabActive&&(!reducedMotion.matches||trialStart!==null)&&now-lastGaragePose>(trialStart===null?65:25)){lastGaragePose=now;redrawGarage()}
  const elapsed=(now-last)/1000;last=now;
+ if(reportRun)tickReport(now);
  if(linerFilm){playLinerFilm(adPending?0:Math.min(.1,elapsed));return;}
  if(state==='paused'||adPending){render();return;}
  if(flyover&&state==='play'){drawFlyover(elapsed);return;}
@@ -16099,6 +16208,7 @@ function frame(now){requestAnimationFrame(frame);fpsTick(now);
  // Do ok. 15 FPS gra liczy pełny czas klatki, żeby przy spadkach FPS postać i świat nie zwalniały.
  const realDt=Math.max(0,Math.min(0.066,elapsed));
  let roundDt=realDt,dt=realDt;
+ if(reportRun&&reportRun.age<1500)dt*=.27;
  impactDustBudget=24+quality*8;fallDustBudget=12+quality*4;
  if(hitStop>0){hitStop-=realDt;roundDt*=0.12;dt=roundDt;}
  else if(slowMotion>0)dt*=1-0.65*Math.min(1,slowMotion/0.14);
@@ -16110,11 +16220,11 @@ function frame(now){requestAnimationFrame(frame);fpsTick(now);
  updChunks(dt);
  updRoofSnow(dt);updateRooms(dt);
  if(statDirty){flushStat();statDirty=false;}
- if(mapId!=='magia'&&mapId!=='chiny'&&mapId!=='rejs'&&mapId!=='dino'&&!(mapId==='nevada'&&nev.phase==='moon')){updLife(dt);updateStreet(dt);}updBooms(dt);if(state==='play'&&!roundFree)updMissions();updCoach(dt);updDebris(dt);updCracks(dt);updDragon(dt);updMetro(dt);updBoss(dt);updBoarEffects(dt);updNight(dt);updateDust(dt);updChase(dt);updCamera(realDt);updModels(dt);chaseVisual();updNet(dt);updArrow();if(state==='play')updMini(realDt);{const f=cine>0;$('film').classList.toggle('hide',!f);if(f){$('mission').style.visibility=$('arrow').style.visibility='hidden';}else if($('mission').style.visibility){$('mission').style.visibility=$('arrow').style.visibility='';}}if(state==='play')updHud();
+ if(mapId!=='magia'&&mapId!=='chiny'&&mapId!=='rejs'&&mapId!=='dino'&&!(mapId==='nevada'&&nev.phase==='moon')){updLife(dt);updateStreet(dt);}updBooms(dt);if(state==='play'&&!roundFree)updMissions();updCoach(dt);updDebris(dt);updCracks(dt);updDragon(dt);updMetro(dt);updBoss(dt);updBoarEffects(dt);updNight(dt);updateDust(dt);updChase(dt);if(reportRun)reportCamera(reportRun);else updCamera(realDt);updModels(dt);chaseVisual();updNet(dt);updArrow();if(state==='play')updMini(realDt);{const f=cine>0;$('film').classList.toggle('hide',!f);if(f){$('mission').style.visibility=$('arrow').style.visibility='hidden';}else if($('mission').style.visibility){$('mission').style.visibility=$('arrow').style.visibility='';}}if(state==='play')updHud();
  if(state==='play'&&mapId==='rejs'&&(roundFree?destroyedBy['Mostek']>0:mi===MISSIONS.length))splitLiner();
  flushBreakSounds();
  if(state==='menu'){renderer.shadowMap.needsUpdate=true;updateMenuEffects(now);drawHome(now);}
- else{if(menuLast!==null)updateMenuEffects(now);render();storeRoundFrame(now);}}
+ else{if(menuLast!==null)updateMenuEffects(now);render();}}
 requestAnimationFrame(frame);
 }
 bootGame().catch(error=>{
