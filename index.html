@@ -13443,7 +13443,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1216010545';
+const BUILD='1216011431';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -13646,10 +13646,13 @@ $('qualitySetting').onchange=e=>{
 };
 // Pełny ekran: w przeglądarce po pierwszym dotknięciu (wymóg przeglądarki), w zainstalowanej apce z manifestu.
 const canFull=()=>window.parent===window&&!!document.documentElement.requestFullscreen&&document.fullscreenEnabled!==false;
-function goFull(){if(!prefs.full||!canFull()||document.fullscreenElement||matchMedia('(display-mode: fullscreen)').matches)return;
- document.documentElement.requestFullscreen({navigationUI:'hide'}).then(()=>screen.orientation?.lock?.('portrait').catch(()=>{})).catch(()=>{});}
+// Tylko raz na uruchomienie: każde wejście w pełny ekran pokazuje systemowy komunikat przeglądarki,
+// a jeśli gracz sam wyjdzie z pełnego ekranu, nie wciągamy go z powrotem.
+let fullAsked=false;
+function goFull(force=false){if((fullAsked&&!force)||!prefs.full||!canFull()||document.fullscreenElement||matchMedia('(display-mode: fullscreen)').matches)return;
+ fullAsked=true;document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{});}
 addEventListener('pointerup',e=>{if(!e.target.closest?.('#settings'))goFull();},true);
-$('fullSetting').onchange=e=>{prefs.full=e.target.checked;saveSettings();if(prefs.full)goFull();else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});};
+$('fullSetting').onchange=e=>{prefs.full=e.target.checked;saveSettings();if(prefs.full)goFull(true);else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});};
 $('vibrationSetting').onchange=e=>{
  prefs.vibration=e.target.checked;saveSettings();
  if(!prefs.vibration){try{navigator.vibrate?.(0);}catch(e){}}
