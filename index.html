@@ -8912,7 +8912,11 @@ function buildStatChunks(){
   mesh.boundingSphere=new THREE.Sphere(c,Math.hypot(x1-x0,y1-y0,z1-z0)/2+1);
   mesh.castShadow=mesh.receiveShadow=true;mesh.layers.enable(4);mesh.frustumCulled=true;
   scene.add(mesh);
-  statChunks.push({mesh,lo:1e9,hi:-1,clo:1e9,chi:-1});
+  // Zakres zmian czeka na faktyczne wysłanie do karty (kafelek poza kadrem może go odebrać dopiero po wielu klatkach).
+  const chunk={mesh,lo:1e9,hi:-1,clo:1e9,chi:-1};
+  mesh.instanceMatrix.onUpload(()=>{chunk.lo=1e9;chunk.hi=-1;});
+  mesh.instanceColor.onUpload(()=>{chunk.clo=1e9;chunk.chi=-1;});
+  statChunks.push(chunk);
  }
  chunkOf=co;slotOf=so;stat.visible=false;
 }
@@ -8964,8 +8968,8 @@ function trackInstances(mesh,colors=false){
 function flushChunks(){
  for(const prepare of pendingPages)prepare();
  for(const c of statChunks){
-  if(c.hi>=c.lo){const a=c.mesh.instanceMatrix;a.clearUpdateRanges();a.addUpdateRange(c.lo*16,(c.hi-c.lo+1)*16);a.needsUpdate=true;c.lo=1e9;c.hi=-1;}
-  if(c.chi>=c.clo){const a=c.mesh.instanceColor;a.clearUpdateRanges();a.addUpdateRange(c.clo*3,(c.chi-c.clo+1)*3);a.needsUpdate=true;c.clo=1e9;c.chi=-1;}
+  if(c.hi>=c.lo){const a=c.mesh.instanceMatrix;a.clearUpdateRanges();a.addUpdateRange(c.lo*16,(c.hi-c.lo+1)*16);a.needsUpdate=true;}
+  if(c.chi>=c.clo){const a=c.mesh.instanceColor;a.clearUpdateRanges();a.addUpdateRange(c.clo*3,(c.chi-c.clo+1)*3);a.needsUpdate=true;}
  }
  // `stat` nie jest rysowany – czyścimy zebrane zakresy, żeby nie rosły bez końca.
  if(stat){stat.instanceMatrix.clearUpdateRanges();if(stat.instanceColor)stat.instanceColor.clearUpdateRanges();}
@@ -14073,7 +14077,7 @@ function clearImpact(){
  asteroid.visible=false;asteroid.rotation.set(0,0,0);dino.ast.film=null;
 }
 function beginImpact(){
- stopInput();hideRoundUi();showBoss(false);clearDebris();resetBooms();resetChargeVisuals();
+ stopInput();coachHide();hideRoundUi();showBoss(false);clearDebris();resetBooms();resetChargeVisuals();
  $('toast').classList.remove('show');$('film').classList.remove('hide');
  pompPortal.visible=boar.visible=tor.visible=false;
  for(const d of dino.list)d.g.visible=false;
@@ -15612,7 +15616,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1216184019';
+const BUILD='1216203234';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
