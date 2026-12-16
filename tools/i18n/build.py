@@ -1,7 +1,7 @@
 import json,sys
 sys.path.insert(0,'tools/i18n')
-import en1,en2,en3,en4
-D={**en1.D,**en2.D,**en3.D,**en4.D}
+import en1,en2,en3,en4,en5
+D={**en1.D,**en2.D,**en3.D,**en4.D,**en5.D}
 D.update({"Ty ":"You ","KOD":"CODE","np. Dzik Zenek":"e.g. Boar Bob","Polski":"Polski","Auto (język urządzenia)":"Auto (device language)",
 "Pauza i opcje":"Pause and options","Opcje gry":"Game options","Wróć do globusa":"Back to the globe"})
 for k in list(D):
