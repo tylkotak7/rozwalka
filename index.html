@@ -11259,7 +11259,7 @@ function damageVoxel(i,amount,ax,ay,az){
 // Od poziomu 5 rozwalasz ich samym dotknięciem, na poziomie 6 uciekają z mapy. =====
 const CHASE_LOOK={rzym:{name:'Legion',body:0xa8322a,stripe:0xd4af37,what:'rydwan legionistów',chariot:true},nevada:{name:'Agenci',body:0x15171c,stripe:0x2a2d33,what:'czarny SUV'},nowyjork:{name:'NYPD',body:0xf2f2f2,stripe:0x1f3a93,what:'radiowóz'},japonia:{name:'Patrol Tokio',body:0xffffff,stripe:0x171924,what:'radiowóz'},francja:{name:'Policja paryska',body:0xe6e3d9,stripe:0x254c85,what:'radiowóz'},egipt:{name:'Patrol pustynny',body:0xc19a6c,stripe:0x227e85,what:'patrol pustynny'},zakopane:{name:'TOPR',body:0xd8281e,stripe:0xf0c040,what:'skuter TOPR'},morze:{name:'WOPR',body:0xe0281e,stripe:0xf6d23a,what:'quad WOPR'},
  port:{name:'Straż',body:0xc8102e,stripe:0xf2f2f2,what:'wóz strażacki'},warszawa:{name:'Policja',body:0x2f4f9e,stripe:0xf2f2f2,what:'radiowóz'},krakow:{name:'Policja',body:0x2f4f9e,stripe:0xf2f2f2,what:'radiowóz'},poznan:{name:'Straż Miejska',body:0xf2f2f2,stripe:0x2f9a4a,what:'radiowóz straży miejskiej'},miasto:{name:'Policja',body:0x2f4f9e,stripe:0xf2f2f2,what:'radiowóz'}};
-const chasers=[],CH_MAX=3;let chaseOn=false,chaseFled=false,hitsTaken=0,hitCd=0,slowT=0,scatterT=0,invulnT=0,sirenT=0;
+const chasers=[],CH_MAX=3;let chaseOn=false,chaseFled=false,chaseBreak=0,hitsTaken=0,hitCd=0,slowT=0,scatterT=0,invulnT=0,sirenT=0;
 for(let n=0;n<CH_MAX;n++){const g=new THREE.Group();g.visible=false;scene.add(g);
  const car=new THREE.Group();car.scale.set(.88,.9,.8);g.add(car);
  const lens=new THREE.BoxGeometry(.61,.19,.32);
@@ -11278,7 +11278,7 @@ for(let n=0;n<CH_MAX;n++){const g=new THREE.Group();g.visible=false;scene.add(g)
  chasers.push({g,vehicle:null,red,blue,car,ch,x:0,z:0,dir:0,spd:0,dead:0,on:false,stun:0,kx:0,kz:0});}
 const BITS=260,bits=new THREE.InstancedMesh(new THREE.BoxGeometry(0.1,0.1,0.1),new THREE.MeshLambertMaterial(),BITS);bits.frustumCulled=false;bits.count=0;scene.add(bits);
 const bitP0=[],bitV=[];
-function resetChase(){chaseOn=false;chaseFled=false;hitsTaken=0;hitCd=0;slowT=0;scatterT=0;invulnT=0;bits.count=0;for(const c of chasers){c.on=false;c.dead=0;c.g.visible=false;}}
+function resetChase(){chaseOn=false;chaseFled=false;chaseBreak=0;hitsTaken=0;hitCd=0;slowT=0;scatterT=0;invulnT=0;bits.count=0;for(const c of chasers){c.on=false;c.dead=0;c.g.visible=false;}}
 function sirenSound(){for(let k=0;k<3;k++)setTimeout(()=>{ring(720,0.06,0.28);setTimeout(()=>ring(560,0.06,0.28),300);},k*600);}
 function spawnChaser(c){const L=CHASE_LOOK[mapId]||CHASE_LOOK.miasto,lim=isDemo()?74*DX():43;
  const a=Math.random()*6.283;c.x=Math.max(-lim,Math.min(lim,P.x+Math.cos(a)*26));c.z=Math.max(-lim,Math.min(lim,P.z+Math.sin(a)*26));
@@ -11300,7 +11300,7 @@ function smashChaser(c){const L=CHASE_LOOK[mapId]||CHASE_LOOK.miasto;c.on=false;
  for(let n=0;n<44;n++){const col=n%5===0?0x1e1e1e:n%3===0?L.stripe:n%11===0?0x2050ff:L.body;spawnRaw(c.x+(Math.random()-0.5)*1.4,0.3+Math.random()*1.3,c.z+(Math.random()-0.5)*2.6,col,METAL,(Math.random()-0.5)*9+Math.sin(P.dir)*5,3+Math.random()*6,(Math.random()-0.5)*9+Math.cos(P.dir)*5);}
  if(mapId==='port'||isDemo())queueBoom(c.x,0.8,c.z,3.2,9,0.1);
  score+=1000;combo++;comboT=2.5;if(combo>maxCombo)maxCombo=combo;popup(L.name.toUpperCase()+' ROZWALONY! +1000',c.x,2.5,c.z,'red');thump();haptic(140);shake=Math.max(shake,0.9);}
-function scatterPlayer(){scatterT=2.3;hitsTaken=0;combo=0;P.dash=0;P.spd=0;bits.count=0;bitP0.length=bitV.length=0;
+function scatterPlayer(){scatterT=2.3;hitsTaken=0;if(chaseOn&&!chaseFled)chaseBreak=12;combo=0;P.dash=0;P.spd=0;bits.count=0;bitP0.length=bitV.length=0;
  if(mode==='tornado'){
   wirRelease();wasWir=false;sweepMesh.count=0;
   noise(.48,420,.35,'bandpass');haptic(130);toast('Wir się rozpada!');
@@ -11326,20 +11326,23 @@ function updChase(dt){
  if(chaseOn&&power>=6&&!chaseFled){chaseFled=true;toast((CHASE_LOOK[mapId]||CHASE_LOOK.miasto).name+' UCIEKA Z MAPY!');}
  hitCd=Math.max(0,hitCd-dt);slowT=Math.max(0,slowT-dt);invulnT=Math.max(0,invulnT-dt);updScatter(dt);
  if(!chaseOn)return;
- if(power>=4&&!chaseFled&&!chasers[2].on&&chasers[2].dead<=0)spawnChaser(chasers[2]);
+ // Po rozbiciu gracza pościg odjeżdża na ok. 12 s, potem wraca.
+ const away=chaseFled||chaseBreak>0;
+ if(chaseBreak>0&&scatterT<=0){chaseBreak-=dt;if(chaseBreak<=0&&!chaseFled){toast((CHASE_LOOK[mapId]||CHASE_LOOK.miasto).name+' wraca!');for(const c of chasers)if(!c.on&&c.dead<=0&&(c===chasers[2]?power>=4:true))spawnChaser(c);}}
+ if(power>=4&&!away&&!chasers[2].on&&chasers[2].dead<=0)spawnChaser(chasers[2]);
  const lim=isDemo()?76*DX():46,blink=Math.sin(clock*10)>0;
  for(const c of chasers){
-  if(!c.on){if(c.dead>0&&!chaseFled){c.dead-=dt;if(c.dead<=0)spawnChaser(c);}continue;}
+  if(!c.on){if(c.dead>0&&!away){c.dead-=dt;if(c.dead<=0)spawnChaser(c);}continue;}
   if(c.stun>0){c.stun-=dt;c.x+=c.kx*dt;c.z+=c.kz*dt;c.kx*=Math.exp(-dt*3);c.kz*=Math.exp(-dt*3);c.x=Math.max(-lim-4,Math.min(lim+4,c.x));c.z=Math.max(-lim-4,Math.min(lim+4,c.z));
    c.g.position.set(c.x,0,c.z);c.g.rotation.y=c.dir+Math.sin(clock*14)*0.25*Math.min(1,c.stun);c.g.rotation.z=Math.sin(clock*9)*0.08;c.red.visible=c.blue.visible=reducedMotion.matches||Math.sin(clock*6)>0;
    if(c.stun<=0){c.g.rotation.z=0;c.spd=0;}continue;}
-  const dx=P.x-c.x,dz=P.z-c.z,d=Math.hypot(dx,dz)||1,want=chaseFled?Math.atan2(-dx,-dz):Math.atan2(dx,dz);let a=want-c.dir;while(a>Math.PI)a-=6.283;while(a<-Math.PI)a+=6.283;c.dir+=a*Math.min(1,dt*3);
-  const vmax=(chaseFled?9:6.2)+power*0.75,tgt=scatterT>0?0:(Math.abs(a)>1.2?vmax*0.5:vmax);c.spd+=(tgt-c.spd)*Math.min(1,dt*2);
-  c.x+=Math.sin(c.dir)*c.spd*dt;c.z+=Math.cos(c.dir)*c.spd*dt;if(chaseFled){if(Math.max(Math.abs(c.x),Math.abs(c.z))>lim+6){c.on=false;c.g.visible=false;continue;}}else{c.x=Math.max(-lim,Math.min(lim,c.x));c.z=Math.max(-lim,Math.min(lim,c.z));}
+  const dx=P.x-c.x,dz=P.z-c.z,d=Math.hypot(dx,dz)||1,want=away?Math.atan2(-dx,-dz):Math.atan2(dx,dz);let a=want-c.dir;while(a>Math.PI)a-=6.283;while(a<-Math.PI)a+=6.283;c.dir+=a*Math.min(1,dt*3);
+  const vmax=(away?9:6.2)+power*0.75,tgt=scatterT>0&&!away?0:(Math.abs(a)>1.2?vmax*0.5:vmax);c.spd+=(tgt-c.spd)*Math.min(1,dt*2);
+  c.x+=Math.sin(c.dir)*c.spd*dt;c.z+=Math.cos(c.dir)*c.spd*dt;if(away){if(Math.max(Math.abs(c.x),Math.abs(c.z))>lim+6){c.on=false;c.g.visible=false;continue;}}else{c.x=Math.max(-lim,Math.min(lim,c.x));c.z=Math.max(-lim,Math.min(lim,c.z));}
   c.g.position.set(c.x,wading(c.x,c.z)?-0.25:0,c.z);c.g.rotation.y=c.dir;c.red.visible=reducedMotion.matches||(c===chasers[1]?!blink:blink);c.blue.visible=reducedMotion.matches||!c.red.visible;
   if(wading(c.x,c.z)&&c.spd>2&&Math.random()<dt*8){splashBudget+=4;splash(c.x,c.z,2,3);}
   const R=0.9+0.75*P.scale;
-  if(d<R&&scatterT<=0){
+  if(d<R&&scatterT<=0&&!(chaseBreak>0&&!(P.level>=5||P.dash>0))){
    if(P.level>=5||(mode==='tornado'&&P.dash>0)){smashChaser(c);continue;}
    if(P.dash>0){const l=d||1;c.stun=3;c.kx=-dx/l*14;c.kz=-dz/l*14;c.spd=0;score+=150;popup('OGŁUSZONY! +150',c.x,2.2,c.z,'gold');thump();haptic(90);shake=Math.max(shake,0.6);
     for(let n=0;n<10;n++)spawnRaw(c.x+(Math.random()-0.5)*1.4,0.6+Math.random(),c.z+(Math.random()-0.5)*2,n%2?0x9fd3ef:(CHASE_LOOK[mapId]||CHASE_LOOK.miasto).body,n%2?GLASS:METAL,-dx/l*5+(Math.random()-0.5)*4,3+Math.random()*3,-dz/l*5+(Math.random()-0.5)*4);continue;}
@@ -14161,7 +14164,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1216102300';
+const BUILD='1216103037';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
