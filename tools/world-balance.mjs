@@ -19,7 +19,7 @@ runInNewContext([
  section('function roundStars()', "$('mapLiner').onclick"),
  'this.maps=MAPS;this.order=CAMPAIGN_MAPS;'
 ].join('\n'),ctx);
-const counts={egipt:12,francja:11,japonia:11,chiny:14,nowyjork:14,nevada:17};
+const counts={egipt:12,francja:11,japonia:11,chiny:14,nowyjork:15,nevada:17};
 for(const mode of ['dzik','tornado']){
  ctx.mode=mode;
  for(const [id,count] of Object.entries(counts)){
