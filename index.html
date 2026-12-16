@@ -9225,7 +9225,7 @@ function makeZadzior(face){
   if(width){g.lineJoin='round';g.lineWidth=width;g.strokeStyle=ink;g.stroke()}
  }
  function box(x,y,w,h,r,c){g.fillStyle=c;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}
- let previous='',blinkAt=2;
+ let previous='',blinkAt=2,lastFaceDraw=-1e9,lastFacePower=null;
  return function expression(t,power,skin){
   const F=stormFace;
   if(t>blinkAt+.16)blinkAt=t+1.6+Math.random()*3.2;
@@ -9235,6 +9235,10 @@ function makeZadzior(face){
   const look=power?0:Math.round(8*F.look);
   const key=skin+':'+Number(power)+':'+blink+':'+happy+':'+bite+':'+look+':'+dx+':'+dy;
   if(key===previous)return;
+  // Każde przerysowanie twarzy to wysyłka całej tekstury z canvasa do GPU (na telefonie kosztowne),
+  // więc w zwykłym ruchu najwyżej ok. 10 razy na sekundę; zmiana trybu (wir) od razu.
+  const nowMs=performance.now();if(power===lastFacePower&&nowMs-lastFaceDraw<100)return;
+  lastFaceDraw=nowMs;lastFacePower=power;
   previous=key;g.clearRect(0,0,300,210);
   for(const sign of [-1,1]){
    g.save();g.translate(150+sign*58,86);g.scale(sign,1);
@@ -13439,7 +13443,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1216005304';
+const BUILD='1216010545';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
