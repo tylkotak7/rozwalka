@@ -36,4 +36,13 @@ D = {
 "Złota burza": "Golden storm",
 "Powal 8 świerków": "Fell 8 spruce trees",
 "Licznik FPS": "FPS counter",
+"Rozwal 2 wielbłądy z karawany": "Knock over 2 camels in the caravan",
+"Zburz 3 domy z gliny": "Demolish 3 clay houses",
+"Rozbij 4 automaty z gazetami": "Smash 4 newspaper boxes",
+"Strąć 8 lampionów na targu": "Knock down 8 lanterns at the market",
+"Rozwal 4 stragany": "Smash 4 market stalls",
+"Rozwal 3 riksze": "Smash 3 rickshaws",
+"Uderz w 2 gongi": "Hit 2 gongs",
+"Zetnij 4 kępy bambusa i rozrzuć 4 snopy ryżu": "Cut 4 bamboo clumps and scatter 4 rice sheaves",
+"2★ za lądowanie na Księżycu": "2★ for landing on the Moon",
 }
