@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#d6452e">
 <title>Demolka: Tornado i Dzik</title>
-<script src="i18n.js?v=176-start"></script>
+<script src="i18n.js?v=177-fps"></script>
 <meta name="claude:search" content="Przeglądarkowa gra 3D w stylu voxel, w której grasz dzikiem albo trąbą powietrzną i rozwalasz miasteczko zbudowane z małych klocków. Sterujesz palcem, rośniesz z każdym zniszczeniem i odblokowujesz coraz większe cele: stragany, auta, domy, sklep i bloki. Gra zręcznościowa z fizyką rozpadu, podobna do gier typu rośnij i niszcz.">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/dzik-192.png">
@@ -1016,7 +1016,7 @@ dialog.card::backdrop{background:#090c11c9}
 <div id="coach" class="hide" role="status" aria-live="polite"><span id="coachIcon"></span><span id="coachText"></span></div>
 <div id="cameraTools">
   <button id="mini" class="hide" type="button" aria-label="Minimapa, dotknij aby powiększyć"><canvas id="miniC" width="200" height="200"></canvas></button>
-  <div id="fpsMeter" aria-hidden="true">-- fps</div>
+  <div id="fpsMeter" aria-hidden="true" hidden>-- fps</div>
   <div class="pct-row"><span id="mapPct" aria-live="off"><span id="mapPctN">0%</span> <small>mapy</small></span>
   <button id="camToggle" aria-label="Kamera" aria-controls="cameraControls" aria-expanded="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 7h5l2-3h6l2 3h5v13H2Z"/><circle cx="12" cy="13" r="4"/></svg></button></div>
   <div id="cameraControls"  role="group" aria-label="Sterowanie kamerą">
@@ -1299,6 +1299,7 @@ dialog.card::backdrop{background:#090c11c9}
     </select>
   </label>
   <label class="setting">Wibracje <input type="checkbox" id="vibrationSetting"></label>
+  <label class="setting">Licznik FPS <input type="checkbox" id="fpsSetting"></label>
   <label class="setting">Pełny ekran <input type="checkbox" id="fullSetting"></label>
   <label class="setting"><span translate="no">Język / Language</span>
     <select id="langSetting" translate="no">
@@ -1364,12 +1365,13 @@ const UNLOCK_FRANCE={2:'paryskie samochody',3:'kawiarnie i fontanna',4:'kamienic
 const UNLOCK_BY_MAP={dino:{2:'gniazda, sagowce i kości',3:'olbrzymie drzewa, głazy i szkielety',4:'jaskinie, gejzery i skalny most',5:'ściany kanionu',6:'Skała Czaszka'},rzym:{2:'posągi, wozy, kolumny i domy',3:'insule i termy',4:'świątynie i łuk triumfalny',5:'akwedukt',6:'amfiteatr'},nevada:{2:'łaziki i kosmici w słojach',3:'anteny satelitarne i wieże strażnicze',4:'hangary, wrak UFO i zbiorniki paliwa',5:'hala montażowa',6:'wieża startowa rakiety'},rejs:{2:'bary, szalupy i zjeżdżalnie',3:'kasyno i restauracje',4:'apartamenty i śmigłowiec',5:'kominy',6:'mostek kapitański'},nowyjork:{2:'taksówki, food trucki, bilbordy i metro',3:'kamienice z cegły i wieże ciśnień',4:'teatr na Broadwayu',5:'wieżowce i Chrysler Building',6:'EMPIRE STATE BUILDING! Podetnij podstawę'},chiny:{2:'domy nad rzeką',3:'wieże strażnicze',4:'Wielki Mur',5:'świątynia',6:'Tama Trzech Przełomów'},magia:{2:'biblioteki i domy uczniów',3:'wieże zaklęć i archiwum',4:'obserwatoria',5:'strażnice',6:'Iglica Zaćmienia na północy!'},japonia:{2:'wiśnie, manga i automaty do gier',3:'bary ramen i bramy torii',4:'wieżowce Tokio',5:'pagoda',6:'Robot! Uderz w nogi'},zakopane:UNLOCK_ZAK,morze:UNLOCK_SEA,port:UNLOCK_PORT,poznan:UNLOCK_POZ,krakow:UNLOCK_KRK,warszawa:UNLOCK_WAW,egipt:UNLOCK_EGYPT,francja:UNLOCK_FRANCE,miasto:UNLOCK,mega:UNLOCK};
 const SETTINGS_KEY='rozwalka_settings';
 const qualityPresets={auto:3,low:0,medium:2,high:3};
-const prefs={sound:true,music:true,quality:'auto',vibration:true,full:true,lang:'auto',vol:{master:100,music:100,sfx:100,break:100,wind:100}};
+const prefs={sound:true,music:true,quality:'auto',vibration:true,fps:false,full:true,lang:'auto',vol:{master:100,music:100,sfx:100,break:100,wind:100}};
 try{
  const saved=JSON.parse(localStorage.getItem(SETTINGS_KEY));
  if(typeof saved?.sound==='boolean')prefs.sound=saved.sound;
  if(saved&&Object.hasOwn(qualityPresets,saved.quality))prefs.quality=saved.quality;
  if(typeof saved?.vibration==='boolean')prefs.vibration=saved.vibration;
+ if(typeof saved?.fps==='boolean')prefs.fps=saved.fps;
  if(typeof saved?.music==='boolean')prefs.music=saved.music;
  if(typeof saved?.full==='boolean')prefs.full=saved.full;
  if(['auto','pl','en'].includes(saved?.lang))prefs.lang=saved.lang;
@@ -15666,7 +15668,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1216212438';
+const BUILD='1216212820';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -15900,7 +15902,7 @@ function openSettings(){
  $('soundSetting').checked=prefs.sound;$('musicSetting').checked=prefs.music;
  $('qualitySetting').value=prefs.quality;
  for(const [id,k] of VOL_IDS){const el=$(id);el.value=prefs.vol[k];el.nextElementSibling.textContent=prefs.vol[k]+'%';}
- $('vibrationSetting').checked=prefs.vibration;
+ $('vibrationSetting').checked=prefs.vibration;$('fpsSetting').checked=prefs.fps;
  $('fullSetting').checked=prefs.full;
  $('langSetting').value=prefs.lang;
  $('closeSettings').textContent=state==='paused'?'Wznów grę':'Zamknij';
@@ -15935,6 +15937,8 @@ function goFull(force=false){if((fullAsked&&!force)||!prefs.full||!canFull()||do
 addEventListener('pointerup',e=>{if(!e.target.closest?.('#settings'))goFull();},true);
 $('langSetting').onchange=e=>{prefs.lang=e.target.value;saveSettings();const u=new URL(location.href);u.searchParams.delete('lang');location.replace(u.href);};
 $('fullSetting').onchange=e=>{prefs.full=e.target.checked;saveSettings();if(prefs.full)goFull(true);else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});};
+$('fpsSetting').onchange=e=>{prefs.fps=e.target.checked;$('fpsMeter').hidden=!prefs.fps;saveSettings();};
+$('fpsMeter').hidden=!prefs.fps;
 $('vibrationSetting').onchange=e=>{
  prefs.vibration=e.target.checked;saveSettings();
  if(!prefs.vibration){try{navigator.vibrate?.(0);}catch(e){}}
@@ -16735,7 +16739,7 @@ else if(!firstVisit)showMenu();
 let last=performance.now();
 // Licznik FPS na dole ekranu: średnie FPS, najdłuższa klatka w ostatnich 0,5 s, wywołania rysowania i jakość.
 const fpsEl=document.getElementById('fpsMeter'),fpsM={t:0,n:0,max:0,prev:0};
-function fpsTick(now){if(!fpsEl)return;if(fpsM.prev){const d=now-fpsM.prev;if(d<1000){fpsM.t+=d;fpsM.n++;if(d>fpsM.max)fpsM.max=d;}}fpsM.prev=now;
+function fpsTick(now){if(!prefs.fps){fpsM.prev=0;return;}if(fpsM.prev){const d=now-fpsM.prev;if(d<1000){fpsM.t+=d;fpsM.n++;if(d>fpsM.max)fpsM.max=d;}}fpsM.prev=now;
  if(fpsM.t>=500){const f=Math.round(fpsM.n*1000/fpsM.t);fpsEl.textContent=f+' fps · max '+Math.round(fpsM.max)+' ms · '+renderer.info.render.calls+' dc · q'+quality;
   fpsEl.className=f<30?'bad':f<50?'mid':'';fpsM.t=fpsM.n=fpsM.max=0;}}
 function finishWithTimeBonus(){
