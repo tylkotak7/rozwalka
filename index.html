@@ -633,9 +633,16 @@ html[lang=en] #act.dzik{background-image:url(ui/round.png);color:var(--cream);te
 #demoMenu .map.mode-tile::before{filter:var(--slab-bronze)}
 #ashTint{position:fixed;inset:0;pointer-events:none;z-index:5;opacity:0;transition:opacity .5s;background:radial-gradient(ellipse at 50% 35%,rgba(255,110,30,.35),rgba(60,20,8,.75) 70%,rgba(10,4,2,.9))}
 #demoMenu .mode-tile.locked{opacity:.55;filter:grayscale(.6)}
-#demoMenu #demoMagic.mode-tile::before,#worldMenu #freeMagic::before{filter:sepia(.7) saturate(2) hue-rotate(220deg)}
+#worldMenu #freeMagic::before{filter:sepia(.7) saturate(2) hue-rotate(220deg)}
 #demoMenu #demoMagic.mode-tile>span:first-child{font-size:clamp(14px,4.6vw,20px)}
-#demoMenu #demoNY.mode-tile::before{background:linear-gradient(90deg,#0b172bde,#0c294d66),url('ui/nowyjork.webp') center 46%/cover;filter:none;border:3px solid #ad947b;border-radius:8px}
+/* Kafle Demolki: kadr z mapy w kamiennej ramie (rama, pasy i obraz są w jednym pliku). */
+#demoMenu :is(#demoCity3,#demoNY,#demoMagic).mode-tile{min-height:0;aspect-ratio:340/108;padding:0 15% 1%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#ffe9c4;transition:transform .12s}
+#demoMenu :is(#demoCity3,#demoNY,#demoMagic).mode-tile:active{transform:scale(.975)}
+#demoMenu :is(#demoCity3,#demoNY,#demoMagic).mode-tile::before{border:0;border-radius:0;filter:none;background:var(--shot) center/100% 100% no-repeat}
+#demoMenu :is(#demoCity3,#demoNY,#demoMagic).mode-tile>span{text-shadow:0 2px 0 #0a0d14,0 0 5px #0a0d14,0 0 11px #0a0d14cc}
+#demoMenu :is(#demoCity3,#demoNY,#demoMagic).mode-tile>span:first-child{font-size:clamp(17px,6.2vw,26px);line-height:1.05}
+#demoMenu #demoMagic.mode-tile>span:first-child{font-size:clamp(14px,4.7vw,20px)}
+#demoCity3{--shot:url(ui/kafel-miasto.webp)}#demoNY{--shot:url(ui/kafel-nowyjork.webp)}#demoMagic{--shot:url(ui/kafel-akademia.webp)}
 #demoMenu #demoBig.mode-tile::before{filter:sepia(.65) saturate(1.2) hue-rotate(-20deg) brightness(.83)}
 /* Pozostałe przyciski menu korzystają z tego samego stonowanego materiału. */
 #menu .btn:not(#continueCampaign):not(#startBtn),#settings .btn,#upgradeShop .btn,#end .btn,#story .btn{
@@ -16339,7 +16346,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1216225032';
+const BUILD='1216230205';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -17401,7 +17408,7 @@ let demoFrom='modesMenu';
 $('freeMagic').onclick=()=>{freeSelect=true;mapId='magia';startChosen();};
 $('demoMagic').onclick=()=>{if(!campaignDone())return;freeSelect=false;mapId='magia';startChosen();};
 $('demoNY').onclick=()=>{freeSelect=false;mapId='nydemo';startChosen();};
-function openDemo(from){demoFrom=from;const st=loadStars();$('nyDemoSt').textContent='120 s · '+starStr(st.nydemo);$('city3St').textContent='60 s · Aurora · '+starStr(st.city3||0);{const ok=campaignDone();$('demoMagic').disabled=!ok;$('demoMagic').classList.toggle('locked',!ok);$('magicStatus').textContent=ok?'Bonus · 150 s · '+starStr(st.magia||0):'🔒 Przejdź całą kampanię';}$('demoSmallSt').textContent='70 s · '+starStr(st.miasto||0);$('demoBigSt').textContent=`${DEMO_XL_T} s · 1,5× większe · ${starStr(st.mega||0)}`;showMenu('demoMenu','demoTitle');}
+function openDemo(from){demoFrom=from;const st=loadStars();$('nyDemoSt').textContent='120 s · '+starStr(st.nydemo);$('city3St').textContent='60 s · Aurora · '+starStr(st.city3||0);{const ok=campaignDone();$('demoMagic').disabled=!ok;$('demoMagic').classList.toggle('locked',!ok);$('magicStatus').textContent=ok?'150 s · '+starStr(st.magia||0):'🔒 Przejdź całą kampanię';}$('demoSmallSt').textContent='70 s · '+starStr(st.miasto||0);$('demoBigSt').textContent=`${DEMO_XL_T} s · 1,5× większe · ${starStr(st.mega||0)}`;showMenu('demoMenu','demoTitle');}
 $('quickDemolition').onclick=()=>openDemo('modesMenu');
 $('demoSmall').onclick=()=>{freeSelect=false;mapId='miasto';startChosen();};
 $('demoCity3').onclick=()=>{freeSelect=false;mapId='city3';startChosen();};
