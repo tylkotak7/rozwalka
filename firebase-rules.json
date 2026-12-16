@@ -1,0 +1,56 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "scores": {
+      "$board": {
+        ".read": "auth != null && $board.matches(/^[a-z0-9_]{2,30}$/)",
+        ".indexOn": ["score"],
+        "$entry": {
+          ".write": "auth != null && $board.matches(/^[a-z0-9_]{2,30}$/) && !data.exists() && newData.exists()",
+          ".validate": "newData.hasChildren(['score', 'nick', 'at'])",
+          "score": { ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 50000000 && newData.val() % 1 === 0" },
+          "nick": { ".validate": "newData.isString() && newData.val().matches(/^[^<>]{1,14}$/)" },
+          "at": { ".validate": "newData.isNumber()" },
+          "$other": { ".validate": false }
+        }
+      }
+    },
+    "rooms": {
+      "$code": {
+        ".read": "auth != null && $code.matches(/^[A-Z]{4}$/)",
+        ".write": "auth != null && $code.matches(/^[A-Z]{4}$/) && (!data.exists() || data.child('created').val() < now - 10800000) && newData.child('host').val() === auth.uid && newData.child('players').child(auth.uid).exists()",
+        "state": {
+          ".write": "auth != null && data.parent().child('host').val() === auth.uid && newData.exists()",
+          ".validate": "newData.val() === 'waiting' || newData.val() === 'countdown'"
+        },
+        "startAt": {
+          ".write": "auth != null && data.parent().child('host').val() === auth.uid && newData.exists()",
+          ".validate": "newData.isNumber()"
+        },
+        "seed": { ".validate": "newData.isNumber()" },
+        "host": { ".validate": "newData.val() === auth.uid" },
+        "created": { ".validate": "newData.isNumber() && newData.val() <= now + 86400000" },
+        "mode": { ".validate": "newData.val() === 'race' || newData.val() === 'duel'" },
+        "map": { ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9_]{2,30}$/)" },
+        "char": { ".validate": "newData.val() === 'dzik' || newData.val() === 'tornado'" },
+        "players": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && (!newData.exists() || data.exists() || data.parent().parent().child('state').val() === 'waiting')",
+            "nick": { ".validate": "newData.isString() && newData.val().matches(/^[^<>]{1,14}$/)" },
+            "$stat": { ".validate": "newData.isNumber() && $stat.matches(/^(x|z|d|s|sc|pc|fpc|fin|final)$/)" }
+          }
+        },
+        "br": {
+          "$uid": {
+            "$push": {
+              ".write": "auth != null && auth.uid === $uid && !data.exists() && newData.exists() && data.parent().parent().parent().child('players').child($uid).exists()",
+              "$i": { ".validate": "newData.isNumber() && $i.matches(/^[0-9]{1,3}$/)" }
+            }
+          }
+        },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}

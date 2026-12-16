@@ -11,10 +11,12 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/dzik-192.png">
 <link rel="apple-touch-icon" href="./icons/dzik-192.png">
 <link rel="modulepreload" href="./three.module.min.js">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Bungee&family=Rubik:wght@500;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
+/* Czcionki z repozytorium (licencja OFL w fonts/), bez zapytań do Google. */
+@font-face{font-family:Rubik;font-weight:500;font-display:swap;src:url(fonts/rubik.woff) format('woff')}
+@font-face{font-family:Rubik;font-weight:800;font-display:swap;src:url(fonts/rubik.woff) format('woff')}
+@font-face{font-family:Bungee;font-display:swap;src:url(fonts/bungee.woff) format('woff')}
+@font-face{font-family:Bangers;font-display:swap;src:url(fonts/bangers.woff) format('woff')}
 /* VOICE: głośna, kreskówkowa zręcznościówka. IDEA: miasteczko z klocków do rozwalenia.
    PICTURE: cały ekran to scena 3D. COLOUR: niebo, zieleń, ciepły brąz dzika, czerwień akcentu.
    TYPE: Rubik 800 na liczby i tytuły. LAYOUT: HUD u góry, przycisk akcji w prawym dolnym rogu. */
@@ -1345,12 +1347,52 @@ async function loadCrazyGames(){
  return sdk.environment==='crazygames'||sdk.environment==='local'?sdk:null;
 }
 
+// Na CrazyGames postęp trafia też na konto gracza (moduł Data), więc działa na różnych urządzeniach.
+// Reszta gry dalej korzysta z localStorage; tutaj tylko go synchronizujemy.
+const portalKey=key=>/^rozwalka_/.test(key)&&key!=='rozwalka_kopia';
+let portalNick=false;
+async function linkPortal(sdk){
+ if(!sdk)return;
+ try{
+  const keys=Object.keys(localStorage).filter(portalKey),list='rozwalka_klucze';
+  const remote=JSON.parse(sdk.data.getItem(list)||'[]').filter(portalKey);
+  if(remote.length){
+   // Konto jest źródłem prawdy. Lokalne resztki mogą należeć do innego gracza.
+   for(const key of keys)if(!remote.includes(key))localStorage.removeItem(key);
+   localStorage.removeItem('rozwalka_kopia');
+   for(const key of remote){const value=sdk.data.getItem(key);if(typeof value==='string')localStorage.setItem(key,value);}
+  }else for(const key of keys)sdk.data.setItem(key,localStorage.getItem(key));
+  const known=new Set(remote.length?remote:keys),base=Storage.prototype,put=base.setItem,drop=base.removeItem;
+  base.setItem=function(key,value){
+   put.call(this,key,value);
+   if(this!==localStorage||!portalKey(String(key)))return;
+   try{
+    sdk.data.setItem(key,String(value));
+    if(!known.has(key)){known.add(key);sdk.data.setItem(list,JSON.stringify([...known]));}
+   }catch(e){}
+  };
+  base.removeItem=function(key){
+   drop.call(this,key);
+   if(this!==localStorage||!known.delete(key))return;
+   try{sdk.data.removeItem(key);sdk.data.setItem(list,JSON.stringify([...known]));}catch(e){}
+  };
+  sdk.data.setItem(list,JSON.stringify([...known]));
+ }catch(e){console.warn('Zapis na koncie niedostępny',e);}
+ try{
+  if(!localStorage.getItem('rozwalka_nick')){
+   const user=await Promise.race([sdk.user?.getUser?.(),new Promise(resolve=>setTimeout(resolve,1200))]);
+   if(user?.username){localStorage.setItem('rozwalka_nick',user.username.slice(0,14));portalNick=true;}
+  }
+ }catch(e){}
+}
+
 async function bootGame(){
  const sdkReady=loadCrazyGames().catch(()=>null);
  // Na wolnym połączeniu gra może ruszyć zanim odpowie opcjonalne SDK.
  const sdkWindow=Promise.race([sdkReady,new Promise(resolve=>setTimeout(resolve,2200))]);
  loadStep(15,'Wczytuję silnik 3D…');
  const THREE=await import('./three.module.min.js');
+ await linkPortal(await sdkWindow);
  loadStep(65,'Buduję miasteczko…');
  await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
 
@@ -16154,7 +16196,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1216222725';
+const BUILD='1216224150';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -16303,8 +16345,9 @@ function updNet(dt){if(!NET.on)return;
 $('homeOnline').onclick=()=>showMenu('onlineMenu','onlineTitle');
 $('backFromOnline').onclick=()=>{netLeave();showMenu('modesMenu','modesTitle');};
 $('netCreate').onclick=()=>netCreate();$('netJoin').onclick=()=>netJoin();
-$('netShare').onclick=async()=>{const url=location.origin+location.pathname+'?pokoj='+NET.code;try{if(navigator.share)await navigator.share({title:'Demolka: pojedynek',text:'Wchodź na pojedynek w Rozwałce! Kod: '+NET.code,url});else{await navigator.clipboard.writeText(url);netStatus('Link skopiowany: '+url);}}catch(e){}};
-const inviteCode=location.search.match(/[?&]pokoj=([A-Za-z]{4})/)?.[1].toUpperCase();
+$('netShare').onclick=async()=>{let url=location.origin+location.pathname+'?pokoj='+NET.code;try{url=crazySDK?.game?.inviteLink?.({pokoj:NET.code})||url;}catch(e){}try{if(navigator.share)await navigator.share({title:'Demolka: pojedynek',text:'Wchodź na pojedynek w Rozwałce! Kod: '+NET.code,url});else{await navigator.clipboard.writeText(url);netStatus('Link skopiowany: '+url);}}catch(e){}};
+let inviteCode=location.search.match(/[?&]pokoj=([A-Za-z]{4})/)?.[1].toUpperCase();
+try{const code=window.CrazyGames?.SDK?.game?.getInviteParam?.('pokoj');if(/^[A-Za-z]{4}$/.test(code||''))inviteCode=code.toUpperCase();}catch(e){}
 function restartRound(){
  if(state!=='end'||adPending)return;
  activateAudio();
@@ -16431,6 +16474,7 @@ function goFull(force=false){if((fullAsked&&!force)||!prefs.full||!canFull()||do
  fullAsked=true;document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{});}
 addEventListener('pointerup',e=>{if(!e.target.closest?.('#settings'))goFull();},true);
 $('langSetting').onchange=e=>{prefs.lang=e.target.value;saveSettings();const u=new URL(location.href);u.searchParams.delete('lang');location.replace(u.href);};
+if(window.parent!==window)$('fullSetting').closest('label').classList.add('hide'); // Portal ma własny przycisk.
 $('fullSetting').onchange=e=>{prefs.full=e.target.checked;saveSettings();if(prefs.full)goFull(true);else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});};
 $('fpsSetting').onchange=e=>{prefs.fps=e.target.checked;$('fpsMeter').hidden=!prefs.fps;saveSettings();};
 $('fpsMeter').hidden=!prefs.fps;
@@ -17262,11 +17306,13 @@ $('loadRun').style.setProperty('--pace','.2s');
 loadStep(100,'Gotowe!');
 if(!reducedMotion.matches&&!document.hidden)await new Promise(resolve=>setTimeout(resolve,230));
 $('loading').classList.add('hide');
+// <strona>
 // Samoaktualizacja: jeśli na serwerze jest nowsza wersja niż ta z pamięci telefonu, przeładuj z nowym adresem (omija pamięć podręczną).
 fetch(location.pathname+'?sprawdz='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='([^']+)'/);
  if(m&&m[1]!==BUILD){const q=new URLSearchParams(location.search);if(q.get('v')===m[1])return;q.set('v',m[1]);location.replace(location.pathname+'?'+q.toString()+location.hash);}}).catch(()=>{});
+// </strona>
 // Zupełnie nowy gracz od razu rozwala Zakopane. Menu, nick i fabuła przychodzą po pierwszej rundzie.
-const firstVisit=!hasNick()&&!tutSeen()&&!storySeen('intro')&&!storySeen('intro_t')&&!['dzik','tornado'].some(c=>Object.keys(loadStars(c)).length)&&!location.hash&&!inviteCode;
+const firstVisit=(!hasNick()||portalNick)&&!tutSeen()&&!storySeen('intro')&&!storySeen('intro_t')&&!['dzik','tornado'].some(c=>Object.keys(loadStars(c)).length)&&!location.hash&&!inviteCode;
 if(inviteCode){showMenu('onlineMenu','onlineTitle');$('netCode').value=inviteCode;}
 else if(!firstVisit)showMenu();
 

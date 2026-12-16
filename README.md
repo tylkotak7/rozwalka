@@ -537,3 +537,9 @@ Nowa mapa kampanii `dino` (po Pompejach, region „Podróż w czasie”). Kod: s
 - Gra dalej jest pisana po polsku. `i18n.js` w trybie EN tłumaczy tekst w chwili wyświetlania (DOM, atrybuty, napisy na canvasie, kwoty „zł” → „$”). Logika (nazwy obiektów, misje) się nie zmienia.
 - Słownik: `tools/i18n/en*.py`, budowanie: `python3 tools/i18n/build.py` (z katalogu repo) → `i18n.js`. Nowy tekst w grze = dopisać tłumaczenie do słownika i przebudować.
 - Elementy z `translate="no"` nie są tłumaczone.
+
+## Paczka CrazyGames
+`python3 tools/crazygames.py demolka-crazygames.zip` buduje plik do wysłania. Nie dodawaj go do repozytorium.
+
+## Reguły Firebase
+`firebase-rules.json` wklej w konsoli: Realtime Database → Reguły. Test: `node tools/firebase-rules.mjs`.
