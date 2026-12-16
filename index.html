@@ -363,13 +363,13 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #characterMenu .postcard.locked{opacity:.68}
 .postcard-view{display:block;width:100%;aspect-ratio:5/3;background:#302a22 url(ui/karty-polska.webp) center var(--card-position)/100% 600% no-repeat;border-radius:5px}
 #characterMenu .postcard-title{font:800 clamp(10px,3vw,13px) Rubik,sans-serif}
-#mapLiner .postcard-view{background:linear-gradient(#489dda,#ffdfa5 64%,#118caa 65%,#093d77);position:relative;overflow:hidden}
+#mapReward[data-map="rejs"] .postcard-view,#mapLiner .postcard-view{background:linear-gradient(#489dda,#ffdfa5 64%,#118caa 65%,#093d77);position:relative;overflow:hidden}
 #mapLiner .postcard-view::before{content:"";position:absolute;inset:20% 5% 16%;background:repeating-linear-gradient(90deg,transparent 0 7%,#fff5dc 7% 9%) 0 55%/100% 10% no-repeat,linear-gradient(#e6492f 29%,white 30% 50%,#134467 51% 59%,white 60% 70%,#db4926 71% 75%,#132f52 76%);clip-path:polygon(0 65%,8% 65%,8% 43%,22% 43%,22% 7%,32% 7%,32% 33%,40% 33%,40% 7%,50% 7%,50% 33%,70% 33%,78% 57%,100% 49%,82% 100%,8% 100%)}
 /* Karty świata w kolejności kampanii, od Egiptu do Nevady. */
 #mapEgypt .postcard-view,#mapFrance .postcard-view,#mapJapan .postcard-view,
-#mapChina .postcard-view,#mapNY .postcard-view,#mapNevada .postcard-view{background-image:url(ui/karty-swiat.webp)}
-#mapRome .postcard-view{background:#d9c9a3 url(ui/karty-pompeje.webp) center/cover no-repeat}
-#mapDino .postcard-view{background:#4a6a30 url(ui/dino.webp?v=valley2) center/cover no-repeat}
+#mapChina .postcard-view,#mapNY .postcard-view,#mapReward.world-card .postcard-view,#mapNevada .postcard-view{background-image:url(ui/karty-swiat.webp)}
+#mapReward[data-map="rzym"] .postcard-view,#mapRome .postcard-view{background:#d9c9a3 url(ui/karty-pompeje.webp) center/cover no-repeat}
+#mapReward[data-map="dino"] .postcard-view,#mapDino .postcard-view{background:#4a6a30 url(ui/dino.webp?v=valley2) center/cover no-repeat}
 #bossBar{flex:1;min-width:0;pointer-events:none;font:800 11px/1.2 Rubik,sans-serif;color:#fff4dc;text-shadow:0 1px 2px #000}
 #hud.boss #lvltrack{display:none}
 #bossBar .boss-top{display:flex;justify-content:space-between;gap:6px;margin-bottom:3px;letter-spacing:.04em}
@@ -422,8 +422,6 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 .world-options button[aria-pressed="true"]{border:2px solid #ffd35a;background:#47351f}
 .world-options small{display:block;color:#dbc399;font:600 10px Rubik,sans-serif;margin-top:4px}
 #worldEnter{min-height:48px}
-#screenTransition{position:fixed;inset:0;width:100%;height:100%;z-index:2000;pointer-events:none}
-#upgradeShop #screenTransition{position:absolute}
 .coat-card .preview-coat{padding:0;min-height:44px;background-color:#262321;border:1px solid #796144;cursor:pointer}
 .preview-coat[aria-pressed="true"]{outline:2px solid var(--gold);outline-offset:-2px}
 #end .round-hero{position:static;inset:auto;width:100%;height:auto;max-height:17dvh;aspect-ratio:2.5/1;object-fit:cover;border:1px solid #8a7047;border-radius:8px;margin:6px 0 2px}
@@ -456,7 +454,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #backFromDemo{width:100%}
 
 /* Menu 2026: jedna decyzja na ekran, czytelne etykiety i wspólna nawigacja. */
-#mainMenu .menu-actions{inset:43% 0 0;align-content:center;gap:10px;padding:22px 18px 16px;background:linear-gradient(180deg,#14151700,#141517de 22%,#141517f5 100%)}
+#mainMenu .menu-actions{inset:43% 0 0;align-content:center;gap:10px;padding:22px 18px 16px;background:none}
 #mainMenu .campaign-switch{gap:5px;background:#14161ad9;border:1px solid #a9986944;border-radius:13px;padding:4px}
 #mainMenu .campaign-switch button{min-height:42px;border:0;border-radius:9px;background:transparent;font:800 15px Rubik,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px}
 #mainMenu .campaign-switch button::before{content:"";width:34px;height:32px;background:center/contain no-repeat}
@@ -866,6 +864,39 @@ dialog.card::backdrop{background:#090c11c9}
 #settings #settingsTitle{margin:0 0 7px}
 #settings .setting input[type=range]{touch-action:pan-y}
 #settings .setting input[type=checkbox]:checked::before{content:"✓";text-align:center;line-height:16px;font-weight:bold;color:#251f17}
+/* Widoczna panorama pod płytami. Cień przylega do przycisków. */
+#mainMenu .menu-actions{width:100%;margin-inline:auto;max-width:500px;background:none}
+#mainMenu .menu-actions button{filter:drop-shadow(0 3px 2px #1e110984)}
+#mainMenu .home-links button{padding-inline:clamp(12px,5vw,25px)}
+#mainMenu .home-tools button{min-width:0}
+#mapReward[hidden]{display:none}
+#mapReward{
+ display:flex;align-items:center;gap:10px;position:relative;overflow:hidden;
+ margin:6px auto;padding:5px 9px 5px 5px;text-align:left;
+ border:1px solid #ffc352;border-radius:8px;color:#ffe1a1;
+ background:linear-gradient(112deg,#1c292f,#44311d 82%,#835224);
+ box-shadow:inset 0 1px #fff3,0 3px 6px #0005
+}
+#mapReward .postcard-view{flex:0 0 80px;height:48px;box-shadow:0 0 0 1px #ffda84}
+#mapReward .reward-label{flex:1;min-width:0;font:800 10px/1.3 Rubik,sans-serif;letter-spacing:.07em;color:#ffcc68}
+#rewardName{display:block;color:#fff4dc;font:800 clamp(14px,4vw,18px)/1.14 Rubik,sans-serif;letter-spacing:0;overflow-wrap:anywhere}
+.reward-lock{position:relative;flex:none;width:23px;height:18px;margin:9px 6px 0 0;background:#ffca56;border-radius:3px;box-shadow:inset 0 -3px #be7027}
+.reward-lock::before{content:"";position:absolute;bottom:95%;left:5px;width:13px;height:14px;border:3px solid #ffe6aa;border-bottom:0;border-radius:9px 9px 0 0;transform-origin:100% 100%;transform:translateY(-3px) rotate(34deg)}
+.reward-lock::after{content:"";position:absolute;top:5px;left:10px;width:4px;height:7px;background:#51331b;border-radius:2px}
+@media(prefers-reduced-motion:no-preference){
+ #mapReward.celebrate{animation:map-arrive .45s .08s cubic-bezier(.2,.87,.27,1.3) backwards}
+ #mapReward.celebrate .reward-lock::before{animation:map-open .32s .32s ease-out backwards}
+ #mapReward.celebrate .reward-lock{animation:map-click .42s .26s ease-out}
+ #mapReward.celebrate::after{content:"";pointer-events:none;position:absolute;top:0;bottom:0;left:-42%;width:40%;background:linear-gradient(105deg,transparent,#ffe9a356,transparent);animation:map-shine .68s .52s ease-out}
+}
+@keyframes map-arrive{from{opacity:0;transform:translateY(8px) scale(.93)}to{opacity:1;transform:none}}
+@keyframes map-click{30%{transform:rotate(-12deg)}60%{transform:translateY(-4px) rotate(8deg)}}
+@keyframes map-open{from{transform:none}}
+@keyframes map-shine{to{transform:translateX(370%)}}
+@media(max-height:650px){
+ #mapReward .postcard-view{flex-basis:60px;height:36px}
+ #mapReward{margin-block:3px;padding-block:3px}
+}
 </style>
 </head>
 <body>
@@ -1054,6 +1085,11 @@ dialog.card::backdrop{background:#090c11c9}
     <div class="end-visuals">
       <canvas class="round-hero hide" id="roundHero" width="360" height="144" aria-label="Kadr z rundy"></canvas>
       <button class="route-link hide" id="showRoute" type="button" aria-label="Trasa dzika, dotknij, żeby powiększyć"><canvas id="endRoute" width="300" height="300"></canvas><span>Trasa dzika</span></button>
+    </div>
+    <div id="mapReward" role="status" hidden>
+      <span class="postcard-view" aria-hidden="true"></span>
+      <span class="reward-label">NOWA MAPA ODBLOKOWANA<strong id="rewardName"></strong></span>
+      <span class="reward-lock" aria-hidden="true"></span>
     </div>
     <p id="eStars" class="stars-line"></p>
     <p id="eTop" class="small"></p>
@@ -14645,39 +14681,48 @@ installDrag($('globeCanvas'),(dx,dy)=>{
 });
 
 // Krótki rozpad z lekkich kafelków, bez blokowania dotyku i bez opóźniania ekranów.
-const transitionCanvas=document.createElement('canvas');
- transitionCanvas.id='screenTransition';transitionCanvas.setAttribute('aria-hidden','true');document.body.append(transitionCanvas);
-const transitionCtx=transitionCanvas.getContext('2d');
-const transitionTiles=Array.from({length:420},(_,i)=>({vx:Math.sin(i*7.18)*.8,vy:.35+Math.abs(Math.cos(i*3.77)),spin:Math.sin(i*2.56)*1.4}));
-let transitionFrame=0;
-function menuTransition(parent=document.body){
- cancelAnimationFrame(transitionFrame);transitionCtx.clearRect(0,0,transitionCanvas.width,transitionCanvas.height);
- if(reducedMotion.matches||prefs.quality==='low'||quality===0){transitionCanvas.classList.add('hide');return;}
- parent.append(transitionCanvas);transitionCanvas.classList.remove('hide');
- const rect=parent===document.body?{width:innerWidth,height:innerHeight}:parent.getBoundingClientRect();
- transitionCanvas.width=Math.max(1,Math.round(rect.width));transitionCanvas.height=Math.max(1,Math.round(rect.height));
- const size=Math.max(24,Math.min(transitionCanvas.width,transitionCanvas.height)/10);
- const columns=Math.ceil(transitionCanvas.width/size),rows=Math.ceil(transitionCanvas.height/size);
- const w=transitionCanvas.width/columns,h=transitionCanvas.height/rows,start=performance.now();
- function paint(now){
-  const t=Math.min(1,Math.max(0,(now-start)/280)),g=transitionCtx;
-  g.clearRect(0,0,transitionCanvas.width,transitionCanvas.height);
-  for(let i=0;i<Math.min(columns*rows,transitionTiles.length);i++){
-   const tile=transitionTiles[i],p=THREE.MathUtils.clamp((t-i%4*.035)/.86,0,1);
-   if(p>=1)continue;
-   g.save();g.translate((i%columns+.5)*w+tile.vx*w*3*p,(Math.floor(i/columns)+.5)*h+tile.vy*h*3*p*p);g.rotate(tile.spin*p);
-   const size=1-p*.48;g.scale(size,size);g.globalAlpha=(1-p)*.88;
-   g.fillStyle=i%7===0?'#d5a044':'#51463b';g.fillRect(-w*.5,-h*.5,w,h);
-   g.fillStyle='#e2c38b';g.fillRect(-w*.5,-h*.5,w,Math.max(2,h*.10));
-   g.fillStyle='#29231e';g.fillRect(w*.38,-h*.4,w*.12,h*.9);
-   g.restore();
-  }
-  if(t<1)transitionFrame=requestAnimationFrame(paint);
-  else{transitionCanvas.classList.add('hide');transitionFrame=0;}
+// Animujemy tylko wchodzący ekran. Szybki powrót anuluje poprzednie wejście.
+let entranceMotions=[];
+function menuTransition(target,back=false){
+ for(const motion of entranceMotions)motion.cancel();
+ entranceMotions=[];
+ if(!target||!target.animate||reducedMotion.matches)return;
+ const light=prefs.quality==='low'||quality===0;
+ function enter(node,frames,duration,delay=0){
+  entranceMotions.push(node.animate(frames,{duration,delay,fill:'backwards',easing:'cubic-bezier(.2,.8,.24,1)'}));
  }
- transitionFrame=requestAnimationFrame(paint);
+ if(light||target.id==='hud'){
+  enter(target,[{opacity:.42},{opacity:1}],145);return;
+ }
+ if(target.id==='mainMenu'){
+  // Nie przesuwaj modelu 3D ani przycisku, względem którego wyliczamy jego położenie.
+  target.querySelectorAll('.menu-actions > *').forEach((row,i)=>{
+   enter(row,[{opacity:.15,transform:'translateX('+(i%2?14:-14)+'px)'},{opacity:1,transform:'none'}],210,i*32);
+  });
+  return;
+ }
+ const raised=target.tagName==='DIALOG'||target.closest('#end,#story');
+ const offset=raised?'translateY(15px) scale(.97)':'translateX('+(back?-21:21)+'px)';
+ enter(target,[{opacity:.24,transform:offset},{opacity:1,transform:'none'}],235);
+ if(target.id==='characterMenu'||target.id==='worldMenu'||target.id==='modesMenu'){
+  const tiles=target.querySelectorAll('.postcard:not(.hide),.mode-list button:not(.hide),.region-list button:not(.hide)');
+  tiles.forEach((card,i)=>{
+   if(i<8)enter(card,[{opacity:.2,transform:'translateY(9px)'},{opacity:1,transform:'none'}],190,35+i*19);
+  });
+ }
 }
-transitionCanvas.classList.add('hide');
+function mapReward(id){
+ const banner=$('mapReward');
+ banner.hidden=!id;
+ if(!id)return;
+ const art=banner.querySelector('.postcard-view');
+ const index=CAMPAIGN_MAPS.indexOf(id);
+ art.style.setProperty('--card-position',((index%6)*20)+'%');
+ banner.dataset.map=id;
+ banner.classList.toggle('world-card',index>=6&&index<12);
+ banner.classList.toggle('celebrate',!reducedMotion.matches&&prefs.quality!=='low'&&quality!==0);
+ $('rewardName').textContent=MAPS[id].name;
+}
 addEventListener('resize',()=>{redrawGarage();redrawGlobe();});
 
 function viewGarageCoat(id){
@@ -14771,7 +14816,7 @@ function openShop(event){
  shopDialog.showModal();shopDialog.scrollTop=0;
  redrawGarage();menuTransition(shopDialog);
 }
-shopDialog.addEventListener('close',()=>{trialStart=null;homeDirty=true;menuTransition()});
+shopDialog.addEventListener('close',()=>{trialStart=null;homeDirty=true;menuTransition(state==='end'?$('end').firstElementChild:$('mainMenu'),true)});
 shopDialog.addEventListener('cancel',e=>{if(purchasePending)e.preventDefault();});
 addEventListener('storage',e=>{
  if((e.key===WALLET_KEY||e.key===null)&&shopDialog.open){readWallet();renderShop();}
@@ -14820,6 +14865,7 @@ function showMenu(view='mainMenu',focusId){
  clearLinerFilm();
  if(view!=='worldMenu')stopGlobeWater();
  flyover=null;document.body.classList.remove('arriving');
+ const previous=$('menu').querySelector('section:not(.hide)')?.id;
  const changing=state!=='menu'||$(view).classList.contains('hide');
  const loaded=$('loading').classList.contains('hide')&&(!$('menu').classList.contains('hide')||state==='end');
  state='menu';syncTheme();
@@ -14829,7 +14875,10 @@ function showMenu(view='mainMenu',focusId){
  if(view==='recordsMenu')renderRecords();
  if(view==='mainMenu'){readWallet();homeDirty=true;updateCampaignHome();}
  menu.classList.remove('hide');
- if(changing&&loaded)menuTransition();
+ if(changing&&loaded){
+  const path=['mainMenu','modesMenu','worldMenu','characterMenu'];
+  menuTransition($(view),view==='mainMenu'||previous==='demoMenu'||path.indexOf(previous)>path.indexOf(view)&&path.includes(view));
+ }
  if(focusId)$(focusId).focus({preventScroll:true});
 }
 
@@ -15200,7 +15249,7 @@ function openSettings(){
  $('closeSettings').textContent=state==='paused'?'Wznów grę':'Zamknij';
  $('leaveRound').classList.toggle('hide',state!=='paused');
  $('finishFreeRound').classList.toggle('hide',state!=='paused'||!roundFree);
- syncSampleButtons();settingsDialog.showModal();settingsDialog.querySelector('.options-scroll').scrollTop=0;
+ syncSampleButtons();settingsDialog.showModal();menuTransition(settingsDialog);settingsDialog.querySelector('.options-scroll').scrollTop=0;
 }
 settingsDialog.addEventListener('close',()=>{
  stopSample();
@@ -15308,7 +15357,7 @@ function startGame(m,free=false){
  Object.assign(follow,{speed:0,dash:0,contact:0,kick:0,age:1,ready:0});
  followPlayer(0,true);
  resetMissions();resetChase();resetMapRewards();beginFlyover();
- if(fromMenu)menuTransition();
+ if(fromMenu)menuTransition($('hud'));
  $('mission').classList.toggle('hide',roundFree);
  updHud();
  syncAudio();syncGameplay();
@@ -15335,25 +15384,28 @@ function endGame(){coachHide();if(coach.on&&coach.step>=3)coach.on=false;
   return true;
  }).then(()=>{if(shopDialog.open)renderShop();});
  const newScore=!roundFree&&!NET.on&&saveRoundRecords(roundScore).newScore;
+ mapReward(null);
  $('eScore').textContent=fmt(roundScore)+' zł';
  if(roundFree||NET.on){$('eRecord').textContent='–';$('eTop').textContent=NET.race?'Wyścig online':NET.on?'Pojedynek online':'Przejazd swobodny';$('eStars').textContent='';}
  else{$('eRecord').textContent=fmt(saveMapBest(mapId,roundScore,mode))+' zł';submitTop(mapId,roundScore,mode);}
  $('eMissionsLab').textContent=roundFree||isDemo()||NET.race?'Zniszczono':'Misje';$('eMissions').textContent=roundFree||isDemo()||NET.race?demoPct()+'%':mDone+'/'+MISSIONS.length;
- if(!roundFree&&!NET.on){const st=loadStars(mode),got=roundStars(),before=st[mapId]||0,lockedBefore=Object.keys(MAPS).filter(id=>!mapUnlocked(id,mode));
+ if(!roundFree&&!NET.on){const st=loadStars(mode),got=roundStars(),before=st[mapId]||0,lockedBefore=CAMPAIGN_MAPS.filter(id=>!mapUnlocked(id,mode));
   if(got>before){st[mapId]=got;saveStars(st,mode);
    // Monety za nowe gwiazdki (+50 za każdą) i za pierwsze przejście mapy (+200).
    const starCoins=(got-before)*50+(before===0?200:0);
    $('eCoins').textContent='+'+fmt(coins+starCoins);
    updateWallet(()=>{wallet.coins=Math.min(Number.MAX_SAFE_INTEGER,wallet.coins+starCoins);return true;}).then(()=>{if(shopDialog.open)renderShop();});}
   const el=$('eStars');el.textContent=starStr(got);const sm=document.createElement('small');
-  const opened=lockedBefore.filter(id=>mapUnlocked(id,mode));
-  sm.textContent=(timeBonus?'Premia za czas +'+fmt(timeBonus)+' zł · ':'')+(opened.length?'Odblokowana: '+MAPS[opened[0]].name+'!':(got>before?'Nowy rekord gwiazdek!':'Najlepiej '+starStr(Math.max(got,before))+(isDemo()?' · zniszczono '+demoPct()+'%':'')));
+  const opened=lockedBefore.find(id=>mapUnlocked(id,mode));
+  if(opened)mapReward(opened);
+  sm.textContent=[timeBonus?'Premia za czas +'+fmt(timeBonus)+' zł':'',opened?'':got>before?'Nowy rekord gwiazdek!':'Najlepiej '+starStr(Math.max(got,before))+(isDemo()?' · zniszczono '+demoPct()+'%':'')].filter(Boolean).join(' · ');
   el.append(sm);renderMaps();}
  $('eCombo').textContent='x'+fmt(maxCombo);
  updateNextMap();
  roundHero.classList.toggle('hide',heroBest<0);
  $('newRecord').classList.toggle('hide',!newScore);
- $('end').classList.remove('hide');menuTransition();
+ $('end').classList.remove('hide');
+ const report=$('end').firstElementChild;report.scrollTop=0;menuTransition(report);
  $('rank').focus({preventScroll:true});
 }
 // Trasa rysuje się w przyspieszeniu (3 s), z kropką dzika na czele.
@@ -15378,7 +15430,7 @@ const routeAnims=new Map();
 function animateRoute(canvas,dur=3){cancelAnimationFrame(routeAnims.get(canvas)||0);const t0=performance.now();
  const step=now=>{const k=Math.min(1,(now-t0)/(dur*1000)),e=k<1?k*(2-k):1;drawRoute(canvas,2+e*(routeCount-2));if(k<1)routeAnims.set(canvas,requestAnimationFrame(step));};
  routeAnims.set(canvas,requestAnimationFrame(step));}
-$('showRoute').onclick=()=>{drawRoute($('routeCanvas'),2);$('routeDialog').showModal();animateRoute($('routeCanvas'));};
+$('showRoute').onclick=()=>{drawRoute($('routeCanvas'),2);$('routeDialog').showModal();menuTransition($('routeDialog'));animateRoute($('routeCanvas'));};
 
 // Współrzędne liczone na grafice menu w skali 471 × 836, niezależnie od ekranu.
 const menuCanvas=$('menuEffects'),menuContext=menuCanvas.getContext('2d');
@@ -15832,9 +15884,9 @@ const STORY={
  sen_t:{img:'ui/intro.webp',pages:[['Koniec · To był tylko sen?','Asteroida rozbłyska nad doliną, portal czasu błyska ostatni raz… i Tornado słabnie do lekkiego wiaterku, który kręci się wokół chaty bacy pod Giewontem. Obok leży pusta puszka piwa, która wypadła turystom z samochodu. Baca poprawia kapelusz: „Ale wiało całą noc… jakby ktoś śnił o rakietach i wulkanach”. Tylko skąd ten zielony błysk w chmurach?']]}};
 let storyK=null,storyI=0,storyCb=null;
 function storyShow(){const S=STORY[storyK],pg=S.pages[storyI];$('storyStep').textContent=S.pages.length>1?(storyI+1)+'/'+S.pages.length:'';$('storyTitle').textContent=pg[0];$('storyText').textContent=pg[1];$('storyNext').textContent=storyI<S.pages.length-1?'Dalej':((storyK==='intro'||storyK==='egipt'||storyK==='intro_t'||storyK==='egipt_t'||storyCb)?'Zaczynamy!':'Zamknij');}
-function showStory(k,cb){storyK=k;storyI=0;storyCb=cb||null;const im=$('storyImg');im.style.display='';im.src=STORY[k].img;storyShow();$('story').classList.remove('hide');menuTransition();try{$('storyTitle').focus({preventScroll:true});}catch(e){}}
+function showStory(k,cb){storyK=k;storyI=0;storyCb=cb||null;const im=$('storyImg');im.style.display='';im.src=STORY[k].img;storyShow();$('story').classList.remove('hide');menuTransition($('story').firstElementChild);try{$('storyTitle').focus({preventScroll:true});}catch(e){}}
 function closeStory(){$('story').classList.add('hide');try{localStorage.setItem('rozwalka_'+storyK,'1');}catch(e){}const cb=storyCb;storyCb=null;if(cb)cb();}
-$('storyNext').onclick=()=>{if(storyI<STORY[storyK].pages.length-1){storyI++;storyShow();}else closeStory();};
+$('storyNext').onclick=()=>{if(storyI<STORY[storyK].pages.length-1){storyI++;storyShow();menuTransition($('storyText'));}else closeStory();};
 $('storySkip').onclick=closeStory;
 function storySeen(k){try{return localStorage.getItem('rozwalka_'+k)==='1';}catch(e){return true;}}
 function renderStart(){
