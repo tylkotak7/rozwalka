@@ -34,4 +34,5 @@ D = {
 "Rubinowy": "Ruby",
 "Czarna dziura": "Black hole",
 "Złota burza": "Golden storm",
+"Powal 8 świerków": "Fell 8 spruce trees",
 }

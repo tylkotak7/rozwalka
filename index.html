@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#d6452e">
 <title>Demolka: Tornado i Dzik</title>
-<script src="i18n.js?v=175-kariera"></script>
+<script src="i18n.js?v=176-start"></script>
 <meta name="claude:search" content="Przeglądarkowa gra 3D w stylu voxel, w której grasz dzikiem albo trąbą powietrzną i rozwalasz miasteczko zbudowane z małych klocków. Sterujesz palcem, rośniesz z każdym zniszczeniem i odblokowujesz coraz większe cele: stragany, auta, domy, sklep i bloki. Gra zręcznościowa z fizyką rozpadu, podobna do gier typu rośnij i niszcz.">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/dzik-192.png">
@@ -11732,6 +11732,8 @@ const MISSIONS_ZAK=[
  {t:'Rozwal 3 bałwany',name:'Bałwan',need:3,lvl:1},
  {t:'Przestrasz 10 turystów',scare:true,need:10,lvl:1},
  {t:'Przewróć choinkę na Krupówkach',name:'Choinka',need:1,lvl:2},
+ // Pomost do poziomu 3: las po drodze plus premia, żeby chaty nie były za twarde.
+ {t:'Powal 8 świerków',name:'Świerk',need:8,lvl:2,xp:150},
  {t:'Rozwal 2 góralskie chaty',name:'Chata góralska',need:2,lvl:3},
  {t:'Rozwal wagonik kolejki na Gubałówce',name:'Wagonik kolejki',need:1,lvl:3},
  {t:'Rozwal górną stację kolejki',name:'Stacja kolejki',need:1,lvl:4},
@@ -11940,7 +11942,7 @@ function updMissions(){
  if(mi>=MISSIONS.length)return;
  const m=MISSIONS[mi];
  if(missionProg(m)>=m.need&&(m.name!=='Robot'||tokyoBoss?.robot.falling)&&(!m.eiffel||eiffelTower?.eiffel.falling)){
-  const bonus=150*(mi+1);score+=bonus;timeLeft+=mapId==='chiny'&&m.name==='Tama'?30:MISSION_TIME;mDone++;mi++;
+  const bonus=150*(mi+1);score+=bonus;timeLeft+=mapId==='chiny'&&m.name==='Tama'?30:MISSION_TIME;mDone++;mi++;if(m.xp)earnGrowth(m.xp);
   toast('Misja wykonana! +'+bonus+' zł, +'+MISSION_TIME+' s');noise(0.3,1600,0.25,'highpass');ring(880,0.08,0.25);haptic(80);
   const el=$('mission');el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');
   if(mi>=MISSIONS.length){score+=1500;finishT=mapId==='chiny'?30:m.eiffel||m.name==='Robot'||m.name==='Złoty Dzik'?8:4.5;if(m.eiffel||m.name==='Robot'||m.name==='Złoty Dzik')timeLeft=Math.max(timeLeft,finishT+.2);toast(mapId==='chiny'?'Powódź! 30 s na finał': 'Wszystkie misje! +1500 zł');}
@@ -15506,7 +15508,11 @@ function renderRecords(){recChar=selChar||'dzik';recMap=REC_MAPS.some(m=>m[0]!==
  }
 }
 
+// Nick podajemy dopiero przy pierwszym wejściu do menu, po pierwszej rundzie.
+let nickAsked=false;const waitingTops=new Map();
+function hasNick(){try{return !!(localStorage.getItem('rozwalka_nick')||'').trim();}catch(e){return true;}}
 function showMenu(view='mainMenu',focusId){
+ if(view==='mainMenu'&&!nickAsked&&!hasNick()){view='nickMenu';focusId='nickTitle';}
  clearImpact();
  clearLinerFilm();
  if(view!=='worldMenu')stopGlobeWater();
@@ -15660,7 +15666,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1216204633';
+const BUILD='1216212438';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -15700,7 +15706,10 @@ function myNick(){let n='';try{n=localStorage.getItem('rozwalka_nick')||'';}catc
 let recMap='zakopane',recChar='dzik',recRequest=0;
 const scoresPath=(id,character='dzik')=>'scores/'+(character==='tornado'?'tornado_':'')+id;
 let topErr='';async function fetchTop5(id,character='dzik'){try{const tr=await netTransport();topErr='';return await tr.top(scoresPath(id,character),5);}catch(e){topErr=String(e&&(e.code||e.message)||e);console.warn('[top5]',e);return null;}}
-async function submitTop(id,sc,character='dzik'){const el=$('eTop');el.textContent='';if(sc<=0)return;try{const tr=await netTransport();
+async function submitTop(id,sc,character='dzik'){const el=$('eTop');el.textContent='';if(sc<=0)return;
+ // Wynik bez nicku czeka na jego podanie, zamiast trafiać do tabeli jako „Anonim”.
+ if(!hasNick()){const k=id+character,old=waitingTops.get(k);if(!old||old[1]<sc)waitingTops.set(k,[id,sc,character]);return;}
+ try{const tr=await netTransport();
   let list=(await tr.top(scoresPath(id,character),5))||[];const enters=list.length<5||sc>list[list.length-1].score;
   if(enters){await tr.push(scoresPath(id,character),{score:sc,nick:myNick(),at:Date.now()});list=(await tr.top(scoresPath(id,character),5))||[];}
   if(state!=='end'||mapId!==id||mode!==character)return;
@@ -15725,7 +15734,8 @@ async function renderMapRecords(){try{$('recNick').value=localStorage.getItem('r
  list.forEach((e,n)=>{const li=document.createElement('li');const bb=document.createElement('b');bb.textContent=(n+1)+'.';const nm=document.createElement('span');nm.textContent=e.nick||'Anonim';const sc=document.createElement('span');sc.textContent=fmt(e.score)+' zł';li.append(bb,nm,sc);if(e.nick===myNick())li.classList.add('me');ol.append(li);});}
 
 $('recDzik').onclick=()=>{recChar='dzik';renderMapRecords();};$('recTornado').onclick=()=>{recChar='tornado';renderMapRecords();};
-$('saveNick').onclick=()=>{const n=($('firstNick').value||'').trim().slice(0,14);if(n.length<2){$('nickErr').textContent='Nick musi mieć co najmniej 2 znaki.';return;}try{localStorage.setItem('rozwalka_nick',n);}catch(e){}$('netNick').value=n;showMenu('mainMenu','showCharacters');};
+$('saveNick').onclick=()=>{const n=($('firstNick').value||'').trim().slice(0,14);if(n.length<2){$('nickErr').textContent='Nick musi mieć co najmniej 2 znaki.';return;}try{localStorage.setItem('rozwalka_nick',n);}catch(e){}$('netNick').value=n;nickAsked=true;showMenu('mainMenu','showCharacters');
+ for(const a of waitingTops.values())submitTop(...a);waitingTops.clear();};
 $('firstNick').onkeydown=e=>{if(e.key==='Enter')$('saveNick').click();};
 $('recNick').onchange=()=>{const n=($('recNick').value||'').trim().slice(0,14);try{localStorage.setItem('rozwalka_nick',n);}catch(e){}$('netNick').value=n;};
 // Wyścig zniszczeń: lista map do wyboru przez hosta.
@@ -15806,7 +15816,7 @@ $('homeOnline').onclick=()=>showMenu('onlineMenu','onlineTitle');
 $('backFromOnline').onclick=()=>{netLeave();showMenu('modesMenu','modesTitle');};
 $('netCreate').onclick=()=>netCreate();$('netJoin').onclick=()=>netJoin();
 $('netShare').onclick=async()=>{const url=location.origin+location.pathname+'?pokoj='+NET.code;try{if(navigator.share)await navigator.share({title:'Demolka: pojedynek',text:'Wchodź na pojedynek w Rozwałce! Kod: '+NET.code,url});else{await navigator.clipboard.writeText(url);netStatus('Link skopiowany: '+url);}}catch(e){}};
-{const m=location.search.match(/[?&]pokoj=([A-Za-z]{4})/);if(m){setTimeout(()=>{showMenu('onlineMenu','onlineTitle');$('netCode').value=m[1].toUpperCase();},400);}}
+const inviteCode=location.search.match(/[?&]pokoj=([A-Za-z]{4})/)?.[1].toUpperCase();
 function restartRound(){
  if(state!=='end'||adPending)return;
  activateAudio();
@@ -16653,7 +16663,7 @@ function startChosen(){
  if(!mapUnlocked(mapId,player))mapId=campaignTarget(player);
  if(freeSelect){startGame(player,true);return;}
  // Karty fabuły przed rozdziałami; Tornado ma własne wersje (klucz z „_t”).
- const tail=player==='tornado'?'_t':'',pre=mapId==='zakopane'?'intro':mapId==='egipt'?'egipt':mapId==='rzym'?'ufo':null;
+ const tail=player==='tornado'?'_t':'',pre=CAMPAIGN_MAPS.includes(mapId)&&regionForMap(mapId)==='polska'?'intro':mapId==='egipt'?'egipt':mapId==='rzym'?'ufo':null;
  const go=()=>player==='tornado'?startGame(player):mapId==='zakopane'?playWithTut('dzik'):startGame(player);
  if(pre&&!storySeen(pre+tail)){showStory(pre+tail,go);return;}
  if(player==='tornado'){startGame(player);return;}
@@ -16717,7 +16727,10 @@ $('loading').classList.add('hide');
 // Samoaktualizacja: jeśli na serwerze jest nowsza wersja niż ta z pamięci telefonu, przeładuj z nowym adresem (omija pamięć podręczną).
 fetch(location.pathname+'?sprawdz='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='([^']+)'/);
  if(m&&m[1]!==BUILD){const q=new URLSearchParams(location.search);if(q.get('v')===m[1])return;q.set('v',m[1]);location.replace(location.pathname+'?'+q.toString()+location.hash);}}).catch(()=>{});
-{let has='';try{has=localStorage.getItem('rozwalka_nick')||'';}catch(e){}if(has.trim())showMenu();else showMenu('nickMenu','nickTitle');}
+// Zupełnie nowy gracz od razu rozwala Zakopane. Menu, nick i fabuła przychodzą po pierwszej rundzie.
+const firstVisit=!hasNick()&&!tutSeen()&&!storySeen('intro')&&!storySeen('intro_t')&&!['dzik','tornado'].some(c=>Object.keys(loadStars(c)).length)&&!location.hash&&!inviteCode;
+if(inviteCode){showMenu('onlineMenu','onlineTitle');$('netCode').value=inviteCode;}
+else if(!firstVisit)showMenu();
 
 let last=performance.now();
 // Licznik FPS na dole ekranu: średnie FPS, najdłuższa klatka w ostatnich 0,5 s, wywołania rysowania i jakość.
@@ -16766,6 +16779,7 @@ function frame(now){requestAnimationFrame(frame);fpsTick(now);
  flushBreakSounds();
  if(state==='menu'){renderer.shadowMap.needsUpdate=true;updateMenuEffects(now);drawHome(now);}
  else{if(menuLast!==null)updateMenuEffects(now);render();}}
+if(firstVisit){chooseCampaignCharacter('dzik');freeSelect=false;mapId='zakopane';startGame('dzik');finishFlyover();}
 requestAnimationFrame(frame);
 }
 bootGame().catch(error=>{
