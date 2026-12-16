@@ -10,7 +10,9 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/dzik-192.png">
 <link rel="apple-touch-icon" href="./icons/dzik-192.png">
+<link rel="modulepreload" href="./three.module.min.js">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Bungee&family=Rubik:wght@500;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 /* VOICE: głośna, kreskówkowa zręcznościówka. IDEA: miasteczko z klocków do rozwalenia.
@@ -1346,7 +1348,7 @@ async function bootGame(){
  // Na wolnym połączeniu gra może ruszyć zanim odpowie opcjonalne SDK.
  const sdkWindow=Promise.race([sdkReady,new Promise(resolve=>setTimeout(resolve,2200))]);
  loadStep(15,'Wczytuję silnik 3D…');
- const THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
+ const THREE=await import('./three.module.min.js');
  loadStep(65,'Buduję miasteczko…');
  await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
 
@@ -9441,7 +9443,7 @@ function syncAudio(){
 function activateAudio(){
  if(!prefs.sound)return;
  initAudio();
- if(AC?.state==='suspended')AC.resume().catch(()=>{});
+ if(AC&&AC.state!=='running'&&!document.hidden)AC.resume().catch(()=>{}); // iOS zgłasza też stan „interrupted”.
  syncTheme();
 }
 function initAudio(){
@@ -9471,6 +9473,16 @@ function musicLevel(){
  if(!prefs.sound||!prefs.music||sdkMuted||adPending||document.hidden)return 0;
  return (state==='menu' ? .55 : state==='play' ? .31 : 0)*prefs.vol.master/100*prefs.vol.music/100;
 }
+// Utwory (po ok. 0,5 MB) pobieramy dopiero, gdy mają zagrać, żeby nie opóźniały startu gry.
+async function themeData(id){
+ const tag=$('music-'+id);
+ if(!tag.textContent)await new Promise((resolve,reject)=>{
+  const script=document.createElement('script');script.src='music-'+id+'.js';
+  script.onload=resolve;script.onerror=()=>{script.remove();reject(new Error('Nie pobrano muzyki'));};
+  document.head.append(script);
+ });
+ return tag.textContent;
+}
 async function syncTheme(){
  if(!AC)return;
  const level=musicLevel(),id=themeId();
@@ -9483,7 +9495,7 @@ async function syncTheme(){
  if(!level||theme?.id===id||pendingTheme===id)return;
  pendingTheme=id;
  try{
-  const raw=atob($('music-'+id).textContent);
+  const raw=atob(await themeData(id));
   const bytes=new Uint8Array(raw.length);
   for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
   const buffer=await AC.decodeAudioData(bytes.buffer);
@@ -9506,8 +9518,14 @@ function unlockTheme(){
   for(const name of ['pointerup','keydown','click'])window.removeEventListener(name,unlockTheme,true);
  }
 }
-for(const name of ['pointerup','keydown','click'])window.addEventListener(name,unlockTheme,true);
-document.addEventListener('visibilitychange',syncTheme);
+function armAudioUnlock(){for(const name of ['pointerup','keydown','click'])window.addEventListener(name,unlockTheme,true);}
+armAudioUnlock();
+document.addEventListener('visibilitychange',()=>{
+ syncTheme();
+ if(!AC)return;
+ if(document.hidden)AC.suspend().catch(()=>{});
+ else if(prefs.sound){armAudioUnlock();AC.resume().then(syncTheme).catch(()=>{});} // Także gdy wstrzymanie jeszcze trwa.
+});
 function noise(vol,freq,dur,type='bandpass'){if(!AC||!canHear())return;try{const s=AC.createBufferSource();s.buffer=noiseBuf;const f=AC.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=1;const g=AC.createGain(),t=AC.currentTime;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);s.connect(f).connect(g).connect(sfxBus||audioOut);s.start(t,fxRandom()*0.5,dur+0.05);}catch(e){}}
 function ring(freq,volume,duration){
  if(!AC||!canHear())return;
@@ -14495,6 +14513,31 @@ function updCameraBase(dt){
 
 const fmt=n=>Math.round(n).toLocaleString('pl-PL');
 const WALLET_KEY='rozwalka_upgrades';
+// Kopia zapasowa postępu. Uszkodzony wpis odtwarzamy z ostatniej poprawnej kopii zamiast zaczynać od zera.
+const BACKUP_KEY='rozwalka_kopia',SAVE_KEYS=[WALLET_KEY,'rozwalka_kariera','rozwalka_kampania','rozwalka_kampania_tornado','rozwalka_records_dzik','rozwalka_records_tornado','rozwalka_mapy','rozwalka_mapy_tornado'];
+function saveObject(raw){try{const v=JSON.parse(raw);return v&&typeof v==='object'&&!Array.isArray(v)?v:null;}catch(e){return null;}}
+function backupSaves(){
+ try{
+  const copy=saveObject(localStorage.getItem(BACKUP_KEY))||{};
+  for(const key of SAVE_KEYS){const raw=localStorage.getItem(key);if(raw&&saveObject(raw))copy[key]=raw;}
+  localStorage.setItem(BACKUP_KEY,JSON.stringify(copy));
+ }catch(e){}
+}
+function repairSaves(){
+ try{
+  const copy=saveObject(localStorage.getItem(BACKUP_KEY))||{};
+  for(const key of SAVE_KEYS){
+   const raw=localStorage.getItem(key);
+   if(raw===null||saveObject(raw))continue;
+   if(copy[key]&&saveObject(copy[key]))localStorage.setItem(key,copy[key]);else localStorage.removeItem(key);
+   console.warn('Naprawiono zapis',key);
+  }
+ }catch(e){}
+ backupSaves();
+ // Prośba, żeby przeglądarka nie usuwała zapisu przy braku miejsca. Firefox pyta o to okienkiem, więc go pomijamy.
+ try{if(!/Firefox/.test(navigator.userAgent))navigator.storage?.persist?.().catch(()=>{});}catch(e){}
+}
+repairSaves();
 const MAX_UPGRADE=5;
 // Drzewko ulepszeń (ekonomia v2): 3 gałęzie na postać, po 5 węzłów. Każdy węzeł daje mały, procentowy bonus.
 // eff: range/speed/coins = ułamek (0.02 = +2%), dur/cd/combo/time = sekundy.
@@ -15737,7 +15780,7 @@ const REC_MAPS=[['#','Rozdział I · Polska'],['zakopane','Zakopane'],['morze','
  ['#','Rozdział III · Podróż w czasie'],['rzym','Pompeje'],['dino','Dinozaury'],
  ['#','Inne tryby'],['city3','Miasto 3.0'],['magia','Akademia']];
 function mapBestKey(character){return character==='tornado'?'rozwalka_mapy_tornado':'rozwalka_mapy';}
-function loadMapBest(character='dzik'){try{return JSON.parse(localStorage.getItem(mapBestKey(character))||'{}')||{};}catch(e){return {};}}
+function loadMapBest(character='dzik'){try{return Object.fromEntries(Object.entries(saveObject(localStorage.getItem(mapBestKey(character)))||{}).filter(([,n])=>recordNumber(n)));}catch(e){return {};}}
 function saveMapBest(id,sc,character='dzik'){const b=loadMapBest(character);if(sc>(b[id]||0)){b[id]=sc;try{localStorage.setItem(mapBestKey(character),JSON.stringify(b));}catch(e){}}return Math.max(sc,b[id]||0);}
 function myNick(){let n='';try{n=localStorage.getItem('rozwalka_nick')||'';}catch(e){}return n.trim()||'Anonim';}
 let recMap='zakopane',recChar='dzik',recRequest=0;
@@ -15951,6 +15994,15 @@ settingsDialog.addEventListener('close',()=>{
  state='play';last=performance.now();activateAudio();syncAudio();syncGameplay();
 });
 $('menuSettings').onclick=$('pause').onclick=openSettings;
+// Wyjście z gry (inna aplikacja, karta, blokada ekranu) pauzuje rundę. Pojedynku online nie da się zatrzymać.
+function pauseAway(){
+ if(state==='play'&&!NET.on&&!adPending&&!linerFilm)openSettings();
+ backupSaves();
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseAway();else last=performance.now();});
+addEventListener('pagehide',pauseAway);
+// Telefon może odebrać grze kartę graficzną w tle. Three.js odtwarza zasoby, a my czekamy na pauzie.
+$('c').addEventListener('webglcontextlost',pauseAway);
 $('soundSetting').onchange=e=>{
  prefs.sound=e.target.checked;syncSampleButtons();saveSettings();activateAudio();syncAudio();
 };
@@ -16103,6 +16155,7 @@ function endGame(){coachHide();if(coach.on&&coach.step>=3)coach.on=false;
  $('newRecord').classList.toggle('hide',!newScore);
  careerRound(pc,roundScore,coins+awardCoins,newStars);
  startReport(pc,roundScore,coins+awardCoins,outro,rewardId);
+ setTimeout(backupSaves,600);
 }
 // Zapis wyniku następuje w endGame. Prezentacja korzysta z jednego odczytu liczników.
 function damageRank(pc){
@@ -16600,8 +16653,19 @@ const MAP_BTN={zakopane:'mapZak',morze:'mapSea',port:'mapPort',poznan:'mapPoz',k
 const LANDMARKS={dino:'T-Rex i wulkan',rzym:'Amfiteatr i Wezuwiusz',zakopane:'Krupówki',morze:'Molo i Pirat',port:'Portowe żurawie',poznan:'Diabelski młyn',krakow:'Kościół Mariacki',warszawa:'Pałac Kultury',egipt:'Sfinks i piramida',francja:'Wieża Eiffla i Luwr',japonia:'Shibuya i robot',chiny:'Wielki Mur i tama',nowyjork:'Times Square i Empire State',nevada:'Rakieta, Strefa 51 i Księżyc',rejs:'Baseny i mostek kapitański'};
 const postcardLandmarks=['Krupówki','Molo i Pirat','Portowe żurawie','Diabelski młyn','Kościół Mariacki','Pałac Kultury','Sfinks i piramida','Wieża Eiffla i Luwr','Shibuya i robot','Wielki Mur i tama','Times Square i Empire State','Baseny i mostek kapitański'];
 function starsKey(character){return character==='tornado'?'rozwalka_kampania_tornado':'rozwalka_kampania';}
-function loadStars(character=selChar||'dzik'){try{return JSON.parse(localStorage.getItem(starsKey(character))||'{}')||{};}catch(e){return {};}}
-function saveStars(st,character=selChar||'dzik'){try{localStorage.setItem(starsKey(character),JSON.stringify(st));}catch(e){}}
+// Gdy przeglądarka blokuje zapis, postęp działa przynajmniej do zamknięcia gry.
+const starsMem={};
+function loadStars(character=selChar||'dzik'){
+ let saved=null;
+ try{saved=saveObject(localStorage.getItem(starsKey(character)));}catch(e){}
+ const st={};
+ for(const [id,n] of Object.entries(saved||starsMem[character]||{})){
+  if(id==='nevadaEarthOnly'){if(n===true)st[id]=true;}
+  else if(Number.isFinite(n)&&n>0)st[id]=Math.min(3,Math.floor(n));
+ }
+ return st;
+}
+function saveStars(st,character=selChar||'dzik'){starsMem[character]={...st};try{localStorage.setItem(starsKey(character),JSON.stringify(st));}catch(e){}}
 // Bonusowa Akademia: po przejściu wszystkich map kampanii (gwiazdka na każdej) dowolną postacią.
 function campaignDone(){if(location.search.includes('odblokuj'))return true;return ['dzik','tornado'].some(c=>{const st=loadStars(c);return CAMPAIGN_MAPS.every(id=>(st[id]||0)>=1);});}
 function mapUnlocked(id,character=selChar||'dzik'){if(location.search.includes('odblokuj'))return true;return progressAllows(id,loadStars(character));}
@@ -16850,8 +16914,8 @@ bootGame().catch(error=>{
  $('retryLoad').onclick=()=>location.reload();
 });
 </script>
-<script type="audio/mpeg" id="music-menu"></script><script src="music-menu.js"></script>
-<script type="audio/mpeg" id="music-aurora"></script><script src="music-aurora.js"></script>
-<script type="audio/mpeg" id="music-swiat"></script><script src="music-swiat.js"></script>
+<script type="audio/mpeg" id="music-menu"></script>
+<script type="audio/mpeg" id="music-aurora"></script>
+<script type="audio/mpeg" id="music-swiat"></script>
 </body>
 </html>
