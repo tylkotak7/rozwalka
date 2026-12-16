@@ -1834,7 +1834,7 @@ function render(){
  renderNightLights();actionLights();
  if(quality>=2&&!meadowReady&&roundSurfaces.length)buildMeadow();
  if(meadow){
-  meadow.visible=quality>=2;
+  meadow.visible=quality>=2&&!(mapId==='dino'&&dino.ast?.film?.next>22);
   if(meadow.visible){
    const motion=!reducedMotion.matches;
    grassTime.value=motion?clock:0;
@@ -6831,16 +6831,26 @@ function splitSlab(s,amount){
  const damage=s.pool.geometry.attributes.slabDamage;
  s.fracture=amount;damage.setX(s.index,amount);damage.needsUpdate=true;
 }
+// Maska modelu nie obejmuje wszystkich cienkich listew i krawędzi.
+// Po utracie połowy podpór wyświetlamy wyłącznie ocalałe voxele.
+function revealProp(s){
+ s.visible=false;
+ s.pool.setMatrixAt(s.index,ZERO);s.pool.instanceMatrix.needsUpdate=true;
+ for(const j of s.ids)if(alive[j])stat.setMatrixAt(j,M.makeTranslation(vx[j],vy[j],vz[j]));
+ statDirty=true;
+}
 function chipPane(s,i){
+ if(!s.visible)return;
+ if(s.prop&&2*(s.left-1)<=s.ids.length){s.left--;revealProp(s);return}
  if(!s.prop&&s.left<=s.ids.length*.42)splitSlab(s,Math.min(1,1.4-2*s.left/s.ids.length));
  const [u,v,r]=s.tile,m=s.matrix.elements;
  const cell=d=>Math.max(-r,Math.min(r-1,Math.floor(d*2)));
  const dx=vx[i]-m[12],dz=vz[i]-m[14];
  let row=Math.floor((vy[i]-m[13])*2),x=cell(dx),z=Math.floor(dz*2);
  if(s.prop){
-  row=Math.min(row,11);
-  x=Math.floor(2*(dx*m[0]+dz*m[2])+s.tile[3]);
-  z=Math.floor(2*(dx*m[8]+dz*m[10])+s.tile[3])+12*Math.floor(row/6);
+  row=Math.max(0,Math.min(row,11));
+  x=cell(dx*m[0]+dz*m[2]+s.tile[3]/2);
+  z=cell(dx*m[8]+dz*m[10]+s.tile[3]/2)+12*Math.floor(row/6);
  }
  paneCuts.image.data[(v+z)*paneCuts.image.width+u+x]|=1<<(row%6);
  paneCuts.needsUpdate=true;
@@ -6849,7 +6859,7 @@ function chipPane(s,i){
  }
 }
 // Zachowaj model odrywającego się piętra. Drobne odłamki korzystają z normalnej fizyki klocków.
-function cityPiece(o,i){if(o.raw?.has(i))return;return o.skin?.prop?o.skin:o.skins?.[Math.floor(vy[i]/3)];}
+function cityPiece(o,i){if(o.raw?.has(i))return;return o.skin?.prop?(o.skin.visible?o.skin:undefined):o.skins?.[Math.floor(vy[i]/3)];}
 function carryPanes(c){
  const counts=new Map();
  for(const i of c.ids){
@@ -7158,6 +7168,8 @@ function fitSkins(){
   },
   model(o,mesh,x,z){o.skin=attachModel(mesh,x,0,z,o.ids);},
   prop(o,mesh,x,z,tree,tint){
+   // 21 kolumn po 5 pól. Nadmiarowe dekoracje zachowują fizyczne klocki.
+   if(propIndex>=105)return;
    const s=o.skin=attachModel(mesh,x,0,z,o.ids);
    s.prop=true;s.rotation=mesh.quaternion.clone();s.left=o.ids.length;
    s.tile=[6+12*(propIndex%21),paneCuts.image.height-122+24*Math.floor(propIndex/21),5,tree && !o.deciduous ? .5:0];
@@ -8364,11 +8376,7 @@ function exposeCity(o,i){
  const skin=o.skin||cityPiece(o,i);
  if(!skin?.visible)return;
  if(skin.tile){chipPane(skin,i);return;}
- skin.visible=false;
- skin.pool.setMatrixAt(skin.index,ZERO);
- skin.pool.instanceMatrix.needsUpdate=true;
- for(const j of skin.ids)if(alive[j])stat.setMatrixAt(j,M.makeTranslation(vx[j],vy[j],vz[j]));
- statDirty=true;
+ revealProp(skin);
 }
 // Poza granicą gry tylko dekoracje, bez kolizji i punktów.
 const classicRing=new THREE.Group();
@@ -11144,9 +11152,92 @@ function worldTrim(o){
  }
 }
 
+// Detale fasad i dachów przypięte do konkretnych klocków. Wspólna partia z ozdobami dachów.
+function nevadaTrim(o){
+ const n=o.name;
+ const profile={'Bar UFO':[14,8,6],'Motel':[18,8,5],'Hangar':[20,12,10],
+  'Centrum kontroli':[18,12,9],'Hala montażowa':[26,18,34],'Laboratorium':[22,14,10],
+  'Moduł bazy':[12,20,9]}[n];
+ if(!profile||!o.ids.length)return;
+ const module=n==='Moduł bazy',hangar=n==='Hangar',hall=n==='Hala montażowa',lab=n==='Laboratorium';
+ const diner=n==='Bar UFO',motel=n==='Motel',control=n==='Centrum kontroli';
+ const [w,d,h]=module&&o.x1-o.x0>8?[20,12,9]:profile;
+ const first=o.ids[0],navy=0x203147,cream=0xffedd1,steel=0x7794ad;
+ const accent=lab?0x51ffd5:module?0x429bfc:motel?0xff5381:diner?0xff4734:0xffae24;
+ for(const id of o.ids){
+  const i=Math.round((vx[id]-vx[first])*2),k=Math.round((vz[id]-vz[first])*2),j=Math.floor(vy[id]*2);
+  const sign=diner&&j===7&&i>=3&&i<=10||motel&&j===11&&i>=15&&i<=20;
+  if(!sign&&(i<0||i>=w||k<0||k>=d||j>=h))continue;
+  const start=roofFixtures.count;
+  const part=(x,y,z,a,b,c,color,roll=0)=>streetPart(roofFixtures,vx[id]+x,vy[id]+y,vz[id]+z,a,b,c,0,color,roll);
+  if(sign){
+   const glyphs={U:[5,5,5,5,7],F:[7,4,6,4,4],O:[7,5,5,5,7],M:[17,27,21,17,17],T:[7,2,2,2,2],E:[7,4,6,4,7],L:[4,4,4,4,7]};
+   const letters=diner?'UFO':'MOTEL',unit=diner?.24:.12;
+   const cell=i-(diner?3:15),light=diner?0x62ffcd:0xff83bd;
+   part(0,0,.313,.5,1.42,.12,navy);
+   for(const side of [-1,1])part(0,.66*side,.398,.5,.065,.09,light);
+   let col=diner?.68:.24;
+   for(const ch of letters){
+    const width=ch==='M'?5:3;
+    for(let x=0;x<width;x++){
+     const px=col+(x+.5)*unit;
+     if(Math.floor(px*2)!==cell)continue;
+     for(let row=0;row<5;row++)if(glyphs[ch][row]&(1<<(width-x-1)))
+      part(px-cell*.5-.25,(2-row)*(diner?.216:.185),.403,unit*.97,diner?.212:.179,.068,light);
+    }
+    col+=(width+1)*unit;
+   }
+  }else if(k===d-1){
+   if(motel||diner){
+    if(j===h-1){
+     part(0,0,.49,.5,.18,.7,cream);
+     part(0,-.08,.84,.5,.14,.08,diner&&i%2?cream:accent);
+     if(i%3===1)part(0,-.18,.66,.28,.06,.12,0xffef87);
+    }
+    if(i%3===0&&j<h-1)part(0,0,.29,.12,.5,.12,diner?0xbf332c:0x9e5140);
+    if(motel&&i%3===1&&j===1)part(.15,0,.29,.07,.07,.08,0xffb521);
+    if(diner&&j===0)part(0,.14,.28,.5,.15,.11,i%2?cream:navy);
+   }else if(hangar){
+    if((i===4||i===15)&&j<6)part(0,0,.29,.36,.19,.1,j%2?navy:accent,.42);
+    if(j===6&&i%4===1)part(0,.05,.41,.39,.2,.26,0xffe98e);
+   }else if(hall){
+    if(i===7||i===18||i===0||i===25)part(0,0,.32,.32,.5,.24,j%6===0?accent:navy);
+    if(i>=8&&i<18&&j<26&&j%3===0)part(0,0,.29,.5,.1,.09,steel);
+    if(j===27&&i%4===0)part(0,0,.4,.46,.21,.34,0xffedac);
+   }else{
+    if(j===h-1||j===2)part(0,0,.36,.5,.15,.3,navy);
+    if(j===h-1)part(0,.09,.52,.5,.079,.055,accent);
+    if(j>=3&&j<h-1&&i%3===0)part(0,0,.31,.095,.5,.14,navy);
+    if((control||lab)&&j===5&&i%3===1)part(.09,0,.277,.32,.045,.04,0xc0faff,-.34);
+    if(j===1&&i===Math.floor(w/2)){
+     part(0,.04,.32,1.3,1.58,.17,navy);part(0,0,.42,1.06,1.48,.08,steel);
+     part(0,0,.47,.045,1.46,.04,navy);part(0,.76,.46,1.26,.085,.09,accent);
+    }
+   }
+  }
+  if((i===0||i===w-1)&&k%4===1&&j<h-1&&!diner&&!motel){
+   const side=i?1:-1;
+   if(!hall||j%3===1)part(.31*side,0,0,.15,hall?1.49:.5,.17,navy);
+   if(j===1||j===h-3)part(.39*side,.06,0,.09,.16,.23,accent);
+  }
+  if(j===h-1){
+   if(hangar&&(i===4||i===15))part(0,.29,0,.17,.1,.49,k%3?0xb7e5ff:navy);
+   if((hall||lab||control||module)&&k===2&&(i===2||i===w-3)){
+    part(0,.45,0,1.15,.42,.82,steel);
+    for(let a=-2;a<=2;a++)part(a*.19,.68,0,.09,.06,.68,navy);
+   }
+   if((hall||control)&&i===1&&(k===1||k===d-2)){
+    part(0,.65,0,.1,.85,.1,navy);part(0,1.15,0,.21,.25,.21,0xff4127);
+   }
+  }
+  if(roofFixtures.count>start)roofSupports.push({id,start,end:roofFixtures.count});
+ }
+}
+
 function buildRoofFixtures(){
  roofFixtures.count=roofSupports.length=0;
  for(const o of objs){
+  if(mapId==='nevada')nevadaTrim(o);
   if(mapId==='krakow')krkTrim(o);
   if(mapId==='warszawa')wawTrim(o);
   const cottage=/^(Dom|Stodoła|Kamienica|Kamienica z cegły|Kamienica paryska|Pensjonat)$/.test(o.name);
@@ -13722,6 +13813,8 @@ function dnSpawn(sp,x,z,dir){
 function dnEdgeSpawn(sp){const a=Math.random()*6.283,r=58;return dnSpawn(sp,Math.max(-58,Math.min(58,P.x+Math.cos(a)*34)),Math.max(-58,Math.min(58,P.z+Math.sin(a)*34)));}
 function dnCount(sp){return dino.list.filter(d=>d.sp===sp&&!d.dead).length;}
 function dinoReset(){
+ clearImpact();
+ $('nevFade')?.classList.remove('on');
  for(const d of dino.list){d.on=false;d.g.visible=false;}dino.list.length=0;
  for(const k of dino.decals)k.visible=false;dnStars.visible=false;asteroid.visible=false;if(dino.rexObj)dino.rexObj.g.visible=false;
  Object.assign(dino,{stage:0,stampede:0,tremorT:0,rex:null,ast:null,ash:0,kx:0,kz:0,msgT:0,bombT:0,fight:false,bossT:0,won:false,doomT:0,ended:false,portalAt:null,raptorT:0});dino.bombs.length=0;
@@ -13971,6 +14064,97 @@ function rexUpdate(dt){
 }
 function rexDie(){$('duelHearts').hidden=true;const r=dino.rex;r.st='fall';r.t=0;r.burst=0;dnStars.visible=false;for(const k of dino.decals)k.visible=false;
  destroyedBy['T-Rex']=1;dino.won=true;dino.fight=false;const g=20000;score+=g;popup('T-REX POKONANY! +'+g,r.x,9,r.z,'red');dinoRoar(true);hitStop=.12;slowMotion=.8;toast('T-REX POKONANY!');earnGrowth(200);}
+// Ucieczka z doliny. Modyfikujemy widok świata, zachowując wynik z chwili wejścia w portal.
+function clearImpact(){
+ const f=dino.ast?.film;
+ if(!f)return;
+ scene.remove(f.root);
+ f.root.traverse(m=>{if(m.isMesh){m.geometry.dispose();m.material.dispose();if(m.isInstancedMesh)m.dispose()}});
+ asteroid.visible=false;asteroid.rotation.set(0,0,0);dino.ast.film=null;
+}
+function beginImpact(){
+ stopInput();hideRoundUi();showBoss(false);clearDebris();resetBooms();resetChargeVisuals();
+ $('toast').classList.remove('show');$('film').classList.remove('hide');
+ pompPortal.visible=boar.visible=tor.visible=false;
+ for(const d of dino.list)d.g.visible=false;
+ for(const k of dino.decals)k.visible=false;
+ const root=new THREE.Group();scene.add(root);
+ function add(geometry,color,alpha=1){
+  const mesh=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({color,toneMapped:false,transparent:alpha<1,opacity:alpha,depthWrite:alpha===1}));
+  root.add(mesh);return mesh;
+ }
+ const crater=add(new THREE.CircleGeometry(1,48),0x39211e),wave=add(new THREE.RingGeometry(.88,1,64),0xffbd59,.95);
+ for(const m of [wave,crater]){m.rotation.x=-Math.PI/2;m.position.y=m===wave?.46:.12;m.visible=false;}
+ const fire=add(new THREE.IcosahedronGeometry(1,2),0xffedb5,.96);
+ fire.visible=false;
+ const count=quality===0?90:quality===1?180:360;
+ const debris=new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshBasicMaterial(),count);
+ debris.frustumCulled=false;debris.visible=false;root.add(debris);
+ // Przypisanie klocków do frontu fali jest wykonywane raz, bez skanowania mapy co klatkę.
+ const bins=Array.from({length:101},()=>[]),skins=[];
+ for(let i=0;i<NV;i++)bins[Math.min(100,Math.floor(Math.hypot(vx[i],vz[i])))].push(i);
+ for(const o of objs)for(const s of o.skins||(o.skin?[o.skin]:[])){
+  if(s.visible)skins.push({s,r:Math.hypot(s.matrix.elements[12],s.matrix.elements[14])});
+ }
+ const color=new THREE.Color();
+ for(let i=0;i<count;i++)debris.setColorAt(i,color.setHex(i%5===0?0xff932d:i%7===0?0xffdd85:vcol[(i*7919)%NV]));
+ asteroid.rotation.set(0,0,-.52);
+ return {root,crater,wave,fire,debris,bins,skins,pose:new THREE.Object3D(),t:0,next:0,hit:false};
+}
+function playImpact(f,dt){
+ const quiet=reducedMotion.matches;
+ f.t+=Math.max(0,dt);
+ const t=f.t,u=Math.min(1,t/1.95),fall=.38*u+.62*u*u,a=Math.max(0,t-1.95);
+ const {wave,crater,fire,debris,pose}=f;
+ const wide=THREE.MathUtils.smoothstep(t,0,4.65);
+ camera.position.set(quiet?0:15-22*wide,quiet?66:34+50*wide,quiet?94:79+20*wide);
+ camLook.set(0,quiet?16:24*(1-fall),0);
+ camera.lookAt(camLook);
+ asteroid.position.set(-16*(1-fall),46-40*fall,-14*(1-fall));
+ asteroid.scale.setScalar(1.48+.38*u);
+ if(!quiet)asteroid.children[0].rotation.y+=dt*1.6;
+ if(a>0){
+  if(!f.hit){
+   f.hit=true;asteroid.visible=false;wave.visible=crater.visible=fire.visible=true;
+   noise(.65,110,1.8,'lowpass');thump();
+   if(!quiet)haptic(190);
+  }
+  const front=Math.min(101,44*a);
+  wave.scale.setScalar(2+front);wave.material.opacity=(quiet?.24:.94)*Math.max(0,1-a/2.5);
+  crater.scale.setScalar(Math.min(25,front));
+  fire.scale.set(1+18*Math.sqrt(a),1+28*Math.sqrt(a),1+18*Math.sqrt(a));
+  fire.material.color.setHSL(.07,.96,.53+.4*Math.exp(-a*4));
+  fire.material.opacity=(quiet?.28:.97)*Math.max(0,1-a/1.55);
+  for(;f.next<=front&&f.next<f.bins.length;f.next++){
+   for(const i of f.bins[f.next])stat.setMatrixAt(i,ZERO);
+   if(f.next%4===0&&!quiet){
+    const ang=f.next*2.4;
+    dustBurst(Math.cos(ang)*f.next,1,Math.sin(ang)*f.next,SAND,quality?10:4,6,true);
+   }
+  }
+  for(const entry of f.skins)if(entry.s.visible&&entry.r<=front){
+   const s=entry.s;s.visible=false;s.pool.setMatrixAt(s.index,ZERO);s.pool.instanceMatrix.needsUpdate=true;
+  }
+  debris.visible=!quiet;
+  if(!quiet){
+   for(let i=0;i<debris.count;i++){
+    const angle=i*2.39996,delay=(i%21)*.052,b=Math.max(0,a-delay),r=delay*44+(9+i%19)*b;
+    const h=(14+i%25)*b-19*b*b;
+    pose.position.set(Math.sin(angle)*r,Math.max(.24,h),Math.cos(angle)*r);
+    pose.rotation.set(i+Math.min(b,(14+i%25)/19)*4,angle,angle);
+    pose.scale.setScalar(b>0?.42+(i%7)*.14:0);pose.updateMatrix();debris.setMatrixAt(i,pose.matrix);
+   }
+   debris.instanceMatrix.needsUpdate=true;
+  }
+ }
+ ashTint.style.opacity=String(quiet?.12:Math.min(.62,.15+u*.36+a*.06));
+ clock+=dt;dinoSmoke(1);updateDust(dt);render();
+ if(t>=4.65){
+  if(!roundFree&&finishT>0)finishWithTimeBonus();
+  endGame();
+ }
+}
+
 function dinoAsteroid(){
  // Portal w odległości ok. 20 j. od gracza, w stronę środka mapy.
  let ax=-P.x,az=-P.z;const l=Math.hypot(ax,az);if(l<5){ax=0;az=1;}else{ax/=l;az/=l;}
@@ -13982,13 +14166,15 @@ function dinoAsteroid(){
 }
 function updAsteroid(dt){
  const A=dino.ast;if(!A)return;
- if(!pomp.escaped)A.t+=dt;const u=Math.min(1,A.t/10);
+ if(!pomp.escaped&&!pomp.suck)A.t+=dt;const u=Math.min(1,A.t/10);
  asteroid.position.set(A.x+180*(1-u),2+170*(1-u)**1.2,A.z-260*(1-u));asteroid.scale.setScalar(.6+u*1.2);asteroid.rotation.x+=dt*.6;asteroid.rotation.y+=dt*.4;
  ashTint.style.opacity=String(Math.min(.55,u*.6));shake=Math.max(shake,u*.7);
  if(Math.random()<dt*u*6)noise(.2*u,120,.6,'lowpass');
  if(u>=1&&!pomp.escaped&&!A.boom){A.boom=1;$('nevFade')?.classList.add('on');thump();thump();thump();shake=2;haptic(500);toast('ZAGŁADA! Nie zdążyłeś do portalu…');
-  setTimeout(()=>{$('nevFade')?.classList.remove('on');if(state==='play'&&mapId==='dino'){timeLeft=0;finishT=0;}},900);}
- if(pomp.escaped&&!A.done){A.done=1;if(roundFree)setTimeout(()=>{if(state==='play'&&mapId==='dino')endGame();},1800);}
+ }
+ if(A.boom&&A.t>=10.9){
+  $('nevFade')?.classList.remove('on');timeLeft=0;finishT=0;
+ }
 }
 function updDinoBombs(dt){
  pompFire.count=0;
@@ -14029,7 +14215,7 @@ function updDino(dt){
   if(dino.ast){$('bossName').textContent='ASTEROIDA';$('bossTime').textContent=Math.max(0,Math.ceil(10-dino.ast.t))+' s';$('bossFill').style.width=(100-Math.min(100,dino.ast.t*10))+'%';$('bossFill').className='doom';}
   else{$('bossName').textContent='T-REX · faza '+rexPhase(rex);$('bossTime').textContent=roundFree?'':Math.max(0,Math.ceil(dino.bossT))+' s';}}
  // Portal po asteroidzie.
- if(dino.portalAt)updTimePortal(dt,{portal:true},dino.portalAt[0],dino.portalAt[1],'Portal czasu otwarty! Biegnij, zanim spadnie asteroida!');
+ if(dino.portalAt&&!dino.ast?.boom)updTimePortal(dt,{portal:true},dino.portalAt[0],dino.portalAt[1],'Portal czasu otwarty! Biegnij, zanim spadnie asteroida!');
 }
 function dinoTarget(m){
  if(m.name==='Welociraptor'){let b=null,bd=1e9;for(const d of dino.list)if(d.sp==='raptor'&&!d.dead&&!d.flee){const k=Math.hypot(d.x-P.x,d.z-P.z);if(k<bd){bd=k;b=[d.x,1.5,d.z];}}return b;}
@@ -15273,6 +15459,7 @@ function renderRecords(){recChar=selChar||'dzik';recMap=REC_MAPS.some(m=>m[0]!==
 }
 
 function showMenu(view='mainMenu',focusId){
+ clearImpact();
  clearLinerFilm();
  if(view!=='worldMenu')stopGlobeWater();
  flyover=null;document.body.classList.remove('arriving');
@@ -15715,6 +15902,7 @@ function hideRoundUi(){if(typeof ashTint!=='undefined')ashTint.style.opacity='0'
 
 let roundFree=false;
 function startGame(m,free=false){
+ clearImpact();
  duelLost=false;
  clearLinerFilm();
  activateAudio();stopInput();
@@ -16485,6 +16673,11 @@ const fpsEl=document.getElementById('fpsMeter'),fpsM={t:0,n:0,max:0,prev:0};
 function fpsTick(now){if(!fpsEl)return;if(fpsM.prev){const d=now-fpsM.prev;if(d<1000){fpsM.t+=d;fpsM.n++;if(d>fpsM.max)fpsM.max=d;}}fpsM.prev=now;
  if(fpsM.t>=500){const f=Math.round(fpsM.n*1000/fpsM.t);fpsEl.textContent=f+' fps · max '+Math.round(fpsM.max)+' ms · '+renderer.info.render.calls+' dc · q'+quality;
   fpsEl.className=f<30?'bad':f<50?'mid':'';fpsM.t=fpsM.n=fpsM.max=0;}}
+function finishWithTimeBonus(){
+ const sec=Math.max(0,Math.round(timeLeft));
+ timeBonus=Math.round(score*Math.min(.6,sec*.01))+sec*500;
+ score+=timeBonus;timeLeft=finishT=0;
+}
 function frame(now){requestAnimationFrame(frame);fpsTick(now);
  if(shopDialog.open&&!stormTabActive&&(!reducedMotion.matches||trialStart!==null)&&now-lastGaragePose>(trialStart===null?65:25)){lastGaragePose=now;redrawGarage()}
  const elapsed=(now-last)/1000;last=now;
@@ -16492,6 +16685,10 @@ function frame(now){requestAnimationFrame(frame);fpsTick(now);
  if(linerFilm){playLinerFilm(adPending?0:Math.min(.1,elapsed));return;}
  if(state==='paused'||adPending){render();return;}
  if(flyover&&state==='play'){drawFlyover(elapsed);return;}
+ if(mapId==='dino'&&dino.ast?.film){
+  if(state==='play'){playImpact(dino.ast.film,Math.min(.1,elapsed));return}
+  if(state==='end'){render();return}
+ }
  chipBudget=quality===0?12:30;
  measureQuality(elapsed);
  // Do ok. 15 FPS gra liczy pełny czas klatki, żeby przy spadkach FPS postać i świat nie zwalniały.
@@ -16503,13 +16700,16 @@ function frame(now){requestAnimationFrame(frame);fpsTick(now);
  else if(slowMotion>0)dt*=1-0.65*Math.min(1,slowMotion/0.14);
  slowMotion=Math.max(0,slowMotion-Math.min(elapsed,0.25));clock+=dt;
  // Uderzenia dalej ustawiają 2,5 s. Magnes daje dodatkowy czas przed wyzerowaniem combo.
- if(state==='play'){if(!roundFree)timeLeft-=roundDt;comboT-=roundDt;if(comboT<=-roundUpgrades.combo)combo=0;updPlayer(cine>0?dt:roundDt);if(mapId==='rejs')linerMotion(dt);if(mapId==='rzym')updPompeii(dt);if(mapId==='dino')updDino(dt);if(mapId==='nevada')updNevada(dt,roundDt);if(mapId==='magia')updateMagic(roundDt);if(mapId==='chiny')updateChina(roundDt);releaseGrowth(roundDt);playT+=roundDt;cine=Math.max(0,cine-realDt);while(P.level<roundLevelLimit()&&xp>=roundThresholds()[P.level])levelUp();if(!roundFree&&finishT>0){finishT-=realDt;if(finishT<=0&&state==='play'){{const sec=Math.max(0,Math.round(timeLeft));timeBonus=Math.round(score*Math.min(0.6,sec*0.01))+sec*500;}score+=timeBonus;timeLeft=0;}}if(duelLost||(!roundFree&&timeLeft<=0))endGame();}
+ if(state==='play'){if(!roundFree&&!(mapId==='dino'&&dino.won))timeLeft-=roundDt;comboT-=roundDt;if(comboT<=-roundUpgrades.combo)combo=0;updPlayer(cine>0?dt:roundDt);if(mapId==='rejs')linerMotion(dt);if(mapId==='rzym')updPompeii(dt);if(mapId==='dino')updDino(dt);if(mapId==='nevada')updNevada(dt,roundDt);if(mapId==='magia')updateMagic(roundDt);if(mapId==='chiny')updateChina(roundDt);releaseGrowth(roundDt);playT+=roundDt;cine=Math.max(0,cine-realDt);while(P.level<roundLevelLimit()&&xp>=roundThresholds()[P.level])levelUp();if(!roundFree&&finishT>0){finishT-=realDt;if(finishT<=0&&state==='play')finishWithTimeBonus();}if(duelLost||(mapId==='dino'&&dino.ast?.boom&&dino.ast.t>=10.9)||(!roundFree&&timeLeft<=0&&!(mapId==='dino'&&dino.won&&pomp.suck)))endGame();}
  for(let n=collapseQ.length-1;n>=0;n--){const q=collapseQ[n];if(q[1]<=clock){const i=q[0];collapseQ.splice(n,1);if(alive[i])breakV(i,(Math.random()-0.5)*2,-0.5-Math.random(),(Math.random()-0.5)*2);}}
  processDirty();
  updChunks(dt);
  updRoofSnow(dt);updateRooms(dt);
  if(statDirty){flushStat();statDirty=false;}
  if(mapId!=='magia'&&mapId!=='chiny'&&mapId!=='rejs'&&mapId!=='dino'&&!(mapId==='nevada'&&nev.phase==='moon')){updLife(dt);updateStreet(dt);}updBooms(dt);if(state==='play'&&!roundFree)updMissions();updCoach(dt);updDebris(dt);updCracks(dt);updDragon(dt);updMetro(dt);updBoss(dt);updBoarEffects(dt);updNight(dt);updateDust(dt);updChase(dt);if(reportRun)reportCamera(reportRun);else updCamera(realDt);updModels(dt);chaseVisual();updNet(dt);updArrow();if(state==='play')updMini(realDt);{const f=cine>0;$('film').classList.toggle('hide',!f);if(f){$('mission').style.visibility=$('arrow').style.visibility='hidden';}else if($('mission').style.visibility){$('mission').style.visibility=$('arrow').style.visibility='';}}if(state==='play')updHud();
+ if(state==='play'&&mapId==='dino'&&dino.won&&pomp.escaped&&dino.ast&&!dino.ast.boom&&!dino.ast.film){
+  dino.ast.film=beginImpact();
+ }
  if(state==='play'&&mapId==='rejs'&&(roundFree?destroyedBy['Mostek']>0:mi===MISSIONS.length))splitLiner();
  flushBreakSounds();
  if(state==='menu'){renderer.shadowMap.needsUpdate=true;updateMenuEffects(now);drawHome(now);}
