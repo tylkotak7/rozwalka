@@ -132,7 +132,10 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 .icon-button:focus-visible,.btn:focus-visible,.setting input:focus-visible,.setting select:focus-visible{outline:3px solid #197948;outline-offset:3px}
 .btn:disabled{opacity:.62;cursor:default}
 #settings{margin:auto;border:0;max-height:calc(100% - 32px);width:min(380px,calc(100% - 32px));overflow-y:auto}
-.vol-head{margin:10px 0 0;text-align:left;font-weight:800;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#8a5a2a}
+.vol-toggle{width:100%;background:none;border:0;border-bottom:1px solid #ead8b9;color:inherit;font:inherit;cursor:pointer;padding:0}
+.vol-toggle .vol-arrow{font-size:24px;color:#f3c66b;transition:transform .2s;margin-right:6px}
+.vol-toggle[aria-expanded=true] .vol-arrow{transform:rotate(90deg)}
+#volBox{padding-left:10px}
 .setting.vol{min-height:40px}
 .setting.vol input{flex:1;width:auto;height:22px;margin-inline:6px 0;min-width:0}
 .setting.vol output{width:38px;text-align:right;font-weight:700;font-size:13px;color:#f3c66b}
@@ -1051,12 +1054,14 @@ body #toast{top:auto!important;bottom:calc(max(18px,env(safe-area-inset-bottom))
   <h2 id="settingsTitle">Opcje</h2>
   <label class="setting">Dźwięk <input type="checkbox" id="soundSetting"></label>
   <label class="setting">Muzyka <input type="checkbox" id="musicSetting"></label>
-  <div class="vol-head">Głośność</div>
+  <button type="button" class="setting vol-toggle" id="volToggle" aria-expanded="false"><span>🔊 Głośność</span><span class="vol-arrow" aria-hidden="true">›</span></button>
+  <div id="volBox" hidden>
   <label class="setting vol">Ogólna <input type="range" min="0" max="100" step="5" id="volMaster"><output></output></label>
   <label class="setting vol">Muzyka <input type="range" min="0" max="100" step="5" id="volMusic"><output></output></label>
   <label class="setting vol">Efekty <input type="range" min="0" max="100" step="5" id="volSfx"><output></output></label>
   <label class="setting vol">Rozwałka <input type="range" min="0" max="100" step="5" id="volBreak"><output></output></label>
   <label class="setting vol">Wiatr tornada <input type="range" min="0" max="100" step="5" id="volWind"><output></output></label>
+  </div>
   <label class="setting">Jakość grafiki
     <select id="qualitySetting">
       <option value="auto">Auto</option>
@@ -13443,7 +13448,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1216011431';
+const BUILD='1216013429';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -13638,6 +13643,7 @@ $('soundSetting').onchange=e=>{
  prefs.sound=e.target.checked;saveSettings();activateAudio();syncAudio();
 };
 $('musicSetting').onchange=e=>{prefs.music=e.target.checked;saveSettings();activateAudio();syncTheme();};
+$('volToggle').onclick=()=>{const box=$('volBox'),open=box.hidden;box.hidden=!open;$('volToggle').setAttribute('aria-expanded',String(open));};
 const VOL_IDS=[['volMaster','master'],['volMusic','music'],['volSfx','sfx'],['volBreak','break'],['volWind','wind']];
 for(const [id,k] of VOL_IDS)$(id).oninput=e=>{prefs.vol[k]=+e.target.value;e.target.nextElementSibling.textContent=prefs.vol[k]+'%';saveSettings();activateAudio();
  if(audioOut&&canHear())audioOut.gain.value=prefs.vol.master/100;applyVolumes();syncTheme();};
