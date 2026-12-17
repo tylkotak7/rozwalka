@@ -2160,6 +2160,7 @@ function paintField(){
  fieldTex.needsUpdate=true;fieldDirty=false;nextField=clock+.38;
 }
 // Jednostki świata. Promień zależy od masy i prędkości normalnej do ziemi.
+const settled=new THREE.Matrix4();
 const strata={
  snow:[0xe2f3ff,0x93afc6,0x657481,1.22],
  sand:[0xe6b574,0xb97840,0x865331,1.15],
@@ -2191,7 +2192,9 @@ function strikeGround(x,z,size,speed,angle=0,stretch=1){
  queryRubble(x,z,major*1.1+1,i=>{
   const drop=drops.get(fieldIndex(rbx[i],rbz[i]));
   if(!drop)return;
-  rby[i]-=drop;rubble.instanceMatrix.array[i*16+13]=rby[i];rubbleDirty=true;
+  rby[i]-=drop;rubbleDirty=true;
+  // Przez setMatrixAt, bo tylko ono zaznacza fragment do wysłania na kartę graficzną.
+  rubble.getMatrixAt(i,settled);settled.elements[13]=rby[i];rubble.setMatrixAt(i,settled);
  });
  pitsDirty=fieldDirty=true;
  for(let j=0;j<9;j++){

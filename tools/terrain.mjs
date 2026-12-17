@@ -11,15 +11,15 @@ function part(a,b){
 }
 const c={THREE,scene:new THREE.Scene(),BRICK:1,fxRandom:()=>.5,spawnRaw(){},inWater:()=>false,
  surfaceAt:()=>({kind:'asphalt',y:0}),NV:0,paintField(){},queryRubble(x,z,r,cb){cb(0)},
- rbx:[0],rbz:[0],rby:[1],rubbleDirty:false,rubble:{instanceMatrix:{array:[]}}};
+ rbx:[0],rbz:[0],rby:[1],rubbleDirty:false,rubble:{getMatrixAt(){},setMatrixAt(i,m){c.sent=m.elements[13]}}};
 runInNewContext(part('const fieldN=','function stampDamage(')+part('function resetField()','const contactStamp=')+
- part('const strata=','function shadeStreet(')+';this.g={pits,soil,depthAt,fieldData}',c);
+ part('const settled=','function shadeStreet(')+';this.g={pits,soil,depthAt,fieldData}',c);
 const {pits,soil,depthAt,fieldData}=c.g;
 c.strikeGround(0,0,10,40);assert.equal(pits.size,0);
 c.strikeGround(0,0,400,4);const light=depthAt(0,0);
 c.strikeGround(0,0,400,22);const heavy=depthAt(0,0);
 assert(heavy>light&&heavy<=1.2);
-assert(Math.abs(1-heavy-c.rby[0])<1e-6);
+assert(Math.abs(1-heavy-c.rby[0])<1e-6);assert.equal(c.sent,c.rby[0]);
 c.strikeGround(0,0,90,3);assert.equal(depthAt(0,0),heavy);
 c.resetField();assert(!pits.size&&!soil.visible&&!fieldData.some(Boolean));
 const wall={ids:Array(400),wx:Array.from({length:400},(_,i)=>i%20-9.5),wy:Array(400).fill(.25),
