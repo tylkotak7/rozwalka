@@ -6908,7 +6908,7 @@ function updateChina(dt){
 
 // ===== Pierwsze 30 sekund: krótki trener w grze zamiast kart z instrukcją =====
 // Pierwsza runda Dzikiem: przeciągnij -> butle z gazem tuż przed nosem -> SZARŻA -> rośnij; potem jedna podpowiedź o pościgu.
-const coach={on:false,step:0,t:0,x0:0,z0:0,starters:[],shown:''};
+const coach={aurora:false,on:false,step:0,t:0,x0:0,z0:0,starters:[],shown:''};
 function coachWanted(){try{return mode==='dzik'&&!NET.on&&localStorage.getItem('rozwalka_coach')!=='1';}catch(e){return false;}}
 function coachSay(icon,text,swipe){const k=icon+text;if(coach.shown===k)return;coach.shown=k;$('coachIcon').textContent=icon;$('coachText').textContent=text;const c=$('coach');c.classList.toggle('swipe',!!swipe);c.classList.remove('hide');c.style.animation='none';void c.offsetWidth;c.style.animation='';}
 function coachHide(){$('coach').classList.add('hide');coach.shown='';$('act').classList.remove('coach-pulse');}
@@ -6917,8 +6917,19 @@ function coachStarters(){coach.starters.length=0;if(!coachWanted()||mapId!=='zak
  const spots=[[-1.5,36.5],[0.5,36],[2,36.8],[-0.5,34.5],[1.5,34.2]];
  for(const[x,z]of spots){const p=freeSpot(x-0.6,1.2,z-0.6,1.2,0.6);if(!p)continue;const n0=objs.length;butla(p[0],p[1]);coach.starters.push(objs[n0]);}
  {const p=freeSpot(-3.5,1,33,1,1.2);if(p){const n0=objs.length;beczka(p[0],p[1]);coach.starters.push(objs[n0]);}}}
-function coachStart(){coachHide();coach.on=coachWanted()&&!roundFree;coach.step=0;coach.t=0;coach.x0=P.x;coach.z0=P.z;}
+function coachStart(){
+ coachHide();
+ coach.on=coach.aurora||coachWanted()&&!roundFree;
+ coach.step=0;coach.t=0;coach.x0=P.x;coach.z0=P.z;
+}
 function updCoach(dt){if(!coach.on||state!=='play')return;coach.t+=dt;const c=coach;
+ if(c.aurora){
+  if(c.t>=6||P.level>=2){coachHide();c.on=false;return;}
+  coachSay('🌪️',window.GAME_LANG==='en'
+   ?'Drag to move. Smash small objects to grow, then take on buildings!'
+   :'Przeciągnij palcem. Rozwalaj małe rzeczy, rośnij i burz budynki!',true);
+  return;
+ }
  if(c.step===0){coachSay('👆','Przeciągnij palcem po ekranie, żeby biec',true);if(Math.hypot(P.x-c.x0,P.z-c.z0)>3||c.t>9){c.step=1;c.t=0;}}
  else if(c.step===1){const left=c.starters.filter(o=>!o.exploded&&o.broken<o.total);
   if(!c.starters.length||c.starters.some(o=>o.exploded)||c.t>12){c.step=2;c.t=0;}else coachSay('💥','Wbiegnij w czerwone butle z gazem!');}
@@ -17827,7 +17838,8 @@ function hideRoundUi(){if(typeof ashTint!=='undefined')ashTint.style.opacity='0'
 }
 
 let roundFree=false;
-function startGame(m,free=false){
+function startGame(m,free=false,auroraIntro=false){
+ coach.aurora=auroraIntro&&m==='tornado'&&mapId==='city3'&&!free&&!NET.on;
  clearImpact();
  duelLost=false;
  clearLinerFilm();
@@ -17873,7 +17885,7 @@ function startGame(m,free=false){
  $('mission').classList.toggle('hide',roundFree);
  updHud();
  syncAudio();syncGameplay();
- toast(mapId==='grunwald'?'Grunwald 1410 · Przebudzenie smoka':inAurora()?'Aurora · Rozbij zapory! Widok ulicy pod zoomem 1×':mapId==='rejs'?(roundFree?'Zburz mostek, aby zatopić statek':'M/S Laguna · Zacznij od leżaków na rufie'):isNY()?'Nowy Jork! Times Square przed tobą':mapId==='chiny'?(roundFree?'Zniszcz 50% tamy na północy':'Zacznij na targu pod lampionami'):mapId==='magia'?'Złoty krąg odnawia moc • kolory łączą portale':roundFree?'Tryb swobodny · bez limitu czasu':mapId==='japonia'?'Tokio! Zacznij od lampionów':mapId==='francja'?'Paryż! Zacznij od bagietek nad Sekwaną':mapId==='egipt'?'Egipt! Zacznij od dzbanów w osadzie':mapId==='warszawa'?'Warszawa! Uważaj na metro':mapId==='krakow'?'Kraków! Uważaj na smoka nad Wisłą':mapId==='poznan'?'Betlejem Poznańskie! Rozwalaj kramy i gaś światła':mapId==='mega'?`DEMOLKA XL! ${DEMO_XL_T} sekund, całe miasto do rozwalenia!`:mapId==='miasto'?'DEMOLKA! 70 sekund, rozwal wszystko!':mapId==='port'?'Port! Beczki z paliwem wybuchają, uważaj na reakcje łańcuchowe':mapId==='morze'?(m==='dzik'?'Plaża! Zacznij od parawanów':'Plaża! Porwij parawany i leżaki'):mapId==='zakopane'?(m==='dzik'?'Krupówki! Zacznij od oscypków':'Krupówki! Zacznij od bałwanów i straganów'):(m==='dzik'?'Taranuj stragany i płoty!':'Zacznij od drzew i straganów!'));
+ if(!coach.aurora)toast(mapId==='grunwald'?'Grunwald 1410 · Przebudzenie smoka':inAurora()?'Aurora · Rozbij zapory! Widok ulicy pod zoomem 1×':mapId==='rejs'?(roundFree?'Zburz mostek, aby zatopić statek':'M/S Laguna · Zacznij od leżaków na rufie'):isNY()?'Nowy Jork! Times Square przed tobą':mapId==='chiny'?(roundFree?'Zniszcz 50% tamy na północy':'Zacznij na targu pod lampionami'):mapId==='magia'?'Złoty krąg odnawia moc • kolory łączą portale':roundFree?'Tryb swobodny · bez limitu czasu':mapId==='japonia'?'Tokio! Zacznij od lampionów':mapId==='francja'?'Paryż! Zacznij od bagietek nad Sekwaną':mapId==='egipt'?'Egipt! Zacznij od dzbanów w osadzie':mapId==='warszawa'?'Warszawa! Uważaj na metro':mapId==='krakow'?'Kraków! Uważaj na smoka nad Wisłą':mapId==='poznan'?'Betlejem Poznańskie! Rozwalaj kramy i gaś światła':mapId==='mega'?`DEMOLKA XL! ${DEMO_XL_T} sekund, całe miasto do rozwalenia!`:mapId==='miasto'?'DEMOLKA! 70 sekund, rozwal wszystko!':mapId==='port'?'Port! Beczki z paliwem wybuchają, uważaj na reakcje łańcuchowe':mapId==='morze'?(m==='dzik'?'Plaża! Zacznij od parawanów':'Plaża! Porwij parawany i leżaki'):mapId==='zakopane'?(m==='dzik'?'Krupówki! Zacznij od oscypków':'Krupówki! Zacznij od bałwanów i straganów'):(m==='dzik'?'Taranuj stragany i płoty!':'Zacznij od drzew i straganów!'));
 }
 function endGame(){coachHide();if(coach.on&&coach.step>=3)coach.on=false;
  if(state!=='play')return;
@@ -18676,7 +18688,7 @@ $('loading').classList.add('hide');
 fetch(location.pathname+'?sprawdz='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='([^']+)'/);
  if(m&&m[1]!==BUILD){const q=new URLSearchParams(location.search);if(q.get('v')===m[1])return;q.set('v',m[1]);location.replace(location.pathname+'?'+q.toString()+location.hash);}}).catch(()=>{});
 // </strona>
-// Zupełnie nowy gracz od razu rozwala Zakopane. Menu, nick i fabuła przychodzą po pierwszej rundzie.
+// Pierwsza runda to zwykła minuta Demolki w Aurorze. Kampania nadal zaczyna się w Zakopanem.
 const firstVisit=(!hasNick()||portalNick)&&!tutSeen()&&!storySeen('intro')&&!storySeen('intro_t')&&!['dzik','tornado'].some(c=>Object.keys(loadStars(c)).length)&&!location.hash&&!inviteCode;
 if(inviteCode){showMenu('onlineMenu','onlineTitle');$('netCode').value=inviteCode;}
 else if(!firstVisit)showMenu();
@@ -18728,7 +18740,13 @@ function frame(now){requestAnimationFrame(frame);fpsTick(now);
  flushBreakSounds();comboMusic9();
  if(state==='menu'){renderer.shadowMap.needsUpdate=true;updateMenuEffects(now);drawHome(now);}
  else{if(menuLast!==null)updateMenuEffects(now);render();}}
-if(firstVisit){chooseCampaignCharacter('dzik');freeSelect=false;mapId='zakopane';startGame('dzik');finishFlyover();}
+if(firstVisit){
+ chooseCampaignCharacter('tornado');
+ freeSelect=false;mapId='city3';
+ startGame('tornado',false,true);
+ finishFlyover();
+ coachFinishBasics();
+}
 requestAnimationFrame(frame);
 }
 bootGame().catch(error=>{
