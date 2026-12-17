@@ -6735,7 +6735,7 @@ function buildChina(){
  // Rynek z dwoma przejściami i rzędami czerwonych lampionów.
  for(const s of [-1,1])for(let n=0;n<6;n++)for(const band of [0,1]){
   const x=s*(6+band*10),z=31+n*6,o=obj('Stragan',1,7,.32);
-  row(o,x,z,8,3,5,0x98502a);
+  row(o,x,z+.25,8,3,5,0x98502a);
   for(let i=-4;i<4;i++)for(let j=-2;j<=2;j++){
    if((i===-4||i===3)&&Math.abs(j)===2)for(let y=3;y<6;y++)put(o,x,z,i,y,j,paint(red,WOOD));
    put(o,x,z,i,6,j,paint(i%2?gold:red,WOOD));
@@ -7169,7 +7169,7 @@ function cityGraphics(options={}){
 // Jedna kolumna 0,5 × 0,5 m na piksel. Sześć bitów odpowiada wysokościom w obrębie piętra.
 // Aurora zachowuje małą maskę. NY: 23 × 23 zwykłe segmenty i 12 szerokich (podstawa Empire).
 const paneAtlas=(w,h)=>new THREE.DataTexture(new Uint8Array(w*h),w,h,THREE.RedFormat);
-const compactCuts=paneAtlas(256,384),cutMap={value:compactCuts},cutSize={value:new THREE.Vector2(256,384)};
+const compactCuts=paneAtlas(512,384),cutMap={value:compactCuts},cutSize={value:new THREE.Vector2(512,384)};
 let chinaCuts,metroCuts,paneCuts=compactCuts;
 let floorSurface,floorDepth,nySurface,nyDepth;
 function cutShader(shader){
@@ -7252,7 +7252,7 @@ function revealProp(s){
 }
 function chipPane(s,i){
  if(!s.visible)return;
- if(s.prop&&5*(s.left-1)<=s.ids.length){s.left--;revealProp(s);return}
+ if(s.prop&&!s.keepModel&&5*(s.left-1)<=s.ids.length){s.left--;revealProp(s);return}
  if(!s.prop&&s.left<=s.ids.length*.42)splitSlab(s,Math.min(1,1.4-2*s.left/s.ids.length));
  const [u,v,r]=s.tile,m=s.matrix.elements;
  const cell=d=>Math.max(-r,Math.min(r-1,Math.floor(d*2)));
@@ -7439,12 +7439,42 @@ function dressDecorTrees(){
 }
 dressDecorTrees();
 // Małe modele wspólnie renderowane według geometrii. Zostają oryginalne maski trafień.
+// Każda deska, podpórka i dachówka znika razem z odpowiadającym jej klockiem.
+function chinaStall(o,api,f,tint){
+ const mesh=cityModel('detail:cn-stall:'+tint,(part,ball)=>{
+  for(let i=0;i<8;i++)for(let k=0;k<5;k++){
+   const x=i*.5-1.75,z=k*.5-.75,front=k===4||k===0;
+   const side=i===0||i===7,sign=k===0?-1:1;
+   function add(j,px,y,pz,w,h,d,c,geo,roll=0){
+    part(px,y,pz,w,h,d,c,0,0,geo,roll,[x,j*.5+.25,z]);
+   }
+   for(let j=0;j<3;j++){
+    const y=j*.5+.25;
+    add(j,x,y,z,.498,.495,.498,front&&j===1?tint:j===2?0xc57a3b:0x894327);
+    if(front&&j===1&&(i===1||i===3||i===6))
+     add(j,x,y,z+sign*.26,.26,.26,.06,0xffc448,undefined,.785);
+   }
+   add(2,x,1.51,z,.5,.09,.5,0xf4bc75);
+   if(!side&&!front)add(2,x,1.75,z,.21,.2,.2,[0xf69a23,0xa0bc31,0xcd2c26][(i+k)%3],ball);
+   if(side&&front)for(let j=3;j<6;j++){
+    add(j,x,j*.5+.25,z,.22,.5,.22,0xbb2521);
+    if(j!==4)add(j,x,j*.5+.24,z,.27,.11,.27,0xffbf39);
+   }
+   const col=i%2?tint:0xffbd36;
+   add(6,x,3.32,z,.5,.24,.5,col);
+   if(front)add(6,x,3.08,z+sign*.25,.48,.46,.12,col);
+   if(side)add(6,x,3.49,z,.48,.13,.5,0xffc24a,undefined,i?.38:-.38);
+  }
+ });
+ api.prop(o,mesh,f.x,f.z,false,i=>vcol[i]);
+}
 function worldMarket(o,api){
  const n=o.name;
  if(!['Wiśnia','Lampion','Stragan','Snop ryżu','Kosz z bagietkami','Stoisko z croissantami','Stolik bistro','Automat','Gra arcade','Kapsułomat'].includes(n))return false;
  const f=seaFrame(o),red=0xd12826,gold=0xffbd36,ink=0x17233b,jade=0x14746a,ivory=0xffedcd,wood=0x874329,pink=0xff388f,ice=0x58faff;
  const bakery=n==='Stoisko z croissantami',jp=mapId==='japonia';
  const tint=bakery?seaColor(o,WOOD,[0x79563d,0xffe6b3,0x9c6c42,0xe9ae58]):n==='Stragan'?[red,jade,ink][Math.abs(Math.round((f.z-31)/6))%3]:n==='Lampion'?seaColor(o,LIGHT):null;
+ if(mapId==='chiny'&&n==='Stragan'){chinaStall(o,api,f,tint);return true;}
  const mesh=cityModel('world:'+mapId+':'+n+':'+tint,(part,ball,cyl)=>{
   const p=(x,y,z,...a)=>part(x+f.dx,y,z+f.dz,...a);
   if(n==='Wiśnia'){
@@ -7606,6 +7636,16 @@ function poznanDetail(o,api){
  api.prop(o,mesh,vx[first]+(lamp?-.25:bench?.75:1.25),vz[first]+(o.pozLight?.75:-.25),false,i=>vcol[i]);
  return true;
 }
+function fitStreetTree(o,api){
+  const trunk=o.ids[0];
+  const mesh=krakowTree(o.id%3,!!o.deciduous),colors=streetModels.palette;
+  // Zwykłe drzewa mają pień 2×2, wysokie lipy Aurory pojedynczy.
+  const x=o.deciduous?o.cx:vx[trunk],z=o.deciduous?o.cz:vz[trunk];
+  api.prop(o,mesh,x,z,true,i=>{
+   const h=vy[i]/(o.deciduous?.68:1);
+   return vmat[i]===WOOD?colors.bark:colors.leaves[h<4?0:h<5?1:h<6?2:3];
+  });
+}
 function basicStreetModel(o,api){
  if(mapId==='chiny'&&o.name==='Bambus')return bambooDetail(o,api);
  if(mapId==='poznan'&&poznanDetail(o,api))return;
@@ -7615,12 +7655,8 @@ function basicStreetModel(o,api){
   const mesh=streetModels.car(o.parked.c);
   if(!o.parked.alongZ)mesh.rotation.y=Math.PI/2;
   api.model(o,mesh,o.cx,o.cz);
- }else if(o.deciduous){
-  const mesh=streetModels.tree(o.id%3);mesh.scale.set(.81,.68,.81);
-  api.model(o,mesh,o.cx,o.cz);
- }else if(o.name==='Drzewo'){
-  const trunk=o.ids[0];
-  api.model(o,krakowTree(o.id%3,false),vx[trunk],vz[trunk]);
+ }else if(o.deciduous||o.name==='Drzewo'){
+  fitStreetTree(o,api);
  }
 }
 // Efekty 4.0 (pękające szyby, drobny gruz, dym z kominów) – Zakopane i Kołobrzeg.
@@ -7683,7 +7719,7 @@ function fitSkins(){
    const columns=Math.floor(paneCuts.image.width/12);
    if(propIndex>=columns*Math.floor(120/(12*tiers)))return;
    const s=o.skin=attachModel(mesh,x,0,z,o.ids);
-   s.prop=true;s.rotation=mesh.quaternion.clone();s.left=o.ids.length;
+   s.prop=true;s.keepModel=o.name==='Drzewo'||!!o.deciduous||(mapId==='chiny'&&o.name==='Stragan');s.rotation=mesh.quaternion.clone();s.left=o.ids.length;
    s.tile=[6+12*(propIndex%columns),paneCuts.image.height-122+12*tiers*Math.floor(propIndex/columns),5,tree && !o.deciduous ? .5:0];
    propIndex++;
    for(const i of o.ids)stat.setColorAt(i,tc.setHex(tint(i)).multiplyScalar(tree ? .82:1));
@@ -7727,14 +7763,7 @@ function cityKit({palette,building=o=>o.facade,object,background,car,clouds=true
     if(o.cx>0&&o.name==='Latarnia')prop.rotation.y=Math.PI;
     api.model(o,prop,o.cx,o.cz);
    }else if(o.name==='Drzewo'){
-    const trunk=o.ids[0];
-    const mesh=krakowTree(o.id%3,!!o.deciduous),colors=streetModels.palette;
-    // Zwykłe drzewa mają pień 2×2, wysokie lipy Aurory pojedynczy.
-    const x=o.deciduous?o.cx:vx[trunk],z=o.deciduous?o.cz:vz[trunk];
-    api.prop(o,mesh,x,z,true,i=>{
-     const h=vy[i]/(o.deciduous?.68:1);
-     return vmat[i]===WOOD?colors.bark:colors.leaves[h<4?0:h<5?1:h<6?2:3];
-    });
+    fitStreetTree(o,api);
    }else if(o.name==='Auto'){
     const body=o.ids.find(i=>vy[i]===.75&&Math.abs(vz[i]-o.cz)<1.6&&Math.abs(vx[i]-o.cx)<1.6);
     const mesh=vehicle(vcol[body]??0xc04830);
@@ -10333,6 +10362,13 @@ function fxRandom(){
  fxSeed^=fxSeed<<13;fxSeed^=fxSeed>>>17;fxSeed^=fxSeed<<5;
  return (fxSeed>>>0)/4294967296;
 }
+// Dodatkowe drobiny nie powiększają puli ani liczby trafień.
+let shardBudget=0;
+function extraChips(limit,id){
+ if(shardBudget<=0||id===WATER||id===LIGHT||reducedMotion.matches)return 0;
+ const n=Math.min(shardBudget,limit===99&&quality>=2?2:1);
+ shardBudget-=n;return n;
+}
 const DN=4200;
 const deb=new THREE.InstancedMesh(new THREE.BoxGeometry(S*0.92,S*0.92,S*0.92),new THREE.MeshLambertMaterial(),DN);
 trackInstances(deb,true);
@@ -10440,7 +10476,8 @@ function clearDebris(){wasWir=false;roofPieces.length=0;roofFlight.count=sweepMe
 const glint=new THREE.Color(),WHITE=new THREE.Color(0xffffff);
 function spawn(i,ax,ay,az,limit=99){
  const material=materials[vmat[i]];
- const count=Math.min(limit,material.fragments+(material.extra&&fxRandom()<0.5?1:0));
+ const baseCount=Math.min(limit,material.fragments+(material.extra&&fxRandom()<0.5?1:0));
+ const count=baseCount+extraChips(limit,vmat[i]);
  const spin=Math.hypot(ax,ay,az)*2;
  const spread=material.spread*7,kH=Math.pow(1/material.mass,0.55),kV=Math.pow(1/material.mass,0.75);
  ax*=kH;az*=kH;ay=ay>0?ay*kV:ay;
@@ -10453,7 +10490,13 @@ function spawn(i,ax,ay,az,limit=99){
   dvx[d]=ax+(fxRandom()-0.5)*spread;
   dvy[d]=ay+(fxRandom()-0.5)*spread;
   dvz[d]=az+(fxRandom()-0.5)*spread;
-  dsize[d]=material.size*(0.78+fxRandom()*0.39);dmat[d]=vmat[i];dkick[d]=clock;
+  const chip=n>=baseCount;
+  if(chip){
+   const angle=fxRandom()*Math.PI*2,kick=1.6+fxRandom()*2.2;
+   dvx[d]+=Math.cos(angle)*kick;dvz[d]+=Math.sin(angle)*kick;
+   dvy[d]=Math.max(1.8,dvy[d]*.55+2.5+fxRandom()*2);
+  }
+  dsize[d]=material.size*(chip?.58:1)*(0.78+fxRandom()*0.39);dmat[d]=vmat[i];dkick[d]=clock;
   drx[d]=dry[d]=0;
   dwx[d]=(fxRandom()-0.5)*spin;dwy[d]=(fxRandom()-0.5)*spin;dsl[d]=0;
   if(vmat[i]===WOOD){dwx[d]+=(fxRandom()-0.5)*9;dwy[d]+=(fxRandom()-0.5)*9;}
@@ -18346,7 +18389,7 @@ function frame(now){requestAnimationFrame(frame);fpsTick(now);
  const realDt=Math.max(0,Math.min(0.066,elapsed));
  let roundDt=realDt,dt=realDt;
  if(reportRun&&reportRun.age<1500)dt*=.27;
- impactDustBudget=24+quality*8;fallDustBudget=12+quality*4;
+ shardBudget=20+quality*16;impactDustBudget=24+quality*8;fallDustBudget=12+quality*4;
  if(hitStop>0){hitStop-=realDt;roundDt*=0.12;dt=roundDt;}
  else if(slowMotion>0)dt*=1-0.65*Math.min(1,slowMotion/0.14);
  slowMotion=Math.max(0,slowMotion-Math.min(elapsed,0.25));clock+=dt;
