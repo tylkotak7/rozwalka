@@ -21,13 +21,13 @@ runInNewContext([part('const PLASTER=0,','\n'),part('const paint=(color,material
  part('function fitSkins()','STYLE3_KITS.city3='),
  part('const palaceTiers10=', 'STYLE3_KITS.warszawa=')+'STYLE3_KITS.warszawa=cityKit({object:wawStreet});',
  part('function tipWarsaw10(', 'function topple(o,'),part('function makeChunk(o,','// Efekt domina:'),
- part('function wiezaKontroli(', 'function wozekBagazowy('),
- 'palacKultury(0,-30);wiezowiecWaw(22,-44,60,"Wieżowiec");wiezowiecWaw(32,-40,48,"Wieżowiec");wiezowiecWaw(-36,-44,40,"Wieżowiec");zamekKrolewski(-44,-34);terminal(-44,14);wiezaKontroli(-12,16);stadionNarodowy(26,30);',
+ part('function samolot(', 'function wozekBagazowy('),
+ 'palacKultury(0,-30);wiezowiecWaw(22,-44,60,"Wieżowiec");wiezowiecWaw(32,-40,48,"Wieżowiec");wiezowiecWaw(-36,-44,40,"Wieżowiec");zamekKrolewski(-44,-34);terminal(-44,14);wiezaKontroli(-12,16);stadionNarodowy(26,30);samolot(-40,27);samolot(-24,40);',
  part('for(const o of objs){let x=0,z=0,yy=0','\n'),'fitSkins();'].join('\n'),c);
 const occupied=new Set();
 for(const [i,o] of c.objs.entries()){
- assert.equal(o.skins.length,[15,10,8,7,3,2,6,36][i]);
- assert.equal(o.ids.length,o.raw.size+o.skins.reduce((sum,s)=>sum+s.left,0));
+ assert.equal(o.skins.length,[15,10,8,7,3,2,6,36,2,2][i]);
+ assert.equal(o.ids.length,(o.raw?.size||0)+o.skins.reduce((sum,s)=>sum+s.left,0));
  for(const s of o.skins){
   const [u,v,r]=s.tile;
   assert(s.ids.length&&u>=r&&u+r<=512&&v>=r&&v+r<=256);
@@ -52,7 +52,7 @@ for(const [i,o] of c.objs.entries()){
   }
  }
 }
-const stadium=c.objs.at(-1);
+const stadium=c.objs[7];
 for(let sector=0;sector<18;sector++){
  const pair=stadium.skins.slice(2*sector,2*sector+2);
  const ids=pair.flatMap(s=>s.ids);
@@ -72,3 +72,17 @@ for(const o of c.objs.slice(4,7)){
  }
 }
 console.log('OK: castle roof, terminal canopy and control cab separate at supported seams');
+for(const jet of c.objs.slice(-2)){
+ assert.equal(jet.name,'Samolot');
+ const skin=jet.skins[0],left=skin.left;
+ c.chipPane(skin,skin.ids[0]);assert(skin.visible&&skin.left===left-1);
+}
+const hud={textContent:'',style:{setProperty(key,value){this[key]=value}}};
+function bar(combo,comboT,extra){
+ runInNewContext(part('const comboEl=', 'comboEl.style.color='),{$:()=>hud,combo,comboT,roundUpgrades:{combo:extra}});
+ return hud.style['--remaining'];
+}
+assert.equal(bar(3,2.5,1),1);assert.equal(bar(3,1.25,0),.5);
+assert.equal(bar(3,-1,1),0);assert(bar(3,0,1)>0);
+bar(0,0,0);assert.equal(hud.textContent,'');
+console.log('OK: both jets, local damage, combo time with and without upgrades');
