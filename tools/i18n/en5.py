@@ -84,5 +84,6 @@ D = {
 "Smok · ziej ogniem w basztę na północy": "Dragon · burn the tower in the north",
 "Basztę zniszczysz smoczym ogniem": "Only dragon fire destroys the tower",
 "Grunwald 1410 · Przebudzenie smoka": "Grunwald 1410 · The Dragon Awakens",
+"Baszta padła! 30 s na spalenie zamku": "The tower is down! 30 s to burn the castle",
 "Smok i oblężenie zamku": "Dragon and castle siege",
 }
