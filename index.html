@@ -286,6 +286,9 @@ html[lang=en] #act.dzik{background-image:url(ui/round.png);color:var(--cream);te
 #lvlwrap.max #lvlfill{background:linear-gradient(90deg,#ffd35a,#fff3bc)}
 /* Sterowanie kamerą przy radarze. Powiększenie radaru przesuwa cały rząd. */
 #gain{position:absolute;left:12px;top:calc(max(10px,env(safe-area-inset-top)) + 79px);padding:2px 8px;background:#19191bec;border-radius:5px;color:#ffdc76;font:800 13px Rubik,sans-serif}
+#hud #combo:not(:empty)::before,#hud #combo:not(:empty)::after{content:'';position:absolute;left:50%;bottom:-5px;width:clamp(46px,14vw,76px);height:4px;border-radius:3px;translate:-50% 0}
+#hud #combo:not(:empty)::before{background:#121721cc;box-shadow:0 0 0 1px #0008}
+#hud #combo:not(:empty)::after{background:currentColor;transform-origin:left;transform:scaleX(var(--remaining,1))}
 #hud #combo{text-shadow:1px 2px 2px #000,0 0 8px currentColor;transition:color .18s}
 #cameraTools{position:fixed;right:max(10px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 101px);display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}
 #cameraTools #mini{position:static;pointer-events:auto}
@@ -3992,7 +3995,11 @@ function syrenka(x0,z0){const o=obj('Syrenka',2,8,0.35);for(let i=0;i<4;i++)for(
  for(let j=3;j<9;j++)for(const[i,k]of[[1,1],[2,1],[1,2],[2,2]])if(j<7||(i===1&&k===1))put(o,x0,z0,i,j,k,paint(0x4f7a6a,METAL));for(let j=6;j<10;j++)put(o,x0,z0,3,j,1,paint(0x4f7a6a,METAL));put(o,x0,z0,3,10,1,paint(0xffd24a,METAL));}
 function samolot(x0,z0){const o=obj('Samolot',3,6,0.3);o.explode={r:6,p:13,at:0.08};const c=0xf2f2f2,b=pick([0x2f4f9e,0xd8202e]);
  for(let i=0;i<24;i++)for(let k=0;k<4;k++)for(let j=1;j<5;j++){const tp=i>20?i-20:0;if(j>4-tp)continue;if((k===0||k===3)&&(j===1||j===4))continue;put(o,x0,z0,i,j,k,paint(j===3&&i%2===0&&i<20&&(k===0||k===3)?0x2a3550:(i===0||j===1?b:c),j===3&&i%2===0&&i<20&&(k===0||k===3)?GLASS:METAL));}
- for(let i=9;i<14;i++)for(let k=-9;k<13;k++)if(k<0||k>3)put(o,x0,z0,i,2,k,paint(k%5===0?b:c,METAL));
+ o.livery=b;
+ for(let k=-9;k<13;k++)if(k<0||k>3){
+  const reach=k<0?-k:k-3,offset=Math.floor((reach-1)/2);
+  for(let i=9+offset;i<14+Math.floor(offset/2);i++)put(o,x0,z0,i,2,k,paint(reach===9?b:c,METAL));
+ }
  for(let i=20;i<24;i++)for(let j=5;j<10;j++)if(i-20>=j-5-1)put(o,x0,z0,i,j,1,paint(b,METAL));
  for(let i=20;i<24;i++)for(let k=-3;k<7;k++)if(k<1||k>2)put(o,x0,z0,i,4,k,paint(c,METAL));
  for(const[i,k]of[[3,1],[3,2],[11,-2],[11,5],[21,1],[21,2]])put(o,x0,z0,i,0,k,paint(0x1e1e1e,METAL));
@@ -8796,8 +8803,67 @@ function wawStadium10(o,api,gfx){
   return skin;
  });
 }
+// To samo mocowanie dla modelu, cienia i oderwanych części samolotu.
+function wawJet(o,api,gfx){
+ const x=vx[o.ids[0]]+5.75,z=vz[o.ids[0]]+1;
+ api.floors(o,{x,z,floors:2,make:j=>{
+  const mesh=gfx.model('detail:waw-jet:'+o.livery+':'+j,p=>{
+   const white=0xe7edf3,dark=0x172636,trim=o.livery;
+   for(const id of o.ids){
+    if(Math.floor(vy[id]/3)!==j)continue;
+    const X=vx[id]-x,Y=vy[id]-3*j,Z=vz[id]-z;
+    const i=Math.round(2*X+11.5),row=Math.floor(vy[id]*2),side=Math.sign(Z);
+    const add=(a,b,c,w,h,d,col,turn=0,roll=0,glow=0)=>
+     p(X+a,Y+b,Z+c,w,h,d,col,0,turn,undefined,roll,[X,Y,Z,glow]);
+    if(row===0){
+     add(0,.15,0,.12,.34,.13,0x8495a2);
+     add(0,-.04,0,.4,.4,.28,0x18202b);
+     add(0,-.04,side*.15,.22,.22,.04,0x98abba);
+    }else if(row>=5){
+     add(0,0,.25,.5,.5,.24,row===7?white:trim);
+     if(row===9&&i===23)add(0,.27,.25,.15,.09,.13,0xff4332,0,0,1);
+    }else if(Math.abs(Z)>1){
+     if(row===1&&Math.abs(Z)>2){
+      add(0,0,0,.51,.74,.78,trim);
+      add(0,.32,0,.51,.23,.47,white);
+      if(i===10){
+       add(-.28,0,0,.09,.72,.76,0xb6c1ca);
+       add(-.34,0,0,.05,.6,.62,dark);
+       for(let n=0;n<6;n++)add(-.38,0,0,.035,.045,.54,0x8597a8,Math.PI/2,n*Math.PI/6);
+       add(-.41,0,0,.1,.18,.18,white);
+      }
+     }else if(row===1)add(0,0,0,.18,.54,.19,0xa9bbc8);
+     else{
+      const wing=row===2,tip=Math.abs(Z)>5;
+      add(0,0,0,.5,wing?.19:.14,.5,tip?trim:wing?0xcad4dd:white);
+      if(tip){
+       add(0,.24,side*.2,.5,.58,.095,trim);
+       if(i===13)add(-.23,.54,side*.2,.14,.12,.14,side>0?0xfa3629:0x33ff93,0,0,1);
+      }
+     }
+    }else{
+     const outer=Math.abs(Z)>.5,scale=i<3?.52+.16*i:i>20?1-(i-20)*.15:1;
+     const dz=Z*(scale-1);
+     add(0,0,dz,.5,.5,.5*scale,row===1?trim:white);
+     if(outer&&row===2)add(0,-.11,dz+side*.252*scale,.5,.105,.035,trim);
+     if(outer&&row===3&&i<20){
+      if(i<3)add(0,0,dz+side*.26*scale,.49,.38,.05,0x173b58);
+      else if(i===4||i===18)add(0,-.23,dz+side*.265,.39,.87,.045,0x92a6b6);
+      else if(i%2===0){
+       add(0,0,dz+side*.26,.32,.34,.035,0x667b8b);
+       add(0,0,dz+side*.29,.24,.25,.035,0x87ceeb,0,0,.45);
+      }
+     }
+     if(i===0&&row===3)add(-.26,0,dz,.04,.32,.51*scale,dark);
+    }
+   }
+  });
+  return {mesh,width:12,face:0};
+ }});
+}
 function wawStreet(o,api,gfx){
  const n=o.name;
+ if(n==='Samolot'){wawJet(o,api,gfx);return true;}
  if(n==='Stadion Narodowy'){wawStadium10(o,api,gfx);return true;}
  if(['Zamek Królewski','Terminal Okęcie','Wieża kontroli lotów'].includes(n)){
   wawHall10(o,api,gfx);return true;
@@ -12658,7 +12724,7 @@ function krkTrim(o){
 
 // Detale zabytków i pojazdów używają tych samych podpór co instalacje dachowe.
 function wawTrim(o){
- if(!['Pałac Kultury','Zamek Królewski','Samolot','Tramwaj','Autobus'].includes(o.name))return;
+ if(!['Pałac Kultury','Zamek Królewski','Tramwaj','Autobus'].includes(o.name))return;
  const ivory=0xefe1c5,gold=0xffbe4b,steel=0xaac7d8,dark=0x172339,red=0xe01d3b;
  const grid=new Map();
  for(const i of o.ids)grid.set(fieldIndex(vx[i],vz[i])+Math.floor(vy[i]*2)*1048576,i);
@@ -12703,18 +12769,6 @@ function wawTrim(o){
    for(let i=0;i<6;i++)p(0,.38+i*.36,0,3.52-i*.54,.39,3.52-i*.54,0x25736e);
    p(0,2.73,0,.13,1.21,.13,gold);p(.6,3,0,1.2,.3,.1,ivory);p(.6,2.7,0,1.2,.3,.1,red);
   });
- }else if(o.name==='Samolot'){
-  const x=vx[o.ids[0]]-.25,z=o.cz;
-  for(const s of [-1,1]){
-   for(let i=0;i<9;i++)at(x+1.25+i,1.75,z+s*.75,p=>{
-    p(0,0,s*.27,.44,.34,.15,0x24649b);
-    p(0,-.46,s*.28,1,.14,.12,red);
-   });
-   at(x+5.75,1.25,z+s*3.5,p=>{
-    p(-.49,-.41,0,2.29,.84,.83,steel);p(-1.65,-.42,0,.13,.71,.71,dark);
-    p(-1.73,-.42,0,.1,.24,.24,ivory);
-   });
-  }
  }else{
   const w=o.name==='Tramwaj'?14:12;
   for(const side of [-1,1])for(let i=0;i<w;i++){
@@ -17705,8 +17759,14 @@ addEventListener('keydown',e=>{
 function updHud(){
  updateMapRewards();
  if(clock>=gainUntil&&!$('gain').hidden)$('gain').hidden=true;
- $('combo').style.color=combo>=100?'#ff85ef':combo>=50?'#ff6957':combo>=25?'#ff9b40':combo>=10?'#ffdf67':'#82edff';
- {const st=fmt(score)+' zł',el=$('score');if(el.textContent!==st){el.textContent=st;el.style.fontSize=st.length>11?'13px':st.length>9?'15px':'';}}$('combo').textContent=combo>1?'x'+combo:'';
+ const comboEl=$('combo'),comboLabel=combo>1?'x'+combo:'';
+ if(comboEl.textContent!==comboLabel)comboEl.textContent=comboLabel;
+ if(combo>1){
+  const extra=roundUpgrades.combo;
+  comboEl.style.setProperty('--remaining',Math.min(1,Math.max(0,(comboT+extra)/(2.5+extra))));
+ }
+ comboEl.style.color=combo>=100?'#ff85ef':combo>=50?'#ff6957':combo>=25?'#ff9b40':combo>=10?'#ffdf67':'#82edff';
+ {const st=fmt(score)+' zł',el=$('score');if(el.textContent!==st){el.textContent=st;el.style.fontSize=st.length>11?'13px':st.length>9?'15px':'';}}
  const s=Math.max(0,Math.ceil((mapId==='chiny'||mapId==='grunwald')&&finishT>0?Math.min(timeLeft,finishT):timeLeft));$('timer').textContent=roundFree?'∞':Math.floor(s/60)+':'+String(s%60).padStart(2,'0');$('time').classList.toggle('low',!roundFree&&s<=10);
  const lim=roundLevelLimit(),maxLevel=P.level>=lim,thresholds=roundThresholds(),lo=thresholds[P.level-1],hi=thresholds[P.level];
  const progress=maxLevel?100:Math.max(0,Math.min(100,(xp-lo)/(hi-lo)*100));
