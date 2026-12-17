@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#d6452e">
 <title>Demolka: Tornado i Dzik</title>
-<script src="i18n.js?v=186-nalot"></script>
+<script src="i18n.js?v=187-aurora"></script>
 <meta name="claude:search" content="Przeglądarkowa gra 3D w stylu voxel, w której grasz dzikiem albo trąbą powietrzną i rozwalasz miasteczko zbudowane z małych klocków. Sterujesz palcem, rośniesz z każdym zniszczeniem i odblokowujesz coraz większe cele: stragany, auta, domy, sklep i bloki. Gra zręcznościowa z fizyką rozpadu, podobna do gier typu rośnij i niszcz.">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/dzik-192.png">
@@ -436,6 +436,9 @@ html[lang=en] #act.dzik{background-image:url(ui/round.png);color:var(--cream);te
 #end .round-again{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 #end .round-again .btn{min-width:0;padding:4px;font-size:clamp(11px,3.2vw,16px)}
 #end .round-again .btn:only-child,#end .round-again:has(#nextMap.hide) #again{grid-column:1/-1}
+/* Po powitalnej Aurorze kampania jest głównym wyborem, na całą szerokość. */
+#end .round-again.campaign-first .btn{grid-column:1/-1}
+#end .round-again.campaign-first #nextMap{order:-1}
 #story{z-index:60;background:rgba(10,10,16,.78)}
 .story-card img{display:block;width:100%;max-height:36vh;object-fit:cover;object-position:center 35%;border-radius:10px;border:3px solid #f2b705;margin:0 0 8px}
 .story-card .tut-text{font-size:15px;line-height:1.45;min-height:88px}
@@ -6915,7 +6918,7 @@ function updateChina(dt){
 
 // ===== Pierwsze 30 sekund: krótki trener w grze zamiast kart z instrukcją =====
 // Pierwsza runda Dzikiem: przeciągnij -> butle z gazem tuż przed nosem -> SZARŻA -> rośnij; potem jedna podpowiedź o pościgu.
-const coach={on:false,step:0,t:0,x0:0,z0:0,starters:[],shown:''};
+const coach={aurora:false,on:false,step:0,t:0,x0:0,z0:0,starters:[],shown:''};
 function coachWanted(){try{return mode==='dzik'&&!NET.on&&localStorage.getItem('rozwalka_coach')!=='1';}catch(e){return false;}}
 function coachSay(icon,text,swipe){const k=icon+text;if(coach.shown===k)return;coach.shown=k;$('coachIcon').textContent=icon;$('coachText').textContent=text;const c=$('coach');c.classList.toggle('swipe',!!swipe);c.classList.remove('hide');c.style.animation='none';void c.offsetWidth;c.style.animation='';}
 function coachHide(){$('coach').classList.add('hide');coach.shown='';$('act').classList.remove('coach-pulse');}
@@ -6924,8 +6927,19 @@ function coachStarters(){coach.starters.length=0;if(!coachWanted()||mapId!=='zak
  const spots=[[-1.5,36.5],[0.5,36],[2,36.8],[-0.5,34.5],[1.5,34.2]];
  for(const[x,z]of spots){const p=freeSpot(x-0.6,1.2,z-0.6,1.2,0.6);if(!p)continue;const n0=objs.length;butla(p[0],p[1]);coach.starters.push(objs[n0]);}
  {const p=freeSpot(-3.5,1,33,1,1.2);if(p){const n0=objs.length;beczka(p[0],p[1]);coach.starters.push(objs[n0]);}}}
-function coachStart(){coachHide();coach.on=coachWanted()&&!roundFree;coach.step=0;coach.t=0;coach.x0=P.x;coach.z0=P.z;}
+function coachStart(){
+ coachHide();
+ coach.on=coach.aurora||coachWanted()&&!roundFree;
+ coach.step=0;coach.t=0;coach.x0=P.x;coach.z0=P.z;
+}
 function updCoach(dt){if(!coach.on||state!=='play')return;coach.t+=dt;const c=coach;
+ if(c.aurora){
+  if(c.t>=6||P.level>=2){coachHide();c.on=false;return;}
+  coachSay('🌪️',window.GAME_LANG==='en'
+   ?'Drag to move. Smash small objects to grow, then take on buildings!'
+   :'Przeciągnij palcem. Rozwalaj małe rzeczy, rośnij i burz budynki!',true);
+  return;
+ }
  if(c.step===0){coachSay('👆','Przeciągnij palcem po ekranie, żeby biec',true);if(Math.hypot(P.x-c.x0,P.z-c.z0)>3||c.t>9){c.step=1;c.t=0;}}
  else if(c.step===1){const left=c.starters.filter(o=>!o.exploded&&o.broken<o.total);
   if(!c.starters.length||c.starters.some(o=>o.exploded)||c.t>12){c.step=2;c.t=0;}else coachSay('💥','Wbiegnij w czerwone butle z gazem!');}
@@ -17926,8 +17940,9 @@ function hideRoundUi(){if(typeof ashTint!=='undefined')ashTint.style.opacity='0'
  for(const id of ['hud','act','mission','arrow','mini','zoom','film','rotL','rotR'])$(id).classList.add('hide');
 }
 
-let roundFree=false;
-function startGame(m,free=false){
+let roundFree=false,auroraVisit=false;
+function startGame(m,free=false,auroraIntro=false){
+ coach.aurora=auroraIntro&&m==='tornado'&&mapId==='city3'&&!free&&!NET.on;
  clearImpact();
  duelLost=false;
  clearLinerFilm();
@@ -17973,7 +17988,7 @@ function startGame(m,free=false){
  $('mission').classList.toggle('hide',roundFree);
  updHud();
  syncAudio();syncGameplay();
- toast(mapId==='grunwald'?'Grunwald 1410 · Przebudzenie smoka':inAurora()?'Aurora · Rozbij zapory! Widok ulicy pod zoomem 1×':mapId==='rejs'?(roundFree?'Zburz mostek, aby zatopić statek':'M/S Laguna · Zacznij od leżaków na rufie'):isNY()?'Nowy Jork! Times Square przed tobą':mapId==='chiny'?(roundFree?'Zniszcz 50% tamy na północy':'Zacznij na targu pod lampionami'):mapId==='magia'?'Złoty krąg odnawia moc • kolory łączą portale':roundFree?'Tryb swobodny · bez limitu czasu':mapId==='japonia'?'Tokio! Zacznij od lampionów':mapId==='francja'?'Paryż! Zacznij od bagietek nad Sekwaną':mapId==='egipt'?'Egipt! Zacznij od dzbanów w osadzie':mapId==='warszawa'?'Warszawa! Uważaj na metro':mapId==='krakow'?'Kraków! Uważaj na smoka nad Wisłą':mapId==='poznan'?'Betlejem Poznańskie! Rozwalaj kramy i gaś światła':mapId==='mega'?`DEMOLKA XL! ${DEMO_XL_T} sekund, całe miasto do rozwalenia!`:mapId==='miasto'?'DEMOLKA! 70 sekund, rozwal wszystko!':mapId==='port'?'Port! Beczki z paliwem wybuchają, uważaj na reakcje łańcuchowe':mapId==='morze'?(m==='dzik'?'Plaża! Zacznij od parawanów':'Plaża! Porwij parawany i leżaki'):mapId==='zakopane'?(m==='dzik'?'Krupówki! Zacznij od oscypków':'Krupówki! Zacznij od bałwanów i straganów'):(m==='dzik'?'Taranuj stragany i płoty!':'Zacznij od drzew i straganów!'));
+ if(!coach.aurora)toast(mapId==='grunwald'?'Grunwald 1410 · Przebudzenie smoka':inAurora()?'Aurora · Rozbij zapory! Widok ulicy pod zoomem 1×':mapId==='rejs'?(roundFree?'Zburz mostek, aby zatopić statek':'M/S Laguna · Zacznij od leżaków na rufie'):isNY()?'Nowy Jork! Times Square przed tobą':mapId==='chiny'?(roundFree?'Zniszcz 50% tamy na północy':'Zacznij na targu pod lampionami'):mapId==='magia'?'Złoty krąg odnawia moc • kolory łączą portale':roundFree?'Tryb swobodny · bez limitu czasu':mapId==='japonia'?'Tokio! Zacznij od lampionów':mapId==='francja'?'Paryż! Zacznij od bagietek nad Sekwaną':mapId==='egipt'?'Egipt! Zacznij od dzbanów w osadzie':mapId==='warszawa'?'Warszawa! Uważaj na metro':mapId==='krakow'?'Kraków! Uważaj na smoka nad Wisłą':mapId==='poznan'?'Betlejem Poznańskie! Rozwalaj kramy i gaś światła':mapId==='mega'?`DEMOLKA XL! ${DEMO_XL_T} sekund, całe miasto do rozwalenia!`:mapId==='miasto'?'DEMOLKA! 70 sekund, rozwal wszystko!':mapId==='port'?'Port! Beczki z paliwem wybuchają, uważaj na reakcje łańcuchowe':mapId==='morze'?(m==='dzik'?'Plaża! Zacznij od parawanów':'Plaża! Porwij parawany i leżaki'):mapId==='zakopane'?(m==='dzik'?'Krupówki! Zacznij od oscypków':'Krupówki! Zacznij od bałwanów i straganów'):(m==='dzik'?'Taranuj stragany i płoty!':'Zacznij od drzew i straganów!'));
 }
 function endGame(){coachHide();if(coach.on&&coach.step>=3)coach.on=false;
  if(state!=='play')return;
@@ -18615,14 +18630,27 @@ function campaignTarget(character=selChar||'dzik'){
 }
 function updateCampaignHome(){
  const id=campaignTarget(),stars=loadStars(),hasProgress=CAMPAIGN_MAPS.some(key=>stars[key]>0)||loadMapBest(selChar||'dzik').zakopane>0;
- $('continueLabel').textContent=hasProgress?'Kontynuuj kampanię':'Zacznij kampanię';
+ $('continueLabel').textContent=$('continueLabel').dataset.pl=hasProgress?'Kontynuuj kampanię':'Zacznij kampanię';
  $('continueSub').textContent=(selChar==='tornado'?'Tornado':'Dzik')+' · '+MAPS[id].name;
  renderCampaignButtons();
 }
 function nextCampaignMap(){const i=CAMPAIGN_MAPS.indexOf(mapId);return i<0?undefined:CAMPAIGN_MAPS[i+1];}
 function updateNextMap(){
- const next=nextCampaignMap(),visible=Boolean(next&&!NET.on&&!roundFree);
  const button=$('nextMap');
+ button.parentElement.classList.remove('campaign-first');
+ // Po powitalnej Aurorze gracz sam decyduje: kampania, jeszcze raz albo menu.
+ if(auroraVisit&&inAurora()&&!NET.on){
+  // Aurora jest zawsze tornadem, a kampania postacią wybraną wcześniej przez gracza.
+  selChar=readCampaignCharacter();
+  updateCampaignHome();
+  button.firstChild.data=$('continueLabel').dataset.pl;
+  button.parentElement.classList.add('campaign-first');
+  button.classList.remove('hide');button.disabled=adPending;
+  $('nextSub').textContent=$('continueSub').textContent;
+  return;
+ }
+ button.firstChild.data='Następna mapa';
+ const next=nextCampaignMap(),visible=Boolean(next&&!NET.on&&!roundFree);
  button.classList.toggle('hide',!visible);
  button.disabled=!visible||adPending||!mapUnlocked(next,mode);
  $('nextSub').textContent=visible?(mapUnlocked(next,mode)?MAPS[next].name:'Wymaga '+MAPS[next].need[1]+'★ na tej mapie'):'';
@@ -18729,6 +18757,7 @@ $('demoCity3').onclick=()=>{freeSelect=false;mapId='city3';startChosen();};
 $('demoBig').onclick=()=>{freeSelect=false;mapId='mega';startChosen();};
 $('backFromDemo').onclick=()=>{showMenu('modesMenu','modesTitle');};
 $('nextMap').onclick=()=>{
+ if(state==='end'&&!adPending&&!NET.on&&auroraVisit&&inAurora()){auroraVisit=false;selChar=readCampaignCharacter();$('continueCampaign').onclick();return;}
  const next=nextCampaignMap();
  if(state!=='end'||adPending||roundFree||NET.on||!next||!mapUnlocked(next,mode))return;
  freeSelect=false;mapId=next;selChar=mode;startChosen();
@@ -18774,10 +18803,19 @@ $('loading').classList.add('hide');
 // <strona>
 // Samoaktualizacja: jeśli na serwerze jest nowsza wersja niż ta z pamięci telefonu, przeładuj z nowym adresem (omija pamięć podręczną).
 fetch(location.pathname+'?sprawdz='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='([^']+)'/);
- if(m&&m[1]!==BUILD){const q=new URLSearchParams(location.search);if(q.get('v')===m[1])return;q.set('v',m[1]);location.replace(location.pathname+'?'+q.toString()+location.hash);}}).catch(()=>{});
+ if(m&&m[1]!==BUILD){const q=new URLSearchParams(location.search);if(q.get('v')===m[1])return;q.set('v',m[1]);
+  // Przeładowanie przerywa powitalną rundę, więc nowa wersja ma ją zacząć od początku.
+  if(auroraVisit)try{localStorage.removeItem(auroraKey);}catch{}
+  location.replace(location.pathname+'?'+q.toString()+location.hash);}}).catch(()=>{});
 // </strona>
-// Zupełnie nowy gracz od razu rozwala Zakopane. Menu, nick i fabuła przychodzą po pierwszej rundzie.
-const firstVisit=(!hasNick()||portalNick)&&!tutSeen()&&!storySeen('intro')&&!storySeen('intro_t')&&!['dzik','tornado'].some(c=>Object.keys(loadStars(c)).length)&&!location.hash&&!inviteCode;
+// Pierwsza runda to zwykła minuta Demolki w Aurorze. Kampania nadal zaczyna się w Zakopanem.
+const auroraKey='rozwalka_aurora_intro_v1';
+function shouldPlayAurora(){
+ if(inviteCode||location.hash)return false;
+ if(new URLSearchParams(location.search).has('aurora'))return true;
+ try{return localStorage.getItem(auroraKey)!=='1';}catch{return false;}
+}
+const firstVisit=shouldPlayAurora();
 if(inviteCode){showMenu('onlineMenu','onlineTitle');$('netCode').value=inviteCode;}
 else if(!firstVisit)showMenu();
 
@@ -18828,7 +18866,16 @@ function frame(now){requestAnimationFrame(frame);fpsTick(now);
  flushBreakSounds();comboMusic9();
  if(state==='menu'){renderer.shadowMap.needsUpdate=true;updateMenuEffects(now);drawHome(now);}
  else{if(menuLast!==null)updateMenuEffects(now);render();}}
-if(firstVisit){chooseCampaignCharacter('dzik');freeSelect=false;mapId='zakopane';startGame('dzik');finishFlyover();}
+if(firstVisit){
+ const previousCharacter=selChar;
+ freeSelect=false;mapId='city3';
+ startGame('tornado',false,true);
+ finishFlyover();
+ selChar=previousCharacter;auroraVisit=true;
+ // Karty z instrukcją są już zbędne. Nauka szarży czeka na pierwszą rundę dzikiem.
+ try{localStorage.setItem('rozwalka_tut','1');}catch{}
+ try{localStorage.setItem(auroraKey,'1');}catch{}
+}
 requestAnimationFrame(frame);
 }
 bootGame().catch(error=>{
