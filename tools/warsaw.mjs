@@ -14,7 +14,7 @@ const c={THREE,scene:new THREE.Scene(),cityModels:new Map(),cityCutBox:null,tile
  cityMaterial:()=>new THREE.MeshLambertMaterial(),P:{x:0,z:0,dir:0,scale:3,level:6,spd:0,dash:0},
  state:'play',mapId:'warszawa',mode:'dzik',clock:0,destroyedBy:{},timeLeft:0,shake:0,netRemote:false,
  hitsTaken:0,invulnT:0,hitCd:0,scatterT:0,score:0,hitStop:0,METAL:1,GLASS:2,BRICK:3,
- sirenSound:noop,toast:noop,popup:noop,query:noop,spawnRaw:noop,thump:noop,haptic:noop,queueBoom:noop,noise:noop,dustBurst:noop};
+ dragonEntrance:()=>false,sirenSound:noop,toast:noop,popup:noop,query:noop,spawnRaw:noop,thump:noop,haptic:noop,queueBoom:noop,noise:noop,dustBurst:noop};
 runInNewContext([part('function box3(', '\n'),part('function cityModel(', '// Rozmiar piętra'),
  part('const dino={pool:', 'const dnStars='),part('function separateDino(', 'function dnPlayerHitsDino('),
  part('const boss={on:', 'function updMetro('),'this.b=boss;'].join('\n'),c);
