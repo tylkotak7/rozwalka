@@ -35,11 +35,11 @@ for(const o of palace)for(const i of o.ids){
 assert(c.battle.guns.length===2);
 console.log(c.NV,c.objs.length,mesh.count);
 const noop=()=>{},button={};
-let hits=0,shots=0;
-Object.assign(c,{scatterT:0,mi:8,MISSIONS:Array(9).fill({name:'Smok'}),timeLeft:0,score:0,roundFree:false,toast:noop,popup:noop,
+let hits=0,shots=0,roars=0,carts=0;
+Object.assign(c,{netRemote:false,shake:0,noise:noop,dinoRoar(){roars++},scatterT:0,mi:8,MISSIONS:Array(9).fill({name:'Smok'}),timeLeft:0,score:0,roundFree:false,toast:noop,popup:noop,
  $:()=>button,bossHitPlayer:noop,bossDebris:noop,thump:noop,dustBurst:noop,
  queueBoom(){shots++},query(x,z,r,cb){for(let i=0;i<c.NV;i++)if(Math.abs(c.vx[i]-x)<=r+1&&Math.abs(c.vz[i]-z)<=r+1)cb(i)},
- damageVoxel(i){if(c.objs[c.vobj[i]].name==='Baszta')hits++}});
+ damageVoxel(i){if(c.objs[c.vobj[i]].name==='Wóz z zapasami')carts++;if(c.objs[c.vobj[i]].name==='Baszta')hits++}});
 const b=c.battle;
 c.mode='dzik';c.mi=0;c.MISSIONS[0]={name:'Siano'};
 const target=b.nearest();
@@ -64,6 +64,10 @@ function step(dt){
 for(const mode of ['dzik','tornado']){
  c.mode=mode;c.buildGrunwald();Object.assign(c.P,{x:0,z:0,dir:Math.PI,dash:mode==='dzik'?1:0});
  assert.equal(b.dr.state,'sleep');
+ roars=carts=0;step(.1);assert.equal(b.dr.state,'entrance');
+ for(let i=0;i<51;i++)step(.1);
+ assert.equal(roars,1);assert(carts>0);assert.equal(c.netRemote,false);
+ assert.equal(b.dr.state,'aim');assert(b.burns.length>0);
  for(let i=0;i<150&&b.dr.state!=='ride';i++)step(.1);
  assert.equal(b.dr.state,'ride');assert.equal(b.dr.hp,0);assert(shots>3);
  Object.assign(c.P,{x:9,z:-31,dash:1});hits=0;step(.2);assert(hits>0);
