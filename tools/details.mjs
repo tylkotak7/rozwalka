@@ -123,3 +123,30 @@ assert(rb.freeRubble.length>0);assert(!rb.hmap.has(rb.hkey(0,0)));
 rc.dpx[0]=-9;rc.dpz[0]=-9;rc.dsize[0]=.5;rc.toRubble(0);
 let found=0;rc.queryRubble(-9,-9,.4,()=>{found++});assert.equal(found,1);
 console.log('OK: full rubble pool, grid integrity, pile height and reuse');
+
+// Gdańsk: w najwyższym stosie każda z 16 warstw ma osobny bit maski.
+Object.assign(c,{PORT_BUILDINGS:[],CITY_TILE:{plain:0},vcol:[],mapId:'port'});
+runInNewContext([section('function kontener(x0,z0,h)','function beczka('),
+ section('function portStreet(', 'STYLE3_KITS.port='),
+ section('function supportLimit(', 'function checkObject(')].join('\n'),c);
+c.paneCuts=c.chinaCuts={image:{width:768,data:new Uint8Array(768*384)}};
+for(let tiers=1;tiers<=4;tiers++){
+ c.kontener(12,-12.5,tiers);
+ const o=c.objs.at(-1),f=c.seaFrame(o);
+ assert.equal(o.ids.length,104*tiers);
+ assert(c.portStreet(o,api,{model:c.cityModel}));
+ const mask={...skin,ids:o.ids,visible:true,left:o.ids.length,matrix:new THREE.Matrix4().makeTranslation(f.x,0,f.z)};
+ c.paneCuts.image.data.fill(0);
+ for(const i of o.ids){
+  const row=Math.floor(2*c.vy[i]),x=Math.floor(2*(c.vx[i]-f.x)),z=Math.floor(2*(c.vz[i]-f.z));
+  const pos=(262+z+12*Math.floor(row/6))*768+6+x,bit=1<<(row%6);
+  assert.equal(c.paneCuts.image.data[pos]&bit,0);
+  c.chipPane(mask,i);
+  assert(c.paneCuts.image.data[pos]&bit);
+ }
+ assert.equal(mask.visible,false);
+}
+assert.equal(c.supportLimit({toppleAt:.55}),.55);
+assert(c.supportLimit({toppleAt:.55,finale:true})<.5);
+assert(c.supportLimit({split:true,finale:true})<.6);
+console.log('OK: 1–4 containers, roof anchors, 16 damage layers and landmark support thresholds');

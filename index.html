@@ -7679,7 +7679,7 @@ function fitSkins(){
  }
  const metro=isNY();
  // Bambus ma do 18 warstw, po 6 bitów na piksel maski.
- const tiers=mapId==='chiny'?3:2;
+ const tiers=mapId==='chiny'||mapId==='port'?3:2;
  paneCuts=tiers===3?(chinaCuts??=paneAtlas(768,384)):metro?(metroCuts??=paneAtlas(512,640)):compactCuts;
  cutMap.value=paneCuts;cutSize.value.set(paneCuts.image.width,paneCuts.image.height);
  paneCuts.image.data.fill(0);paneCuts.needsUpdate=true;
@@ -7719,7 +7719,7 @@ function fitSkins(){
    const columns=Math.floor(paneCuts.image.width/12);
    if(propIndex>=columns*Math.floor(120/(12*tiers)))return;
    const s=o.skin=attachModel(mesh,x,0,z,o.ids);
-   s.prop=true;s.keepModel=o.name==='Drzewo'||!!o.deciduous||(mapId==='chiny'&&o.name==='Stragan');s.rotation=mesh.quaternion.clone();s.left=o.ids.length;
+   s.prop=true;s.keepModel=o.name==='Kontener'||o.name==='Drzewo'||!!o.deciduous||(mapId==='chiny'&&o.name==='Stragan');s.rotation=mesh.quaternion.clone();s.left=o.ids.length;
    s.tile=[6+12*(propIndex%columns),paneCuts.image.height-122+12*tiers*Math.floor(propIndex/columns),5,tree && !o.deciduous ? .5:0];
    propIndex++;
    for(const i of o.ids)stat.setColorAt(i,tc.setHex(tint(i)).multiplyScalar(tree ? .82:1));
@@ -8889,13 +8889,23 @@ function portStreet(o,api,gfx){
   const p=(a,b,c,...r)=>part(a+ox,b,c+oz,...r);
   if(n==='Kontener'){
    for(let t=0;t<tiers;t++){
-    const y=t*2,c=tc[t];
-    p(0,y+1,0,3.96,1.96,1.96,c,CITY_TILE.plain);
-    for(let x=-1.85;x<=1.86;x+=.25)for(const s of [-1,1])p(x,y+1,s*.99,.08,1.8,.04,new THREE.Color(c).multiplyScalar(.78).getHex());
-    for(const s of [-1,1])for(const z of [-1,1])p(s*1.95,y+1,z*.95,.1,2,.1,0x3a3f45);
-    p(1.99,y+1,0,.04,1.8,1.8,new THREE.Color(c).multiplyScalar(.85).getHex());
-    for(const z of [-.45,.45])p(2.02,y+1,z,.04,1.7,.06,0xb9bcc2);
-    p(0,y+1.99,0,3.9,.04,1.9,new THREE.Color(c).multiplyScalar(.9).getHex());
+    const c=tc[t],dark=new THREE.Color(c).multiplyScalar(.77).getHex();
+    // Pusta skorupa 8 × 4 × 4. Dach, rygle i przetłoczenia mają kotwice w swojej blasze.
+    for(let i=0;i<8;i++)for(let k=0;k<4;k++)for(let j=0;j<4;j++){
+     const side=k===0||k===3,end=i===0||i===7;
+     if(!side&&!end&&j!==0&&j!==3)continue;
+     const x=ox+i*.5-1.75,y=t*2+j*.5+.25,z=oz+k*.5-.75;
+     const anchor=[x,y,z];
+     const plate=(dx,dy,dz,w,h,d,color)=>part(x+dx,y+dy,z+dz,w,h,d,color,CITY_TILE.plain,0,undefined,0,anchor);
+     plate(0,0,0,.499,.499,.499,c);
+     if(j===3)plate(0,.26,0,.09,.04,.5,dark);
+     if(side)plate(0,0,k?.26:-.26,.08,.5,.04,dark);
+     if(side&&end)plate(i?.21:-.21,0,k?.21:-.21,.1,.5,.1,0x3a3f45);
+     if(i===7){
+      plate(.26,0,0,.04,.5,.49,dark);
+      if(!side)plate(.29,0,k===1?-.18:.18,.04,.5,.06,0xb9bcc2);
+     }
+    }
    }
   }else if(n==='Beczka paliwa'){
    p(0,.75,0,.48,1.5,.48,0xc8102e,0,0,seaCyl);for(const y of [.35,1.15])p(0,y,0,.5,.07,.5,0x8a1a1a,0,0,seaCyl);
@@ -13521,7 +13531,7 @@ function checkEiffel(o){
   if(e.cut>=3)break;
   if(leg.cut)continue;
   let remaining=0;for(const id of leg.ids)if(alive[id])remaining++;
-  if(remaining<=leg.ids.length*.3){
+  if(remaining<=leg.ids.length*.25){
    leg.cut=true;e.cut++;
    if(state==='play'){
     popup('NOGA '+e.cut+'/3',leg.x,2.4,leg.z,'gold');
@@ -13554,7 +13564,7 @@ function checkPyramid(o){
  for(const i of live){
   if(ciy[i]===0)continue;
   const band=Math.floor(ciy[i]/4),sector=sectorOf(i);
-  if(visit[i]>=start&&base[sector]>=o.pyramidBase[sector]*.56)continue;
+  if(visit[i]>=start&&base[sector]>=o.pyramidBase[sector]*.50)continue;
   const key=band*8+sector;if(!parts.has(key))parts.set(key,[]);parts.get(key).push(i);
  }
  for(const [key,ids] of parts){
@@ -13574,6 +13584,11 @@ function checkGoldBoar(o){
  if(ground.length){sx/=ground.length;sz/=ground.length;}else{sx=cx-o.hx;sz=cz-o.hz;o.crackDone=true;}
  topple(o,live,cx,cy,cz,sx,sz,ground);
  return true;
+}
+// Niższy próg oznacza, że trzeba usunąć większą część podpór.
+function supportLimit(o){
+ const normal=o.split ? .6:(o.toppleAt||.4);
+ return o.finale&&!o.goldBoar?normal*.88:normal;
 }
 function checkObject(o){
  if(o.liberty){checkLiberty(o);return;}
@@ -13599,7 +13614,7 @@ function checkObject(o){
   for(const j of comp){cx+=vx[j];cy+=vy[j];cz+=vz[j];if(ciy[j]===0){ground.push(j);sx+=vx[j];sz+=vz[j];minx=Math.min(minx,vx[j]);maxx=Math.max(maxx,vx[j]);minz=Math.min(minz,vz[j]);maxz=Math.max(maxz,vz[j]);}}
   const m=comp.length,g=ground.length;cx/=m;cy/=m;cz/=m;sx/=g;sz/=g;
   const pad=S*0.6,outside=cx<minx-pad||cx>maxx+pad||cz<minz-pad||cz>maxz+pad;
-  if(m>=6&&((o.split?g/o.ground0:(g/m)/base)<(o.split?0.6:(o.toppleAt||0.4))||outside))topple(o,comp,cx,cy,cz,sx,sz,ground);
+  if(m>=6&&((o.split?g/o.ground0:(g/m)/base)<supportLimit(o)||outside))topple(o,comp,cx,cy,cz,sx,sz,ground);
  }
  for(const i of live){
   if(visit[i]>=start)continue;
@@ -13617,7 +13632,7 @@ function ringCheck(o,live){const R=o.ring,n=R.n,sec=i=>(Math.floor((Math.atan2(v
  const secs=Array.from({length:n},()=>[]),g=new Array(n).fill(0);
  for(const i of live){const q=sec(i);if(ciy[i]===0)g[q]++;else secs[q].push(i);}
  let fell=0,fx=0,fz=0;
- for(let q=0;q<n;q++){if(secs[q].length<6||!R.g0[q])continue;if(g[q]/R.g0[q]>=0.55)continue;
+ for(let q=0;q<n;q++){if(secs[q].length<6||!R.g0[q])continue;if(g[q]/R.g0[q]>=(o.finale ? .49:.55))continue;
   let cx=0,cz=0;for(const i of secs[q]){cx+=vx[i];cz+=vz[i];}cx/=secs[q].length;cz/=secs[q].length;const dx=cx-R.cx,dz=cz-R.cz,l=Math.hypot(dx,dz)||1;
   makeChunk(o,secs[q],'wait',{wait:0.12+fell*0.22,crumbly:true,vel:new THREE.Vector3(dx/l*1.2,0,dz/l*1.2),w:new THREE.Vector3(-dz/l*0.6,0,dx/l*0.6)});fell++;fx=cx;fz=cz;}
  if(fell){creak(true);shake=Math.max(shake,0.5);if(!o.collapsed){o.collapsed=true;hitStop=0.05;collapseEffects(o,fx,fz);popup(R.msg||'TRYBUNY SIĘ WALĄ!',fx,8,fz,'red');}}
@@ -14019,7 +14034,8 @@ function updPlayer(dt){
    const dx=vx[i]-hx,dz=vz[i]-hz;
    if(dx*dx+dz*dz>r*r)return;
    const o=objs[vobj[i]];
-   if(vy[i]>(o.facade?wall:hmax))return;
+   // Dzik na pierwszym poziomie sięga też ostatniej warstwy pojedynczej skrzyni.
+   if(vy[i]>(o.facade?wall:o.name==='Kontener'?Math.max(1.75,hmax):hmax))return;
    const strike=impact||(o.facade&&press);
    if(o.minLevel>P.level||o.liberty&&libertyLocked(o)){
     if((vx[i]-P.px)*fx+(vz[i]-P.pz)*fz<=0)return;
