@@ -35,11 +35,11 @@ for(const o of palace)for(const i of o.ids){
 assert(c.battle.guns.length===2);
 console.log(c.NV,c.objs.length,mesh.count);
 const noop=()=>{},button={};
-let hits=0,shots=0;
-Object.assign(c,{scatterT:0,mi:8,MISSIONS:Array(9).fill({name:'Smok'}),timeLeft:0,score:0,roundFree:false,toast:noop,popup:noop,
+let hits=0,shots=0,roars=0,carts=0;
+Object.assign(c,{netRemote:false,shake:0,noise:noop,dinoRoar(){roars++},scatterT:0,mi:8,MISSIONS:Array(9).fill({name:'Smok'}),timeLeft:0,score:0,roundFree:false,toast:noop,popup:noop,
  $:()=>button,bossHitPlayer:noop,bossDebris:noop,thump:noop,dustBurst:noop,
  queueBoom(){shots++},query(x,z,r,cb){for(let i=0;i<c.NV;i++)if(Math.abs(c.vx[i]-x)<=r+1&&Math.abs(c.vz[i]-z)<=r+1)cb(i)},
- damageVoxel(i){if(c.objs[c.vobj[i]].name==='Baszta')hits++}});
+ damageVoxel(i){if(c.objs[c.vobj[i]].name==='Wóz z zapasami')carts++;if(c.objs[c.vobj[i]].name==='Baszta')hits++}});
 const b=c.battle;
 c.mode='dzik';c.mi=0;c.MISSIONS[0]={name:'Siano'};
 const target=b.nearest();
@@ -49,6 +49,12 @@ assert.equal(b.dr.state,'sleep');
 const broken=b.dr.kills;
 step(.01);assert.equal(b.dr.kills,broken);
 assert(b.clearance(9,-39)>14);
+const fallen=b.troops.find(u=>u.down);
+c.P.x=44;c.P.z=42;fallen.delay=0;step(.1);
+assert(fallen.march&&!fallen.down);
+assert(b.camps.some(camp=>camp.red===fallen.red&&Math.hypot(fallen.x-camp.x,fallen.z-camp.z)<1));
+for(const camp of b.camps)if(camp.red===fallen.red)camp.o.done=true;
+fallen.down=true;fallen.delay=0;step(.1);assert(fallen.down);
 c.mi=8;
 function step(dt){
  b.update(dt);c.playT+=dt;b.frame();
@@ -58,12 +64,20 @@ function step(dt){
 for(const mode of ['dzik','tornado']){
  c.mode=mode;c.buildGrunwald();Object.assign(c.P,{x:0,z:0,dir:Math.PI,dash:mode==='dzik'?1:0});
  assert.equal(b.dr.state,'sleep');
+ roars=carts=0;step(.1);assert.equal(b.dr.state,'entrance');
+ for(let i=0;i<51;i++)step(.1);
+ assert.equal(roars,1);assert(carts>0);assert.equal(c.netRemote,false);
+ assert.equal(b.dr.state,'aim');assert(b.burns.length>0);
  for(let i=0;i<150&&b.dr.state!=='ride';i++)step(.1);
  assert.equal(b.dr.state,'ride');assert.equal(b.dr.hp,0);assert(shots>3);
  Object.assign(c.P,{x:9,z:-31,dash:1});hits=0;step(.2);assert(hits>0);
  c.P.dir=0;hits=0;step(.2);assert.equal(hits,0);
+ assert(b.burns.length>0&&b.burns.length<=16);
+ c.P.dash=0;step(.5);assert(hits>0);
+ for(let j=0;j<13;j++)step(.5);
+ assert.equal(b.burns.length,0);
 }
-c.roundFree=true;c.buildGrunwald();step(.1);assert.equal(b.dr.state,'ride');
+c.roundFree=true;c.buildGrunwald();assert.equal(b.camps.length,12);assert.equal(b.burns.length,0);step(.1);assert.equal(b.dr.state,'ride');
 Object.assign(c.P,{x:9,z:-39});step(.1);assert(b.dr.y>14);
 assert.equal(b.guns.length,2);assert.equal(button.textContent,'Ogień');
 console.log('OK: both characters, dragon, siege, fire direction, restart, free play');
