@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#d6452e">
 <title>Demolka: Tornado i Dzik</title>
-<script src="i18n.js?v=183-smok"></script>
+<script src="i18n.js?v=184-smok"></script>
 <meta name="claude:search" content="Przeglądarkowa gra 3D w stylu voxel, w której grasz dzikiem albo trąbą powietrzną i rozwalasz miasteczko zbudowane z małych klocków. Sterujesz palcem, rośniesz z każdym zniszczeniem i odblokowujesz coraz większe cele: stragany, auta, domy, sklep i bloki. Gra zręcznościowa z fizyką rozpadu, podobna do gier typu rośnij i niszcz.">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/dzik-192.png">
@@ -12974,7 +12974,7 @@ function updMissions(){
   score+=bonus;timeLeft+=seconds;mDone++;mi++;if(m.xp)earnGrowth(m.xp);
   toast('Misja wykonana! +'+bonus+' zł, +'+seconds+' s');noise(0.3,1600,0.25,'highpass');ring(880,0.08,0.25);haptic(80);
   const el=$('mission');el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');
-  if(mi>=MISSIONS.length){score+=1500;finishT=mapId==='chiny'||mapId==='grunwald'?30:m.liberty||m.eiffel||m.name==='Robot'||m.name==='Złoty Dzik'?8:4.5;if(mapId==='grunwald'||m.liberty||m.eiffel||m.name==='Robot'||m.name==='Złoty Dzik')timeLeft=Math.max(timeLeft,finishT+.2);toast(mapId==='chiny'?'Powódź! 30 s na finał':mapId==='grunwald'?'Baszta padła! 30 s na spalenie zamku':'Wszystkie misje! +1500 zł');}
+  if(mi>=MISSIONS.length){score+=1500;finishT=mapId==='chiny'||mapId==='grunwald'?30:m.liberty||m.eiffel||m.name==='Robot'||m.name==='Złoty Dzik'?8:4.5;if(mapId==='grunwald'||m.liberty||m.eiffel||m.name==='Robot'||m.name==='Złoty Dzik')timeLeft=Math.max(timeLeft,finishT+.2);toast(mapId==='chiny'?'Powódź! 30 s na finał':mapId==='grunwald'?'Zamek zdobyty! 30 s na palenie wszystkiego':'Wszystkie misje! +1500 zł');}
  }
  showMission();
 }
@@ -15516,12 +15516,16 @@ function followPlayer(dt,snap=false){
  follow.speed+=(speed-follow.speed)*(1-Math.exp(-dt*(speed>follow.speed?6:2.6)));
  follow.dash+=((moving&&P.dash>0?1:0)-follow.dash)*(1-Math.exp(-dt*9));
  const zoom=auto?1.38+0.12*(P.level-1)+0.40*follow.speed:ZOOMS[zoomI];
- const desired=((mode==='dzik'?10:12.5)+P.scale*3.6)*zoom;
+ const flying=flyingDragon();
+ const desired=((mode==='dzik'?10:12.5)+P.scale*3.6)*zoom+(flying?7:0);
  const blend=snap?1:1-Math.exp(-dt*9);
+ // Kamera wznosi się razem ze smokiem. Inaczej nad basztą wylatuje on z kadru.
+ const lift=flying?grBattle.dr.y-2.4:0;
+ follow.lift=snap?lift:(follow.lift||0)+(lift-(follow.lift||0))*(1-Math.exp(-dt*6));
  follow.distance+=(desired-follow.distance)*blend;
  const dist=follow.distance;
  const track=snap?1:1-Math.exp(-dt*(8+5*follow.speed));
- const py=P.y||0,sy=Math.sin(camYaw),cy=Math.cos(camYaw);
+ const py=(P.y||0)+follow.lift,sy=Math.sin(camYaw),cy=Math.cos(camYaw);
  const tilt=0.025*follow.dash;
  const street=inAurora()&&zoomI===0;
  const trail=dist*(street?(mode==='tornado'?.65:.52):0.78+tilt);
