@@ -12926,7 +12926,7 @@ function canLift9(){
 }
 function liftParked9(o){
  if(o.done||o.broken||!o.ids.every(j=>alive[j]))return;
- const mesh=streetModels.car(o.parked.c);
+ const mesh=(STYLE3_KITS[mapId]?.car??streetModels.car)(o.parked.c);
  mesh.userData.col=o.parked.c;
  mesh.position.set(o.cx,0,o.cz);mesh.rotation.y=o.parked.alongZ?0:Math.PI/2;
  scene.add(mesh);
@@ -17753,6 +17753,9 @@ function endGame(){coachHide();if(coach.on&&coach.step>=3)coach.on=false;
  $('reportMap').textContent=(mode==='tornado'?'Tornado':'Dzik')+' · '+(isDemo()?MAPS[mapId].name.replace('DEMOLKA · ',''):MAPS[mapId].name);
  $('showRoute').classList.toggle('hide',mode!=='dzik'||routeCount<2);if(mode==='dzik'&&routeCount>=2){drawRoute($('endRoute'));}
  state='end';stopInput();syncAudio();syncGameplay();
+ // Po końcu rundy nic nie porusza autami w wirze, więc nie mogą zostać w powietrzu.
+ for(const {c} of skyCars){c.dead=8;c.mesh.visible=false;}
+ clearCars9();
  hideRoundUi();showBoss(false);
  let outro='',awardCoins=0,rewardId=null,newStars=0;
  if(!duelLost&&!roundFree&&!NET.on){

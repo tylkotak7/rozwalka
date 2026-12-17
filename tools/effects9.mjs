@@ -11,7 +11,7 @@ function part(a,b){
 }
 const rates=[],bass=[],P={dir:0,x:0,z:0,level:3,scale:1.5};
 const ctx={THREE,P,scene:new THREE.Scene(),NET:{on:false},scatterT:0,reducedMotion:{matches:false},
- flyingDragon:()=>false,streetModels:{car:()=>new THREE.Mesh()},stat:{setMatrixAt(){}},ZERO:new THREE.Matrix4(),
+ flyingDragon:()=>false,STYLE3_KITS:{},mapId:'miasto',streetModels:{car:()=>new THREE.Mesh()},stat:{setMatrixAt(){}},ZERO:new THREE.Matrix4(),
  alive:[1,1],scoreVoxel(){ctx.points++},points:0,statDirty:false,fieldDirty:false,
  spawnRaw(){},tossed:[],clock:0,dHead:1,DN:10,GLASS:1,METAL:2,
  query(){},smashCar(c){ctx.hits++;ctx.scene.remove(c.mesh)},hits:0,
