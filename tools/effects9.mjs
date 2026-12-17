@@ -1,0 +1,43 @@
+// node tools/effects9.mjs [three.module.mjs]
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {pathToFileURL} from 'node:url';
+import {runInNewContext} from 'node:vm';
+const THREE=await import(process.argv[2]?pathToFileURL(process.argv[2]).href:'three');
+const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+function part(a,b){
+ const start=html.indexOf(a),end=html.indexOf(b,start);
+ assert(start>=0&&end>start,a);return html.slice(start,end);
+}
+const rates=[],bass=[],P={dir:0,x:0,z:0,level:3,scale:1.5};
+const ctx={THREE,P,scene:new THREE.Scene(),NET:{on:false},scatterT:0,reducedMotion:{matches:false},
+ flyingDragon:()=>false,streetModels:{car:()=>new THREE.Mesh()},stat:{setMatrixAt(){}},ZERO:new THREE.Matrix4(),
+ alive:[1,1],scoreVoxel(){ctx.points++},points:0,statDirty:false,fieldDirty:false,
+ spawnRaw(){},tossed:[],clock:0,dHead:1,DN:10,GLASS:1,METAL:2,
+ query(){},smashCar(c){ctx.hits++;ctx.scene.remove(c.mesh)},hits:0,
+ theme:{source:{playbackRate:{setTargetAtTime:v=>rates.push(v)}},bass:{gain:{setTargetAtTime:v=>bass.push(v)}}},
+ AC:{currentTime:0},state:'play',musicLevel:()=>1,combo:0,
+ objs:[],worldHalf:()=>80,camera:{aspect:.5},boarBody:new THREE.Group(),vcol:[0xffeeff]};
+runInNewContext(part('const skyCars=[]','function smashCar(c)')+
+ part('function comboMusic9','async function syncTheme')+
+ part('function wreckView9','function reportCamera')+
+ part('const grit9=','function resetBoarGroundFx')+';this.grit=grit9;',ctx);
+const o={ids:[0,1],parked:{c:0xff0000},cx:2,cz:0};
+ctx.liftParked9(o);ctx.liftParked9(o);
+assert.equal(ctx.points,2);assert.equal(ctx.scene.children.length,1);
+for(let n=0;n<120;n++)ctx.flyCars9(1/60);
+assert(ctx.scene.children[0].position.y>3);
+for(let n=0;n<140;n++)ctx.flyCars9(1/60);
+assert.equal(ctx.hits,1);assert.equal(ctx.scene.children.length,0);
+const car={mesh:new THREE.Mesh()};
+ctx.liftCar9(car);ctx.clearCars9();assert.equal(car.flying9,false);
+ctx.NET.on=true;assert(!ctx.canLift9());ctx.NET.on=false;
+ctx.reducedMotion.matches=true;assert(!ctx.canLift9());
+for(const combo of [0,4,5,8,15,0]){ctx.combo=combo;ctx.comboMusic9()}
+assert.deepEqual(rates,[1,1.035,1.07,1.105,1]);assert.deepEqual(bass,[0,1.25,2.5,3.75,0]);
+assert.equal(ctx.wreckView9().target.x,0);
+ctx.objs.push({broken:1,x0:5,x1:15,z0:2,z1:6},{broken:0,x0:-70});
+assert.equal(ctx.wreckView9().target.x,10);
+for(let n=0;n<50;n++){ctx.clock+=.1;ctx.catchGrit9(0)}
+assert.equal(ctx.grit.count,24);
+console.log('OK: orbit, scoring, reset, guards, music, camera, grit');
