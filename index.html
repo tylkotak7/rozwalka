@@ -9167,7 +9167,45 @@ function grField(){
   });
   return y;
  }
+ // Obracamy cały model wokół pasa, bez osobnej siatki dla każdej części.
+ const spin=new THREE.Object3D(),pivot=new THREE.Matrix4(),partMatrix=new THREE.Matrix4();
+ function toss(u,f,start){
+  spin.position.set(u.x,1+f.y,u.z);
+  spin.rotation.set(f.age*3.1,-f.angle,f.age*4.4);
+  spin.updateMatrix();
+  pivot.makeTranslation(-u.x,-1,-u.z).premultiply(spin.matrix);
+  for(let i=start;i<mesh.count;i++){
+   mesh.getMatrixAt(i,partMatrix);
+   mesh.setMatrixAt(i,partMatrix.premultiply(pivot));
+  }
+ }
+ function driftUnit(u,dt){
+  const f=u.flight;
+  f.age+=dt;
+  const t=f.age/f.duration;
+  if(t<1&&!scatterT&&dr.state!=='ride'&&!f.thrown&&!reducedMotion.matches){
+   const radius=THREE.MathUtils.lerp(f.radius,(1.8+P.scale)*(1+t*.48),THREE.MathUtils.smoothstep(t,0,.4));
+   f.angle+=dt*(4.4+1.6*t+.5*Math.sin(u.seed));
+   u.x=P.x+radius*Math.cos(f.angle);u.z=P.z+radius*Math.sin(f.angle);
+   f.y=t*(3.6+P.scale+Math.cos(u.seed))+.28*Math.sin(t*14);
+   return;
+  }
+  if(!f.thrown){
+   f.thrown=true;f.vy=4;
+   f.vx=12*Math.sin(P.dir)-7*Math.sin(f.angle);
+   f.vz=12*Math.cos(P.dir)+7*Math.cos(f.angle);
+  }
+  u.x=THREE.MathUtils.clamp(u.x+dt*f.vx,-57,57);
+  u.z=THREE.MathUtils.clamp(u.z+dt*f.vz,-57,57);
+  f.y+=dt*(f.vy-=24*dt);
+  if(f.y<=0||reducedMotion.matches){
+   u.flight=null;
+   if(!reducedMotion.matches)bossDebris(u.x,1,u.z,[u.red?0xba2735:0xeee7d6,0x899aa6,0x54351d],6,5);
+  }
+ }
  function strikeUnits(riding){
+  let slots=quality===0?6:14;
+  for(const u of troops)if(u.flight)slots--;
   const reach=mode==='tornado'?P.scale*1.25+1:P.scale*.8+.72;
   const dx=Math.sin(P.dir),dz=Math.cos(P.dir);
   let count=0;
@@ -9177,7 +9215,10 @@ function grField(){
    if(riding?!(P.dash>0&&d>0&&d<fireReach()&&Math.abs(z*dx-x*dz)<1+d*.21):
       Math.hypot(x,z)>reach+(P.dash>0?.75:0))continue;
    u.down=true;u.delay=2.4+Math.random()*3;dr.kills++;count++;
-   if(count<=5)bossDebris(u.x,1,u.z,[u.red?0xba2735:0xeee7d6,0x899aa6,0x54351d],6,5);
+   if(!riding&&mode==='tornado'&&!reducedMotion.matches&&slots>0){
+    slots--;
+    u.flight={age:0,y:0,duration:2.35+.46*Math.sin(u.seed),angle:Math.atan2(z,x),radius:Math.hypot(x,z)};
+   }else if(count<=5)bossDebris(u.x,1,u.z,[u.red?0xba2735:0xeee7d6,0x899aa6,0x54351d],6,5);
   }
   if(count){score+=count*40;dustBurst(P.x,1,P.z,WOOD,6,2,true);}
  }
@@ -9188,7 +9229,7 @@ function grField(){
   guns.length=riders.length=fires.length=0;
   dr.kills=0;
   camps.length=burns.length=0;
-  for(const [i,u] of troops.entries())Object.assign(u,{down:false,active:false,march:false,seed:i*2.399,pace:3.2+(i*17%23)*.08});
+  for(const [i,u] of troops.entries())Object.assign(u,{flight:null,down:false,active:false,march:false,seed:i*2.399,pace:3.2+(i*17%23)*.08});
   Object.assign(dr,{state:'sleep',hp:3,t:0,x:0,z:-36,y:8,dir:0,fire:0,cd:0});
   for(const side of [-1,1])for(let i=0;i<4;i++)riders.push({side,z:side*(17+i*.92),x:side*(12+i*4),out:0,
    speed:8+i,phase:i*1.72+side,lane:side*(16+i),goal:side*(13+i*2),yaw:0});
@@ -9231,6 +9272,7 @@ function grField(){
  function reinforce(dt){
   for(const c of camps)c.cd-=dt;
   for(const u of troops){
+   if(u.flight){driftUnit(u,dt);continue;}
    if(u.down){
     u.delay-=dt;
     if(u.delay>0)continue;
@@ -9482,15 +9524,16 @@ function grField(){
     const retreat=!still&&rank===0&&phase>5&&((row%2===0)===red);
     const x=line+side*(gap+rank*2.2+.22*Math.sin(row+rank*3)+(retreat?1.9*Math.sin((phase-5)*Math.PI/3):0));
     const u=troops[row*8+rank*2+(red?0:1)];
-    if(u.down)continue;
+    if(u.down&&!u.flight)continue;
+    const firstPiece=mesh.count;
     const drift=t*(1.2+.22*(rank+1))+u.seed;
     u.tx=x+Math.sin(drift)*.57+side*Math.max(0,Math.sin(drift*.47))*.72;
     u.tz=16-row*2.35+Math.sin(k+rank)*.35+Math.cos(drift*.8)*.49;
-    if(!u.march){u.x=u.tx;u.z=u.tz;}
+    if(!u.flight&&!u.march){u.x=u.tx;u.z=u.tz;}
     const X=u.x,Z=u.z;
-    u.active=true;u.red=red;
+    u.active=!u.flight;u.red=red;
     const beat=still?0:Math.sin((5+u.pace*.65)*t+u.seed),step=beat*(u.march||gap>1?.28:.12);
-    const y=.09*Math.abs(beat),strike=!u.march&&rank===0&&gap<1&&!retreat;
+    const y=.09*Math.abs(beat),strike=!u.flight&&!u.march&&rank===0&&gap<1&&!retreat;
     for(const dir of [-1,1])piece(X+step*dir,.38,Z+.17*dir,.29,.72,.26,iron,step*dir);
     piece(X,1+y,Z,.63,.94,.77,cloth);
     piece(X,1.56+y,Z,.55,.31,.54,0xc18a60);
@@ -9533,6 +9576,7 @@ function grField(){
       }
      }
     }
+    if(u.flight)toss(u,u.flight,firstPiece);
     if(strike&&red&&beat>.84)piece(line,1.7,Z-.4,.22,.33,.23,0xffdb63,.54);
    }
   }
@@ -13024,7 +13068,7 @@ function pplPose(n,p,bob,spd){const h=p.h,w=p.w,L=0.44*h,sw=Math.sin(p.ph)*0.55*
  dum.rotation.order='XYZ';}
 function updLife(dt,preview=false){
  const play=!preview&&state==='play';
- const windRange=play&&mode==='tornado'&&!reducedMotion.matches?windReach():0;
+ const windRange=play&&mode==='tornado'&&scatterT<=0&&!reducedMotion.matches?windReach():0;
  const fearR=play?2.2+P.scale*1.6+(mode==='tornado'?2:0):-1;
  for(let n=0;n<ppl.length;n++){const p=ppl[n];let mvx=0,mvz=0;
   const dx=p.x-P.x,dz=p.z-P.z,d=Math.hypot(dx,dz);
@@ -13044,13 +13088,13 @@ function updLife(dt,preview=false){
   p.scaredT-=dt;
   p.rest=Math.max(0,(p.rest||0)-dt);
   if(windRange&&!p.rest&&(p.lift||d<windRange)){
-   if(p.lift||d<1.35*P.scale){
-    if(!p.lift)p.angle=Math.atan2(dz,dx);
-    p.lift=Math.min(1,(p.lift||0)+dt/1.15);
-    p.angle+=dt*5.2;
-    const x=Math.cos(p.angle),z=Math.sin(p.angle),rad=P.scale*(1.35+.9*p.lift);
-    p.x=P.x+x*rad;p.z=P.z+z*rad;p.y=p.lift*(2.5+P.scale);p.tilt=p.lift*7;p.yaw=-p.angle;
-    if(p.lift>=1){p.air=2;p.vy=4;p.vx=6*x-5*z;p.vz=6*z+5*x;p.rest=4;p.lift=0}
+   if(p.lift||d<1.55*P.scale+.5){
+    if(!p.lift){p.angle=Math.atan2(dz,dx);p.radius=d;}
+    p.lift=Math.min(1,(p.lift||0)+dt/(2.15+.32*Math.sin(n*2.4)));
+    p.angle+=dt*(4.5+1.5*p.lift);
+    const x=Math.cos(p.angle),z=Math.sin(p.angle),rad=THREE.MathUtils.lerp(p.radius,(1.6+P.scale)*(1+.5*p.lift),THREE.MathUtils.smoothstep(p.lift,0,.38));
+    p.x=P.x+x*rad;p.z=P.z+z*rad;p.y=p.lift*(3.8+P.scale+.6*Math.sin(n));p.tilt=p.lift*12;p.yaw=-p.angle;
+    if(p.lift>=1){p.air=2;p.vy=4;p.vx=11*Math.sin(P.dir)-7*z;p.vz=11*Math.cos(P.dir)+7*x;p.rest=4;p.lift=0}
    }else{
     const pull=dt*(2+6*(1-d/windRange))/d;
     p.x-=pull*(dx+.46*dz);p.z-=pull*(dz-.46*dx);
