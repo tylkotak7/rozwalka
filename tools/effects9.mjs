@@ -13,7 +13,7 @@ const rates=[],bass=[],P={dir:0,x:0,z:0,level:3,scale:1.5};
 const ctx={THREE,P,scene:new THREE.Scene(),NET:{on:false},scatterT:0,reducedMotion:{matches:false},
  flyingDragon:()=>false,STYLE3_KITS:{},mapId:'miasto',streetModels:{car:()=>new THREE.Mesh()},stat:{setMatrixAt(){}},ZERO:new THREE.Matrix4(),
  alive:[1,1],scoreVoxel(){ctx.points++},points:0,statDirty:false,fieldDirty:false,
- spawnRaw(){},tossed:[],clock:0,dHead:1,DN:10,GLASS:1,METAL:2,
+ strikeGround(){ctx.dents=(ctx.dents||0)+1},spawnRaw(){},tossed:[],clock:0,dHead:1,DN:10,GLASS:1,METAL:2,
  query(){},smashCar(c){ctx.hits++;ctx.scene.remove(c.mesh)},hits:0,
  theme:{source:{playbackRate:{setTargetAtTime:v=>rates.push(v)}},bass:{gain:{setTargetAtTime:v=>bass.push(v)}}},
  AC:{currentTime:0},state:'play',musicLevel:()=>1,combo:0,
@@ -28,7 +28,7 @@ assert.equal(ctx.points,2);assert.equal(ctx.scene.children.length,1);
 for(let n=0;n<120;n++)ctx.flyCars9(1/60);
 assert(ctx.scene.children[0].position.y>3);
 for(let n=0;n<140;n++)ctx.flyCars9(1/60);
-assert.equal(ctx.hits,1);assert.equal(ctx.scene.children.length,0);
+assert.equal(ctx.hits,1);assert.equal(ctx.dents,1);assert.equal(ctx.scene.children.length,0);
 const car={mesh:new THREE.Mesh()};
 ctx.liftCar9(car);ctx.clearCars9();assert.equal(car.flying9,false);
 ctx.NET.on=true;assert(!ctx.canLift9());ctx.NET.on=false;
