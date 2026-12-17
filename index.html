@@ -10369,7 +10369,7 @@ function extraChips(limit,id){
  const n=Math.min(shardBudget,limit===99&&quality>=2?2:1);
  shardBudget-=n;return n;
 }
-const DN=4200;
+const DN=6000;
 const deb=new THREE.InstancedMesh(new THREE.BoxGeometry(S*0.92,S*0.92,S*0.92),new THREE.MeshLambertMaterial(),DN);
 trackInstances(deb,true);
 deb.castShadow=deb.receiveShadow=true;deb.frustumCulled=false;scene.add(deb);
@@ -10383,7 +10383,7 @@ const dum=new THREE.Object3D();
 // ===== Kopce gruzu =====
 // Odłamek, który się zatrzymał, przechodzi do osobnej, trwałej siatki gruzu i podnosi lokalną wysokość kopca (hmap).
 // Dzik i tornado mogą go znowu poderwać (wakeRubble), więc gruz nie znika, gdy kończy się pula odłamków.
-const RB=14000,rubble=new THREE.InstancedMesh(new THREE.BoxGeometry(S*0.92,S*0.92,S*0.92),new THREE.MeshLambertMaterial(),RB);
+const RB=32000,rubble=new THREE.InstancedMesh(new THREE.BoxGeometry(S*0.92,S*0.92,S*0.92),new THREE.MeshLambertMaterial(),RB);
 trackInstances(rubble,true);
 rubble.receiveShadow=true;rubble.frustumCulled=false;rubble.count=0;scene.add(rubble);
 rubble.setColorAt(0,new THREE.Color(0xffffff));
@@ -10393,9 +10393,41 @@ function inLab(x,z){
  const lab=nev.lab;
  return mapId==='nevada'&&nev.phase==='earth'&&lab&&Math.abs(x-lab.x)<4.5&&z>=lab.z-2.5&&z<lab.z+5;
 }
+let rubbleCursor=0;
+function lowerPile(r){
+ const hk=hkey(rbx[r],rbz[r]);
+ const height=(hmap.get(hk)||0)-rbs[r]*S*((rbm[r]===BRICK||rbm[r]===PLASTER)?1.05:.8);
+ if(height>.001)hmap.set(hk,height);else hmap.delete(hk);
+}
+function rubbleSlot(){
+ if(freeRubble.length)return freeRubble.pop();
+ if(rN<RB)return rN++;
+ // Pełna pula. Wybierz gęstą komórkę z dala od gracza, zostaw pojedyncze ślady.
+ let best=-Infinity,slot=rubbleCursor;
+ for(let n=0;n<12;n++){
+  const i=rubbleCursor;
+  rubbleCursor=(rubbleCursor+1)%RB;
+  const x=rbx[i],z=rbz[i],dx=x-P.x,dz=z-P.z;
+  const density=rgrid.get(ck(Math.floor(x),Math.floor(z))).length;
+  const rank=Math.min(16,density)*2+(dx*dx+dz*dz>225?20:0)-rbs[i];
+  if(rank>best){best=rank;slot=i;}
+ }
+ const key=ck(Math.floor(rbx[slot]),Math.floor(rbz[slot])),cell=rgrid.get(key);
+ // Zdejmij górny element kopca, żeby nie wyciąć podstawy.
+ const hk=hkey(rbx[slot],rbz[slot]);
+ let index=cell.indexOf(slot);
+ for(let j=cell.length-1;j>=0;j--){
+  const r=cell[j];
+  if(hkey(rbx[r],rbz[r])===hk&&rby[r]>=rby[slot]){slot=r;index=j;break;}
+ }
+ cell[index]=cell[cell.length-1];cell.pop();
+ if(!cell.length)rgrid.delete(key);
+ lowerPile(slot);
+ return slot;
+}
 function toRubble(i){
  if(inLab(dpx[i],dpz[i])){dsize[i]=0;return;}
- if(!freeRubble.length&&rN>=RB)return;const r=freeRubble.length?freeRubble.pop():rN++;rbx[r]=dpx[i];rby[r]=dpy[i];rbz[r]=dpz[i];rbs[r]=dsize[i];rbm[r]=dmat[i];rba[r]=1;
+ const r=rubbleSlot();rbx[r]=dpx[i];rby[r]=dpy[i];rbz[r]=dpz[i];rbs[r]=dsize[i];rbm[r]=dmat[i];rba[r]=1;
  deb.getColorAt(i,tc);rbc[r]=tc.getHex();rubble.setColorAt(r,tc);
  dum.position.set(dpx[i],dpy[i],dpz[i]);dum.rotation.set(drx[i],dry[i],0);shapeScale(dmat[i],dsize[i]);dum.updateMatrix();rubble.setMatrixAt(r,dum.matrix);
  rubble.count=rN;rubbleDirty=true;rubble.instanceColor.needsUpdate=true;
@@ -10405,7 +10437,7 @@ function toRubble(i){
 }
 function wakeRubble(r,ax,ay,az){
  rba[r]=0;rubble.setMatrixAt(r,ZERO);rubbleDirty=true;
- const hk=hkey(rbx[r],rbz[r]);hmap.set(hk,Math.max(0,(hmap.get(hk)||0)-rbs[r]*S*0.8));
+ lowerPile(r);
  spawnRaw(rbx[r],rby[r]+0.05,rbz[r],rbc[r],rbm[r],ax,ay,az);const d=(dHead-1+DN)%DN;dsize[d]=rbs[r];dkick[d]=clock;grabOrbit(d);
 }
 function queryRubble(x,z,rad,cb){const x0=Math.floor(x-rad),x1=Math.floor(x+rad),z0=Math.floor(z-rad),z1=Math.floor(z+rad);
@@ -10422,6 +10454,13 @@ const caught=new Float32Array(DN),orbitAngle=new Float32Array(DN),orbitRadius=ne
 let carried=0;
 const tossed=new Float32Array(DN);
 function nextDebris(){
+ // Najpierw zajmuj wolne miejsca po lądowaniu, zamiast usuwać lecące fragmenty.
+ if(deb.count===DN){
+  for(let n=0;n<16;n++){
+   const j=(dHead+n)%DN;
+   if(!dsize[j]&&!caught[j]&&tossed[j]<=clock)return dHead=j;
+  }
+ }
  // Preserve orbiting pieces and their first moments of free flight.
  for(let n=0;n<DN;n++){
   if(!caught[dHead]&&tossed[dHead]<=clock)return dHead;
@@ -10472,7 +10511,7 @@ function spinOrbit(i,dt){
   dvx[i]=speed*(x*.83-z*.72);dvz[i]=speed*(z*.83+x*.72);dvy[i]=3.5/mass;dkick[i]=clock;
  }
 }
-function clearDebris(){wasWir=false;roofPieces.length=0;roofFlight.count=sweepMesh.count=0;markRoofs();windMarks.length=0;windSheet.visible=false;tossed.fill(0);caught.fill(0);carried=0;deb.count=0;dHead=0;rN=0;freeRubble.length=0;rubble.count=0;rgrid.clear();hmap.clear();}
+function clearDebris(){wasWir=false;roofPieces.length=0;roofFlight.count=sweepMesh.count=0;markRoofs();windMarks.length=0;windSheet.visible=false;tossed.fill(0);caught.fill(0);carried=0;deb.count=0;dHead=0;rN=0;rubbleCursor=0;dsize.fill(0);freeRubble.length=0;rubble.count=0;rgrid.clear();hmap.clear();}
 const glint=new THREE.Color(),WHITE=new THREE.Color(0xffffff);
 function spawn(i,ax,ay,az,limit=99){
  const material=materials[vmat[i]];
@@ -14032,7 +14071,7 @@ function updDebris(dt){
    const ground=GY*dsize[i]-depthAt(dpx[i],dpz[i])+(hmap.get(hkey(dpx[i],dpz[i]))||0);
    if(dpy[i]<ground&&(dmat[i]===WATER||inWater(dpx[i],dpz[i]))){if(dmat[i]!==WATER){splash(dpx[i],dpz[i],3+(dsize[i]>0.5?1:0),3+Math.min(5,Math.abs(dvy[i])*0.45));if(Math.random()<0.15)materialSound(WATER);}dsize[i]=0;deb.setMatrixAt(i,ZERO);any=true;continue;}
    if(dpy[i]<ground){const material=materials[dmat[i]];dpy[i]=ground;if(dvy[i]<0)dvy[i]=-dvy[i]*material.bounce;dvx[i]*=material.drag;dvz[i]*=material.drag;dwx[i]*=0.6;dwy[i]*=0.6;
-   if(Math.abs(dvy[i])<1&&dvx[i]*dvx[i]+dvz[i]*dvz[i]<0.3){dsl[i]=1;dvx[i]=dvy[i]=dvz[i]=0;if((dmat[i]===GLASS||dmat[i]===LIGHT)&&fxRandom()<0.75){dsize[i]=0;deb.setMatrixAt(i,ZERO);any=true;continue;}drx[i]=dmat[i]===WOOD?0:Math.round(drx[i]/1.5708)*1.5708;toRubble(i);}}
+   if(Math.abs(dvy[i])<1&&dvx[i]*dvx[i]+dvz[i]*dvz[i]<0.3){dsl[i]=1;dvx[i]=dvy[i]=dvz[i]=0;drx[i]=dmat[i]===WOOD?0:Math.round(drx[i]/1.5708)*1.5708;toRubble(i);}}
    dum.position.set(dpx[i],dpy[i],dpz[i]);dum.rotation.set(drx[i],dry[i],0);shapeScale(dmat[i],dsize[i]);dum.updateMatrix();deb.setMatrixAt(i,dum.matrix);any=true;}
  if(any)deb.instanceMatrix.needsUpdate=true;
  if(rubbleDirty){rubble.instanceMatrix.needsUpdate=true;rubbleDirty=false;}
