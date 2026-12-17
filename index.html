@@ -9099,16 +9099,165 @@ function grField(){
  plane(86,5,0,27,0xc0a469,.026,'sand');
  plane(78,6,0,-24,0xa99273,.027,'stone');
  groundTarget=previous;
- const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshLambertMaterial(),1440);
+ const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshLambertMaterial(),1800);
  mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
  mesh.setColorAt(0,new THREE.Color());mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
  mesh.count=0;grLand.add(mesh);
  const pose=new THREE.Object3D(),color=new THREE.Color();
- function piece(x,y,z,w,h,d,c,roll=0){
-  pose.position.set(x,y,z);pose.scale.set(w,h,d);pose.rotation.z=roll;pose.updateMatrix();
+ function piece(x,y,z,w,h,d,c,roll=0,yaw=0){
+  pose.position.set(x,y,z);pose.scale.set(w,h,d);pose.rotation.set(0,yaw,roll);pose.updateMatrix();
   mesh.setMatrixAt(mesh.count,pose.matrix);mesh.setColorAt(mesh.count++,color.setHex(c));
  }
  const fires=[];
+ const guns=[],riders=[];
+ const dr={};
+ function reset(){
+  guns.length=riders.length=fires.length=0;
+  Object.assign(dr,{state:'sleep',hp:3,t:0,x:0,z:-36,y:8,dir:0,fire:0,cd:0});
+  for(const side of [-1,1])for(let i=0;i<4;i++)riders.push({side,z:side*(17+i*.92),x:side*(12+i*4),out:0});
+ }
+ function circle(x,z,r){
+  for(let j=0;j<20;j++){
+   const a=j*Math.PI/10;
+   piece(x+r*Math.cos(a),.12,z+r*Math.sin(a),.36,.1,.36,0xff4821);
+  }
+ }
+ function update(dt){
+  if(dt<=0)return;
+  const riding=dr.state==='ride',attack=P.dash>0||mode==='tornado';
+  for(const r of riders){
+   r.out=Math.max(0,r.out-dt);
+   r.x+=r.side*dt*10;
+   if(r.x*r.side>38)r.x=-38*r.side;
+   if(riding||r.out||scatterT>0||Math.hypot(P.x-r.x,P.z-r.z)>1+P.scale*.58)continue;
+   r.out=4;
+   if(attack){dustBurst(r.x,1,r.z,WOOD,10,2,true);score+=50;}
+   else bossHitPlayer('Szarża kawalerii!');
+  }
+  for(const gun of guns){
+   if(!gun.fly&&(gun.o.done||gun.o.collapsed))continue;
+   gun.t-=dt;
+   if(gun.t>0)continue;
+   if(!gun.fly){
+    gun.fly=true;gun.t=2;gun.tx=P.x;gun.tz=P.z;
+   }else{
+    gun.fly=false;gun.t=6;
+    queueBoom(gun.tx,1,gun.tz,3,7,0,true);
+    if(!riding&&Math.hypot(P.x-gun.tx,P.z-gun.tz)<3)bossHitPlayer('Trafienie z katapulty!');
+   }
+  }
+  if(dr.state==='sleep'){
+   if(roundFree){dr.state='ride';$('act').textContent='Ogień';}
+   else if(mi===4){
+    dr.state='aim';dr.t=2;timeLeft+=35;toast('Smok! Uniknij ognia i uderz po lądowaniu');
+   }else return;
+  }
+  dr.t-=dt;
+  if(dr.state==='aim'){
+   dr.x+=((P.x>0?-16:16)-dr.x)*Math.min(1,dt*1.7);dr.z+=(-30-dr.z)*Math.min(1,dt*1.7);
+   dr.tx=P.x;dr.tz=P.z;dr.y=Math.min(9,dr.y+dt*6);
+   dr.dir=Math.atan2(dr.tx-dr.x,dr.tz-dr.z);
+   if(dr.t<=0){dr.state='dive';dr.t=1.6;dr.sx=dr.x;dr.sz=dr.z;}
+  }else if(dr.state==='dive'){
+   const k=Math.min(1,1-dr.t/1.6);
+   dr.x=dr.sx+(dr.tx-dr.sx)*k;dr.z=dr.sz+(dr.tz-dr.sz)*k;dr.y=9-7.5*k;
+   if(dr.t<=0){
+    queueBoom(dr.x,.8,dr.z,4,8,0,true);
+    if(Math.hypot(P.x-dr.x,P.z-dr.z)<4)bossHitPlayer('Smoczy ogień!');
+    dr.state='land';dr.t=4;popup('ATAKUJ!',dr.x,5,dr.z,'gold');
+   }
+  }else if(dr.state==='land'){
+   if(attack&&scatterT<=0&&Math.hypot(P.x-dr.x,P.z-dr.z)<3+P.scale){
+    dr.hp--;dr.t=0;bossDebris(dr.x,2,dr.z,[0x347451,0xf5bd54],18,6);thump();
+    if(!dr.hp){
+     dr.state='ride';$('act').textContent='Ogień';P.cd=P.dash=0;dr.x=P.x;dr.z=P.z;dr.dir=P.dir;timeLeft+=25;
+     toast('Sterujesz smokiem! Przycisk akcji zieje ogniem');return;
+    }
+   }
+   if(dr.t<=0){dr.state='aim';dr.t=2.2;}
+  }else if(dr.state==='ride'){
+   dr.x=P.x;dr.z=P.z;dr.dir=P.dir;dr.y=2.4;
+   dr.fire=P.dash;dr.cd-=dt;
+   if(dr.fire>0&&dr.cd<=0){
+    dr.cd=.14;
+    const dx=Math.sin(P.dir),dz=Math.cos(P.dir);
+    query(P.x+dx*6,P.z+dz*6,6,i=>{
+     const x=vx[i]-P.x,z=vz[i]-P.z,d=x*dx+z*dz;
+     if(d>0&&d<12&&Math.abs(z*dx-x*dz)<1+d*.21&&vy[i]<6)
+      damageVoxel(i,2.4,dx*7,5,dz*7);
+    });
+   }
+  }
+ }
+ function siege(t){
+  for(const r of riders){
+   if(r.out)continue;
+   const {x,z,side:s}=r,coat=s<0?0xb32c36:0xe9e0ca;
+   const gait=Math.sin(11*t+z),y=.11*Math.abs(gait);
+   for(const a of [-1,1])for(const b of [-1,1])
+    piece(x+a*.66,.53+y,z+b*.26,.25,1.05,.24,0x462a21,gait*a*b*.48);
+   piece(x,1.19+y,z,2.1,.85,.85,0x82472a);
+   piece(x+s,1.78+y,z,.55,1.12,.59,0x744024,-s*.38);
+   piece(x+s*1.35,2.15+y,z,.92,.49,.59,0x9a5831);
+   piece(x-s*1.19,1+y,z,.32,1,.32,0x38211b,-s*.35);
+   piece(x,1.42+y,z,1.16,.52,.97,coat);
+   piece(x,2+y,z,.69,1,.8,coat);
+   piece(x,2.78+y,z,.65,.59,.65,0xabb1b0);
+   piece(x+s*.29,2.73+y,z,.12,.16,.68,0x262739);
+   piece(x+s*1.55,2.2+y,z+.48,4.4,.11,.11,0xd1a762,s*.09);
+   piece(x+s*3.76,2.4+y,z+.48,.53,.2,.2,0xd9e2de);
+  }
+  for(const g of guns){
+   if(!g.o.done&&!g.o.collapsed){
+    const a=g.fly?Math.min(1,(2-g.t)*5):Math.min(1,g.t/3);
+    piece(g.x,2.1,-13,.34,4,.38,0x70381c,g.side*(1.1-a*1.85));
+   }
+   if(!g.fly)continue;
+   const k=1-g.t/2;
+   circle(g.tx,g.tz,3);
+   piece(g.x+(g.tx-g.x)*k,3*(1-k)+13*Math.sin(k*Math.PI),-13+(g.tz+13)*k,1.3,1.3,1.3,0xff7220,t*6);
+  }
+  if(dr.state==='sleep')return;
+  if(dr.state==='dive'){
+   circle(dr.tx,dr.tz,4);
+   for(let j=0;j<12;j++){
+    const u=(j/12+t*2)%1;
+    piece(dr.x+(dr.tx-dr.x)*u,dr.y*(1-u)+.6,dr.z+(dr.tz-dr.z)*u,1,1,1,j%2?0xff6419:0xffca39);
+   }
+  }
+  const a=dr.dir,c=Math.cos(a),s=Math.sin(a),bob=.18*Math.sin(t*5);
+  function block(x,y,z,w,h,d,col,roll=0){
+   piece(dr.x+c*x+s*z,dr.y+y+bob,dr.z+c*z-s*x,w,h,d,col,roll,a);
+  }
+  const green=0x187052,gold=0xf5bc54;
+  block(0,0,0,2.2,1.84,3.8,green);
+  block(0,-.54,.48,1.72,1.02,3.17,gold);
+  block(0,.63,1.66,1.26,1.76,1.54,green);
+  block(0,1.34,2.55,1.83,1.29,1.69,0x23845d);
+  block(0,1.03,3.55,1.49,.62,1.13,green);
+  block(0,dr.fire>0?.27:.62,3.47,1.36,.25,1.08,gold);
+  for(let j=0;j<6;j++){
+   const w=1.34-j*.18;
+   block(Math.sin(t*3-j*.5)*j*.17,.14*j,-2-j*.68,w,w,.87,green);
+   block(0,1,-1.7+j*.52,.31,.52,.37,gold);
+  }
+  for(const side of [-1,1]){
+   block(.69*side,1.62,3.39,.38,.31,.1,0xffdb4a);
+   block(.69*side,1.62,3.46,.11,.25,.06,0x261726);
+   block(.73*side,2.15,2.1,.29,1,.37,0xffedb5,-side*.37);
+   for(const z of [-1,1])block(side,-.85,z,.55,1.13,.7,0x164637);
+   const flap=dr.state==='land'?.75:.34+.56*Math.sin(t*6);
+   for(let j=0;j<7;j++){
+    const x=side*(.8+j*.68*Math.cos(flap)),y=.52+j*.68*Math.sin(flap);
+    block(x,y,.8,.83,.4,.46,green,side*flap);
+    if(dr.state==='ride'||j<4+dr.hp)block(x,y,-.68+j*.14,.8,.17,3.02-j*.29,j%3?0xb93c26:0xeb7629,side*flap);
+   }
+  }
+  if(dr.fire>0)for(let j=0;j<26;j++){
+   const k=(j/26+t*2)%1,w=.32+k;
+   block(Math.sin(j*13)*k*1.8,.72-k+Math.cos(j*7)*k,4+k*8,w,w,1.55,j%2?0xff6620:0xffdc40);
+  }
+ }
  function frame(){
   mesh.count=0;
   const still=reducedMotion.matches,t=still?0:playT;
@@ -9144,6 +9293,7 @@ function grField(){
     if(strike&&red&&beat>.84)piece(line,1.7,Z-.4,.22,.33,.23,0xffdb63,.54);
    }
   }
+  siege(t);
   for(const f of fires){
    if(f.o.collapsed||f.o.done)continue;
    for(let j=0;j<7;j++){
@@ -9157,10 +9307,10 @@ function grField(){
   }
   mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true;
  }
- return {fires,frame};
+ return {fires,frame,reset,update,dr,guns};
 }
 function buildGrunwald(){
- grBattle??=grField();grBattle.fires.length=0;
+ grBattle??=grField();grBattle.reset();
  function hall(x,z,tower,burn){
   const o=obj(tower?'Baszta':'Chata',tower?4:2,6,.35);
   const h=tower?22:8,w=12;
@@ -9183,13 +9333,32 @@ function buildGrunwald(){
    }
   }
   if(burn){
-   const f={o,x:x+3,z:z+3,y:h*.5+3.3};
+   const f={o,x:x+3,z:z+3,y:h*.5+(tower?.6:3.3)};
    grBattle.fires.push(f);nightLight(o,f.x,f.y,f.z,0xff6b23,true);
   }
  }
  for(const x of [-36,-24,-12,6,18,30]){
   hall(x,33,false,false);hall(x,-28,false,x===-24||x===6||x===30);
-  hall(x,-42,true,false);
+  hall(x,-42,true,x===-12||x===6);
+ }
+ // Kurtyny muru spinają baszty. Każdy odcinek zawala się niezależnie.
+ for(const x of [-30,-18,-6,12,24]){
+  const gate=x===-6,o=obj(gate?'Brama zamku':'Mur zamku',3,4,.38);
+  for(let i=0;i<(gate?24:12);i++)for(let j=0;j<14;j++)for(let k=0;k<2;k++){
+   if(j>11&&i%4>1)continue;
+   const door=gate&&i>=7&&i<=16&&j<10;
+   put(o,x,-39,i,j,k,door?paint(j%4?0x804220:0x393336,WOOD):paint((i+j)%3?0x958477:0xb1a397,BRICK));
+  }
+ }
+ for(const side of [-1,1]){
+  const o=obj('Katapulta',1,5,.3),x=side*18;
+  grBattle.guns.push({o,x,side,t:side<0?5:9,fly:false});
+  for(let i=0;i<8;i++)for(let k=0;k<6;k++){
+   const wheel=(k===0||k===5)&&(i===1||i===6);
+   if(wheel||k===1||k===4||i===3||i===4)
+    for(let j=0;j<(wheel?2:(i===3||i===4)&&k>0&&k<5?5:2);j++)
+     put(o,x-2,-14.5,i,j,k,paint(wheel?0x352827:j%2?0xa36938:0x744120,WOOD));
+  }
  }
  for(const x of [-42,-30,-16,10,26,38]){
   hay(x,24);hay(x,30);fence(x,21);tree(x,42);
@@ -12681,7 +12850,8 @@ const MAPS={
   {name:'Płot',need:3,lvl:1,t:'Rozbij 3 płoty',xp:200},
   {name:'Chata',need:2,lvl:2,t:'Zburz 2 chaty'},
   {name:'Namiot',need:4,lvl:1,t:'Rozwal 4 namioty w obozach'},
-  {name:'Baszta',need:1,lvl:4,t:'Przewróć basztę na północy'}
+  {name:'Smok',need:3,lvl:1,t:'Uderz smoka po lądowaniu'},
+  {name:'Baszta',need:1,lvl:1,t:'Smok · ziej ogniem w basztę na północy'}
  ]},
  zakopane:{name:'Zakopane',m:()=>MISSIONS_ZAK,need:null,story:'Rozdział 1. Dzik wyrusza na poszukiwanie Napoju Mocy. Najpierw Zakopane: Krupówki, Gubałówka i na koniec Wielka Krokiew.'},
  morze:{name:'Kołobrzeg',m:()=>MISSIONS_SEA,need:['zakopane',2],story:'Rozdział 2. Wakacje w Kołobrzegu nad Bałtykiem: parawany, molo, statek Pirat i wielka latarnia morska na finał.'},
@@ -12707,6 +12877,7 @@ const MAPS={
 let MISSIONS=MISSIONS_TOWN;
 let mi=0,mDone=0;const tgtV=new THREE.Vector3();
 function missionProg(m){
+ if(mapId==='grunwald'&&m.name==='Smok')return 3-grBattle.dr.hp;
  if(m.liberty)return libertyNY?.liberty.falling?1:0;
  if(m.name==='Robot')return tokyoBoss?.robot.cut||0;
  if(mapId==='chiny'){
@@ -12761,6 +12932,7 @@ function updMissions(){
 function missionTarget(){
  if(coach.on&&coach.step===1){const o=coach.starters.find(o=>!o.exploded);if(o){let x=0,z=0;for(const i of o.ids){x+=vx[i];z+=vz[i];}return[x/o.ids.length,1,z/o.ids.length];}}
  if(mi>=MISSIONS.length)return null;const m=MISSIONS[mi];let best=null,bd=1e9;
+ if(mapId==='grunwald'&&m.name==='Smok')return [grBattle.dr.x,grBattle.dr.y,grBattle.dr.z];
  if(mapId==='nevada'&&m.name==='UFO-matka')return [nev.mother?.x??0,3,nev.mother?.z??-36];
  if(m.portal)return [pompPortal.position.x,1,pompPortal.position.z];
  if(mapId==='dino'){const t=dinoTarget(m);if(t!==undefined)return t;}
@@ -12866,6 +13038,10 @@ function scoreVoxel(i,w=1){
 }
 let netRemote=false;
 function breakV(i,ax,ay,az,direct=false){if(!alive[i])return;
+ if(mapId==='grunwald'&&objs[vobj[i]].name==='Baszta'&&!flyingDragon()){
+  if(direct&&blockMsgT<=0){toast('Basztę zniszczysz smoczym ogniem');blockMsgT=3;}
+  return;
+ }
  if(objs[vobj[i]].liberty&&libertyLocked(objs[vobj[i]])){
   if(direct&&blockMsgT<=0){toast('Statua Wolności czeka na finał');blockMsgT=2;}
   return;
@@ -13246,6 +13422,7 @@ function landJump(){P.jump=null;P.y=0;P.spd=0;jumpCd=12;const R=2.6+P.scale*1.2;
 // wytrzymałości (vhp), klocki ciemnieją przy pękaniu i w końcu odpadają. Szarża robi to ok. 2,5 raza szybciej.
 let ramT=0,toughHintT=0;
 function damageVoxel(i,amount,ax,ay,az){
+ if(mapId==='grunwald'&&!flyingDragon()&&objs[vobj[i]].name==='Baszta')return;
  if(fixedDam(i)||libertyLocked(objs[vobj[i]]))return;
  const before=vhp[i];vhp[i]-=amount;
  if(vhp[i]<=0){breakV(i,ax,ay,az,true);return;}
@@ -13355,6 +13532,7 @@ function facadeReach(normal){
  const growth=Math.min(1,Math.max(0,(P.scale-1)/(mode==='dzik'?2.5:TORNADO_SCALE_MAX-1)));
  return normal+(12-normal)*growth;
 }
+function flyingDragon(){return mapId==='grunwald'&&grBattle?.dr.state==='ride';}
 function updPlayer(dt){
  jumpCd=Math.max(0,jumpCd-dt);
  if(scatterT>0){P.spd=0;return;}
@@ -13370,6 +13548,7 @@ function updPlayer(dt){
  P.px=P.x;P.pz=P.z;P.x+=Math.sin(P.dir)*P.spd*dt;P.z+=Math.cos(P.dir)*P.spd*dt;{const e=Math.max(Math.abs(P.x),Math.abs(P.z)),lim=isDemo()?77*DX():worldHalf()-3;if(e>lim){P.spd*=1-Math.min(0.5,(e-lim)*0.18*dt*10);if(blockMsgT<=0&&e>lim+2){toast(mapId==='magia'?'Wróć na wyspy Akademii':mapId==='warszawa'?'Dalej tylko korki, wracaj do centrum!':mapId==='krakow'?'Dalej tylko Planty, wracaj na Rynek!':mapId==='poznan'?'Dalej ciemne zaułki, wracaj na jarmark!':mapId==='morze'&&P.z<0?'Dalej tylko otwarte morze!':mapId==='zakopane'?'Dalej las i góry, wracaj na Krupówki!':'Dalej tylko spokojne przedmieścia, wracaj!');blockMsgT=3;}}}
  {const B=worldHalf();if(mapId==='chiny')P.z=Math.max(floodCN.open?-55:-54.25,P.z);P.x=Math.max(-B,Math.min(B,P.x));P.z=Math.max(-B,Math.min(B,P.z));}
  P.scale+=(growthTarget()-P.scale)*Math.min(1,dt*3);
+ if(flyingDragon())return;
  const fx=Math.sin(P.dir),fz=Math.cos(P.dir);
  if(mode==='dzik'){
   const r=(0.55*P.scale+0.3)*upgradeRange,hmax=1.05*P.scale+0.2,wall=facadeReach(hmax),hx=P.x+fx*0.65*P.scale,hz=P.z+fz*0.65*P.scale;let blocked=null,blockedVoxel=-1;const hits=[],tough=[];ramT-=dt;toughHintT-=dt;
@@ -13441,7 +13620,7 @@ function updDebris(dt){
 let footDepth=0;
 function updModels(dt){
  footDepth+=(depthAt(P.x,P.z)-footDepth)*(1-Math.exp(-dt*13));
- boar.visible=mode==='dzik'&&state!=='menu';const tv=mode==='tornado'&&state!=='menu';tor.visible=tv;
+ boar.visible=!flyingDragon()&&mode==='dzik'&&state!=='menu';const tv=!flyingDragon()&&mode==='tornado'&&state!=='menu';tor.visible=tv;
  if(boar.visible){
   const stage=boarStages[P.level];
   if(stage!==liveRig.stage){
@@ -16932,7 +17111,7 @@ function startGame(m,free=false){
  $('mission').classList.toggle('hide',roundFree);
  updHud();
  syncAudio();syncGameplay();
- toast(mapId==='grunwald'?'Grunwald 1410 · Prototyp':inAurora()?'Aurora · Rozbij zapory! Widok ulicy pod zoomem 1×':mapId==='rejs'?(roundFree?'Zburz mostek, aby zatopić statek':'M/S Laguna · Zacznij od leżaków na rufie'):isNY()?'Nowy Jork! Times Square przed tobą':mapId==='chiny'?(roundFree?'Zniszcz 50% tamy na północy':'Zacznij na targu pod lampionami'):mapId==='magia'?'Złoty krąg odnawia moc • kolory łączą portale':roundFree?'Tryb swobodny · bez limitu czasu':mapId==='japonia'?'Tokio! Zacznij od lampionów':mapId==='francja'?'Paryż! Zacznij od bagietek nad Sekwaną':mapId==='egipt'?'Egipt! Zacznij od dzbanów w osadzie':mapId==='warszawa'?'Warszawa! Uważaj na metro':mapId==='krakow'?'Kraków! Uważaj na smoka nad Wisłą':mapId==='poznan'?'Betlejem Poznańskie! Rozwalaj kramy i gaś światła':mapId==='mega'?`DEMOLKA XL! ${DEMO_XL_T} sekund, całe miasto do rozwalenia!`:mapId==='miasto'?'DEMOLKA! 70 sekund, rozwal wszystko!':mapId==='port'?'Port! Beczki z paliwem wybuchają, uważaj na reakcje łańcuchowe':mapId==='morze'?(m==='dzik'?'Plaża! Zacznij od parawanów':'Plaża! Porwij parawany i leżaki'):mapId==='zakopane'?(m==='dzik'?'Krupówki! Zacznij od oscypków':'Krupówki! Zacznij od bałwanów i straganów'):(m==='dzik'?'Taranuj stragany i płoty!':'Zacznij od drzew i straganów!'));
+ toast(mapId==='grunwald'?'Grunwald 1410 · Przebudzenie smoka':inAurora()?'Aurora · Rozbij zapory! Widok ulicy pod zoomem 1×':mapId==='rejs'?(roundFree?'Zburz mostek, aby zatopić statek':'M/S Laguna · Zacznij od leżaków na rufie'):isNY()?'Nowy Jork! Times Square przed tobą':mapId==='chiny'?(roundFree?'Zniszcz 50% tamy na północy':'Zacznij na targu pod lampionami'):mapId==='magia'?'Złoty krąg odnawia moc • kolory łączą portale':roundFree?'Tryb swobodny · bez limitu czasu':mapId==='japonia'?'Tokio! Zacznij od lampionów':mapId==='francja'?'Paryż! Zacznij od bagietek nad Sekwaną':mapId==='egipt'?'Egipt! Zacznij od dzbanów w osadzie':mapId==='warszawa'?'Warszawa! Uważaj na metro':mapId==='krakow'?'Kraków! Uważaj na smoka nad Wisłą':mapId==='poznan'?'Betlejem Poznańskie! Rozwalaj kramy i gaś światła':mapId==='mega'?`DEMOLKA XL! ${DEMO_XL_T} sekund, całe miasto do rozwalenia!`:mapId==='miasto'?'DEMOLKA! 70 sekund, rozwal wszystko!':mapId==='port'?'Port! Beczki z paliwem wybuchają, uważaj na reakcje łańcuchowe':mapId==='morze'?(m==='dzik'?'Plaża! Zacznij od parawanów':'Plaża! Porwij parawany i leżaki'):mapId==='zakopane'?(m==='dzik'?'Krupówki! Zacznij od oscypków':'Krupówki! Zacznij od bałwanów i straganów'):(m==='dzik'?'Taranuj stragany i płoty!':'Zacznij od drzew i straganów!'));
 }
 function endGame(){coachHide();if(coach.on&&coach.step>=3)coach.on=false;
  if(state!=='play')return;
@@ -17508,7 +17687,7 @@ function chooseCampaignCharacter(char){
 }
 for(const [button,char] of [['homeDzik','dzik'],['homeTornado','tornado']])$(button).onclick=()=>chooseCampaignCharacter(char);
 const MAP_BTN={grunwald:'mapGrunwald',zakopane:'mapZak',morze:'mapSea',port:'mapPort',poznan:'mapPoz',krakow:'mapKrk',warszawa:'mapWaw',egipt:'mapEgypt',francja:'mapFrance',japonia:'mapJapan',chiny:'mapChina',nowyjork:'mapNY',nevada:'mapNevada',rzym:'mapRome',dino:'mapDino',rejs:'mapLiner'};
-const LANDMARKS={grunwald:'Prototyp · żywa bitwa',dino:'T-Rex i wulkan',rzym:'Amfiteatr i Wezuwiusz',zakopane:'Krupówki',morze:'Molo i Pirat',port:'Portowe żurawie',poznan:'Diabelski młyn',krakow:'Kościół Mariacki',warszawa:'Pałac Kultury',egipt:'Sfinks i piramida',francja:'Wieża Eiffla i Luwr',japonia:'Shibuya i robot',chiny:'Wielki Mur i tama',nowyjork:'Times Square i Statua Wolności',nevada:'Rakieta, Strefa 51 i Księżyc',rejs:'Baseny i mostek kapitański'};
+const LANDMARKS={grunwald:'Smok i oblężenie zamku',dino:'T-Rex i wulkan',rzym:'Amfiteatr i Wezuwiusz',zakopane:'Krupówki',morze:'Molo i Pirat',port:'Portowe żurawie',poznan:'Diabelski młyn',krakow:'Kościół Mariacki',warszawa:'Pałac Kultury',egipt:'Sfinks i piramida',francja:'Wieża Eiffla i Luwr',japonia:'Shibuya i robot',chiny:'Wielki Mur i tama',nowyjork:'Times Square i Statua Wolności',nevada:'Rakieta, Strefa 51 i Księżyc',rejs:'Baseny i mostek kapitański'};
 const postcardLandmarks=['Krupówki','Molo i Pirat','Portowe żurawie','Diabelski młyn','Kościół Mariacki','Pałac Kultury','Sfinks i piramida','Wieża Eiffla i Luwr','Shibuya i robot','Wielki Mur i tama','Times Square i Empire State','Baseny i mostek kapitański'];
 function starsKey(character){return character==='tornado'?'rozwalka_kampania_tornado':'rozwalka_kampania';}
 // Gdy przeglądarka blokuje zapis, postęp działa przynajmniej do zamknięcia gry.
@@ -17592,7 +17771,7 @@ function renderMaps(){
 }
 function pickMap(id){mapId=id;renderMaps();}
 function roundStars(){
- if(mapId==='grunwald')return +(mDone>=2)+(mDone>=4)+(mDone>=5);
+ if(mapId==='grunwald')return +(mDone>=2)+(mDone>=4)+(mDone>=6);
  if(mapId==='rejs')return +(mDone>=4)+(mDone>=8)+(mDone===linerJobs.length);
  if(['egipt','francja','japonia','chiny','nowyjork','nevada'].includes(mapId)){
   if(!MISSIONS.length)return 0;
@@ -17752,7 +17931,7 @@ function frame(now){requestAnimationFrame(frame);fpsTick(now);
  else if(slowMotion>0)dt*=1-0.65*Math.min(1,slowMotion/0.14);
  slowMotion=Math.max(0,slowMotion-Math.min(elapsed,0.25));clock+=dt;
  // Uderzenia dalej ustawiają 2,5 s. Magnes daje dodatkowy czas przed wyzerowaniem combo.
- if(state==='play'){if(!roundFree&&!(mapId==='dino'&&dino.won))timeLeft-=roundDt;comboT-=roundDt;if(comboT<=-roundUpgrades.combo)combo=0;updPlayer(cine>0?dt:roundDt);if(mapId==='rejs')linerMotion(dt);if(mapId==='rzym')updPompeii(dt);if(mapId==='dino')updDino(dt);if(mapId==='nevada')updNevada(dt,roundDt);if(mapId==='magia')updateMagic(roundDt);if(mapId==='chiny')updateChina(roundDt);releaseGrowth(roundDt);playT+=roundDt;cine=Math.max(0,cine-realDt);while(P.level<roundLevelLimit()&&xp>=roundThresholds()[P.level])levelUp();if(!roundFree&&finishT>0){finishT-=realDt;if(finishT<=0&&state==='play')finishWithTimeBonus();}if(duelLost||(mapId==='dino'&&dino.ast?.boom&&dino.ast.t>=10.9)||(!roundFree&&timeLeft<=0&&!(mapId==='dino'&&dino.won&&pomp.suck)))endGame();}
+ if(state==='play'){if(!roundFree&&!(mapId==='dino'&&dino.won))timeLeft-=roundDt;comboT-=roundDt;if(comboT<=-roundUpgrades.combo)combo=0;updPlayer(cine>0?dt:roundDt);if(mapId==='grunwald'&&cine<=0)grBattle.update(roundDt);if(mapId==='rejs')linerMotion(dt);if(mapId==='rzym')updPompeii(dt);if(mapId==='dino')updDino(dt);if(mapId==='nevada')updNevada(dt,roundDt);if(mapId==='magia')updateMagic(roundDt);if(mapId==='chiny')updateChina(roundDt);releaseGrowth(roundDt);playT+=roundDt;cine=Math.max(0,cine-realDt);while(P.level<roundLevelLimit()&&xp>=roundThresholds()[P.level])levelUp();if(!roundFree&&finishT>0){finishT-=realDt;if(finishT<=0&&state==='play')finishWithTimeBonus();}if(duelLost||(mapId==='dino'&&dino.ast?.boom&&dino.ast.t>=10.9)||(!roundFree&&timeLeft<=0&&!(mapId==='dino'&&dino.won&&pomp.suck)))endGame();}
  for(let n=collapseQ.length-1;n>=0;n--){const q=collapseQ[n];if(q[1]<=clock){const i=q[0];collapseQ.splice(n,1);if(alive[i])breakV(i,(Math.random()-0.5)*2,-0.5-Math.random(),(Math.random()-0.5)*2);}}
  processDirty();
  updChunks(dt);
