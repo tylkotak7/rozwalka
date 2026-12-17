@@ -8827,7 +8827,9 @@ function wawJet(o,api,gfx){
    for(const id of o.ids){
     if(Math.floor(vy[id]/3)!==j)continue;
     const X=vx[id]-x,Y=vy[id]-3*j,Z=vz[id]-z;
-    const i=Math.round(2*X+11.5),row=Math.floor(vy[id]*2),side=Math.sign(Z);
+    const i=Math.round(2*X+11.5),row=Math.floor(vy[id]*2);
+    // Odległość od osi kadłuba. Punkt zaczepienia modelu leży ćwierć metra obok niej.
+    const across=Z+.25,side=Math.sign(across);
     const add=(a,b,c,w,h,d,col,turn=0,roll=0,glow=0)=>
      p(X+a,Y+b,Z+c,w,h,d,col,0,turn,undefined,roll,[X,Y,Z,glow]);
     if(row===0){
@@ -8837,8 +8839,8 @@ function wawJet(o,api,gfx){
     }else if(row>=5){
      add(0,0,.25,.5,.5,.24,row===7?white:trim);
      if(row===9&&i===23)add(0,.27,.25,.15,.09,.13,0xff4332,0,0,1);
-    }else if(Math.abs(Z)>1){
-     if(row===1&&Math.abs(Z)>2){
+    }else if(Math.abs(across)>1){
+     if(row===1&&Math.abs(across)>2){
       add(0,0,0,.51,.74,.78,trim);
       add(0,.32,0,.51,.23,.47,white);
       if(i===10){
@@ -8849,7 +8851,7 @@ function wawJet(o,api,gfx){
       }
      }else if(row===1)add(0,0,0,.18,.54,.19,0xa9bbc8);
      else{
-      const wing=row===2,tip=Math.abs(Z)>5;
+      const wing=row===2,tip=Math.abs(across)>5;
       add(0,0,0,.5,wing?.19:.14,.5,tip?trim:wing?0xcad4dd:white);
       if(tip){
        add(0,.24,side*.2,.5,.58,.095,trim);
@@ -8857,8 +8859,8 @@ function wawJet(o,api,gfx){
       }
      }
     }else{
-     const outer=Math.abs(Z)>.5,scale=i<3?.52+.16*i:i>20?1-(i-20)*.15:1;
-     const dz=Z*(scale-1);
+     const outer=Math.abs(across)>.5,scale=i<3?.52+.16*i:i>20?1-(i-20)*.15:1;
+     const dz=across*(scale-1);
      add(0,0,dz,.5,.5,.5*scale,row===1?trim:white);
      if(outer&&row===2)add(0,-.11,dz+side*.252*scale,.5,.105,.035,trim);
      if(outer&&row===3&&i<20){
