@@ -76,7 +76,7 @@ for(const i of stall.ids){
  assert.equal(skin.visible,skin.left>0);
 }
 Object.assign(c,{WATER:9,reducedMotion:{matches:false},quality:3});
-runInNewContext(section('let shardBudget=0;', 'const DN=4200;')+'shardBudget=3;',c);
+runInNewContext(section('let shardBudget=0;', 'const DN=')+'shardBudget=3;',c);
 assert.equal(c.extraChips(99,c.WOOD),2);
 assert.equal(c.extraChips(1,c.WOOD),1);
 assert.equal(c.extraChips(99,c.WOOD),0);
@@ -97,3 +97,29 @@ for(const deciduous of [false,true]){
  assert.equal(chunk.panes[0],o.skin);
 }
 console.log('OK: both street tree variants retain the moving model');
+
+// Zapełnienie puli, odzyskanie miejsca, ponowne poderwanie i odłożenie gruzu.
+const rc={THREE,scene:new THREE.Scene(),S:.5,trackInstances(){},nev:{},mapId:'chiny',
+ P:{x:0,z:0},BRICK:2,PLASTER:0,tc:new THREE.Color(),dum:new THREE.Object3D(),
+ shapeScale(){},deb:{getColorAt(i,col){col.setHex(0x885533)}},ZERO:new THREE.Matrix4().makeScale(0,0,0),
+ dpx:[0],dpy:[.2],dpz:[0],dsize:[.5],dmat:[2],drx:[0],dry:[0],
+ dHead:1,DN:6000,dkick:[0],clock:1,grabOrbit(){},spawnRaw(){}};
+runInNewContext([section('const ck=', '\n'),section('const RB=', 'const caught='),
+ `this.rb={rgrid,rba,rbx,rbz,hmap,rubble,hkey,RB,freeRubble};`].join('\n'),rc);
+const rb=rc.rb;
+for(let i=0;i<rb.RB+2500;i++){
+ rc.dpx[0]=i%100;rc.dpz[0]=Math.floor(i/100)%100;rc.dsize[0]=.5;
+ rc.toRubble(0);assert.equal(rc.dsize[0],0);
+}
+assert.equal(rb.rubble.count,rb.RB);
+const seenSlots=new Set();
+for(const [key,cell] of rb.rgrid)for(const r of cell){
+ assert(rb.rba[r]&&!seenSlots.has(r));seenSlots.add(r);
+ assert.equal(key,(Math.floor(rb.rbx[r])+500)*1000+Math.floor(rb.rbz[r])+500);
+}
+assert.equal(seenSlots.size,rb.RB);
+rc.queryRubble(0,0,.4,r=>rc.wakeRubble(r,1,1,1));
+assert(rb.freeRubble.length>0);assert(!rb.hmap.has(rb.hkey(0,0)));
+rc.dpx[0]=-9;rc.dpz[0]=-9;rc.dsize[0]=.5;rc.toRubble(0);
+let found=0;rc.queryRubble(-9,-9,.4,()=>{found++});assert.equal(found,1);
+console.log('OK: full rubble pool, grid integrity, pile height and reuse');
