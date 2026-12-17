@@ -17532,7 +17532,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1217185233';
+const BUILD='121719-aurora1';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -18689,7 +18689,13 @@ fetch(location.pathname+'?sprawdz='+Date.now(),{cache:'no-store'}).then(r=>r.tex
  if(m&&m[1]!==BUILD){const q=new URLSearchParams(location.search);if(q.get('v')===m[1])return;q.set('v',m[1]);location.replace(location.pathname+'?'+q.toString()+location.hash);}}).catch(()=>{});
 // </strona>
 // Pierwsza runda to zwykła minuta Demolki w Aurorze. Kampania nadal zaczyna się w Zakopanem.
-const firstVisit=(!hasNick()||portalNick)&&!tutSeen()&&!storySeen('intro')&&!storySeen('intro_t')&&!['dzik','tornado'].some(c=>Object.keys(loadStars(c)).length)&&!location.hash&&!inviteCode;
+const auroraKey='rozwalka_aurora_intro_v1';
+function shouldPlayAurora(){
+ if(inviteCode||location.hash)return false;
+ if(new URLSearchParams(location.search).has('aurora'))return true;
+ try{return localStorage.getItem(auroraKey)!=='1';}catch{return false;}
+}
+const firstVisit=shouldPlayAurora();
 if(inviteCode){showMenu('onlineMenu','onlineTitle');$('netCode').value=inviteCode;}
 else if(!firstVisit)showMenu();
 
@@ -18741,11 +18747,13 @@ function frame(now){requestAnimationFrame(frame);fpsTick(now);
  if(state==='menu'){renderer.shadowMap.needsUpdate=true;updateMenuEffects(now);drawHome(now);}
  else{if(menuLast!==null)updateMenuEffects(now);render();}}
 if(firstVisit){
- chooseCampaignCharacter('tornado');
+ const previousCharacter=selChar;
  freeSelect=false;mapId='city3';
  startGame('tornado',false,true);
  finishFlyover();
+ selChar=previousCharacter;
  coachFinishBasics();
+ try{localStorage.setItem(auroraKey,'1');}catch{}
 }
 requestAnimationFrame(frame);
 }
