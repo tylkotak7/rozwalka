@@ -99,7 +99,7 @@ for(const deciduous of [false,true]){
 console.log('OK: both street tree variants retain the moving model');
 
 // Zapełnienie puli, odzyskanie miejsca, ponowne poderwanie i odłożenie gruzu.
-const rc={THREE,scene:new THREE.Scene(),S:.5,trackInstances(){},nev:{},mapId:'chiny',
+const rc={THREE,quality:3,scene:new THREE.Scene(),S:.5,trackInstances(){},nev:{},mapId:'chiny',
  P:{x:0,z:0},BRICK:2,PLASTER:0,tc:new THREE.Color(),dum:new THREE.Object3D(),
  shapeScale(){},deb:{getColorAt(i,col){col.setHex(0x885533)}},ZERO:new THREE.Matrix4().makeScale(0,0,0),
  dpx:[0],dpy:[.2],dpz:[0],dsize:[.5],dmat:[2],drx:[0],dry:[0],

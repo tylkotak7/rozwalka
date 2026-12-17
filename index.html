@@ -10394,6 +10394,8 @@ function inLab(x,z){
  return mapId==='nevada'&&nev.phase==='earth'&&lab&&Math.abs(x-lab.x)<4.5&&z>=lab.z-2.5&&z<lab.z+5;
 }
 let rubbleCursor=0;
+// Słabsze telefony (niższa jakość) zostają przy mniejszym rumowisku.
+const rubbleLimit=()=>quality===0?14000:quality===1?20000:RB;
 function lowerPile(r){
  const hk=hkey(rbx[r],rbz[r]);
  const height=(hmap.get(hk)||0)-rbs[r]*S*((rbm[r]===BRICK||rbm[r]===PLASTER)?1.05:.8);
@@ -10401,12 +10403,12 @@ function lowerPile(r){
 }
 function rubbleSlot(){
  if(freeRubble.length)return freeRubble.pop();
- if(rN<RB)return rN++;
+ if(rN<rubbleLimit())return rN++;
  // Pełna pula. Wybierz gęstą komórkę z dala od gracza, zostaw pojedyncze ślady.
- let best=-Infinity,slot=rubbleCursor;
+ let best=-Infinity,slot=rubbleCursor%=rN;
  for(let n=0;n<12;n++){
   const i=rubbleCursor;
-  rubbleCursor=(rubbleCursor+1)%RB;
+  rubbleCursor=(rubbleCursor+1)%rN;
   const x=rbx[i],z=rbz[i],dx=x-P.x,dz=z-P.z;
   const density=rgrid.get(ck(Math.floor(x),Math.floor(z))).length;
   const rank=Math.min(16,density)*2+(dx*dx+dz*dz>225?20:0)-rbs[i];
