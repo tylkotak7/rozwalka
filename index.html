@@ -3386,7 +3386,7 @@ UNLOCK_BY_MAP.nydemo=UNLOCK_BY_MAP.nowyjork;
 const inAurora=()=>mapId==='city2'||mapId==='city3';
 function isNY(){return mapId==='nowyjork'||mapId==='nydemo';}
 const isDemo=()=>mapId==='nydemo'||inAurora()||mapId==='miasto'||mapId==='mega'||mapId==='magia',DX=()=>mapId==='nydemo'?62/82:inAurora() ? .65 : mapId==='mega'?1.5:1;
-const abroad=()=>mapId==='rzym'||mapId==='dino'||mapId==='egipt'||mapId==='francja'||mapId==='japonia'||mapId==='chiny'||isNY()||mapId==='nevada',worldHalf=()=>mapId==='nevada'&&nev.phase==='moon'?58:mapId==='rejs'?Math.round(64*LK):mapId==='chiny'?76:isNY()?62:isDemo()?79*DX():abroad()?62:48;
+const abroad=()=>mapId==='rzym'||mapId==='dino'||mapId==='egipt'||mapId==='francja'||mapId==='japonia'||mapId==='chiny'||isNY()||mapId==='nevada',worldHalf=()=>mapId==='grunwald'?60:mapId==='nevada'&&nev.phase==='moon'?58:mapId==='rejs'?Math.round(64*LK):mapId==='chiny'?76:isNY()?62:isDemo()?79*DX():abroad()?62:48;
 const PLASTER=0,GLASS=1,BRICK=2,WOOD=3,METAL=4,LEAVES=5,SNOW=6,SAND=7,LIGHT=8,WATER=9;
 const materials=[
  {mass:1.0,fragments:2,extra:true,size:0.62,spread:0.22,bounce:0.19,drag:0.67,dust:0xd9c4a4,noise:630,volume:0.24,duration:0.12,filter:'bandpass'},
@@ -9099,7 +9099,7 @@ function grField(){
  plane(86,5,0,27,0xc0a469,.026,'sand');
  plane(78,6,0,-24,0xa99273,.027,'stone');
  groundTarget=previous;
- const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshLambertMaterial(),1800);
+ const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshLambertMaterial(),3500);
  mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
  mesh.setColorAt(0,new THREE.Color());mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
  mesh.count=0;grLand.add(mesh);
@@ -9236,6 +9236,9 @@ function grField(){
    piece(x-s*1.19,1+y,z,.32,1,.32,0x38211b,-s*.35);
    piece(x,1.42+y,z,1.16,.52,.97,coat);
    piece(x,2+y,z,.69,1,.8,coat);
+   piece(x,2.34+y,z,.76,.23,.97,0x788898);
+   piece(x,1.85+y,z,.74,.15,.86,0x50321e);
+   if(s<0)piece(x,1.56+y,z,1.18,.24,1,0xfffaf0);
    piece(x,2.78+y,z,.65,.59,.65,0xabb1b0);
    piece(x+s*.29,2.73+y,z,.12,.16,.68,0x262739);
    piece(x+s*1.55,2.2+y,z+.48,4.4,.11,.11,0xd1a762,s*.09);
@@ -9315,16 +9318,42 @@ function grField(){
     piece(X,1.56+y,Z,.55,.31,.54,0xc18a60);
     piece(X,1.86+y,Z,.7,.42,.67,0x9ca6af);
     piece(X-.32*side,1.71+y,Z,.08,.11,.58,iron);
-    const shield=X-.37*side;
-    piece(shield,1+y,Z+.34,.23,.96,.78,cloth);
-    piece(shield,1+y,Z+.75,.14,.81,.06,red?0xffe6a2:iron);
-    piece(shield,1.11+y,Z+.75,.27,.12,.07,red?0xffe6a2:iron);
-    piece(X-side*.54,1.49+y,Z-.41,.12,1.25,.13,0xc7d4da,side*(strike?.87+.7*beat:.34));
+    const white=0xfffaf0,scarlet=0xd51b39,steel=0x85939f;
+    piece(X,.84+y,Z,.68,.14,.8,0x563623);
+    piece(X-side*.34,.84+y,Z,.05,.14,.18,0xd7ac50);
+    piece(X,2.1+y,Z,.47,.12,.48,steel);
+    if(rank===0)piece(X+side*.12,2.28+y,Z,.18,.32,.16,red?scarlet:iron,side*.4);
+    for(const d of [-1,1]){
+     piece(X,1.31+y,Z+d*.43,.56,.27,.25,steel);
+     piece(X+step*d-side*.05,.12,Z+.17*d,.42,.2,.29,0x49332b);
+    }
+    const shield=X-.4*side;
+    piece(shield,1+y,Z+.34,.23,.96,.78,iron);
+    // Dwa pasy na zewnętrznym licu tarczy i na krawędzi widocznej z góry.
+    if(red){
+     for(const d of [-1,1])piece(shield-side*.045,1+y+d*.22,Z+.36,.28,.44,.79,d>0?white:scarlet);
+    }else{
+     piece(shield-side*.05,1+y,Z+.36,.27,.88,.79,white);
+     piece(shield-side*.2,1+y,Z+.36,.06,.86,.15,iron);
+     piece(shield-side*.2,1.12+y,Z+.36,.07,.15,.78,iron);
+    }
+    const swing=side*(strike?.87+.7*beat:.34);
+    piece(X-side*.54,1.49+y,Z-.41,.12,1.25,.13,0xc7d4da,swing);
+    piece(X-side*.54+.38*Math.sin(swing),1.49+y-.38*Math.cos(swing),Z-.41,.45,.1,.16,0xd2a349,swing);
     if(rank===ranks-1&&row%4===0){
-     piece(X,2,Z,.1,4,.1,0x54351d);
-     for(let j=0;j<5;j++)piece(X+side*(j+.5)*.37,3.54+.12*Math.sin(k+j),Z,.38,.94,.12,cloth);
-     piece(X+side*.84,3.54,Z+.1,.18,.72,.08,red?0xffe6a2:iron);
-     piece(X+side*.84,3.58,Z+.1,.83,.15,.08,red?0xffe6a2:iron);
+     piece(X,2,Z,.1,4.5,.1,0x54351d);
+     piece(X,4.33,Z,.19,.23,.19,0xe2bb5e);
+     for(let j=0;j<5;j++){
+      const bx=X+side*(j+.5)*.39,by=3.54+.1*Math.sin(k+j*.8);
+      if(red){
+       piece(bx,by+.28,Z,.4,.56,.13,white);
+       piece(bx,by-.28,Z,.4,.56,.13,scarlet);
+      }else{
+       piece(bx,by,Z,.4,1.12,.13,white);
+       piece(bx,by+.07,Z,.4,.18,.16,iron);
+       if(j===1)piece(bx,by,Z,.2,1.12,.17,iron);
+      }
+     }
     }
     if(strike&&red&&beat>.84)piece(line,1.7,Z-.4,.22,.33,.23,0xffdb63,.54);
    }
@@ -9381,6 +9410,46 @@ function buildGrunwald(){
  for(const x of [-36,-24,-12,6,18,30]){
   hall(x,33,false,false);hall(x,-28,false,x===-24||x===6||x===30);
   hall(x,-42,true,x===-12||x===6);
+ }
+ // Zamek górny. Osobne fundamenty i stropy pozwalają burzyć skrzydła niezależnie.
+ function palace(x,z,w,d,h,tower=false){
+  const o=obj(tower?'Wieża zamkowa':'Skrzydło zamku',3,4,.34);
+  o.siege=true;o.toppleAt=.63;
+  const stone=paint(0xb6a08b,BRICK),oak=paint(0x71412a,WOOD);
+  for(let i=0;i<w;i++)for(let k=0;k<d;k++){
+   const facade=k===0||k===d-1,edge=i===0||i===w-1;
+   const u=facade?i:k;
+   for(let j=0;j<h;j++){
+    if(!facade&&!edge){
+     if(j===9||j===h-1)put(o,x,z,i,j,k,oak);
+     continue;
+    }
+    const door=!tower&&k===d-1&&Math.abs(i+.5-w/2)<(j<5?2.5:1.5)&&j<7;
+    if(door)continue;
+    const slit=u%6===3&&j%10>=3&&j%10<=6;
+    const trim=j<2||j%10===9||edge&&facade;
+    put(o,x,z,i,j,k,trim?stone:slit?paint(0xffbb56,LIGHT):
+     paint((i+k+j)%4?0x995342:0xbb7254,BRICK));
+   }
+   const rise=tower?Math.min(i,w-1-i,k,d-1-k)*2:Math.min(k,d-1-k);
+   for(let j=!tower&&edge?0:Math.max(0,rise-(tower?2:1));j<=rise;j++)
+    put(o,x,z,i,h+j,k,paint(j===rise?((i+k)%3?0x772d27:0xab4030):0x653329,BRICK));
+  }
+  if(tower){
+   for(let j=0;j<9;j++)put(o,x,z,w/2,h+w-1+j,d/2,oak);
+   for(let i=1;i<=7;i++)for(let j=0;j<4;j++)
+    put(o,x,z,w/2+i,h+w+3+j,d/2,paint(j<2?0xd51b39:0xfffaf0,WOOD));
+  }
+ }
+ palace(-10,-56,40,12,24);
+ for(const side of [-1,1]){
+  palace(side<0?-16:10,-56,12,12,29,true);
+  palace(side<0?-16:11,-50,10,16,15);
+  const o=obj('Krużganek',2,3,.4);
+  for(let i=0;i<20;i++)for(let j=0;j<9;j++){
+   if(j<7&&i%5!==0&&i!==19)continue;
+   put(o,side<0?-11:1,-49,i,j,0,paint(j===8?0x7e3728:0xc2a987,BRICK));
+  }
  }
  // Kurtyny muru spinają baszty. Każdy odcinek zawala się niezależnie.
  for(const x of [-30,-18,-6,12,24]){
@@ -13928,8 +13997,12 @@ for(const ev of['pointerup','pointercancel'])addEventListener(ev,e=>{if(e.pointe
 const miniC=$('miniC'),mctx=miniC.getContext('2d'),MS=200;let mH=82,mk=MS/164;const mpx=x=>(x+mH)*mk;
 const miniGr=document.createElement('canvas');miniGr.width=miniGr.height=MS;
 {
- const g=miniGr.getContext('2d');g.scale(MS/96,MS/96);g.translate(48,48);
- g.fillStyle='#758b40';g.fillRect(-48,-48,96,96);
+ const g=miniGr.getContext('2d');g.scale(MS/120,MS/120);g.translate(60,60);
+ g.fillStyle='#758b40';g.fillRect(-60,-60,120,120);
+ g.fillStyle='#b89b72';g.fillRect(-11,-50,22,12);
+ g.fillStyle='#923c30';g.fillRect(-16,-56,32,6);
+ g.fillRect(-16,-50,5,8);g.fillRect(11,-50,5,8);
+ g.fillStyle='#514b50';g.fillRect(-36,-39,72,1.5);
  g.fillStyle='#c39863';g.fillRect(-3,-48,6,96);g.fillRect(-43,24,86,6);g.fillRect(-39,-27,78,6);
  for(const x of [-36,-24,-12,6,18,30]){
   g.fillStyle='#5e5654';g.fillRect(x,-42,6,6);
