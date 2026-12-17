@@ -48,3 +48,52 @@ runInNewContext(section('function paintHorizon(','const skyUniforms='),c);
 c.paintHorizon('rzym');c.paintHorizon('grunwald');assert.equal(windows,0);
 c.paintHorizon('poznan');assert(windows>0);
 console.log('OK: 47 models, voxel anchors, 80% damage, historical skylines');
+
+// Każdy kawałek lady, dach i wszystkie cztery słupy muszą trafić w maskę własnego klocka.
+Object.assign(c,{mapId:'chiny',red:0xd12826,gold:0xffbd36,ZERO:new THREE.Matrix4().makeScale(0,0,0)});
+runInNewContext([
+ section('function box(o,x0,z0,w,h,d,cf,hollow)', 'const pick='),
+ section(' function row(o,x,z,w,h,d,c,mat=WOOD', ' function pagoda('),
+ section('function seaFrame(o)', '// Nevada 5.0'),
+ section('function chinaStall(', 'function bambooDetail('),
+ section('for(const s of [-1,1])for(let n=0;n<6;n++)for(const band of [0,1]){','  for(const dx of [-3,3]){')+'}'
+].join('\n'),c);
+const stalls=c.objs.filter(o=>o.name==='Stragan');
+assert.equal(stalls.length,24);
+for(const o of stalls){
+ assert.equal(o.ids.length,172);
+ assert(c.worldMarket(o,api));
+}
+const stall=stalls[0],frame=c.seaFrame(stall);
+const skin={ids:stall.ids,left:172,prop:true,keepModel:true,visible:true,tile:[6,262,5,0],
+ matrix:new THREE.Matrix4().makeTranslation(frame.x,0,frame.z),pool:{setMatrixAt(){},instanceMatrix:{}}};
+c.paneCuts.image.data.fill(0);
+for(const i of stall.ids){
+ const x=Math.floor(2*(c.vx[i]-frame.x)),z=Math.floor(2*(c.vz[i]-frame.z)),row=Math.floor(2*c.vy[i]);
+ const offset=256*(262+z+12*Math.floor(row/6))+6+x,bit=1<<(row%6);
+ assert.equal(c.paneCuts.image.data[offset]&bit,0);
+ c.chipPane(skin,i);assert(c.paneCuts.image.data[offset]&bit);
+ assert.equal(skin.visible,skin.left>0);
+}
+Object.assign(c,{WATER:9,reducedMotion:{matches:false},quality:3});
+runInNewContext(section('let shardBudget=0;', 'const DN=4200;')+'shardBudget=3;',c);
+assert.equal(c.extraChips(99,c.WOOD),2);
+assert.equal(c.extraChips(1,c.WOOD),1);
+assert.equal(c.extraChips(99,c.WOOD),0);
+console.log('OK: 24 stalls, 172 independent cells and fragment cap');
+Object.assign(c,{streetModels:{palette:{}},krakowTree:()=>new THREE.Mesh(),worldMap:()=>false});
+runInNewContext(section('function fitStreetTree(', '// Efekty 4.0')+
+ section('function cityPiece(', 'function movePanes('),c);
+for(const deciduous of [false,true]){
+ const o={name:'Drzewo',id:1,deciduous,ids:stall.ids.slice(0,12),cx:1,cz:2};
+ c.basicStreetModel(o,{prop(obj,mesh,x,z,tree){
+  assert(tree);
+  obj.skin={prop:true,visible:true,left:12,pool:{},rotation:mesh.quaternion};
+ }});
+ c.objs[1]=o;c.vobj=[];for(const i of o.ids)c.vobj[i]=1;
+ const chunk={ids:o.ids.slice(1)};
+ c.carryPanes(chunk);
+ assert.equal(o.skin.moving,chunk);
+ assert.equal(chunk.panes[0],o.skin);
+}
+console.log('OK: both street tree variants retain the moving model');
