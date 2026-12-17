@@ -96,4 +96,5 @@ D = {
 "Wieża zamkowa": "Castle keep",
 "Skrzydło zamku": "Castle wing",
 "Krużganek": "Cloister",
+"Wóz z zapasami": "Supply wagon",
 }
