@@ -9109,10 +9109,43 @@ function grField(){
   mesh.setMatrixAt(mesh.count,pose.matrix);mesh.setColorAt(mesh.count++,color.setHex(c));
  }
  const fires=[];
- const guns=[],riders=[];
+ const guns=[],riders=[],troops=Array.from({length:120},()=>({}));
+ function nearest(){
+  let best=null,dist=Infinity;
+  for(const u of troops)if(u.active&&!u.down){
+   const d=Math.hypot(u.x-P.x,u.z-P.z);
+   if(d<dist){dist=d;best=[u.x,1,u.z];}
+  }
+  return best;
+ }
+ function clearance(x,z){
+  let y=2.4;
+  query(x,z,9,i=>{
+   if(!alive[i])return;
+   const d=Math.max(Math.abs(vx[i]-x),Math.abs(vz[i]-z));
+   if(d<9)y=Math.max(y,(vy[i]+3.45)*Math.min(1,(9-d)/2.8));
+  });
+  return y;
+ }
+ function strikeUnits(riding){
+  const reach=mode==='tornado'?P.scale*1.25+1:P.scale*.8+.72;
+  const dx=Math.sin(P.dir),dz=Math.cos(P.dir);
+  let count=0;
+  for(const u of troops){
+   if(!u.active||u.down||scatterT>0)continue;
+   const x=u.x-P.x,z=u.z-P.z,d=x*dx+z*dz;
+   if(riding?!(P.dash>0&&d>0&&d<12&&Math.abs(z*dx-x*dz)<1+d*.21):
+      Math.hypot(x,z)>reach+(P.dash>0?.75:0))continue;
+   u.down=true;dr.kills++;count++;
+   if(count<=5)bossDebris(u.x,1,u.z,[u.red?0xba2735:0xeee7d6,0x899aa6,0x54351d],6,5);
+  }
+  if(count){score+=count*40;dustBurst(P.x,1,P.z,WOOD,6,2,true);}
+ }
  const dr={};
  function reset(){
   guns.length=riders.length=fires.length=0;
+  dr.kills=0;
+  for(const u of troops)u.down=u.active=false;
   Object.assign(dr,{state:'sleep',hp:3,t:0,x:0,z:-36,y:8,dir:0,fire:0,cd:0});
   for(const side of [-1,1])for(let i=0;i<4;i++)riders.push({side,z:side*(17+i*.92),x:side*(12+i*4),out:0});
  }
@@ -9124,6 +9157,7 @@ function grField(){
  }
  function update(dt){
   if(dt<=0)return;
+  strikeUnits(dr.state==='ride');
   const riding=dr.state==='ride',attack=P.dash>0||mode==='tornado';
   for(const r of riders){
    r.out=Math.max(0,r.out-dt);
@@ -9148,19 +9182,19 @@ function grField(){
   }
   if(dr.state==='sleep'){
    if(roundFree){dr.state='ride';$('act').textContent='Ogień';}
-   else if(mi===4){
+   else if(MISSIONS[mi]?.name==='Smok'){
     dr.state='aim';dr.t=2;timeLeft+=35;toast('Smok! Uniknij ognia i uderz po lądowaniu');
    }else return;
   }
   dr.t-=dt;
   if(dr.state==='aim'){
    dr.x+=((P.x>0?-16:16)-dr.x)*Math.min(1,dt*1.7);dr.z+=(-30-dr.z)*Math.min(1,dt*1.7);
-   dr.tx=P.x;dr.tz=P.z;dr.y=Math.min(9,dr.y+dt*6);
+   dr.tx=Math.max(-17,Math.min(17,P.x));dr.tz=Math.max(-12,Math.min(12,P.z));dr.y=Math.min(9,dr.y+dt*6);
    dr.dir=Math.atan2(dr.tx-dr.x,dr.tz-dr.z);
    if(dr.t<=0){dr.state='dive';dr.t=1.6;dr.sx=dr.x;dr.sz=dr.z;}
   }else if(dr.state==='dive'){
    const k=Math.min(1,1-dr.t/1.6);
-   dr.x=dr.sx+(dr.tx-dr.sx)*k;dr.z=dr.sz+(dr.tz-dr.sz)*k;dr.y=9-7.5*k;
+   dr.x=dr.sx+(dr.tx-dr.sx)*k;dr.z=dr.sz+(dr.tz-dr.sz)*k;dr.y=9-6.6*k;
    if(dr.t<=0){
     queueBoom(dr.x,.8,dr.z,4,8,0,true);
     if(Math.hypot(P.x-dr.x,P.z-dr.z)<4)bossHitPlayer('Smoczy ogień!');
@@ -9183,7 +9217,7 @@ function grField(){
     const dx=Math.sin(P.dir),dz=Math.cos(P.dir);
     query(P.x+dx*6,P.z+dz*6,6,i=>{
      const x=vx[i]-P.x,z=vz[i]-P.z,d=x*dx+z*dz;
-     if(d>0&&d<12&&Math.abs(z*dx-x*dz)<1+d*.21&&vy[i]<6)
+     if(d>0&&d<12&&Math.abs(z*dx-x*dz)<1+d*.21&&vy[i]<Math.max(6,dr.y+1))
       damageVoxel(i,2.4,dx*7,5,dz*7);
     });
    }
@@ -9255,12 +9289,13 @@ function grField(){
   }
   if(dr.fire>0)for(let j=0;j<26;j++){
    const k=(j/26+t*2)%1,w=.32+k;
-   block(Math.sin(j*13)*k*1.8,.72-k+Math.cos(j*7)*k,4+k*8,w,w,1.55,j%2?0xff6620:0xffdc40);
+   block(Math.sin(j*13)*k*1.8,.72-k*(dr.y-1.4)+Math.cos(j*7)*k,4+k*8,w,w,1.55,j%2?0xff6620:0xffdc40);
   }
  }
  function frame(){
   mesh.count=0;
   const still=reducedMotion.matches,t=still?0:playT;
+  for(const u of troops)u.active=false;
   const ranks=quality===0?2:quality===1?3:4;
   for(let row=0;row<15;row++)for(let rank=0;rank<ranks;rank++){
    const k=t*1.6+row*2.7,phase=(t+row*.74)%8;
@@ -9269,9 +9304,10 @@ function grField(){
     const red=side<0,cloth=red?0xba2735:0xeee7d6,iron=0x323441;
     const retreat=!still&&rank===0&&phase>5&&((row%2===0)===red);
     const x=line+side*(gap+rank*2.2+.22*Math.sin(row+rank*3)+(retreat?1.9*Math.sin((phase-5)*Math.PI/3):0));
-    const z=16-row*2.35+Math.sin(k+rank)*.35,dx=x-P.x,dz=z-P.z,dist=Math.hypot(dx,dz);
-    const push=Math.max(0,2.4+P.scale-dist)/Math.max(.15,dist);
-    const X=x+dx*push,Z=z+dz*push;
+    const u=troops[row*8+rank*2+(red?0:1)];
+    if(u.down)continue;
+    const X=x,Z=16-row*2.35+Math.sin(k+rank)*.35;
+    u.active=true;u.x=X;u.z=Z;u.red=red;
     const beat=still?0:Math.sin(7*t+row+rank*4),step=beat*(gap>1?.28:.12);
     const y=.09*Math.abs(beat),strike=rank===0&&gap<1&&!retreat;
     for(const dir of [-1,1])piece(X+step*dir,.38,Z+.17*dir,.29,.72,.26,iron,step*dir);
@@ -9307,12 +9343,17 @@ function grField(){
   }
   mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true;
  }
- return {fires,frame,reset,update,dr,guns};
+ function tick(dt){
+  update(dt);
+  if(dr.state!=='sleep')dr.y=Math.max(dr.y,clearance(dr.x,dr.z));
+ }
+ return {fires,frame,reset,update:tick,dr,guns,nearest,clearance};
 }
 function buildGrunwald(){
  grBattle??=grField();grBattle.reset();
  function hall(x,z,tower,burn){
   const o=obj(tower?'Baszta':'Chata',tower?4:2,6,.35);
+  o.siege=true;o.toppleAt=tower?.68:.58;
   const h=tower?22:8,w=12;
   for(let i=0;i<w;i++)for(let j=0;j<h;j++)for(let k=0;k<w;k++){
    if(i&&k&&i<w-1&&k<w-1)continue;
@@ -9344,6 +9385,7 @@ function buildGrunwald(){
  // Kurtyny muru spinają baszty. Każdy odcinek zawala się niezależnie.
  for(const x of [-30,-18,-6,12,24]){
   const gate=x===-6,o=obj(gate?'Brama zamku':'Mur zamku',3,4,.38);
+  o.siege=true;o.toppleAt=.66;
   for(let i=0;i<(gate?24:12);i++)for(let j=0;j<14;j++)for(let k=0;k<2;k++){
    if(j>11&&i%4>1)continue;
    const door=gate&&i>=7&&i<=16&&j<10;
@@ -12850,8 +12892,14 @@ const MAPS={
   {name:'Płot',need:3,lvl:1,t:'Rozbij 3 płoty',xp:200},
   {name:'Chata',need:2,lvl:2,t:'Zburz 2 chaty'},
   {name:'Namiot',need:4,lvl:1,t:'Rozwal 4 namioty w obozach'},
-  {name:'Smok',need:3,lvl:1,t:'Uderz smoka po lądowaniu'},
-  {name:'Baszta',need:1,lvl:1,t:'Smok · ziej ogniem w basztę na północy'}
+  {name:'Piechota',need:15,lvl:1,t:'Rozbij 15 żołnierzy na polu bitwy'},
+  {name:'Katapulta',need:2,lvl:1,t:'Ucisz obie katapulty'},
+  {name:'Mur zamku',need:1,lvl:3,t:'Zrób wyłom w murze zamku'},
+  {name:'Brama zamku',need:1,lvl:3,t:'Wyważ bramę między basztami'},
+  {name:'Smok',need:3,lvl:1,t:'Uderz smoka po lądowaniu na polu bitwy'},
+  {name:'Baszta',need:1,lvl:1,t:'Smok · spal pierwszą basztę'},
+  {name:'Mur zamku',need:3,lvl:1,t:'Smok · zburz łącznie 3 odcinki muru'},
+  {name:'Baszta',need:4,lvl:1,t:'Smok · obal łącznie 4 baszty'}
  ]},
  zakopane:{name:'Zakopane',m:()=>MISSIONS_ZAK,need:null,story:'Rozdział 1. Dzik wyrusza na poszukiwanie Napoju Mocy. Najpierw Zakopane: Krupówki, Gubałówka i na koniec Wielka Krokiew.'},
  morze:{name:'Kołobrzeg',m:()=>MISSIONS_SEA,need:['zakopane',2],story:'Rozdział 2. Wakacje w Kołobrzegu nad Bałtykiem: parawany, molo, statek Pirat i wielka latarnia morska na finał.'},
@@ -12877,6 +12925,7 @@ const MAPS={
 let MISSIONS=MISSIONS_TOWN;
 let mi=0,mDone=0;const tgtV=new THREE.Vector3();
 function missionProg(m){
+ if(mapId==='grunwald'&&m.name==='Piechota')return Math.min(m.need,grBattle.dr.kills);
  if(mapId==='grunwald'&&m.name==='Smok')return 3-grBattle.dr.hp;
  if(m.liberty)return libertyNY?.liberty.falling?1:0;
  if(m.name==='Robot')return tokyoBoss?.robot.cut||0;
@@ -12932,6 +12981,7 @@ function updMissions(){
 function missionTarget(){
  if(coach.on&&coach.step===1){const o=coach.starters.find(o=>!o.exploded);if(o){let x=0,z=0;for(const i of o.ids){x+=vx[i];z+=vz[i];}return[x/o.ids.length,1,z/o.ids.length];}}
  if(mi>=MISSIONS.length)return null;const m=MISSIONS[mi];let best=null,bd=1e9;
+ if(mapId==='grunwald'&&m.name==='Piechota')return grBattle.nearest();
  if(mapId==='grunwald'&&m.name==='Smok')return [grBattle.dr.x,grBattle.dr.y,grBattle.dr.z];
  if(mapId==='nevada'&&m.name==='UFO-matka')return [nev.mother?.x??0,3,nev.mother?.z??-36];
  if(m.portal)return [pompPortal.position.x,1,pompPortal.position.z];
@@ -13229,6 +13279,22 @@ function updCracks(dt){for(let n=cracking.length-1;n>=0;n--){const c=cracking[n]
  if(c.t>=CRACK_T){cracking.splice(n,1);c.o.cracking=false;c.o.crackDone=true;dirtyObjs.add(c.o.id);}}}
 function topple(o,comp,cx,cy,cz,sx,sz,ground,noSplit){
  if(comp.length>150&&!o.crackDone&&state==='play'){if(!o.cracking)startCrack(o,comp);return;}
+ if(o.siege&&comp.length>90){
+  // Rozdziel dach i ściany na fragmenty przed upadkiem.
+  const groups=new Map();
+  for(const i of comp){
+   const key=(vx[i]>=cx?1:0)+(vz[i]>=cz?2:0)+(vy[i]>=cy?4:0);
+   if(!groups.has(key))groups.set(key,[]);
+   groups.get(key).push(i);
+  }
+  for(const [key,ids] of groups){
+   const x=key&1?1:-1,z=key&2?1:-1;
+   makeChunk(o,ids,'wait',{wait:.06*(key%4)+(key>=4?.25:0),crumbly:true,
+    vel:new THREE.Vector3(x*1.5,.4,z*1.5),w:new THREE.Vector3(z*.64,.22,-x*.64)});
+  }
+  if(!o.collapsed){o.collapsed=true;collapseEffects(o,cx,cz);creak(comp.length>400);hitStop=.045;}
+  dustBurst(cx,1,cz,BRICK,18,4,true);thump();return;
+ }
  if(o.split&&!noSplit){toppleSplit(o,comp,cx,cy,cz);return;}
  let dx=cx-sx,dz=cz-sz,l=Math.hypot(dx,dz);
  if(l<0.15){dx=o.hx;dz=o.hz;l=Math.hypot(dx,dz)||1;}
@@ -17773,7 +17839,7 @@ function renderMaps(){
 }
 function pickMap(id){mapId=id;renderMaps();}
 function roundStars(){
- if(mapId==='grunwald')return +(mDone>=2)+(mDone>=4)+(mDone>=6);
+ if(mapId==='grunwald')return +(mDone>=4)+(mDone>=8)+(mDone>=12);
  if(mapId==='rejs')return +(mDone>=4)+(mDone>=8)+(mDone===linerJobs.length);
  if(['egipt','francja','japonia','chiny','nowyjork','nevada'].includes(mapId)){
   if(!MISSIONS.length)return 0;

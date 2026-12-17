@@ -27,11 +27,20 @@ assert(c.NV<150000);
 console.log(c.NV,c.objs.length,mesh.count);
 const noop=()=>{},button={};
 let hits=0,shots=0;
-Object.assign(c,{scatterT:0,mi:4,timeLeft:0,score:0,roundFree:false,toast:noop,popup:noop,
+Object.assign(c,{scatterT:0,mi:8,MISSIONS:Array(9).fill({name:'Smok'}),timeLeft:0,score:0,roundFree:false,toast:noop,popup:noop,
  $:()=>button,bossHitPlayer:noop,bossDebris:noop,thump:noop,dustBurst:noop,
  queueBoom(){shots++},query(x,z,r,cb){for(let i=0;i<c.NV;i++)cb(i)},
  damageVoxel(i){if(c.objs[c.vobj[i]].name==='Baszta')hits++}});
 const b=c.battle;
+c.mode='dzik';c.mi=0;c.MISSIONS[0]={name:'Siano'};
+const target=b.nearest();
+Object.assign(c.P,{x:target[0],z:target[2],dash:0,dir:0});
+step(.01);assert(b.dr.kills>0);
+assert.equal(b.dr.state,'sleep');
+const broken=b.dr.kills;
+step(.01);assert.equal(b.dr.kills,broken);
+assert(b.clearance(9,-39)>14);
+c.mi=8;
 function step(dt){
  b.update(dt);c.playT+=dt;b.frame();
  assert(mesh.count<=mesh.instanceMatrix.count);
@@ -46,5 +55,6 @@ for(const mode of ['dzik','tornado']){
  c.P.dir=0;hits=0;step(.2);assert.equal(hits,0);
 }
 c.roundFree=true;c.buildGrunwald();step(.1);assert.equal(b.dr.state,'ride');
+Object.assign(c.P,{x:9,z:-39});step(.1);assert(b.dr.y>14);
 assert.equal(b.guns.length,2);assert.equal(button.textContent,'Ogień');
 console.log('OK: both characters, dragon, siege, fire direction, restart, free play');
