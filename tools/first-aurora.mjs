@@ -26,7 +26,7 @@ function boot(extra={}){
 }
 boot({inviteCode:'ABC'});boot({location:{hash:'#join'}});
 assert.deepEqual(calls,['onlineMenu','mainMenu']);calls.length=0;
-const c=boot();assert.deepEqual(calls,['city3,tornado,false,true','skip']);
+const c=boot();assert.deepEqual(calls,['city3,tornado,false,true']);
 assert(html.includes('inAurora()?60:'));
 c.coachStart();c.updCoach(.1);assert.match(c.tip,/małe rzeczy/);
 c.P.level=2;c.updCoach(.1);assert.equal(c.tip,'');
@@ -41,5 +41,21 @@ assert.equal(returning.selChar,'dzik');assert.equal(returning.mode,'tornado');
 assert.equal(saved.get('rozwalka_nick'),'Kamil');
 boot();boot({location:{search:'?aurora'}});
 boot({inviteCode:'ROOM',location:{search:'?aurora'}});
-assert.deepEqual(calls,['city3,tornado,false,true','skip','mainMenu','city3,tornado,false,true','skip','onlineMenu']);
+assert.deepEqual(calls,['city3,tornado,false,true','mainMenu','city3,tornado,false,true','onlineMenu']);
 console.log('OK: new and returning players, one-time start, preview, invites, nickname and character');
+
+const title={style:{}},banner={},view={style:{}};
+const scene={flyover:{age:0,intro:true},window:{GAME_LANG:'pl'},document:{hidden:false},
+ reducedMotion:{matches:false},THREE:{MathUtils:{smoothstep:()=>0}},
+ $:id=>id==='arrivalTitle'?title:id==='arrivalMode'?banner:view,
+ finishFlyover(){scene.flyover=null}};
+runInNewContext(part('function drawFlyover(elapsed)', ' const u=THREE.MathUtils.smoothstep(f.age')+'}',scene);
+for(let i=1;i<=9;i++){
+ scene.drawFlyover(.5);
+ if(i>=4)assert.equal(title.textContent,String(Math.ceil(5-i*.5)));
+}
+scene.drawFlyover(.5);assert.equal(scene.flyover,null);
+scene.flyover={age:2.6,intro:false};scene.drawFlyover(.1);assert.equal(scene.flyover,null);
+scene.flyover={age:0,intro:true};scene.reducedMotion.matches=true;
+scene.drawFlyover(.1);assert.equal(scene.flyover,null);
+console.log('OK: 5s intro, countdown, normal flyover and reduced motion');
