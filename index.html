@@ -3948,21 +3948,72 @@ function metroWreck(M,pdx,pdz){M.g.visible=false;const pl=Math.hypot(pdx,pdz)||1
 const boss={on:false,won:false,tank:null,helis:[],shells:[],kills:0,hitT:0};
 function bossTankMesh(){const g=new THREE.Group();scene.add(g);g.visible=false;const C=0x4a5a32,D=0x343f24,K=0x1e1e1e;
  box3(3.2,0.9,4.6,C,0,0.75,0,g);box3(3.4,0.7,4.8,K,0,0.35,0,g);for(const x of[-1.45,1.45])for(let z=-1.8;z<=1.81;z+=0.9)box3(0.5,0.5,0.5,0x3a3a3a,x,0.35,z,g);
+ // Stałe detale są połączone w jedną geometrię. Boczne panele odpadają osobno.
+ g.add(cityModel('boss:body',(p)=>{
+  for(const side of [-1,1]){
+   for(let j=-5;j<=5;j++){
+    p(1.69*side,.35,j*.42,.16,.63,.36,0x444849);
+    p(1.79*side,.36,j*.42,.06,.24,.21,0x85826b);
+   }
+   p(side*1.14,.91,2.32,.42,.24,.14,0xffdd94);
+   p(side*1.14,.89,-2.32,.39,.2,.13,0xc43e2d);
+   for(let j=0;j<5;j++)p(side*.78,1.24,-2+j*.15,.74,.07,.07,K);
+  }
+  p(0,.64,2.39,1.2,.19,.09,0xb42d38);
+  p(0,.83,2.39,1.2,.19,.09,0xf5ebce);
+ }));
+ const panels=[-1,1].map(side=>{
+  const panel=cityModel('boss:panel',p=>{
+   for(let j=-2;j<=2;j++){
+    p(0,1,j*.9,.38,.69,.86,j%2?0x748552:0x586840);
+    p(0,1.37,j*.9,.42,.08,.8,0x93a06c);
+   }
+  });
+  panel.position.x=side*1.63;g.add(panel);return panel;
+ });
  const tur=new THREE.Group();tur.position.y=1.2;g.add(tur);box3(2,0.7,2.2,D,0,0.35,0,tur);const barrel=box3(0.3,0.3,2.8,0x2a2a22,0,0.45,1.9,tur);box3(0.5,0.3,0.6,C,0.5,0.85,-0.4,tur);
  for(const[x,z]of[[-0.9,-1.4],[0.7,1.2],[-0.4,0.6]])box3(0.8,0.06,0.9,0x2e3a1e,x,1.21,z,g);
- return{g,tur,barrel,x:0,z:0,dir:0,hp:3,stun:0,fireT:3,dead:false,kx:0,kz:0};}
+ tur.add(cityModel('boss:top',p=>{
+  p(0,.76,0,1.64,.18,1.68,0x657747);
+  p(-.39,.94,.18,.61,.22,.52,0x293535);
+  p(-.39,.95,.45,.47,.12,.04,0x85cde1);
+  for(const side of [-1,1])p(side*1.02,.37,0,.24,.51,1.7,0x718356);
+ }));
+ return{g,tur,barrel,panels,x:0,z:0,dir:0,hp:3,stun:0,fireT:3,dead:false,kx:0,kz:0};}
 function bossHeliMesh(){const g=new THREE.Group();scene.add(g);g.visible=false;const B=0x2f4f9e,W=0xf2f2f2;
  box3(1.6,1.4,3,B,0,0,0,g);box3(1.62,0.3,3.02,W,0,-0.25,0,g);box3(1.4,0.8,0.9,0x9fd3ef,0,0.15,1.3,g);box3(0.4,0.4,3,B,0,0.25,-2.8,g);box3(0.1,1,0.7,W,0.25,0.6,-4.1,g);
  for(const x of[-0.7,0.7])box3(0.12,0.12,2.6,0x2a2a2e,x,-1.05,0,g);
+ g.add(cityModel('boss:rescue',p=>{
+  p(0,-.55,1.33,1.25,.39,.87,B);
+  p(0,.17,1.77,.1,.84,.09,0x223447);
+  p(0,.66,.17,1.36,.26,2.43,W);
+  p(0,.37,-2,.72,.69,1.36,B);
+  p(0,.24,-4.05,1.65,.12,.6,W);
+  p(.25,1.11,-4.1,.14,.21,.69,0xd13641);
+  for(const side of [-1,1]){
+   for(const z of [-.84,-.02,.8]){
+    p(side*.81,.18,z,.08,.57,.72,0x192f4a);
+    p(side*.86,.23,z,.04,.41,.59,0x65b3d8);
+    p(side*.89,.36,z,.02,.08,.56,0xc4ecfe);
+   }
+   for(const z of [-.85,.85])p(side*.7,-.85,z,.11,.5,.13,0x343b47);
+   p(side*.7,-.99,1.39,.13,.2,.27,0x343b47);
+   p(side*.48,-.5,1.79,.24,.16,.08,0xffefbb);
+  }
+ }));
+ const tail=cityModel('boss:tail',p=>{
+  p(0,0,0,.1,1.48,.13,0x202431);p(0,0,0,.1,.13,1.48,0x202431);
+ });
+ tail.position.set(.39,.65,-4.1);g.add(tail);
  const rot=new THREE.Group();rot.position.y=0.9;g.add(rot);box3(7,0.08,0.35,0x1e1e1e,0,0,0,rot);box3(0.35,0.08,7,0x1e1e1e,0,0,0,rot);
  const red=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.2,0.3),new THREE.MeshBasicMaterial({color:0xff2020}));red.position.set(-0.4,0.8,0.6);g.add(red);
  const blue=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.2,0.3),new THREE.MeshBasicMaterial({color:0x2050ff}));blue.position.set(0.4,0.8,0.6);g.add(blue);
- return{g,rot,red,blue,x:0,z:0,y:12,a:0,dive:0,diveT:5,dead:false,fall:0,vy:0};}
+ return{g,rot,tail,red,blue,x:0,z:0,y:12,a:0,dive:0,diveT:5,dead:false,fall:0,vy:0};}
 const shellMat=new THREE.MeshBasicMaterial({color:0xff3a2a,transparent:true,opacity:0.6,depthWrite:false});
-function bossReset(){boss.on=false;boss.won=false;boss.kills=0;boss.hitT=0;if(boss.tank)boss.tank.g.visible=false;for(const h of boss.helis)h.g.visible=false;
+function bossReset(){boss.on=false;boss.won=false;boss.kills=0;boss.hitT=0;if(boss.tank)boss.tank.g.visible=false;for(const h of boss.helis){h.g.visible=false;if(h.mark)h.mark.visible=false;h.mark=null;}
  for(const sh of boss.shells){scene.remove(sh.mark);scene.remove(sh.ball);}boss.shells.length=0;}
 function bossStart(){if(!boss.tank){boss.tank=bossTankMesh();boss.helis=[bossHeliMesh(),bossHeliMesh()];}
- const T=boss.tank,a=Math.random()*6.283;Object.assign(T,{x:Math.max(-40,Math.min(40,P.x+Math.cos(a)*30)),z:Math.max(-40,Math.min(40,P.z+Math.sin(a)*30)),hp:3,stun:0,fireT:4,dead:false,kx:0,kz:0});T.g.visible=true;
+ const T=boss.tank,a=Math.random()*6.283;Object.assign(T,{x:Math.max(-40,Math.min(40,P.x+Math.cos(a)*30)),z:Math.max(-40,Math.min(40,P.z+Math.sin(a)*30)),hp:3,stun:0,fireT:4,dead:false,kx:0,kz:0});T.g.visible=true;T.dir=0;T.g.rotation.set(0,0,0);for(const panel of T.panels)panel.visible=true;
  boss.helis.forEach((h,n)=>{Object.assign(h,{a:n*Math.PI,y:16,dive:0,diveT:6+n*3.5,dead:false,fall:0,vy:0});h.x=P.x+Math.cos(h.a)*40;h.z=P.z+Math.sin(h.a)*40;h.g.visible=true;h.g.rotation.set(0,0,0);});
  boss.on=true;boss.kills=0;destroyedBy['Boss']=0;timeLeft+=30;sirenSound();shake=Math.max(shake,0.8);
  toast('BOSS! Czołg i 2 śmigłowce · +30 s');popup('CZOŁG: 3 SZARŻE!',P.x,4,P.z,'red');}
@@ -3978,7 +4029,7 @@ function updBoss(dt){if(mapId!=='warszawa'||state!=='play')return;
  const T=boss.tank;if(!T.dead){T.g.scale.setScalar(sc);const dx=P.x-T.x,dz=P.z-T.z,d=Math.hypot(dx,dz)||1;
   if(T.stun>0){T.stun-=dt;T.x+=T.kx*dt;T.z+=T.kz*dt;T.kx*=Math.exp(-dt*3);T.kz*=Math.exp(-dt*3);T.g.rotation.z=Math.sin(clock*20)*0.06*T.stun;}
   else{let a=Math.atan2(dx,dz)-T.dir;while(a>Math.PI)a-=6.283;while(a<-Math.PI)a+=6.283;T.dir+=a*Math.min(1,dt*1.2);const v=d>9?4+P.level*0.3:1.2;T.x+=Math.sin(T.dir)*v*dt;T.z+=Math.cos(T.dir)*v*dt;T.g.rotation.z=0;
-   T.fireT-=dt;if(T.fireT<=0&&d<40){T.fireT=3.2;const tx=P.x+Math.sin(P.dir)*P.spd*0.8,tz=P.z+Math.cos(P.dir)*P.spd*0.8;
+   T.fireT-=dt;if(T.fireT<=0&&d<40){T.fireT=3.2-(3-T.hp)*.45;const tx=P.x+Math.sin(P.dir)*P.spd*0.8,tz=P.z+Math.cos(P.dir)*P.spd*0.8;
     const mark=new THREE.Mesh(new THREE.RingGeometry(1.4*sc,2*sc,24),shellMat);mark.rotation.x=-Math.PI/2;mark.position.set(tx,0.08,tz);scene.add(mark);
     const ball=new THREE.Mesh(new THREE.SphereGeometry(0.3*sc,8,6),new THREE.MeshBasicMaterial({color:0x2a2a22}));scene.add(ball);
     boss.shells.push({x0:T.x,z0:T.z,x:tx,z:tz,t:0,T:1.3,mark,ball});noise(0.25,140,0.5,'lowpass');thump();shake=Math.max(shake,0.35);}}
@@ -3988,9 +4039,10 @@ function updBoss(dt){if(mapId!=='warszawa'||state!=='play')return;
   if(d<R&&boss.hitT<=0&&scatterT<=0){
    if(P.dash>0||mode==='tornado'){T.hp--;boss.hitT=0.9;T.stun=1.6;T.kx=-dx/d*12;T.kz=-dz/d*12;P.spd*=0.4;invulnT=Math.max(invulnT,0.8);
     bossDebris(T.x,1.2*sc,T.z,[0x4a5a32,0x343f24,0x1e1e1e],24,8);thump();haptic(160);shake=Math.max(shake,1);
+    if(T.hp>0)T.panels[2-T.hp].visible=false;
     if(T.hp<=0){T.dead=true;T.g.visible=false;queueBoom(T.x,1,T.z,5,13,0.05,true);bossDebris(T.x,1,T.z,[0x4a5a32,0x343f24,0x1e1e1e,0x2a2a22],140,14);bossKill('CZOŁG',T.x,T.z);}
     else popup('CZOŁG '+(3-T.hp)+'/3!',T.x,3.5,T.z,'gold');}
-   else{P.x-=dx/d*1.5;P.z-=dz/d*1.5;P.spd*=0.2;bossHitPlayer('Czołg cię rozjechał! Użyj szarży');}}}
+   else{separateDino(T,R+.6);T.stun=.55;T.kx=T.kz=0;bossHitPlayer('Czołg cię rozjechał! Użyj szarży');}}}
  // pociski
  for(let n=boss.shells.length-1;n>=0;n--){const sh=boss.shells[n];sh.t+=dt;const k=Math.min(1,sh.t/sh.T);
   sh.ball.position.set(sh.x0+(sh.x-sh.x0)*k,2+Math.sin(k*Math.PI)*9,sh.z0+(sh.z-sh.z0)*k);sh.mark.material.opacity=0.35+0.4*Math.abs(Math.sin(clock*12));
@@ -3998,16 +4050,27 @@ function updBoss(dt){if(mapId!=='warszawa'||state!=='play')return;
    scene.remove(sh.mark);scene.remove(sh.ball);sh.mark.geometry.dispose();sh.ball.geometry.dispose();boss.shells.splice(n,1);}}
  // śmigłowce
  const blink=Math.sin(clock*18)>0;
- for(const h of boss.helis){if(!h.g.visible)continue;h.g.scale.setScalar(sc);h.rot.rotation.y+=dt*28;h.red.visible=blink;h.blue.visible=!blink;
+ for(const h of boss.helis){if(!h.g.visible)continue;h.g.scale.setScalar(sc);h.rot.rotation.y+=dt*28;h.tail.rotation.x+=dt*34;h.red.visible=blink;h.blue.visible=!blink;
   if(h.dead){h.vy-=20*dt;h.y+=h.vy*dt;h.g.rotation.y+=dt*9;h.g.rotation.z=0.5;h.g.position.set(h.x,h.y,h.z);
    if(h.y<0.8){h.g.visible=false;queueBoom(h.x,0.8,h.z,4.5,12,0,true);bossDebris(h.x,0.8,h.z,[0x2f4f9e,0xf2f2f2,0x9fd3ef,0x1e1e1e],90,12);}continue;}
   h.a+=dt*0.45;h.diveT-=dt;let tx=P.x+Math.cos(h.a)*16,tz=P.z+Math.sin(h.a)*16,ty=11+3*Math.sin(clock+h.a);
-  if(h.diveT<=0&&h.dive<=0){h.dive=3.2;h.diveT=7+Math.random()*3;toast('Śmigłowiec nurkuje! Szarża!');}
-  if(h.dive>0){h.dive-=dt;tx=P.x;tz=P.z;ty=h.dive>0.8?1.6*sc:8;}
+  // Jak u pterozaura cel zostaje na ziemi, więc można zejść z drogi i zawrócić.
+  if(h.diveT<=0&&h.dive<=0){
+   h.dive=3.8;h.diveT=8+Math.random()*2;h.mx=P.x;h.mz=P.z;
+   h.mark=dnDecal();h.mark.position.set(h.mx,.09,h.mz);h.mark.scale.setScalar(R+.6);
+   toast('Śmigłowiec nurkuje! Szarża!');
+  }
+  if(h.dive>0){
+   h.dive=Math.max(0,h.dive-dt);tx=h.mx;tz=h.mz;
+   ty=h.dive>2.8?Math.max(10,5*sc):h.dive>.55?1.55*sc:Math.max(11,5*sc);
+   dnRingMat.opacity=.48+.22*Math.sin(clock*12);
+   if(h.dive<=.55&&h.mark){h.mark.visible=false;h.mark=null;}
+  }
   const sp=h.dive>0?5:2.5;h.x+=(tx-h.x)*Math.min(1,dt*sp*0.4);h.z+=(tz-h.z)*Math.min(1,dt*sp*0.4);h.y+=(ty-h.y)*Math.min(1,dt*1.8);
-  h.g.position.set(h.x,h.y,h.z);h.g.rotation.y=Math.atan2(P.x-h.x,P.z-h.z);h.g.rotation.x=h.dive>0?0.25:0.08;
+  h.g.position.set(h.x,h.y,h.z);h.g.rotation.y=Math.atan2(P.x-h.x,P.z-h.z);h.g.rotation.x=h.dive>1.3?.25:.08;h.g.rotation.z=h.dive>0?0:.19*Math.sin(h.a);
   const d=Math.hypot(P.x-h.x,P.z-h.z);
-  if(h.y<3.2*sc&&d<R+0.6&&boss.hitT<=0&&scatterT<=0){
+  if(h.dive>.55&&h.dive<=2.8&&h.y<3.2*sc&&d<R+0.6&&boss.hitT<=0&&scatterT<=0){
+   h.mark.visible=false;h.mark=null;
    if(P.dash>0||mode==='tornado'){h.dead=true;h.vy=4;boss.hitT=0.6;bossDebris(h.x,h.y,h.z,[0x2f4f9e,0xf2f2f2,0x9fd3ef],30,9);bossKill('ŚMIGŁOWIEC',h.x,h.z);}
    else{h.dive=0;bossHitPlayer('Śmigłowiec cię trącił! Szarżą go zestrzelisz');}}}
 }
@@ -9036,7 +9099,7 @@ function grField(){
  plane(86,5,0,27,0xc0a469,.026,'sand');
  plane(78,6,0,-24,0xa99273,.027,'stone');
  groundTarget=previous;
- const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshLambertMaterial(),960);
+ const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshLambertMaterial(),1440);
  mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
  mesh.setColorAt(0,new THREE.Color());mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
  mesh.count=0;grLand.add(mesh);
@@ -9049,15 +9112,15 @@ function grField(){
  function frame(){
   mesh.count=0;
   const still=reducedMotion.matches,t=still?0:playT;
-  const ranks=quality===0?2:3;
-  for(let row=0;row<8;row++)for(let rank=0;rank<ranks;rank++){
+  const ranks=quality===0?2:quality===1?3:4;
+  for(let row=0;row<15;row++)for(let rank=0;rank<ranks;rank++){
    const k=t*1.6+row*2.7,phase=(t+row*.74)%8;
    const line=3*Math.sin(k*.42),gap=.68+Math.max(0,3-phase)*3;
    for(const side of [-1,1]){
     const red=side<0,cloth=red?0xba2735:0xeee7d6,iron=0x323441;
     const retreat=!still&&rank===0&&phase>5&&((row%2===0)===red);
-    const x=line+side*(gap+rank*2.2+(retreat?1.9*Math.sin((phase-5)*Math.PI/3):0));
-    const z=16-row*4.2+Math.sin(k+rank)*.6,dx=x-P.x,dz=z-P.z,dist=Math.hypot(dx,dz);
+    const x=line+side*(gap+rank*2.2+.22*Math.sin(row+rank*3)+(retreat?1.9*Math.sin((phase-5)*Math.PI/3):0));
+    const z=16-row*2.35+Math.sin(k+rank)*.35,dx=x-P.x,dz=z-P.z,dist=Math.hypot(dx,dz);
     const push=Math.max(0,2.4+P.scale-dist)/Math.max(.15,dist);
     const X=x+dx*push,Z=z+dz*push;
     const beat=still?0:Math.sin(7*t+row+rank*4),step=beat*(gap>1?.28:.12);
@@ -9072,7 +9135,7 @@ function grField(){
     piece(shield,1+y,Z+.75,.14,.81,.06,red?0xffe6a2:iron);
     piece(shield,1.11+y,Z+.75,.27,.12,.07,red?0xffe6a2:iron);
     piece(X-side*.54,1.49+y,Z-.41,.12,1.25,.13,0xc7d4da,side*(strike?.87+.7*beat:.34));
-    if(rank===ranks-1&&row%3===0){
+    if(rank===ranks-1&&row%4===0){
      piece(X,2,Z,.1,4,.1,0x54351d);
      for(let j=0;j<5;j++)piece(X+side*(j+.5)*.37,3.54+.12*Math.sin(k+j),Z,.38,.94,.12,cloth);
      piece(X+side*.84,3.54,Z+.1,.18,.72,.08,red?0xffe6a2:iron);
