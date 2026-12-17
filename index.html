@@ -14540,9 +14540,10 @@ function updChase(dt){
   c.x+=Math.sin(c.dir)*c.spd*dt;c.z+=Math.cos(c.dir)*c.spd*dt;if(away){if(Math.max(Math.abs(c.x),Math.abs(c.z))>lim+6){c.on=false;c.g.visible=false;continue;}}else{c.x=Math.max(-lim,Math.min(lim,c.x));c.z=Math.max(-lim,Math.min(lim,c.z));}
   c.g.position.set(c.x,wading(c.x,c.z)?-0.25:0,c.z);c.g.rotation.y=c.dir;c.red.visible=reducedMotion.matches||(c===chasers[1]?!blink:blink);c.blue.visible=reducedMotion.matches||!c.red.visible;
   if(wading(c.x,c.z)&&c.spd>2&&Math.random()<dt*8){splashBudget+=4;splash(c.x,c.z,2,3);}
-  const R=0.9+0.75*P.scale;
+  const pull=mode==='tornado'&&P.dash>0&&canLift9(true);
+  const R=0.9+0.75*P.scale+(pull?1.5*P.scale:0);
   if(d<R&&scatterT<=0&&!(chaseBreak>0&&!(P.level>=5||P.dash>0))){
-   if(mode==='tornado'&&(P.level>=5||P.dash>0)&&canLift9(true)){
+   if(pull){
     // Pozostaje w swoim slocie pościgu do uderzenia, bez kolizji z graczem.
     c.pursuit9=true;c.mesh=c.g;c.spd=0;
     c.mesh.userData.col=(CHASE_LOOK[mapId]||CHASE_LOOK.miasto).body;
