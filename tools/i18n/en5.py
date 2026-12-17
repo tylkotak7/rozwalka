@@ -93,4 +93,7 @@ D = {
 "Smok · obal łącznie 4 baszty": "Dragon · topple 4 towers in total",
 "Piechota": "Infantry",
 "Smok i oblężenie zamku": "Dragon and castle siege",
+"Wieża zamkowa": "Castle keep",
+"Skrzydło zamku": "Castle wing",
+"Krużganek": "Cloister",
 }
