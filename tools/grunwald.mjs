@@ -49,6 +49,12 @@ assert.equal(b.dr.state,'sleep');
 const broken=b.dr.kills;
 step(.01);assert.equal(b.dr.kills,broken);
 assert(b.clearance(9,-39)>14);
+const fallen=b.troops.find(u=>u.down);
+c.P.x=44;c.P.z=42;fallen.delay=0;step(.1);
+assert(fallen.march&&!fallen.down);
+assert(b.camps.some(camp=>camp.red===fallen.red&&Math.hypot(fallen.x-camp.x,fallen.z-camp.z)<1));
+for(const camp of b.camps)if(camp.red===fallen.red)camp.o.done=true;
+fallen.down=true;fallen.delay=0;step(.1);assert(fallen.down);
 c.mi=8;
 function step(dt){
  b.update(dt);c.playT+=dt;b.frame();
@@ -62,8 +68,12 @@ for(const mode of ['dzik','tornado']){
  assert.equal(b.dr.state,'ride');assert.equal(b.dr.hp,0);assert(shots>3);
  Object.assign(c.P,{x:9,z:-31,dash:1});hits=0;step(.2);assert(hits>0);
  c.P.dir=0;hits=0;step(.2);assert.equal(hits,0);
+ assert(b.burns.length>0&&b.burns.length<=16);
+ c.P.dash=0;step(.5);assert(hits>0);
+ for(let j=0;j<13;j++)step(.5);
+ assert.equal(b.burns.length,0);
 }
-c.roundFree=true;c.buildGrunwald();step(.1);assert.equal(b.dr.state,'ride');
+c.roundFree=true;c.buildGrunwald();assert.equal(b.camps.length,12);assert.equal(b.burns.length,0);step(.1);assert.equal(b.dr.state,'ride');
 Object.assign(c.P,{x:9,z:-39});step(.1);assert(b.dr.y>14);
 assert.equal(b.guns.length,2);assert.equal(button.textContent,'Ogień');
 console.log('OK: both characters, dragon, siege, fire direction, restart, free play');
