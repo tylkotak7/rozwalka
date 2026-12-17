@@ -24,12 +24,21 @@ for(const quality of [0,1,2,3])for(let n=0;n<80;n++){
 }
 assert.equal(c.battle.fires.length,5);
 assert(c.NV<150000);
+const palace=c.objs.filter(o=>['Wieża zamkowa','Skrzydło zamku','Krużganek'].includes(o.name));
+assert.equal(palace.length,7);
+const blocks=new Set();
+for(const o of palace)for(const i of o.ids){
+ const key=[c.vx[i],c.vy[i],c.vz[i]].join();
+ assert(!blocks.has(key));blocks.add(key);
+ assert(Math.abs(c.vz[i])<60);
+}
+assert(c.battle.guns.length===2);
 console.log(c.NV,c.objs.length,mesh.count);
 const noop=()=>{},button={};
 let hits=0,shots=0;
 Object.assign(c,{scatterT:0,mi:8,MISSIONS:Array(9).fill({name:'Smok'}),timeLeft:0,score:0,roundFree:false,toast:noop,popup:noop,
  $:()=>button,bossHitPlayer:noop,bossDebris:noop,thump:noop,dustBurst:noop,
- queueBoom(){shots++},query(x,z,r,cb){for(let i=0;i<c.NV;i++)cb(i)},
+ queueBoom(){shots++},query(x,z,r,cb){for(let i=0;i<c.NV;i++)if(Math.abs(c.vx[i]-x)<=r+1&&Math.abs(c.vz[i]-z)<=r+1)cb(i)},
  damageVoxel(i){if(c.objs[c.vobj[i]].name==='Baszta')hits++}});
 const b=c.battle;
 c.mode='dzik';c.mi=0;c.MISSIONS[0]={name:'Siano'};
