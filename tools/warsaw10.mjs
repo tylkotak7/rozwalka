@@ -20,7 +20,7 @@ runInNewContext([part('const PLASTER=0,','\n'),part('const paint=(color,material
  part('const CITY_TILE=', '\n'),part('function cityModel(','// ===== Styl 3.0'),
  part('function fitSkins()','STYLE3_KITS.city3='),
  part('const palaceTiers10=', 'STYLE3_KITS.warszawa=')+'STYLE3_KITS.warszawa=cityKit({object:wawStreet});',
- part('function tipWarsaw10(', 'function topple(o,'),part('function makeChunk(o,','// Efekt domina:'),
+ part('function tipWarsaw10(', 'function topple(o,'),part('function buildingFall(','// Efekt domina:'),
  'palacKultury(0,-30);wiezowiecWaw(22,-44,60,"Wieżowiec");wiezowiecWaw(32,-40,48,"Wieżowiec");wiezowiecWaw(-36,-44,40,"Wieżowiec");',
  part('for(const o of objs){let x=0,z=0,yy=0','\n'),'fitSkins();'].join('\n'),c);
 const occupied=new Set(),contacts=[];
@@ -28,7 +28,7 @@ Object.assign(c,{gravMul:1,occ:new Map(),occKey:noop,rebound8:()=>false,dustBurs
  M:new THREE.Matrix4(),ONE:new THREE.Vector3(1,1,1),vT:new THREE.Vector3(),qT:new THREE.Quaternion(),statDirty:false,
  crumble(body,n){
   assert(body.wy.some(y=>y<.19));assert(body.age<9);
-  if(body.band)assert.equal(body.mode,'free');
+  assert.equal(body.mode,'settle');
   contacts.push(body.band);c.chunks.splice(n,1);
  }});
 
@@ -48,14 +48,14 @@ for(const [i,o] of c.objs.entries()){
  if(i){
   const ids=o.ids.filter(j=>!o.skins.some(s=>s.ids[0]===j));
   c.chunks.length=0;
-  c.tipWarsaw10(o,ids,new THREE.Vector3(o.cx,0,o.z1),new THREE.Vector3(1,0,0),o.cy);
-  assert.equal(c.chunks.length,Math.ceil(o.facade.floors/3));
+  assert(c.buildingFall(o,ids,o.cx,o.z1));
+  assert.equal(c.chunks.length,Math.ceil((Math.max(...ids.map(j=>c.vy[j]))+.25)/6));
   assert.equal(new Set(c.chunks.flatMap(b=>b.ids)).size,ids.length);
   for(const s of o.skins)assert(c.chunks.includes(s.moving)&&s.moving.panes.includes(s));
   contacts.length=0;
   for(let f=0;f<360&&c.chunks.length;f++)c.updChunks(1/30);
   assert.equal(c.chunks.length,0);
-  assert.equal(new Set(contacts).size,Math.ceil(o.facade.floors/3));
+  assert.equal(new Set(contacts).size,Math.ceil((Math.max(...ids.map(j=>c.vy[j]))+.25)/6));
   for(const s of o.skins)assert(s.pool.instanceMatrix.array.every(Number.isFinite));
  }
 }
