@@ -14362,26 +14362,66 @@ function buildingFall(o,ids,sx,sz){
  let radius=S;
  for(const i of ids)radius=Math.max(radius,Math.abs((vz[i]-z)*axis.x-(vx[i]-x)*axis.z));
  const lean=Math.min(1,Math.max(0,offset-S*.25)/radius*1.65);
- // Cięcie na poziomie stropów, maksymalnie osiem ruchomych sekcji.
- const roof=o.facade?.roofStart;
- const step=3*Math.max(hi-lo>15?2:1,Math.ceil((hi-lo+S)/24));
- const groups=new Map();
+ // Typ zniszczenia wynika z układu podpór i proporcji bryły.
+ const roof=o.facade?.roofStart,height=hi-lo+S;
+ const diagonal=Math.min(Math.abs(dx),Math.abs(dz))>.42*Math.max(Math.abs(dx),Math.abs(dz));
+ const corner=!roof&&lean>.24&&diagonal;
+ const fold=!roof&&!corner&&lean>.28;
+ const detached=sx==null;
+ const slender=Math.min(1,height/(radius*6));
+ const step=3*Math.max(height>15?2:1,Math.ceil(height/(corner?18:24)));
+ const groups=new Map(),wedge=[];
  for(const i of ids){
-  const key=roof?Number(vy[i]>=roof):Math.floor((vy[i]-lo+.5*S)/step);
+  const y=vy[i]-lo;
+  // Ukośna szczelina zwęża się ku górze. Odrywa się tylko osłabiony narożnik.
+  if(corner&&y<height*.56&&((vz[i]-z)*axis.x-(vx[i]-x)*axis.z)>radius*(.29+.99*y/height)){
+   wedge.push(i);continue;
+  }
+  const key=roof?Number(vy[i]>=roof):Math.floor((y+.5*S)/step);
   if(!groups.has(key))groups.set(key,[]);
   groups.get(key).push(i);
  }
  const bands=[...groups.keys()].sort((a,b)=>a-b);
  const gravity=28*gravMul;
+ if(wedge.length){
+  // Dolna część kruszy się od razu, reszta odchyla się na zewnątrz.
+  const hinge=lo+height*.19;
+  for(const [j,part] of [wedge.filter(i=>vy[i]<hinge),wedge.filter(i=>vy[i]>=hinge)].entries()){
+   if(!part.length)continue;
+   const seamY=j?hinge:lo;
+   makeChunk(o,part,'settle',{axis,band:-1-j,delay:j*.06,angle:.78,duration:.64,
+    resistance:.16,gravity,crumbly:true,seamY,
+    origin:new THREE.Vector3(x-axis.z*radius*.5,seamY,z+axis.x*radius*.5)});
+  }
+ }
+ const joint=Math.max(1,Math.floor(bands.length*.48));
  for(const [band,key] of bands.entries()){
   const part=groups.get(key);
   let bottom=Infinity;
   for(const i of part)bottom=Math.min(bottom,vy[i]);
-  const delay=band*(.085+.035*lean);
-  const duration=Math.sqrt(2*Math.max(S,bottom)/gravity)+.52;
-  const angle=lean*(.09+.19*band/Math.max(1,bands.length-1));
-  makeChunk(o,part,'settle',{axis,band,delay,angle,duration,gravity,crumbly:true,
-   seamY:bottom,origin:new THREE.Vector3(x,lo,z)});
+  const u=band/Math.max(1,bands.length-1);
+  let delay=band*.055,resistance=.3,angle=0,pivotY=lo;
+  if(detached){
+   // Odcięty fragment spada bez oporu podpór i zachowuje kierunek uderzenia.
+   delay=band*.018;resistance=.045;
+   axis.set(o.hz||0,0,-(o.hx||0)).normalize();
+   angle=axis.lengthSq()?(.06+.12*u):0;
+  }else if(corner){
+   delay=.36+.32*u;resistance=.48;
+   angle=lean*(.09+.23*u);
+  }else if(fold){
+   // Powyżej uszkodzonego stropu górne piętra łamią się wokół wspólnej osi.
+   const upper=band>=joint;
+   delay=upper?.26+.18*u:band*.09;
+   resistance=upper?.68:.36;
+   pivotY=upper?lo+step*bands[joint]:lo;
+   angle=lean*(upper?.32+.36*slender:.08+.08*u);
+  }else{
+   angle=lean*(.09+.19*u);
+  }
+  const duration=fold&&band>=joint?1.32:Math.sqrt(2*Math.max(S,bottom)/gravity)+resistance;
+  makeChunk(o,part,'settle',{axis,band,delay,angle,duration,resistance,gravity,crumbly:true,
+   seamY:bottom,origin:new THREE.Vector3(x,pivotY,z)});
  }
  return true;
 }
@@ -14394,7 +14434,7 @@ function settleBand(c,dt){
   if(c.band===1)materialSound(BRICK);
  }
  // Opór resztek ścian maleje, aż piętro spada pod własnym ciężarem.
- const h=Math.min(t,dt),load=Math.min(1,(t-h*.5)/.52);
+ const h=Math.min(t,dt),load=Math.min(1,(t-h*.5)/c.resistance);
  const acc=c.gravity*(.08+.92*load*load);
  c.drop=(c.drop||0)-c.vel.y*h+.5*acc*h*h;
  const angle=c.angle*THREE.MathUtils.smoothstep(t,0,c.duration);
