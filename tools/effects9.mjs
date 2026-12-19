@@ -10,7 +10,7 @@ function part(a,b){
  assert(start>=0&&end>start,a);return html.slice(start,end);
 }
 const rates=[],bass=[],P={dir:0,x:0,z:0,level:3,scale:1.5};
-const ctx={THREE,P,scene:new THREE.Scene(),NET:{on:false},scatterT:0,reducedMotion:{matches:false},
+const ctx={THREE,P,mode:'tornado',materialSound(){},haptic(){},scene:new THREE.Scene(),NET:{on:false},scatterT:0,reducedMotion:{matches:false},
  flyingDragon:()=>false,STYLE3_KITS:{},mapId:'miasto',streetModels:{car:()=>new THREE.Mesh()},stat:{setMatrixAt(){}},ZERO:new THREE.Matrix4(),
  alive:[1,1],scoreVoxel(){ctx.points++},points:0,statDirty:false,fieldDirty:false,
  strikeGround(){ctx.dents=(ctx.dents||0)+1},spawnRaw(){},tossed:[],clock:0,dHead:1,DN:10,GLASS:1,METAL:2,
@@ -41,3 +41,20 @@ assert.equal(ctx.wreckView9().target.x,10);
 for(let n=0;n<50;n++){ctx.clock+=.1;ctx.catchGrit9(0)}
 assert.equal(ctx.grit.count,24);
 console.log('OK: orbit, scoring, reset, guards, music, camera, grit');
+ctx.mode='dzik';ctx.hits=0;
+const thrown={mesh:new THREE.Group()};
+ctx.tossCar(thrown);ctx.tickToss(.17);
+assert(thrown.mesh.position.z>0);
+ctx.tickToss(.35);assert(thrown.mesh.position.y>3);
+ctx.tickToss(.33);assert(thrown.mesh.position.z<0);
+assert.equal(ctx.hits,1);assert(!thrown.flying9);
+Object.assign(ctx,{inWater:()=>false,WOOD:3,LEAVES:5,WATER:9,SAND:7,
+ vx:[2.6,5.2,7.8],vy:[0,0,0],vz:[0,0,0],vmat:[3,3,3],vobj:[0,0,0],objs:[{}],
+ query(x,z,r,visit){for(let i=0;i<3;i++)visit(i)},burned:new Set(),damageVoxel(i){ctx.burned.add(i)}});
+runInNewContext(part('const embers=[]','function explode(b)')+';this.blazes=embers;this.fireMesh=flames;',ctx);
+ctx.kindle(0,0,0,0);
+for(let i=0;i<5;i++)ctx.burnBlast(.3);
+assert.equal(ctx.blazes.length,3);assert.equal(ctx.fireMesh.count,18);
+assert(ctx.burned.has(0)&&ctx.burned.has(1)&&!ctx.burned.has(2));
+ctx.burnBlast(7);assert.equal(ctx.fireMesh.count,0);
+console.log('OK: tusk throw, fire propagation, damage, expiry');
