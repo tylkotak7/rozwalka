@@ -14234,6 +14234,7 @@ function checkObject(o){
   if(visit[i]>=start)continue;
   const comp=[];flood(i,++visitId,start,comp);
   if(comp.length<=2){for(const j of comp)breakV(j,o.hx*2,1,o.hz*2);continue;}
+  if(buildingFall(o,comp))continue;
   const sp=1+Math.random()*1.5;
   makeChunk(o,comp,'free',{vel:new THREE.Vector3(o.hx*1.6,0.5,o.hz*1.6),w:new THREE.Vector3(o.hz*sp,(Math.random()-0.5)*0.6,-o.hx*sp)});
  }
@@ -14338,12 +14339,71 @@ function topple(o,comp,cx,cy,cz,sx,sz,ground,noSplit){
  dx/=l;dz/=l;
  let k=0;for(const j of ground){const p=(vx[j]-sx)*dx+(vz[j]-sz)*dz;if(p>k)k=p;}k+=S/2;
  const pivot=new THREE.Vector3(sx+dx*k,0,sz+dz*k),axis=new THREE.Vector3(dz,0,-dx);
- if(mapId==='warszawa'&&o.facade&&(o.name==='Wieżowiec'||o.facade.roofStart)&&comp.length>=300&&!reducedMotion.matches)
-  tipWarsaw10(o,comp,pivot,axis,cy);
- else makeChunk(o,comp,'tip',{pivot,axis,omega:.12});
+ if(!buildingFall(o,comp,sx,sz)){
+  if(mapId==='warszawa'&&o.facade&&o.facade.roofStart&&comp.length>=300&&!reducedMotion.matches)
+   tipWarsaw10(o,comp,pivot,axis,cy);
+  else makeChunk(o,comp,'tip',{pivot,axis,omega:.12});
+ }
  if(o.finale&&!o.collapsed&&!(o.liberty&&reducedMotion.matches)){const l=Math.hypot(cx-sx,cz-sz)||1;cineDX=(cx-sx)/l;cineDZ=(cz-sz)/l;if(l<0.15){const h=Math.hypot(o.hx,o.hz)||1;cineDX=o.hx/h;cineDZ=o.hz/h;}
   if(isDemo()){toast(o.name.toUpperCase()+' SIĘ WALI!');}else{cineSide=((P.x-cx)*-cineDZ+(P.z-cz)*cineDX)>=0?1:-1;cine=7.5;cineX=cx;cineZ=cz;slowMotion=3.2;$('film').classList.remove('hide');toast(o.name.toUpperCase()+' SIĘ PRZECHYLA!');}}
  if(comp.length>120){creak(comp.length>400);if(!o.collapsed){o.collapsed=true;hitStop=0.06;collapseEffects(o,cx,cz);popup('WALI SIĘ!',cx,cy*2+1,cz,'red');}}
+}
+// Po utracie podpór dolne sekcje ustępują pierwsze. Przesunięcie środka
+// podparcia względem masy wyznacza kierunek i siłę przechyłu.
+function buildingFall(o,ids,sx,sz){
+ if(ids.length<220||o.siege||o.ring||o.split||o.dam||o.robot||o.liberty||o.eiffel||o.pyramid||o.goldBoar||
+    !(o.facade||o.room||/Wieżowiec|Empire State|Chrysler|Pałac Kultury|Hala montażowa|Apartamentowiec|Biurowiec|Kamienica|Blok|Hotel/.test(o.name)))return false;
+ let x=0,z=0,lo=Infinity,hi=-Infinity;
+ for(const i of ids){x+=vx[i];z+=vz[i];lo=Math.min(lo,vy[i]);hi=Math.max(hi,vy[i]);}
+ if(hi-lo<5)return false;
+ x/=ids.length;z/=ids.length;
+ const dx=x-(sx??x),dz=z-(sz??z),offset=Math.hypot(dx,dz);
+ const axis=offset>.001?new THREE.Vector3(dz/offset,0,-dx/offset):new THREE.Vector3(1,0,0);
+ let radius=S;
+ for(const i of ids)radius=Math.max(radius,Math.abs((vz[i]-z)*axis.x-(vx[i]-x)*axis.z));
+ const lean=Math.min(1,Math.max(0,offset-S*.25)/radius*1.65);
+ // Cięcie na poziomie stropów, maksymalnie osiem ruchomych sekcji.
+ const roof=o.facade?.roofStart;
+ const step=3*Math.max(hi-lo>15?2:1,Math.ceil((hi-lo+S)/24));
+ const groups=new Map();
+ for(const i of ids){
+  const key=roof?Number(vy[i]>=roof):Math.floor((vy[i]-lo+.5*S)/step);
+  if(!groups.has(key))groups.set(key,[]);
+  groups.get(key).push(i);
+ }
+ const bands=[...groups.keys()].sort((a,b)=>a-b);
+ const gravity=28*gravMul;
+ for(const [band,key] of bands.entries()){
+  const part=groups.get(key);
+  let bottom=Infinity;
+  for(const i of part)bottom=Math.min(bottom,vy[i]);
+  const delay=band*(.085+.035*lean);
+  const duration=Math.sqrt(2*Math.max(S,bottom)/gravity)+.52;
+  const angle=lean*(.09+.19*band/Math.max(1,bands.length-1));
+  makeChunk(o,part,'settle',{axis,band,delay,angle,duration,gravity,crumbly:true,
+   seamY:bottom,origin:new THREE.Vector3(x,lo,z)});
+ }
+ return true;
+}
+function settleBand(c,dt){
+ const t=c.age-c.delay;
+ if(t<=0||dt<=0)return;
+ if(!c.released){
+  c.released=true;
+  dustBurst(c.origin.x-c.axis.z,c.seamY,c.origin.z+c.axis.x,PLASTER,12,2.4,true);
+  if(c.band===1)materialSound(BRICK);
+ }
+ // Opór resztek ścian maleje, aż piętro spada pod własnym ciężarem.
+ const h=Math.min(t,dt),load=Math.min(1,(t-h*.5)/.52);
+ const acc=c.gravity*(.08+.92*load*load);
+ c.drop=(c.drop||0)-c.vel.y*h+.5*acc*h*h;
+ const angle=c.angle*THREE.MathUtils.smoothstep(t,0,c.duration);
+ c.w.copy(c.axis).multiplyScalar((angle-c.theta)/h);
+ c.theta=angle;c.q.setFromAxisAngle(c.axis,angle);
+ vT.copy(c.com0).sub(c.origin).applyQuaternion(c.q);
+ const speed=c.vel.y-acc*h;
+ c.vel.crossVectors(c.w,vT);c.vel.y=speed;
+ c.pos.copy(c.origin).add(vT);c.pos.y-=c.drop;
 }
 function makeChunk(o,comp,mode,opts){
  const n=comp.length;let cx=0,cy=0,cz=0;
@@ -14361,7 +14421,8 @@ function makeChunk(o,comp,mode,opts){
 function updChunks(dt){
  for(let n=chunks.length-1;n>=0;n--){const c=chunks[n];c.age+=dt;
   if(c.mode==='wait'){c.wait-=dt;if(c.wait<=0){c.mode='free';c.age=0;creak(false);}continue;}
-  if(c.mode==='tip'){
+  if(c.mode==='settle')settleBand(c,dt);
+  else if(c.mode==='tip'){
    const H=Math.max(1,c.tipHeight??c.com0.y*2);
    c.omega+=dt*(40/H)*Math.sin(c.theta+0.12);c.theta+=c.omega*dt;
    c.q.setFromAxisAngle(c.axis,c.theta);
@@ -14450,6 +14511,12 @@ function shatter(c,n){
 }
 // Duża bryła nie pęka naraz: przy każdym kontakcie z ziemią odpada tylko jej dolna część, a reszta dalej się wali.
 function crumble(c,n){
+ if(c.mode==='settle'){
+  c.mode='free';
+  c.w.multiplyScalar(.45);
+  c.vel.y*=.63;
+  c.bounced=true;
+ }
  if(c.mode==='tip'){c.mode='free';c.w.copy(c.axis).multiplyScalar(c.omega);vT.copy(c.pos).sub(c.pivot);c.vel.crossVectors(c.w,vT);}
  const keep=[],size=c.ids.length,every=size>1500?2:1;let ix=0,iz=0,cnt=0;
  for(let k=0;k<size;k++){
