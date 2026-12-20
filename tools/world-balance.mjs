@@ -16,9 +16,10 @@ runInNewContext([
  section('const cnGoals=', '\n{'),
  section('function missionProg(', '// Za misję'),
  section('function starsKey(', 'function updateCampaignHome'),
- section('function roundStars()', "$('mapLiner').onclick"),
+ section('const STAR3=', "$('mapLiner').onclick"),
  'this.maps=MAPS;this.order=CAMPAIGN_MAPS;'
 ].join('\n'),ctx);
+ctx.score=1e12;
 const counts={egipt:12,francja:11,japonia:11,chiny:14,nowyjork:15,nevada:17};
 for(const mode of ['dzik','tornado']){
  ctx.mode=mode;
@@ -30,8 +31,9 @@ for(const mode of ['dzik','tornado']){
   for(let n=0;n<=count;n++){
    ctx.mDone=n;
    ctx.nev.phase=n>=12?'moon':'earth';
-   const first=id==='chiny'?5:3,second=id==='chiny'?10:id==='nevada'?12:6;
-   assert.equal(ctx.roundStars(),Number(n>=first)+Number(n>=second)+Number(n===count),mode+' '+id+' '+n);
+   const first=id==='chiny'?5:3;
+   // Druga gwiazdka za wszystkie misje, trzecia dodatkowo za wynik (tu zawsze wystarczający).
+   assert.equal(ctx.roundStars(),Number(n>=first)+2*Number(n===count),mode+' '+id+' '+n);
   }
  }
  ctx.nev.phase='earth';ctx.mDone=12;

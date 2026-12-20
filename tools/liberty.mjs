@@ -18,12 +18,12 @@ const code=[
  section('const MISSIONS_NY=', 'const MISSIONS_CN='),
  section('function missionProg(', '// Za misję'),
  section('function topple(o,comp,','function updChunks(dt)'),
- section('function roundStars()', "$('mapLiner').onclick"),
+ section('const STAR3=', "$('mapLiner').onclick"),
  'this.MISSIONS=isDemo()?[]:MISSIONS_NY;this.bounds=worldHalf();nyLiberty(36,38);'
 ].join('\n');
 for(const mode of ['dzik','tornado'])for(const mapId of ['nowyjork','nydemo']){
  const c={THREE,mode,mapId,S:.5,MAXV:150000,objs:[],vx:[],vy:[],vz:[],ciy:[],vcol:[],vmat:[],vobj:[],alive:[],NV:0,
-  nightLight:noop,NET:{on:false},roundFree:false,mi:13,mDone:13,state:'play',P:{x:36,z:44},
+  nightLight:noop,NET:{on:false},score:1e12,roundFree:false,mi:13,mDone:13,state:'play',P:{x:36,z:44},
   chunks:[],style3:()=>true,carryPanes:noop,creak:noop,popup:noop,toast:noop,collapseEffects:noop,
   reducedMotion:{matches:false},$:()=>({classList:{remove:noop}}),startCrack:o=>o.cracking=true};
  runInNewContext(code,c);
@@ -39,7 +39,7 @@ for(const mode of ['dzik','tornado'])for(const mapId of ['nowyjork','nydemo']){
  if(mapId==='nowyjork'){
   assert.equal(c.MISSIONS[c.mi].name,'Empire State Building');
   assert(c.libertyLocked(o));c.mi++;c.mDone++;
-  assert.equal(c.roundStars(),2);
+  assert.equal(c.roundStars(),1);
  }else{
   assert.equal(c.MISSIONS.length,0);
   for(const [pc,n] of [[34,0],[35,1],[55,2],[75,3]]){

@@ -1001,6 +1001,9 @@ dialog.card::backdrop{background:#090c11c9}
 #careerTrophies small{font:700 11px Rubik,sans-serif}
 #careerTrophies .won{border-color:#d5b57a;background:linear-gradient(#5a4520,#2a2117);color:#ffe9b8}
 #careerTrophies .won i{filter:none;opacity:1}
+/* Podpowiedź pod gwiazdkami: ile brakuje do trzeciej. */
+.star-hint{margin:2px auto 8px;max-width:30em;font:800 14px Rubik,sans-serif;color:#ffd05c;text-align:center}
+.star-hint.close{font-size:16px;color:#ff9b40;text-shadow:0 0 14px #ff6a0066}
 </style>
 </head>
 <body>
@@ -1237,6 +1240,7 @@ dialog.card::backdrop{background:#090c11c9}
     <p id="hatReward" translate="no" role="status" hidden></p>
     <p id="careerGain" translate="no" role="status" hidden></p>
     <p id="eStars" class="stars-line"></p>
+    <p id="starHint" class="star-hint" role="status" hidden></p>
     <p id="eTop" class="small"></p>
     <p class="record-badge hide" id="newRecord">Nowy rekord!</p>
     <dl class="round-stats">
@@ -13698,7 +13702,7 @@ function smashCar(c){
   spawnRaw(wx,p.y+ly,wz,color,color===glass?GLASS:METAL,dx/d*5+Math.sin(P.dir)*P.spd*0.5,3+Math.random()*5,dz/d*5+Math.cos(P.dir)*P.spd*0.5);
   if(n%5===0)grabOrbit((dHead+DN-1)%DN);}
  if(c.parked9){scene.remove(c.mesh);thump();materialSound(METAL);return;}
- combo++;if(combo>maxCombo)maxCombo=combo;comboT=2.5;const g=600*(1+Math.min(combo,20)*0.15);score+=g;earnGrowth(60);destroyed++;destroyedBy['Auto']=(destroyedBy['Auto']||0)+1;
+ combo++;if(combo>maxCombo)maxCombo=combo;comboT=2.5;const g=600*comboMult();score+=g;earnGrowth(60);destroyed++;destroyedBy['Auto']=(destroyedBy['Auto']||0)+1;
  popup('+'+Math.round(g)+' Auto',p.x,2.5,p.z,'gold');dustBurst(p.x,0.3,p.z,METAL,24,1.6,true);materialSound(METAL);materialSound(GLASS);thump();shake=Math.max(shake,0.8);haptic(90);
 }
 // Woda: odłamek, który spada do morza, tonie i wyrzuca w górę „piksele wody”.
@@ -14290,6 +14294,9 @@ function collapseEffects(o,x,z){
   if(state==='play')sdkGame('happytime');
  }
 }
+// Mnożnik za combo: utrzymany łańcuch zniszczeń liczy się bardziej niż samo rozwalanie.
+const COMBO_TIERS=[[51,5],[36,4],[21,3],[11,2],[6,1.5]];
+function comboMult(c=combo){for(const [from,m] of COMBO_TIERS)if(c>=from)return m;return 1;}
 let xpMul=1,xpBoost=1;
 let noCredit=false; // np. lawa w Pompejach: niszczy, ale nie daje punktów ani doświadczenia
 function scoreVoxel(i,w=1){
@@ -14302,7 +14309,7 @@ function scoreVoxel(i,w=1){
  if(o.dam)markLeak(o,i);if(noCredit)o.lava=true;const mine=o.hitBy!=='opp'&&!o.lava&&!(mapId==='rzym'&&pomp.lava&&o.hitBy!=='me');
  if(!mine&&mapId==='rzym'&&pomp.lava)pomp.lavaBroken++; // nie liczy się też do % mapy (premia zł)
  if(mine){earnGrowth(w*xpMul*xpBoost,o);if(o.broken===1){combo++;if(combo>maxCombo)maxCombo=combo;}comboT=2.5;
- const g=o.val*(1+Math.min(combo,20)*0.15);score+=g;o.earned+=g;}
+ const g=o.val*comboMult();score+=g;o.earned+=g;}
  if(o.explode&&!o.exploded&&o.broken>=Math.max(1,o.total*o.explode.at)){o.exploded=true;queueBoom(o.cx,o.cy||1,o.cz,o.explode.r,o.explode.p,0.12+Math.random()*0.22);}
  if(!o.done&&o.broken>=o.total*Math.min(0.5,o.collapseAt+0.15)){o.done=true;destroyed++;if(!(mapId==='dino'&&o.hitBy==='opp'))destroyedBy[o.name]=(destroyedBy[o.name]||0)+1;if(mine)gainPoints(o.earned);}
 }
@@ -16614,7 +16621,7 @@ function dnBurst(d,n){
 function dnKill(d,byPlayer=true){
  if(d.dead)return;d.dead=1;d.st='dead';d.t=0;if(d.dec)d.dec.visible=false;
  dnBurst(d,d.sp==='brachio'?90:d.sp==='ptera'?24:48);dustBurst(d.x,.3,d.z,PLASTER,20,d.r,true);thump();haptic(120);shake=Math.max(shake,.6);
- if(byPlayer){const g=DINO_PTS[d.sp]*(1+Math.min(combo,20)*.15);score+=g;combo++;if(combo>maxCombo)maxCombo=combo;comboT=2.5;earnGrowth(d.sp==='raptor'?40:80);destroyed++;
+ if(byPlayer){const g=DINO_PTS[d.sp]*comboMult();score+=g;combo++;if(combo>maxCombo)maxCombo=combo;comboT=2.5;earnGrowth(d.sp==='raptor'?40:80);destroyed++;
   const nm=DINO_NAME[d.sp];destroyedBy[nm]=(destroyedBy[nm]||0)+1;popup(nm.toUpperCase()+'! +'+Math.round(g),d.x,d.y+2.5,d.z,'red');}
  d.g.visible=false;
 }
@@ -18835,6 +18842,7 @@ function endGame(){coachHide();if(coach.on&&coach.step>=3)coach.on=false;
  const newScore=!roundFree&&!NET.on&&saveRoundRecords(roundScore).newScore;
  mapReward(null);
  const hatBanner=$('hatReward');hatBanner.hidden=true;
+ $('starHint').hidden=true;
  if(roundFree||NET.on){$('eRecord').textContent='–';$('eTop').textContent=NET.race?'Wyścig online':NET.on?'Pojedynek online':'Przejazd swobodny';$('eStars').textContent='';}
  else{$('eRecord').textContent=fmt(saveMapBest(mapId,roundScore,mode))+' zł';submitTop(mapId,roundScore,mode);}
  $('eMissionsLab').textContent=roundFree||isDemo()||NET.race?'Zniszczono':'Misje';$('eMissions').textContent=roundFree||isDemo()||NET.race?demoPct()+'%':mDone+'/'+MISSIONS.length;
@@ -18857,7 +18865,16 @@ function endGame(){coachHide();if(coach.on&&coach.step>=3)coach.on=false;
   const opened=lockedBefore.find(id=>mapUnlocked(id,mode));
   rewardId=opened;
   sm.textContent=[timeBonus?'Premia za czas +'+fmt(timeBonus)+' zł':'',opened?'':got>before?'Nowy rekord gwiazdek!':'Najlepiej '+starStr(Math.max(got,before))+(isDemo()?' · zniszczono '+demoPct()+'%':'')].filter(Boolean).join(' · ');
-  el.append(sm);renderMaps();}
+  el.append(sm);renderMaps();
+  // Co dzieli gracza od trzeciej gwiazdki. Ten sam cel czeka w następnej rundzie.
+  const hint=$('starHint'),goal=starGoal();hint.hidden=true;
+  if(!isDemo()&&goal&&got<3){
+   const [,all]=missionStars();
+   hint.textContent=all?careerT('🔥 Do ★★★ zabrakło tylko '+fmt(goal-roundScore)+' zł!','🔥 Only '+fmt(goal-roundScore)+' zł short of ★★★!')
+    :careerT('Ukończ wszystkie misje i zrób '+fmt(goal)+' zł, żeby zdobyć ★★★','Finish every mission and score '+fmt(goal)+' zł for ★★★');
+   hint.classList.toggle('close',all);hint.hidden=false;
+  }
+ }
  $('eCombo').textContent='x'+fmt(maxCombo);
  updateNextMap();
 
@@ -19508,16 +19525,29 @@ function renderMaps(){
  renderStart();
 }
 function pickMap(id){mapId=id;renderMaps();}
-function roundStars(){
- if(mapId==='grunwald')return +(mDone>=4)+(mDone>=8)+(mDone>=12);
- if(mapId==='rejs')return +(mDone>=4)+(mDone>=8)+(mDone===linerJobs.length);
+// Progi trzeciej gwiazdki: [dzik, tornado]. Trzecia gwiazdka wymaga wszystkich misji i tego wyniku.
+// Dzik: mniej więcej wynik bota, który robi wszystkie misje. Tornado: 80% progu dzika.
+const STAR3={zakopane:[400000,320000],morze:[350000,280000],port:[450000,360000],poznan:[700000,560000],
+ krakow:[450000,360000],warszawa:[400000,320000],egipt:[400000,320000],francja:[400000,320000],
+ japonia:[450000,360000],chiny:[1400000,1120000],nowyjork:[1500000,1200000],nevada:[400000,320000],
+ rzym:[1000000,800000],dino:[450000,360000],rejs:[700000,560000],grunwald:[650000,520000]};
+function starGoal(id=mapId,who=mode){const g=STAR3[id];return g?g[who==='tornado'?1:0]:0;}
+// [część misji, wszystkie misje] dla bieżącej rundy.
+function missionStars(){
+ if(mapId==='grunwald')return [mDone>=4,mDone>=12];
+ if(mapId==='rejs')return [mDone>=4,mDone===linerJobs.length];
  if(['egipt','francja','japonia','chiny','nowyjork','nevada'].includes(mapId)){
-  if(!MISSIONS.length)return 0;
-  const first=mDone>=(mapId==='chiny'?5:3);
-  const second=mapId==='nevada'?nev.phase==='moon':mDone>=(mapId==='chiny'?10:6);
-  return Number(first)+Number(second)+Number(mDone>=MISSIONS.length);
+  if(!MISSIONS.length)return [false,false];
+  return [mDone>=(mapId==='chiny'?5:3),mDone>=MISSIONS.length&&(mapId!=='nevada'||nev.phase==='moon')];
  }
- if(isDemo()){const pc=demoPct();return (pc>=35?1:0)+(pc>=55?1:0)+(pc>=75?1:0);}const last=MISSIONS[MISSIONS.length-1];return (mDone>=3?1:0)+(mDone>=6?1:0)+(last.portal?(pomp.escaped?1:0):(mode==='tornado'||last.eiffel||last.name==='Robot')?(mDone>=MISSIONS.length?1:0):((destroyedBy[last.name]||0)>=last.need?1:0));}
+ const last=MISSIONS[MISSIONS.length-1];
+ return [mDone>=3,last.portal?pomp.escaped:(mode==='tornado'||last.eiffel||last.name==='Robot')?mDone>=MISSIONS.length:(destroyedBy[last.name]||0)>=last.need];
+}
+function roundStars(){
+ if(isDemo()){const pc=demoPct();return (pc>=35?1:0)+(pc>=55?1:0)+(pc>=75?1:0);}
+ const [part,all]=missionStars();
+ return Number(part)+Number(all)+Number(all&&score>=starGoal());
+}
 $('mapLiner').onclick=()=>pickMap('rejs');$('mapGrunwald').onclick=()=>pickMap('grunwald');$('mapNY').onclick=()=>pickMap('nowyjork');$('mapNevada').onclick=()=>pickMap('nevada');$('mapRome').onclick=()=>pickMap('rzym');$('mapDino').onclick=()=>pickMap('dino');$('mapZak').onclick=()=>pickMap('zakopane');$('mapSea').onclick=()=>pickMap('morze');$('mapPort').onclick=()=>pickMap('port');$('mapPoz').onclick=()=>pickMap('poznan');$('mapKrk').onclick=()=>pickMap('krakow');$('mapWaw').onclick=()=>pickMap('warszawa');$('mapEgypt').onclick=()=>pickMap('egipt');$('mapChina').onclick=()=>pickMap('chiny');$('mapJapan').onclick=()=>pickMap('japonia');$('mapFrance').onclick=()=>pickMap('francja');
 {const h=location.hash.slice(1);mapId=MAPS[h]&&mapUnlocked(h)?h:'zakopane';mapRegion=regionForMap(mapId);if(!isDemo())renderMaps();}
 const TUT=[

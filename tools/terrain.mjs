@@ -9,7 +9,7 @@ function part(a,b){
  const start=html.indexOf(a),end=html.indexOf(b,start);
  assert(start>=0&&end>start,a);return html.slice(start,end);
 }
-const c={THREE,mapId:"miasto",scene:new THREE.Scene(),BRICK:1,fxRandom:()=>.5,spawnRaw(){},inWater:()=>false,
+const c={THREE,mapId:"miasto",torn:[],smolder:[],ruinMesh:{count:0},scene:new THREE.Scene(),BRICK:1,fxRandom:()=>.5,spawnRaw(){},inWater:()=>false,
  surfaceAt:()=>({kind:'asphalt',y:0}),NV:0,paintField(){},queryRubble(x,z,r,cb){cb(0)},
  rbx:[0],rbz:[0],rby:[1],rubbleDirty:false,rubble:{getMatrixAt(){},setMatrixAt(i,m){c.sent=m.elements[13]}}};
 runInNewContext(part('const fieldN=','function stampDamage(')+part('function resetField()','const contactStamp=')+
