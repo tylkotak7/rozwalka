@@ -9,13 +9,12 @@ function part(a,b){
  const start=html.indexOf(a),end=html.indexOf(b,start);
  assert(start>=0&&end>start,a);return html.slice(start,end);
 }
-const rates=[],bass=[],P={dir:0,x:0,z:0,level:3,scale:1.5};
+const P={dir:0,x:0,z:0,level:3,scale:1.5};
 const ctx={THREE,P,mode:'tornado',materialSound(){},haptic(){},scene:new THREE.Scene(),NET:{on:false},scatterT:0,reducedMotion:{matches:false},
  flyingDragon:()=>false,STYLE3_KITS:{},mapId:'miasto',streetModels:{car:()=>new THREE.Mesh()},stat:{setMatrixAt(){}},ZERO:new THREE.Matrix4(),
  alive:[1,1],scoreVoxel(){ctx.points++},points:0,statDirty:false,fieldDirty:false,
  strikeGround(){ctx.dents=(ctx.dents||0)+1},spawnRaw(){},tossed:[],clock:0,dHead:1,DN:10,GLASS:1,METAL:2,
  query(){},smashCar(c){ctx.hits++;ctx.scene.remove(c.mesh)},hits:0,
- theme:{source:{playbackRate:{setTargetAtTime:v=>rates.push(v)}},bass:{gain:{setTargetAtTime:v=>bass.push(v)}}},
  AC:{currentTime:0},state:'play',musicLevel:()=>1,combo:0,
  objs:[],worldHalf:()=>80,camera:{aspect:.5},boarBody:new THREE.Group(),vcol:[0xffeeff]};
 runInNewContext(part('const skyCars=[]','function smashCar(c)')+
@@ -33,11 +32,11 @@ const car={mesh:new THREE.Mesh()};
 ctx.liftCar9(car);ctx.clearCars9();assert.equal(car.flying9,false);
 ctx.NET.on=true;assert(!ctx.canLift9());ctx.NET.on=false;
 ctx.reducedMotion.matches=true;assert(!ctx.canLift9());
-for(const combo of [0,4,5,8,15,0]){ctx.combo=combo;ctx.comboMusic9()}
-assert.deepEqual(rates,[1,1.02,1.045,1.075,1]);assert.deepEqual(bass,[0,.8,1.6,2.6,0]);
+assert.doesNotMatch(part('async function syncTheme','function unlockTheme'),/playbackRate|BiquadFilter|combo/i);
+assert.deepEqual([0,4,5,8,15,0].map(n=>{ctx.combo=n;return ctx.comboHeat()}),[0,1,1,2,3,0]);
 ctx.combo=51;assert.equal(ctx.comboHeat(),4);
-ctx.comboMultiplier=()=>5;ctx.comboMusic9();assert.equal(ctx.comboHeat(),5);assert.equal(bass.at(-1),4.6);
-ctx.state='paused';ctx.comboMusic9();assert.equal(rates.at(-1),1);
+ctx.comboMultiplier=()=>5;assert.equal(ctx.comboHeat(),5);
+ctx.state='paused';assert.equal(ctx.comboHeat(),0);
 ctx.state='play';delete ctx.comboMultiplier;ctx.combo=0;
 assert.equal(ctx.wreckView9().target.x,0);
 ctx.objs.push({broken:1,x0:5,x1:15,z0:2,z1:6},{broken:0,x0:-70});

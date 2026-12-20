@@ -11482,17 +11482,7 @@ function showComboHeat(){
   spark.animate([{opacity:0,transform:'none'},{opacity:1,offset:.17},{opacity:0,transform:move}],{duration:620+j%4*55,delay:j%5*31,easing:'ease-out'});
  }
 }
-function comboMusic9(){
- if(!theme||!AC)return;
- const tier=musicLevel()?comboHeat():0;
- if(theme.tier===tier)return;
- theme.tier=tier;
- const tau=tier?.38:.85;
- theme.source.playbackRate.setTargetAtTime(1+[0,.02,.045,.075,.105,.14][tier],AC.currentTime,tau);
- theme.bass.gain.setTargetAtTime([0,.8,1.6,2.6,3.75,4.6][tier],AC.currentTime,tau);
-}
 async function syncTheme(){
- comboMusic9();
  if(!AC)return;
  const level=musicLevel(),id=themeId();
  if(theme){
@@ -11511,12 +11501,11 @@ async function syncTheme(){
   if(!musicLevel()||themeId()!==id||theme?.id===id)return;
   const source=AC.createBufferSource(),gain=AC.createGain();
   source.buffer=buffer;source.loop=true;source.loopEnd=buffer.duration;
-  const bass=AC.createBiquadFilter();bass.type='lowshelf';bass.frequency.value=165;
-  gain.gain.value=0;source.connect(bass);bass.connect(gain);gain.connect(AC.destination);
-  source.onended=()=>{source.disconnect();bass.disconnect();gain.disconnect();};
+  gain.gain.value=0;source.connect(gain);gain.connect(AC.destination);
+  source.onended=()=>{source.disconnect();gain.disconnect();};
   source.start();
   if(theme)theme.source.stop(AC.currentTime+.25);
-  theme={id,source,gain,bass};comboMusic9();
+  theme={id,source,gain};
   gain.gain.setTargetAtTime(musicLevel(),AC.currentTime,.065);
  }catch(e){console.warn('Błąd muzyki',id,e);}
  finally{if(pendingTheme===id)pendingTheme=null;}
@@ -19739,7 +19728,7 @@ function frame(now){requestAnimationFrame(frame);fpsTick(now);
   dino.ast.film=beginImpact();
  }
  if(state==='play'&&mapId==='rejs'&&(roundFree?destroyedBy['Mostek']>0:mi===MISSIONS.length))splitLiner();
- flushBreakSounds();showComboHeat();comboMusic9();
+ flushBreakSounds();showComboHeat();
  if(state==='menu'){renderer.shadowMap.needsUpdate=true;updateMenuEffects(now);drawHome(now);}
  else{if(menuLast!==null)updateMenuEffects(now);render();}}
 if(firstVisit){
