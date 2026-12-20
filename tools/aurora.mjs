@@ -42,3 +42,20 @@ for(const [name,w,h,d] of [['Zapora',5,2,1],['Dostawa',4,4,3],['Kosz',2,3,2]]){
  }
  console.log(name,o.ids.length,'OK');
 }
+Object.assign(c.CITY_TILE,{plain:0,glass:1,brick:2});
+const kit=c.STYLE3_KITS.city3;
+for(const style of [0,1,2]){
+ const tower={facade:{x:13,z:-13,style,floors:7}};
+ kit.fit(tower,{floors(o,{make}){
+  for(const j of [0,1,6]){
+   const g=make(j).mesh.geometry;
+   assert(g.attributes.position.array.every(Number.isFinite));
+   assert(g.attributes.nyAnchor.array.some((v,i)=>i%4===3&&v===10));
+   g.computeBoundingBox();
+   assert.equal(g.boundingBox.max.y>4,j===6);
+  }
+ }});
+}
+const shapes=[0xd63c3c,0x4aa05a,0xf2f2f2,0xf0c040].map(col=>kit.car(col).geometry.attributes.position.count);
+assert.equal(new Set(shapes).size,4);
+console.log('OK: Aurora facades, roof fixtures, glass and four vehicle silhouettes');
