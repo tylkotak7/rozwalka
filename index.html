@@ -1106,7 +1106,7 @@ dialog.card::backdrop{background:#090c11c9}
     <h2 id="demoTitle" tabindex="-1">Demolka: wybierz mapę</h2>
     <div class="demo-pick">
       <button class="map mode-tile hide" id="demoSmall" type="button"><span>MIASTECZKO</span><span class="st" id="demoSmallSt">70 s</span></button>
-      <button class="map mode-tile" id="demoCity3" type="button"><span>MIASTO 3.0</span><span class="st" id="city3St">60 s · Aurora</span></button>
+      <button class="map mode-tile" id="demoCity3" type="button"><span>AURORA 5.0</span><span class="st" id="city3St">60 s · Aurora</span></button>
       <button class="map mode-tile" id="demoNY" type="button"><span>NOWY JORK</span><span class="st" id="nyDemoSt">120 s</span></button>
       <button class="map mode-tile hide" id="demoBig" type="button"><span>DEMOLKA XL</span><span class="st" id="demoBigSt">120 s · 1,5× większe miasto</span></button>
       <button class="map mode-tile" id="demoMagic" type="button"><span>BONUS · AKADEMIA</span><span class="st" id="magicStatus">150 s</span></button>
@@ -1967,6 +1967,7 @@ function render(){
  playerVisibility();
  if(fieldDirty&&clock>=nextField)paintField();
  if(pitsDirty)rebuildPits();
+ if(ruptures.length)updateUtilities();
  if(state!=='play'||mapId!=='chiny')$('damProgress').hidden=true;
  if(!reducedMotion.matches)skyUniforms.drift.value=clock*.036;
  // Przy oddaleniu punkt odniesienia mgły przesuwa się wraz z kamerą.
@@ -2082,7 +2083,8 @@ const fieldN=512,fieldData=new Uint8Array(fieldN*fieldN*4);
 const fieldTex=new THREE.DataTexture(fieldData,fieldN,fieldN);
 fieldTex.magFilter=fieldTex.minFilter=THREE.LinearFilter;
 const fieldIndex=(x,z)=>Math.abs(x)>=128||Math.abs(z)>=128?-1:4*((Math.floor(z*2)+256)*512+Math.floor(x*2)+256);
-const depthAt=(x,z)=>(fieldData[fieldIndex(x,z)]||0)/200;
+const pitScale=()=>mapId==='city3'?96:200;
+const depthAt=(x,z)=>(fieldData[fieldIndex(x,z)]||0)/pitScale();
 const pits=new Set(),sources=[];
 const soil=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));
 soil.receiveShadow=true;soil.visible=false;scene.add(soil);
@@ -2129,6 +2131,7 @@ function stampDamage(x,z,material,r,seed){
 }
 function resetField(){
  chips.count=chipHead=chipBudget=0;
+ ruptures.length=utilities.count=0;digAt=0;digX=digZ=Infinity;
  pits.clear();fieldData.fill(0);sources.length=0;soil.visible=false;pitsDirty=false;
  for(let i=0;i<NV;i++){
   if(vy[i]<.51||(nightOn&&vy[i]<10&&voxelLight.array[i]>.4&&i%3===0))sources.push(i);
@@ -2176,14 +2179,62 @@ const strata={
  asphalt:[0x41434d,0x908679,0x534135,.92],
  stone:[0x96948c,0x685e56,0x504139,1]
 };
+// Aurora: wykopy, sieć wodna i przewody pod alejami.
+const ruptures=[],utilityPose=new THREE.Object3D(),utilityColor=new THREE.Color();
+const utilities=new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshBasicMaterial(),240);
+utilities.count=0;utilities.frustumCulled=false;scene.add(utilities);
+let digAt=0,digX=Infinity,digZ=Infinity;
+function digAurora(){
+ if(P.dash<=0||clock<digAt||Math.hypot(P.x-digX,P.z-digZ)<1.45)return;
+ const wind=mode==='tornado';
+ if(!wind&&P.spd<2)return;
+ digAt=clock+.17;digX=P.x;digZ=P.z;
+ const a=Math.PI/2-P.dir;
+ strikeGround(P.x,P.z,wind?125+P.level*70:45+P.level*12,wind?19:12,a,wind?1:1.75);
+}
+function rupture(x,z){
+ if(Math.abs(x)>53||Math.abs(z)>53||ruptures.some(r=>Math.hypot(x-r.x,z-r.z)<6))return;
+ if(ruptures.length>=12)ruptures.shift();
+ const ns=Math.abs(x-Math.round(x/26)*26)<=Math.abs(z-Math.round(z/26)*26);
+ ruptures.push({x,z,ns,water:(Math.round(x/6)+Math.round(z/6))%2===0,start:clock});
+}
+function updateUtilities(){
+ utilities.count=0;
+ if(mapId!=='city3'||!ruptures.length)return;
+ for(const r of ruptures){
+  const age=clock-r.start,base=-Math.min(.85,depthAt(r.x,r.z)*.65);
+  function piece(u,y,v,w,h,d,col,roll=0){
+   utilityPose.position.set(r.x+(r.ns?v:u),y,r.z+(r.ns?u:v));
+   utilityPose.rotation.set(0,r.ns?-Math.PI/2:0,roll,'YXZ');
+   utilityPose.scale.set(w,h,d);utilityPose.updateMatrix();
+   utilities.setMatrixAt(utilities.count,utilityPose.matrix);
+   utilities.setColorAt(utilities.count++,utilityColor.setHex(col));
+  }
+  for(const s of [-1,1]){
+   piece(s*4.15,base,0,8,.25,.25,r.water?0x327993:0xaf5622,-s*.022);
+   piece(s*.36,base+.1,0,.15,.34,.34,0xb0a99b);
+  }
+  if(age>4||reducedMotion.matches)continue;
+  const power=Math.min(1,4-age);
+  for(let j=0;j<(quality?14:7);j++){
+   const t=(age*(r.water?.8:2.6)+j*.618)%1,a=j*2.4;
+   const h=(r.water?3.7:2.1)*4*t*(1-t)*power;
+   const w=r.water?.105:.055;
+   piece(Math.sin(a)*t*1.7,base+.2+h,Math.cos(a)*t*1.7,w,w*(r.water?2:3),w,
+    r.water?(j%3?0x64ceff:0xe5faff):(j%2?0xffaa33:0xfff4a1),a*t);
+  }
+ }
+ utilities.instanceMatrix.needsUpdate=utilities.instanceColor.needsUpdate=true;
+}
 function strikeGround(x,z,size,speed,angle=0,stretch=1){
  if(size<22||inWater(x,z)||Math.abs(x)>122||Math.abs(z)>122)return;
  const s=surfaceAt(x,z);
  if(s&&s.y>=.12)return;
  const layers=strata[s?.kind]||strata.stone;
  const force=Math.min(1,Math.abs(speed)/22);
- const r=Math.min(6,.63+Math.sqrt(size)*(.04+.065*force));
- const depth=Math.min(1.2,(.09+r*(.14+.15*force))*layers[3]);
+ const aurora=mapId==='city3',scale=pitScale();
+ const r=Math.min(aurora?7:6,(.63+Math.sqrt(size)*(.04+.065*force))*(aurora?1.38:1));
+ const depth=Math.min(aurora?2.5:1.2,(.09+r*(.14+.15*force))*layers[3]*(aurora?1.97:1));
  const major=Math.min(8,r*stretch),minor=r/Math.sqrt(stretch);
  const cs=Math.cos(angle),sn=Math.sin(angle),n=Math.ceil(major*2.2);
  const drops=new Map();
@@ -2193,10 +2244,11 @@ function strikeGround(x,z,size,speed,angle=0,stretch=1){
   if(q>1.08||q>1+.08*Math.sin(a*43+b*17))continue;
   const k=fieldIndex(X,Z);
   if(k<0||inWater(X,Z)||(!pits.has(k)&&pits.size>=12000))continue;
-  const v=Math.max(16,16*Math.round(depth*200*Math.max(.08,1-q*q)/16));
-  if(v>fieldData[k]){drops.set(k,(v-fieldData[k])/200);fieldData[k]=v;pits.add(k);}
+  const v=Math.max(16,16*Math.round(depth*scale*Math.max(.08,1-q*q)/16));
+  if(v>fieldData[k]){drops.set(k,(v-fieldData[k])/scale);fieldData[k]=v;pits.add(k);}
  }
  if(!drops.size)return;
+ if(aurora&&depthAt(x,z)>=1.15&&s?.kind==='asphalt')rupture(x,z);
  queryRubble(x,z,major*1.1+1,i=>{
   const drop=drops.get(fieldIndex(rbx[i],rbz[i]));
   if(!drop)return;
@@ -2245,22 +2297,31 @@ function rebuildPits(){
   idx.push(n,n+2,n+1,n,n+3,n+2);
  }
  for(const k of pits){
-  const x=(k/4%512-256)*.5,z=((k>>11)-256)*.5,y=-fieldData[k]/200;
+  const x=(k/4%512-256)*.5,z=((k>>11)-256)*.5,y=-fieldData[k]/pitScale();
   const kind=surfaceAt(x+.25,z+.25)?.kind;
   const layers=strata[kind]||strata.stone;
   const grain=.93+.07*Math.sin(k);
   color.setHex(layers[y<-.56?2:1]);
-  face(x,z,x+.5,z+.5,y,y,(.86+y*.32)*grain);
+  face(x,z,x+.5,z+.5,y,y,(.86+y*(mapId==='city3'?.18:.32))*grain);
   for(const [d,a,b,c,e] of pitSides){
-   const h=fieldData[k+d]?-fieldData[k+d]/200:.021;
+   const h=fieldData[k+d]?-fieldData[k+d]/pitScale():.021;
    if(h<=y)continue;
    const X=x+a,Z=z+b,U=x+c,V=z+e;
-   if(h<=0){face(X,Z,U,V,y,h,.76);continue;}
+   if(mapId==='city3'){
+    let bottom=y;
+    for(const [top,tint] of [[-1.1,0x603824],[-.52,0xa76b43],[-.17,0xac9d87],[.021,layers[0]]]){
+     if(bottom>=top)continue;
+     color.setHex(tint);face(X,Z,U,V,bottom,Math.min(h,top),.86*grain);
+     bottom=top;if(bottom>=h)break;
+    }
+    color.setHex(layers[y<-.56?2:1]);
+    if(h<=0)continue;
+   }else if(h<=0){face(X,Z,U,V,y,h,.76);continue;}
    // Odsłonięty przekrój i nieregularny rant po stronie wyrwy.
    const lip=Math.max(y,-.13);
-   if(lip>y)face(X,Z,U,V,y,lip,.86);
+   if(mapId!=='city3'&&lip>y)face(X,Z,U,V,y,lip,.86);
    color.setHex(layers[0]);
-   face(X,Z,U,V,lip,h,grain);
+   if(mapId!=='city3')face(X,Z,U,V,lip,h,grain);
    if(y<=-.16&&(k/4+d)%3!==0){
     const dx=(1-a-c)*.12,dz=(1-b-e)*.12,H=.09+.08*Math.abs(Math.sin(k+d));
     face(X,Z,U,V,h,H,.8);
@@ -3403,7 +3464,7 @@ const terrainTail=new THREE.Mesh(new THREE.CircleGeometry(430,80),new THREE.Mesh
 terrainTail.rotation.x=-Math.PI/2;terrainTail.position.y=-1.8;scene.add(terrainTail);
 function applyMapLook(){
  grLand.visible=mapId==='grunwald';
- liner.visible=mapId==='rejs';terrainTail.visible=!liner.visible;
+ liner.visible=mapId==='rejs';terrainTail.visible=!liner.visible;terrainTail.position.y=mapId==='city3'?-3.2:-1.8;
  terrainTail.material.color.setHex(mapId==='nevada'&&nev.phase==='moon'?0x7a7a80:({city3:0x75797d,city2:0x75797d,nevada:0xc48656,nydemo:0x6a6872,nowyjork:0x6a6872,japonia:0x646079,chiny:0x69905a,egipt:0xe3b678,francja:0xc5b79e,rzym:0xb9a27a,dino:0x4a6a30,zakopane:0xe4efff,magia:0x789080,port:0x286783,morze:0x3479a1})[mapId]||0x678069);
 
  china.visible=mapId==='chiny';groundTokyo.visible=mapId==='japonia';groundEgypt.visible=mapId==='egipt';groundRome.visible=mapId==='rzym';groundDino.visible=mapId==='dino';groundFrance.visible=mapId==='francja';groundNY.visible=isNY();groundNev.visible=mapId==='nevada'&&nev.phase!=='moon';groundMoon.visible=mapId==='nevada'&&nev.phase==='moon';earthBall.visible=groundMoon.visible;rocketG.visible=mapId==='nevada';if(mapId!=='nevada')ufoG.visible=false;
@@ -9444,6 +9505,13 @@ function districtGround(){
  }
  const stripes=new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshLambertMaterial(),lines.length);
  lines.forEach(([x,z,w,d,c],i)=>{stripes.setMatrixAt(i,new THREE.Matrix4().makeScale(w,.01,d).setPosition(x,.033,z));stripes.setColorAt(i,new THREE.Color(c));});
+ stripes.material.onBeforeCompile=shader=>{
+  shader.uniforms.pitMask={value:fieldTex};
+  shader.vertexShader='varying vec2 roadCell;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+   '#include <begin_vertex>\nroadCell=(modelMatrix*instanceMatrix*vec4(position,1.)).xz;');
+  shader.fragmentShader='varying vec2 roadCell;uniform sampler2D pitMask;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',
+   'if(texture2D(pitMask,(floor(roadCell*2.)+256.5)/512.).r>.002)discard;\n#include <opaque_fragment>');
+ };
  district.add(stripes);groundTarget=prev;
  decorRing(classicRing,{seed:94,noRoads:true,r:4,houses:175,trees:60,treeH:5,walls:[0x657484,0x89959f,0x967f70],roofs:[0x404550],leaves:[0x427844],hedge:0x416343,tall:true});
  dressDecorTrees();
@@ -9536,6 +9604,14 @@ function buildDistrict(){
    bench(b-1,side*6);linden(b+4,side*7);lamp(b-5,side*5);
    car(b-2,side*29-1,false);
    for(const a of [-26,26]){linden(a+side*6,b);lamp(a+side*5,b-5);bench(b-1,a+side*6);}
+  }
+  // Stacje zasilania w czterech punktach alei. Zwarcie rozrywa nawierzchnię.
+  if(mapId==='city3')for(const z of [-3,3]){
+   const x=side*15-1.25,station=obj('Transformator',1,12,.35);
+   station.explode={r:4.7,p:14,at:.08};
+   box(station,x,z-.75,5,4,3,(i,j,k)=>paint(!j?0x353c47:j===3?0xffb52b:
+    k!==1&&i===2?0x4eedff:i%2?0x345169:0x60869b,j===2&&i===2?LIGHT:METAL));
+   for(const i of [1,3])put(station,x,z-.75,i,4,1,paint(0x99ecff,GLASS));
   }
   stall(side*6-1,8);stall(side*6-1,-11);
   for(const z of [7,-8,18,-19]){
@@ -12107,7 +12183,7 @@ function flyRoofs(dt){
 const sweepMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshLambertMaterial({transparent:true,opacity:.81,depthWrite:false}),88);
 sweepMesh.count=0;sweepMesh.frustumCulled=false;scene.add(sweepMesh);
 const sweepPose=new THREE.Object3D();
-const sweepPalette={
+const sweepPalette={asphalt:[0x303744,0x535961,0x97795a],
  water:[0xb6f8ff,0x6ac4ed,0xe0ffff],snow:[0xffffff,0xb7d4ee,0xe2f3ff],
  sand:[0xc78039,0xffcb76,0xe4ac61],leaf:[0x609838,0xc38932,0x98b743],dust:[0xa3937c,0x89765a,0xe4caa4]
 };
@@ -12163,20 +12239,22 @@ function sweepTerrain(){
  const kind=surfaceAt(P.x,P.z)?.kind;
  const type=inWater(P.x,P.z)?'water':kind==='snow'||mapId==='poznan'||mapId==='zakopane'?'snow':kind==='sand'||mapId==='egipt'?'sand':'leaf';
  drawWind(type);
+ const asphalt=mapId==='city3'&&P.dash>0&&(kind==='asphalt'||kind==='stone');
  const n=quality===0?10:quality===1?18:P.dash>0?40:28;
- const recolor=sweepMesh.userData.type!==type||sweepMesh.userData.n!==n;
+ const palette=asphalt?"asphalt":type;
+ const recolor=sweepMesh.userData.type!==palette||sweepMesh.userData.n!==n;
  for(let i=0;i<n;i++){
   const low=i%3===0,t=stormTime,u=(i*.618034+t*(low?.64:.43))%1,a=i*2.4+t*(low?3.4:5)+u*2.5;
   const r=P.scale*(low?(.38+u*1.14):(2.9*(1-u)**2+.45+u*1.05));
   const s=P.scale*(low?.19:type==='sand'?.076:.11)*Math.sin(Math.PI*u)*(.7+.6*(i%7)/6);
-  const leaf=!low&&type==='leaf';
+  const leaf=!low&&type==='leaf'&&!asphalt;
   sweepPose.position.set(P.x+r*Math.cos(a),.045+(low?.49*u:4.7*u*u)*P.scale-footDepth*(1-u),P.z+r*Math.sin(a));
-  sweepPose.scale.set(s*(leaf?1.85:1),s*(low?.52:leaf?.24:1),s);
+  sweepPose.scale.set(s*(asphalt?2.45:leaf?1.85:1),s*(asphalt?.6:low?.52:leaf?.24:1),s*(asphalt?1.7:1));
   sweepPose.rotation.set(a*.7,-a,t*3+i);sweepPose.updateMatrix();
   sweepMesh.setMatrixAt(i,sweepPose.matrix);
-  if(recolor)sweepMesh.setColorAt(i,tc.setHex(sweepPalette[low&&type==='leaf'?'dust':type][(i*7+Math.floor(i/4))%3]));
+  if(recolor)sweepMesh.setColorAt(i,tc.setHex(sweepPalette[low&&palette==='leaf'?'dust':palette][(i*7+Math.floor(i/4))%3]));
  }
- sweepMesh.count=n;sweepMesh.instanceMatrix.needsUpdate=true;if(recolor){sweepMesh.instanceColor.needsUpdate=true;sweepMesh.userData.type=type;sweepMesh.userData.n=n}
+ sweepMesh.count=n;sweepMesh.instanceMatrix.needsUpdate=true;if(recolor){sweepMesh.instanceColor.needsUpdate=true;sweepMesh.userData.type=palette;sweepMesh.userData.n=n}
 }
 
 const roofSnow=new THREE.InstancedMesh(new THREE.BoxGeometry(S*0.95,0.22,S*0.95),
@@ -13183,7 +13261,7 @@ function resetLife(){
  for(const mesh of [birdMesh,pplMesh,accents,bulbs,contacts,beams])mesh.visible=town;
  ppl.length=0;ppl.push(...peoplePool.slice(0,abroad()?48:PN));pplMesh.count=ppl.length*PK;
  ZONES=inAurora()?[[-45,45,5,7],[-45,45,-7,-5],[5,7,-45,45],[-7,-5,-45,45],[-44,-34,-44,-34],[34,44,34,44]]:mapId==='rzym'?[[-24,24,19,41],[-20,20,-35,-9],[-3,3,-60,60],[-60,60,10,14],[-30,-14,-50,-30],[40,58,20,50]]:mapId==='nevada'?[[-40,40,18,56],[-60,60,9,15],[-30,30,20,30],[-55,-10,-8,2],[8,55,-6,2],[-20,20,40,56]]:isNY()?[[-60,60,5,7.5],[-60,60,16.5,19],[-7.5,-4.5,-60,60],[4.5,7.5,-60,8],[-14,14,-3,3],[12,56,24,56]]:mapId==='japonia'?[[-6,6,18,53],[-12,12,-19,-3],[-14,14,-30,4],[-25,27,15,30],[-31,31,-40,-32],[-37,37,2,6]]:mapId==='francja'?ZONES_FRANCE:mapId==='egipt'?ZONES_EGYPT:mapId==='zakopane'?ZONES_ZAK:mapId==='morze'?ZONES_SEA:mapId==='port'?ZONES_PORT:mapId==='poznan'?ZONES_POZ:mapId==='krakow'?ZONES_KRK:mapId==='warszawa'?ZONES_WAW:ZONES_TOWN;
- traffic.forEach((c,n)=>{c.sink9=0;c.lane=inAurora()?(n%4<2?{...LANES[n%2],c:(n%8<4?26:-26)+LANES[n%2].c}:LANES[n%4]):mapId==='japonia'&&n<4?LANES[n%2]:abroad()?{ax:mapId==='francja'?'z':'x',c:(mapId==='francja'?23:12)+(n%2?1.4:-1.4),d:n%2?1:-1}:!isDemo()?LANES[2+(n%2)]:LANES[n%4];c.t=(abroad()?-60:-46)+n*(abroad()?20:15)+Math.random()*6;});
+ traffic.forEach((c,n)=>{c.pitch=c.sink9=0;c.lane=inAurora()?(n%4<2?{...LANES[n%2],c:(n%8<4?26:-26)+LANES[n%2].c}:LANES[n%4]):mapId==='japonia'&&n<4?LANES[n%2]:abroad()?{ax:mapId==='francja'?'z':'x',c:(mapId==='francja'?23:12)+(n%2?1.4:-1.4),d:n%2?1:-1}:!isDemo()?LANES[2+(n%2)]:LANES[n%4];c.t=(abroad()?-60:-46)+n*(abroad()?20:15)+Math.random()*6;});
  resetStreet();dressPeople();for(const p of ppl){p.lift=p.rest=p.air=p.down=p.gone=0;p.y=0;p.tilt=0;const[a,b]=rz();p.x=a;p.z=b;const[c,d]=rz();p.tx=c;p.tz=d;p.flee=0;p.scaredT=0;}
  for(const b of birds){const z=mapId==='port'?pick([ZONES[0],ZONES[0],ZONES[4]]):mapId==='morze'?pick([ZONES[0],ZONES[0],ZONES[4]]):mapId==='zakopane'?pick([ZONES[0],ZONES[3],ZONES[4]]):pick([ZONES[4],ZONES[5],[-40,40,-44,-32]]);b.x=z[0]+Math.random()*(z[1]-z[0]);b.z=z[2]+Math.random()*(z[3]-z[2]);b.y=0.1;b.st=0;b.vx=b.vy=b.vz=0;}
  for(const c of traffic){const old=mapId==='rzym';c.dead=old?1e9:0;c.mesh.visible=town&&!old;c.cur=c.sp;}
@@ -13601,10 +13679,19 @@ function updLife(dt,preview=false){
   px=L.ax==='z'?L.c:c.t*L.d;pz=L.ax==='z'?c.t*L.d:L.c;
   const rx=P.x-px,rzWind=P.z-pz,dist=Math.hypot(rx,rzWind)||.01;
   const lean=dist<windRange?.25*(1-dist/windRange):0;
-  const sink=Math.min(.65,depthAt(px,pz));
+  const road=mapId==='city3';
+  const frontDrop=road?depthAt(px+fwx*1.35,pz+fwz*1.35):0;
+  const rearDrop=road?depthAt(px-fwx*1.35,pz-fwz*1.35):0;
+  const sink=road?(frontDrop+rearDrop+depthAt(px,pz))/3:Math.min(.65,depthAt(px,pz));
+  if(road)c.cur*=Math.exp(-dt*1.8*sink);
   c.sink9=((c.sink9||0)-sink)*Math.exp(-dt*12)+sink;
   m.position.set(px,lean*1.3-c.sink9,pz);
   m.rotation.set(lean*rzWind/dist,Math.atan2(fwx,fwz),-lean*rx/dist,'ZXY');
+  if(road){
+   c.pitch=((c.pitch||0)-Math.atan2(frontDrop-rearDrop,2.7))*Math.exp(-dt*11)+Math.atan2(frontDrop-rearDrop,2.7);
+   m.rotateX(c.pitch);
+   m.rotateZ(Math.atan2(depthAt(px-fwz*.72,pz+fwx*.72)-depthAt(px+fwz*.72,pz-fwx*.72),1.44)*.55);
+  }
   if(!play)continue;
   const fx=Math.sin(P.dir),fz=Math.cos(P.dir);
   const hx=mode==='dzik'?P.x+fx*0.65*P.scale:P.x,hz=mode==='dzik'?P.z+fz*0.65*P.scale:P.z;
@@ -13835,7 +13922,7 @@ const MAPS={
  japonia:{name:'Tokio',m:()=>MISSIONS_JP,need:['francja',2],story:'Rozdział II · Japonia. Przejdź przez tory, zgaś neony i obal giganta Tokio.'},
  francja:{name:'Paryż',m:()=>MISSIONS_FRANCE,need:['egipt',2],story:'Rozdział II · Francja. Od bagietek i kawiarni przez Łuk Triumfalny i Luwr, aż do trzech podpór Wieży Eiffla.'},
  magia:{name:'Akademia Zaćmienia',m:()=>[],need:null,demolka:true,story:'Miasteczko, stadion i zamek.'},
- city3:{name:'Miasto 3.0',m:()=>[],need:null,demolka:true,story:'Rozbij zapory, rozkręć demolkę i przewróć Iglicę Aurory na północnym zachodzie.'},
+ city3:{name:'Aurora 5.0',m:()=>[],need:null,demolka:true,story:'Rozbij zapory, rozkręć demolkę i przewróć Iglicę Aurory na północnym zachodzie.'},
  city2:{name:'Miasto 2.0',m:()=>[],need:null,demolka:true,story:'Rozbij zapory, rozkręć demolkę i przewróć Iglicę Aurory na północnym zachodzie.'},
  mega:{name:'DEMOLKA XL · Miasto',m:()=>[],need:null,demolka:true,story:`DEMOLKA XL: półtora raza większe miasto, ${DEMO_XL_T} sekund. Fabryki, osiedla bloków, zbiorniki paliwa i dwa wieżowce na obrzeżach.`},
  miasto:{name:'DEMOLKA · Miasteczko',m:()=>[],need:null,demolka:true,story:'Tryb DEMOLKA: 70 sekund i całe miasteczko do rozwalenia. Bez misji, rośniesz szybciej, a stacja paliw, butle z gazem, fajerwerki i auta wybuchają. ★ za 35%, ★★ za 55%, ★★★ za 75% zniszczeń.'}};
@@ -14862,6 +14949,7 @@ function updPlayer(dt){
  {const B=worldHalf();if(mapId==='chiny')P.z=Math.max(floodCN.open?-55:-54.25,P.z);P.x=Math.max(-B,Math.min(B,P.x));P.z=Math.max(-B,Math.min(B,P.z));}
  P.scale+=(growthTarget()-P.scale)*Math.min(1,dt*3);
  if(flyingDragon())return;
+ if(mapId==='city3'&&!NET.on)digAurora();
  const fx=Math.sin(P.dir),fz=Math.cos(P.dir);
  if(mode==='dzik'){
   const r=(0.55*P.scale+0.3)*upgradeRange,hmax=1.05*P.scale+0.2,wall=facadeReach(hmax),hx=P.x+fx*0.65*P.scale,hz=P.z+fz*0.65*P.scale;let blocked=null,blockedVoxel=-1;const hits=[],tough=[];ramT-=dt;toughHintT-=dt;
@@ -14944,7 +15032,7 @@ function resultPose8(){
 }
 function updModels(dt){
  const reaction=resultPose8(),win=Math.max(0,reaction),loss=Math.max(0,-reaction);
- footDepth+=(depthAt(P.x,P.z)-footDepth)*(1-Math.exp(-dt*13));
+ footDepth+=(Math.min(mapId==='city3'?.65*P.scale:3,depthAt(P.x,P.z))-footDepth)*(1-Math.exp(-dt*13));
  boar.visible=!flyingDragon()&&mode==='dzik'&&state!=='menu';const tv=!flyingDragon()&&mode==='tornado'&&state!=='menu';tor.visible=tv;
  const pulse9=clock%1.85;
  bolt9.visible=tv&&state==='play'&&P.level>=2&&!scatterT&&!reducedMotion.matches&&pulse9<.32;
@@ -18190,7 +18278,7 @@ const netStatus=t=>{$('netStatus').textContent=t;};
 const REC_MAPS=[['#','Rozdział I · Polska'],['zakopane','Zakopane'],['morze','Kołobrzeg'],['port','Port Gdańsk'],['poznan','Poznań'],['krakow','Kraków'],['warszawa','Warszawa'],
  ['#','Rozdział II · Świat'],['egipt','Egipt'],['francja','Paryż'],['japonia','Tokio'],['chiny','Chiny'],['nowyjork','Nowy Jork'],['nevada','Nevada'],...(LINER_ON?[['rejs','Wycieczkowiec']]:[]),
  ['#','Rozdział III · Podróż w czasie'],['rzym','Pompeje'],['dino','Dinozaury'],
- ['#','Inne tryby'],['city3','Miasto 3.0'],['nydemo','Nowy Jork · Demolka'],['magia','Akademia']];
+ ['#','Inne tryby'],['city3','Aurora 5.0'],['nydemo','Nowy Jork · Demolka'],['magia','Akademia']];
 function mapBestKey(character){return character==='tornado'?'rozwalka_mapy_tornado':'rozwalka_mapy';}
 function loadMapBest(character='dzik'){try{return Object.fromEntries(Object.entries(saveObject(localStorage.getItem(mapBestKey(character)))||{}).filter(([,n])=>recordNumber(n)));}catch(e){return {};}}
 function saveMapBest(id,sc,character='dzik'){const b=loadMapBest(character);if(sc>(b[id]||0)){b[id]=sc;try{localStorage.setItem(mapBestKey(character),JSON.stringify(b));}catch(e){}}return Math.max(sc,b[id]||0);}
