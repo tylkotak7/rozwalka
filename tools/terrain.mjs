@@ -9,7 +9,7 @@ function part(a,b){
  const start=html.indexOf(a),end=html.indexOf(b,start);
  assert(start>=0&&end>start,a);return html.slice(start,end);
 }
-const c={THREE,scene:new THREE.Scene(),BRICK:1,fxRandom:()=>.5,spawnRaw(){},inWater:()=>false,
+const c={THREE,mapId:"miasto",scene:new THREE.Scene(),BRICK:1,fxRandom:()=>.5,spawnRaw(){},inWater:()=>false,
  surfaceAt:()=>({kind:'asphalt',y:0}),NV:0,paintField(){},queryRubble(x,z,r,cb){cb(0)},
  rbx:[0],rbz:[0],rby:[1],rubbleDirty:false,rubble:{getMatrixAt(){},setMatrixAt(i,m){c.sent=m.elements[13]}}};
 runInNewContext(part('const fieldN=','function stampDamage(')+part('function resetField()','const contactStamp=')+
@@ -27,7 +27,7 @@ const wall={ids:Array(400),wx:Array.from({length:400},(_,i)=>i%20-9.5),wy:Array(
 c.dentChunk(wall,0,0,400);
 assert(depthAt(4,0)>0&&depthAt(0,4)===0);
 c.rebuildPits();assert(soil.visible);
-for(const a of Object.values(soil.geometry.attributes))assert(a.array.every(Number.isFinite));
+assert(soil.children.length);for(const m of soil.children)for(const a of Object.values(m.geometry.attributes))assert(a.array.every(Number.isFinite));
 c.resetField();c.inWater=(x,z)=>z>=1;c.strikeGround(0,0,3000,25);
 assert.equal(depthAt(0,1),0);assert(depthAt(0,0)>0);
 for(let x=-110;x<110;x+=14)for(let z=-110;z<0;z+=14)c.strikeGround(x,z,4000,25);

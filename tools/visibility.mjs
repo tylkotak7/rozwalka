@@ -11,7 +11,7 @@ function section(a,b){
  assert(start>=0&&end>start,a);return source.slice(start,end);
 }
 const noop=()=>{},yes=()=>true,no=()=>false,vec=()=>new THREE.Vector3();
-const c={
+const c={NET:{on:false},reducedMotion:{matches:false},tuskCars:[],tossCar(t){t.dead=1},
  THREE,P:{},keys:{},input:{x:0,z:1},mode:'dzik',mapId:'zakopane',state:'play',flyover:null,cine:0,
  boar:new THREE.Group(),tor:new THREE.Group(),camera:new THREE.PerspectiveCamera(50,1,.1,320),
  sightRay:vec(),hiddenTarget:new THREE.Object3D(),pullField:{value:vec()},sightTint:{},windSheet:{},nightOn:false,
