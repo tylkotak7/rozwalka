@@ -11,7 +11,8 @@ for(const fps of [15,30,60])for(const side of [-1,0,1,2,3]){
  const corner=side===2,cut=side===3;
  const scored=new Set(),contacts=[];
  const c={isNY:()=>false,mapId:'warszawa',THREE,S:.5,MAXV:150000,objs:[],vx:[],vy:[],vz:[],vcol:[],vmat:[],vobj:[],alive:[],NV:0,
-  gravMul:1,fieldDirty:false,statDirty:false,style3:()=>false,stat:{setMatrixAt:noop},chunks:[],
+  gravMul:1,quality:2,NET:{on:false},reducedMotion:{matches:false},
+  dustHead:0,dustVelocity:[],dustLife:[],dustDuration:[],dustSize:[1],fieldDirty:false,statDirty:false,style3:()=>false,stat:{setMatrixAt:noop},chunks:[],
   M:new THREE.Matrix4(),ONE:new THREE.Vector3(1,1,1),vT:new THREE.Vector3(),vT2:new THREE.Vector3(),
   qT:new THREE.Quaternion(),ZERO:new THREE.Matrix4(),occ:new Map(),occKey:noop,
   dustBurst:noop,materialSound:noop,rebound8:()=>false,movingPane:noop,spawn:noop,inWater:()=>false,
@@ -34,6 +35,11 @@ for(const fps of [15,30,60])for(const side of [-1,0,1,2,3]){
  assert(c.chunks.length>=3&&c.chunks.length<=8);
  const top=c.chunks.at(-1),lower=c.chunks[0];
  c.updChunks(1/fps);
+ if(!corner){
+  const panel=c.chunks.find(b=>b.looseFacade);
+  assert(panel&&panel.ids.length>=5);
+  assert.equal(new Set(c.chunks.flatMap(b=>b.ids)).size,ids.length);
+ }
  assert(lower.pos.y<lower.com0.y&&top.pos.y===top.com0.y);
  for(let f=1;f<fps*8&&c.chunks.length;f++){
   c.updChunks(1/fps);
