@@ -19,7 +19,7 @@ const ctx={THREE,P,mode:'tornado',materialSound(){},haptic(){},scene:new THREE.S
  AC:{currentTime:0},state:'play',musicLevel:()=>1,combo:0,
  objs:[],worldHalf:()=>80,camera:{aspect:.5},boarBody:new THREE.Group(),vcol:[0xffeeff]};
 runInNewContext(part('const skyCars=[]','function smashCar(c)')+
- part('function comboMusic9','async function syncTheme')+
+ part('function comboHeat','async function syncTheme')+
  part('function wreckView9','function reportCamera')+
  part('const grit9=','function resetBoarGroundFx')+';this.grit=grit9;',ctx);
 const o={ids:[0,1],parked:{c:0xff0000},cx:2,cz:0};
@@ -34,7 +34,11 @@ ctx.liftCar9(car);ctx.clearCars9();assert.equal(car.flying9,false);
 ctx.NET.on=true;assert(!ctx.canLift9());ctx.NET.on=false;
 ctx.reducedMotion.matches=true;assert(!ctx.canLift9());
 for(const combo of [0,4,5,8,15,0]){ctx.combo=combo;ctx.comboMusic9()}
-assert.deepEqual(rates,[1,1.035,1.07,1.105,1]);assert.deepEqual(bass,[0,1.25,2.5,3.75,0]);
+assert.deepEqual(rates,[1,1.02,1.045,1.075,1]);assert.deepEqual(bass,[0,.8,1.6,2.6,0]);
+ctx.combo=51;assert.equal(ctx.comboHeat(),4);
+ctx.comboMultiplier=()=>5;ctx.comboMusic9();assert.equal(ctx.comboHeat(),5);assert.equal(bass.at(-1),4.6);
+ctx.state='paused';ctx.comboMusic9();assert.equal(rates.at(-1),1);
+ctx.state='play';delete ctx.comboMultiplier;ctx.combo=0;
 assert.equal(ctx.wreckView9().target.x,0);
 ctx.objs.push({broken:1,x0:5,x1:15,z0:2,z1:6},{broken:0,x0:-70});
 assert.equal(ctx.wreckView9().target.x,10);
