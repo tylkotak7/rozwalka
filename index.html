@@ -1004,6 +1004,17 @@ dialog.card::backdrop{background:#090c11c9}
 /* Podpowiedź pod gwiazdkami: ile brakuje do trzeciej. */
 .star-hint{margin:2px auto 8px;max-width:30em;font:800 14px Rubik,sans-serif;color:#ffd05c;text-align:center}
 .star-hint.close{font-size:16px;color:#ff9b40;text-shadow:0 0 14px #ff6a0066}
+/* Efekty serii nie zajmują miejsca w siatce HUD. */
+#comboAura{position:fixed;inset:0;pointer-events:none;overflow:hidden;opacity:0;transition:opacity .32s;
+ box-shadow:inset 0 0 min(11vh,85px) -12px var(--heat),inset 0 0 14px -5px var(--heat)}
+#comboAura i{position:absolute;width:3px;height:12px;background:#fffbdc;box-shadow:0 0 6px #fff080,0 0 12px #ff5b12;opacity:0}
+#hud[data-heat] #combo{color:var(--heat)!important;text-shadow:1px 2px 0 #111725,-1px -1px 0 #111725,0 0 9px var(--heat),0 0 20px var(--heat)}
+#hud[data-heat] #combo:not(:empty)::after{box-shadow:0 0 7px var(--heat)}
+#hud[data-heat="2"] #comboAura{opacity:.22}
+#hud[data-heat="3"] #comboAura{opacity:.36}
+#hud[data-heat="4"] #comboAura{opacity:.5}
+#hud[data-heat="5"] #comboAura{opacity:.72}
+@media(prefers-reduced-motion:reduce){#comboAura{display:none}#hud[data-heat] #combo{transition:none}}
 </style>
 </head>
 <body>
@@ -1045,6 +1056,7 @@ dialog.card::backdrop{background:#090c11c9}
   <div><div class="lab">Szkody</div><div class="big" id="score">0 zł</div></div>
   <div id="gain" hidden></div>
   <div class="big" id="combo"></div>
+  <div id="comboAura" aria-hidden="true"></div>
   <div id="roundRight">
     <div id="time"><div class="lab">Czas</div><div class="big" id="timer">1:40</div></div>
     <button class="icon-button" id="pause" aria-label="Pauza i opcje" type="button"><span aria-hidden="true"></span></button>
@@ -11437,17 +11449,44 @@ async function themeData(id){
  });
  return tag.textContent;
 }
-function comboMusic9(){
- if(!theme||!AC)return;
- const tier=state==='play'&&musicLevel()?(combo>=15?3:combo>=8?2:combo>=4?1:0):0;
- if(theme.tier===tier)return;
- theme.tier=tier;
- const tau=tier?.38:.85;
- theme.source.playbackRate.setTargetAtTime(1+tier*.035,AC.currentTime,tau);
- theme.bass.gain.setTargetAtTime(tier*1.25,AC.currentTime,tau);
+// Jedyny punkt integracji z punktacją. Wartość to mnożnik, nie długość serii.
+function comboHeat(){
+ if(state!=='play'||combo<2)return 0;
+ const m=typeof comboMultiplier==='function'?comboMultiplier(combo):
+  typeof comboMult==='function'?comboMult(combo):1+Math.min(combo,20)*.15;
+ return m>=5?5:m>=4?4:m>=3?3:m>=2?2:m>=1.5?1:0;
+}
+const heatColors=['','#75f9ff','#aaff66','#ffcd38','#ff692b','#fc53bc'];
+let heatLast=0,heatNext=0,heatPulse;
+function showComboHeat(){
+ const tier=comboHeat(),hud=$('hud'),aura=$('comboAura');
+ if(tier!==heatLast){
+  if(tier){
+   hud.dataset.heat=tier;hud.style.setProperty('--heat',heatColors[tier]);
+  }else delete hud.dataset.heat;
+  if(tier>heatLast&&!reducedMotion.matches){
+   heatPulse?.cancel();
+   heatPulse=$('combo').animate([{scale:'1'},{scale:'1.24',offset:.32},{scale:'1'}],{duration:280,easing:'ease-out'});
+  }
+  if(tier<5){
+   heatNext=0;
+   for(const spark of aura.children)spark.getAnimations().forEach(a=>a.cancel());
+  }
+  heatLast=tier;
+ }
+ if(tier!==5||clock<heatNext||reducedMotion.matches)return;
+ heatNext=clock+.94;
+ const count=quality?18:8;
+ while(aura.children.length<count)aura.append(document.createElement('i'));
+ for(let j=0;j<count;j++){
+  const spark=aura.children[j],side=j%2?1:-1;
+  const y=22+(j*31+clock*17)%75;
+  spark.style.left=side>0?'1%':'99%';spark.style.top=y+'%';
+  const move='translate('+side*(20+j%6*13)+'px,-'+(45+j%7*14)+'px) rotate('+side*36+'deg)';
+  spark.animate([{opacity:0,transform:'none'},{opacity:1,offset:.17},{opacity:0,transform:move}],{duration:620+j%4*55,delay:j%5*31,easing:'ease-out'});
+ }
 }
 async function syncTheme(){
- comboMusic9();
  if(!AC)return;
  const level=musicLevel(),id=themeId();
  if(theme){
@@ -11466,12 +11505,11 @@ async function syncTheme(){
   if(!musicLevel()||themeId()!==id||theme?.id===id)return;
   const source=AC.createBufferSource(),gain=AC.createGain();
   source.buffer=buffer;source.loop=true;source.loopEnd=buffer.duration;
-  const bass=AC.createBiquadFilter();bass.type='lowshelf';bass.frequency.value=165;
-  gain.gain.value=0;source.connect(bass);bass.connect(gain);gain.connect(AC.destination);
-  source.onended=()=>{source.disconnect();bass.disconnect();gain.disconnect();};
+  gain.gain.value=0;source.connect(gain);gain.connect(AC.destination);
+  source.onended=()=>{source.disconnect();gain.disconnect();};
   source.start();
   if(theme)theme.source.stop(AC.currentTime+.25);
-  theme={id,source,gain,bass};comboMusic9();
+  theme={id,source,gain};
   gain.gain.setTargetAtTime(musicLevel(),AC.currentTime,.065);
  }catch(e){console.warn('Błąd muzyki',id,e);}
  finally{if(pendingTheme===id)pendingTheme=null;}
@@ -18756,7 +18794,7 @@ $('finishFreeRound').onclick=()=>{
  state='play';endGame();settingsDialog.close();
 };
 
-function hideRoundUi(){if(typeof ashTint!=='undefined')ashTint.style.opacity='0';
+function hideRoundUi(){heatLast=heatNext=0;delete $('hud').dataset.heat;if(typeof ashTint!=='undefined')ashTint.style.opacity='0';
  for(const id of ['hud','act','mission','arrow','mini','zoom','film','rotL','rotR'])$(id).classList.add('hide');
 }
 
@@ -19720,7 +19758,7 @@ function frame(now){requestAnimationFrame(frame);fpsTick(now);
   dino.ast.film=beginImpact();
  }
  if(state==='play'&&mapId==='rejs'&&(roundFree?destroyedBy['Mostek']>0:mi===MISSIONS.length))splitLiner();
- flushBreakSounds();comboMusic9();
+ flushBreakSounds();showComboHeat();
  if(state==='menu'){renderer.shadowMap.needsUpdate=true;updateMenuEffects(now);drawHome(now);}
  else{if(menuLast!==null)updateMenuEffects(now);render();}}
 if(firstVisit){
