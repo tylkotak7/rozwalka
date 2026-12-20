@@ -14412,27 +14412,89 @@ function buildingFall(o,ids,sx,sz){
   }else if(fold){
    // Powyżej uszkodzonego stropu górne piętra łamią się wokół wspólnej osi.
    const upper=band>=joint;
-   delay=upper?.26+.18*u:band*.09;
-   resistance=upper?.68:.36;
+   delay=upper ? .115+.12*u : band*.065;
+   resistance=upper ? .45 : .36;
    pivotY=upper?lo+step*bands[joint]:lo;
    angle=lean*(upper?.32+.36*slender:.08+.08*u);
   }else{
    angle=lean*(.09+.19*u);
   }
-  const duration=fold&&band>=joint?1.32:Math.sqrt(2*Math.max(S,bottom)/gravity)+resistance;
+  const duration=fold&&band>=joint?1.14:Math.sqrt(2*Math.max(S,bottom)/gravity)+resistance;
   makeChunk(o,part,'settle',{axis,band,delay,angle,duration,resistance,gravity,crumbly:true,
    seamY:bottom,origin:new THREE.Vector3(x,pivotY,z)});
  }
  return true;
+}
+// Odsłoń wyrwę w masce piętra i oddaj te same klocki fizyce panelu.
+function peelFacade(c){
+ if(c.ids.length<105||c.band<0||chunks.length>=44||NET.on||reducedMotion.matches)return;
+ const x=c.origin.x,z=c.origin.z;
+ const front=c.angle>.025?Math.atan2(-c.axis.z,c.axis.x):c.o.id*2.4;
+ const a=front+(c.band%2?-.68:.68);
+ const dx=Math.sin(a),dz=Math.cos(a);
+ const y=c.seamY+(c.band===0?1.8:1);
+ let best=-Infinity,seed=-1;
+ for(const i of c.ids){
+  const u=vx[i]-x,v=vz[i]-z;
+  const score=u*dx+v*dz-.42*Math.abs(u*dz-v*dx)-1.4*Math.abs(vy[i]-y);
+  if(score>best){best=score;seed=i;}
+ }
+ if(seed<0||vy[seed]<1)return;
+ const X=vx[seed],Y=vy[seed],Z=vz[seed];
+ const faceX=Math.abs(X-x)>Math.abs(Z-z);
+ const nx=faceX?Math.sign(X-x):0,nz=faceX?0:Math.sign(Z-z);
+ const slots=[];
+ for(let k=0;k<c.ids.length;k++){
+  const i=c.ids[k],u=vx[i]-X,v=vz[i]-Z,h=vy[i]-Y;
+  if(Math.abs(u*nx+v*nz)<S*.6&&Math.abs(u*nz-v*nx+h*.26)<1.15&&Math.abs(h)<=1)slots.push(k);
+ }
+ if(slots.length<5||slots.length>c.ids.length*.28)return;
+ const panel=[];
+ for(let j=slots.length-1;j>=0;j--){
+  const k=slots[j],i=c.ids[k],last=c.ids.length-1;
+  panel.push(i);const pane=movingPane(c,i);if(pane)chipPane(pane,i);
+  c.ids[k]=c.ids[last];c.ids.pop();
+  c.lx[k]=c.lx[last];c.ly[k]=c.ly[last];c.lz[k]=c.lz[last];
+ }
+ const kick=3.6+Math.min(3,c.angle*5);
+ makeChunk(c.o,panel,'free',{looseFacade:true,vel:new THREE.Vector3(nx*kick,.9,nz*kick),
+  w:new THREE.Vector3(nz*2.35,c.band%2?.95:-.95,-nx*2.35)});
+ dustBurst(X,Y,Z,PLASTER,6,.64,true);
+ materialSound(panel.some(i=>vmat[i]===GLASS)?GLASS:BRICK);
+}
+// Wyrzuty pyłu spod stropu przemieszczają się razem z opadającą sekcją.
+function ventFloor(c,t){
+ if(reducedMotion.matches||c.band<0||t>.46)return;
+ const pulse=Math.floor(t/.105);
+ if(pulse<=(c.lastVent??-1))return;
+ c.lastVent=pulse;
+ const count=quality?4:2;
+ for(let j=0;j<count;j++){
+  const a=(j/count+pulse*.052)*Math.PI*2;
+  const dx=Math.sin(a),dz=Math.cos(a);
+  const x=c.pos.x+dx*c.halfX,z=c.pos.z+dz*c.halfZ;
+  const y=Math.max(.24,c.seamY+c.pos.y-c.com0.y);
+  const i=dustHead;
+  dustBurst(x,y,z,PLASTER,1,.22,true);
+  dustVelocity[i*3]=dx*9;dustVelocity[i*3+1]=.42;dustVelocity[i*3+2]=dz*9;
+  dustDuration[i]=dustLife[i]=.57;
+  if(quality&&pulse===1)dustBurst(x,y,z,GLASS,4,.4);
+ }
 }
 function settleBand(c,dt){
  const t=c.age-c.delay;
  if(t<=0||dt<=0)return;
  if(!c.released){
   c.released=true;
-  dustBurst(c.origin.x-c.axis.z,c.seamY,c.origin.z+c.axis.x,PLASTER,12,2.4,true);
+  c.halfX=c.halfZ=S;
+  for(const i of c.ids){
+   c.halfX=Math.max(c.halfX,Math.abs(vx[i]-c.com0.x));
+   c.halfZ=Math.max(c.halfZ,Math.abs(vz[i]-c.com0.z));
+  }
+  if(quality||c.band===1)peelFacade(c);
   if(c.band===1)materialSound(BRICK);
  }
+ ventFloor(c,t);
  // Opór resztek ścian maleje, aż piętro spada pod własnym ciężarem.
  const h=Math.min(t,dt),load=Math.min(1,(t-h*.5)/c.resistance);
  const acc=c.gravity*(.08+.92*load*load);
@@ -14455,7 +14517,7 @@ function makeChunk(o,comp,mode,opts){
  const c=Object.assign({o,ids:comp,lx,ly,lz,wx:new Float32Array(n),wy:new Float32Array(n),wz:new Float32Array(n),
   com0:new THREE.Vector3(cx,cy,cz),pos:new THREE.Vector3(cx,cy,cz),q:new THREE.Quaternion(),vel:new THREE.Vector3(),w:new THREE.Vector3(),
   mode,theta:0,omega:0,pivot:null,axis:null,age:0},opts);
- if(style3()||o.skin)carryPanes(c);
+ if(!c.looseFacade&&(style3()||o.skin))carryPanes(c);
  chunks.push(c);return c;
 }
 function updChunks(dt){
@@ -14552,6 +14614,20 @@ function shatter(c,n){
 // Duża bryła nie pęka naraz: przy każdym kontakcie z ziemią odpada tylko jej dolna część, a reszta dalej się wali.
 function crumble(c,n){
  if(c.mode==='settle'){
+  if(!reducedMotion.matches&&c.vel.y< -6){
+   // Grunt wyrzuca pył tylko przy rzeczywistych punktach kontaktu.
+   let left=quality?8:4;
+   const stride=Math.max(1,Math.floor(c.ids.length/45));
+   for(let j=0;j<c.ids.length&&left;j+=stride){
+    if(c.wy[j]>.95)continue;
+    const dx=c.wx[j]-c.pos.x,dz=c.wz[j]-c.pos.z,d=Math.hypot(dx,dz);
+    if(d<1)continue;
+    const i=dustHead,k=Math.min(19,-c.vel.y*.85)/d;
+    dustBurst(c.wx[j],.18,c.wz[j],BRICK,1,.23,true);
+    dustVelocity[i*3]=dx*k;dustVelocity[i*3+1]=1.2;dustVelocity[i*3+2]=dz*k;
+    dustSize[i]*=1.65;left--;
+   }
+  }
   c.mode='free';
   c.w.multiplyScalar(.45);
   c.vel.y*=.63;

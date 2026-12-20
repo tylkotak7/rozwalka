@@ -24,8 +24,10 @@ runInNewContext([part('const PLASTER=0,','\n'),part('const paint=(color,material
  'palacKultury(0,-30);wiezowiecWaw(22,-44,60,"Wieżowiec");wiezowiecWaw(32,-40,48,"Wieżowiec");wiezowiecWaw(-36,-44,40,"Wieżowiec");',
  part('for(const o of objs){let x=0,z=0,yy=0','\n'),'fitSkins();'].join('\n'),c);
 const occupied=new Set(),contacts=[];
-Object.assign(c,{gravMul:1,occ:new Map(),occKey:noop,rebound8:()=>false,dustBurst:noop,materialSound:noop,
+Object.assign(c,{gravMul:1,quality:2,NET:{on:false},reducedMotion:{matches:false},
+  dustHead:0,dustVelocity:[],dustLife:[],dustDuration:[],dustSize:[1],occ:new Map(),occKey:noop,rebound8:()=>false,dustBurst:noop,materialSound:noop,
  M:new THREE.Matrix4(),ONE:new THREE.Vector3(1,1,1),vT:new THREE.Vector3(),qT:new THREE.Quaternion(),statDirty:false,
+ shatter(body,n){assert(body.looseFacade);c.chunks.splice(n,1)},
  crumble(body,n){
   assert(body.wy.some(y=>y<.19));assert(body.age<9);
   assert.equal(body.mode,'settle');
