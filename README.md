@@ -537,7 +537,7 @@ Nowa mapa kampanii `dino` (po Pompejach, region „Podróż w czasie”). Kod: s
 - Domy tła (`edgeBuilding`): 4 scalone siatki z oknami, gzymsami i dachami. `edgeMaterial` robi prześwit (dithering), gdy dom lub drzewo stoi między kamerą a graczem.
 - `UNLOCK_AURORA`: własne teksty awansu dzika. Podpowiedź `#coach` stoi nad `#toast`.
 - `buildBarrier`: niewidzialna kopuła na ±53. `touchBarrier` zapala ją w miejscu dotyku, puszcza falę i odpycha gracza; poza tym siatka jest ukryta i nic nie kosztuje. Komunikat o granicy działa też w Demolce – wcześniej próg leżał poza zasięgiem gracza.
-- Combo ×5: kremowy kolor i słabsza poświata zamiast różu.
+- Combo ×5: ten sam pomarańczowy co ×4, o ok. 4% jaśniejszy i z poświatą .52 zamiast .5.
 
 ## Claude: niszczenie 5.0 w Zakopanem
 - `ruins5()` – lista map z głębokimi kraterami, rurami pod jezdnią, zerwanymi stropami, dymem z ruin i kopułą (Aurora, Zakopane). Kopuła skaluje się do `worldHalf()`.
