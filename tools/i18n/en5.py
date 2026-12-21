@@ -1,5 +1,4 @@
 D = {
-"KONIEC MAPY": "END OF MAP",
 "Koniec mapy! Wracaj do miasta": "End of the map! Head back to the city",
 "auta, kioski i pawilony": "cars, kiosks and pavilions",
 "niskie budynki": "low-rise buildings",
