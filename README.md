@@ -550,6 +550,10 @@ Nowa mapa kampanii `dino` (po Pompejach, region „Podróż w czasie”). Kod: s
 - `ruins5()` (kopuła, zerwane stropy, dym) nadal tylko Aurora i Zakopane.
 - Auta zwalniają w dołach tylko w Aurorze. W kampanii zmniejszało to doświadczenie z rozbitych aut.
 
+## Claude: menu główne
+- Kolejność: postać, kampania z przyciskiem „Mapy”, Aurora, Online i Tryb swobodny, Garaż/Rekordy/Opcje. Ekran „Inne tryby” usunięty.
+- Akademia Zaćmienia ukryta wszędzie, Nowy Jork Demolka zdjęta też z rekordów. Kod map i zapisane wyniki zostają.
+
 ## Wersja angielska (PL/EN)
 - Język wybiera się automatycznie: telefon po polsku → PL, każdy inny → EN. Ręcznie: Opcje → „Język / Language” (Auto / Polski / English), albo `?lang=en` / `?lang=pl` w linku.
 - Gra dalej jest pisana po polsku. `i18n.js` w trybie EN tłumaczy tekst w chwili wyświetlania (DOM, atrybuty, napisy na canvasie, kwoty „zł” → „$”). Logika (nazwy obiektów, misje) się nie zmienia.
