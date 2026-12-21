@@ -539,6 +539,11 @@ Nowa mapa kampanii `dino` (po Pompejach, region „Podróż w czasie”). Kod: s
 - `buildBarrier`: niewidzialna kopuła na ±53. `touchBarrier` zapala ją w miejscu dotyku, puszcza falę i odpycha gracza; poza tym siatka jest ukryta i nic nie kosztuje. Komunikat o granicy działa też w Demolce – wcześniej próg leżał poza zasięgiem gracza.
 - Combo ×5: kremowy kolor i słabsza poświata zamiast różu.
 
+## Claude: niszczenie 5.0 w Zakopanem
+- `ruins5()` – lista map z głębokimi kraterami, rurami pod jezdnią, zerwanymi stropami, dymem z ruin i kopułą (Aurora, Zakopane). Kopuła skaluje się do `worldHalf()`.
+- Zakopane: pod śniegiem brązowa ziemia (`deepSnow`), w chatach połamane deski (`s.wood`) zamiast betonu. `crushWall` zostaje tylko w Aurorze, żeby nie zaliczał misji.
+- Bot, 4 rundy na postać: wszystkie misje przed i po, średni czas Dzika 96 → 95 s, Tornada 56 → 55 s.
+
 ## Wersja angielska (PL/EN)
 - Język wybiera się automatycznie: telefon po polsku → PL, każdy inny → EN. Ręcznie: Opcje → „Język / Language” (Auto / Polski / English), albo `?lang=en` / `?lang=pl` w linku.
 - Gra dalej jest pisana po polsku. `i18n.js` w trybie EN tłumaczy tekst w chwili wyświetlania (DOM, atrybuty, napisy na canvasie, kwoty „zł” → „$”). Logika (nazwy obiektów, misje) się nie zmienia.
