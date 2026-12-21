@@ -2106,7 +2106,9 @@ const fieldN=512,fieldData=new Uint8Array(fieldN*fieldN*4);
 const fieldTex=new THREE.DataTexture(fieldData,fieldN,fieldN);
 fieldTex.magFilter=fieldTex.minFilter=THREE.LinearFilter;
 const fieldIndex=(x,z)=>Math.abs(x)>=128||Math.abs(z)>=128?-1:4*((Math.floor(z*2)+256)*512+Math.floor(x*2)+256);
-const pitScale=()=>mapId==='city3'?60:200;
+// Mapy z niszczeniem 5.0: głębokie kratery, zerwane stropy, dym z ruin i kopuła na granicy.
+const ruins5=()=>mapId==='city3'||mapId==='zakopane';
+const pitScale=()=>ruins5()?60:200;
 const depthAt=(x,z)=>(fieldData[fieldIndex(x,z)]||0)/pitScale();
 const pits=new Set(),sources=[];
 // Wyrwy są dzielone na kwadraty 16 × 16 m. Po uderzeniu przebudowują się tylko te, które się zmieniły.
@@ -2216,6 +2218,9 @@ const strata={
  asphalt:[0x41434d,0x908679,0x534135,.92],
  stone:[0x96948c,0x685e56,0x504139,1]
 };
+// Głębokie kratery w śniegu odsłaniają ziemię, żeby nie ginęły w bieli.
+const deepSnow=[0xe2f3ff,0x8b6647,0x5b3e2b,1.22];
+const strataOf=kind=>ruins5()&&kind==='snow'?deepSnow:strata[kind]||strata.stone;
 // Aurora: wykopy, sieć wodna i przewody pod alejami.
 const ruptures=[],utilityPose=new THREE.Object3D(),utilityColor=new THREE.Color();
 const utilities=new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshBasicMaterial(),240);
@@ -2251,12 +2256,13 @@ function digAurora(){
 function rupture(x,z){
  if(Math.abs(x)>53||Math.abs(z)>53||ruptures.some(r=>Math.hypot(x-r.x,z-r.z)<6))return;
  if(ruptures.length>=12)ruptures.shift();
- const ns=Math.abs(x-Math.round(x/26)*26)<=Math.abs(z-Math.round(z/26)*26);
+ // W Zakopanem jedyna jezdnia biegnie wschód–zachód.
+ const ns=mapId==='city3'&&Math.abs(x-Math.round(x/26)*26)<=Math.abs(z-Math.round(z/26)*26);
  ruptures.push({x,z,ns,cast:digSerial,water:(Math.round(x/6)+Math.round(z/6))%2===0,start:clock});
 }
 function updateUtilities(){
  utilities.count=0;
- if(mapId!=='city3'||!ruptures.length)return;
+ if(!ruins5()||!ruptures.length)return;
  for(const r of ruptures){
   const age=clock-r.start,base=-Math.min(.85,depthAt(r.x,r.z)*.65);
   function piece(u,y,v,w,h,d,col,roll=0){
@@ -2297,9 +2303,9 @@ function strikeGround(x,z,size,speed,angle=0,stretch=1,dig=false){
  if(size<22||inWater(x,z)||Math.abs(x)>122||Math.abs(z)>122)return;
  const s=surfaceAt(x,z);
  if(s&&s.y>=.12)return;
- const layers=strata[s?.kind]||strata.stone;
+ const layers=strataOf(s?.kind);
  const force=Math.min(1,Math.abs(speed)/22);
- const aurora=mapId==='city3',scale=pitScale();
+ const aurora=ruins5(),scale=pitScale();
  const r=Math.min(aurora?7:6,(.63+Math.sqrt(size)*(.04+.065*force))*(aurora?1.38:1));
  const depth=Math.min(aurora?2.5:1.2,(.09+r*(.14+.15*force))*layers[3]*(aurora?1.97:1));
  const major=Math.min(8,r*stretch),minor=r/Math.sqrt(stretch);
@@ -2376,15 +2382,15 @@ function buildPitTile(tile){
  for(const k of tile.keys){
   const x=(k/4%512-256)*.5,z=((k>>11)-256)*.5,y=-fieldData[k]/pitScale();
   const kind=surfaceAt(x+.25,z+.25)?.kind;
-  const layers=strata[kind]||strata.stone;
+  const layers=strataOf(kind);
   const grain=.93+.07*Math.sin(k);
   color.setHex(layers[y<-.56?2:1]);
-  face(x,z,x+.5,z+.5,y,y,(.86+y*(mapId==='city3'?.125:.32))*grain);
+  face(x,z,x+.5,z+.5,y,y,(.86+y*(ruins5()?.125:.32))*grain);
   for(const [d,a,b,c,e] of pitSides){
    const h=fieldData[k+d]?-fieldData[k+d]/pitScale():.021;
    if(h<=y)continue;
    const X=x+a,Z=z+b,U=x+c,V=z+e;
-   if(mapId==='city3'){
+   if(ruins5()){
     let bottom=y;
     for(const [top,tint] of [[-1.1,0x603824],[-.52,0xa76b43],[-.17,0xac9d87],[.021,layers[0]]]){
      if(bottom>=top)continue;
@@ -2396,9 +2402,9 @@ function buildPitTile(tile){
    }else if(h<=0){face(X,Z,U,V,y,h,.76);continue;}
    // Odsłonięty przekrój i nieregularny rant po stronie wyrwy.
    const lip=Math.max(y,-.13);
-   if(mapId!=='city3'&&lip>y)face(X,Z,U,V,y,lip,.86);
+   if(!ruins5()&&lip>y)face(X,Z,U,V,y,lip,.86);
    color.setHex(layers[0]);
-   if(mapId!=='city3')face(X,Z,U,V,lip,h,grain);
+   if(!ruins5())face(X,Z,U,V,lip,h,grain);
    if(y<=-.16&&(k/4+d)%3!==0){
     const dx=(1-a-c)*.12,dz=(1-b-e)*.12,H=.09+.08*Math.abs(Math.sin(k+d));
     face(X,Z,U,V,h,H,.8);
@@ -3551,7 +3557,7 @@ const terrainTail=new THREE.Mesh(new THREE.CircleGeometry(430,80),new THREE.Mesh
 terrainTail.rotation.x=-Math.PI/2;terrainTail.position.y=-1.8;scene.add(terrainTail);
 function applyMapLook(){
  grLand.visible=mapId==='grunwald';
- liner.visible=mapId==='rejs';terrainTail.visible=!liner.visible;terrainTail.position.y=mapId==='city3'?-4.6:-1.8;
+ liner.visible=mapId==='rejs';terrainTail.visible=!liner.visible;terrainTail.position.y=ruins5()?-4.6:-1.8;
  terrainTail.material.color.setHex(mapId==='nevada'&&nev.phase==='moon'?0x7a7a80:({city3:0x75797d,city2:0x75797d,nevada:0xc48656,nydemo:0x6a6872,nowyjork:0x6a6872,japonia:0x646079,chiny:0x69905a,egipt:0xe3b678,francja:0xc5b79e,rzym:0xb9a27a,dino:0x4a6a30,zakopane:0xe4efff,magia:0x789080,port:0x286783,morze:0x3479a1})[mapId]||0x678069);
 
  china.visible=mapId==='chiny';groundTokyo.visible=mapId==='japonia';groundEgypt.visible=mapId==='egipt';groundRome.visible=mapId==='rzym';groundDino.visible=mapId==='dino';groundFrance.visible=mapId==='francja';groundNY.visible=isNY();groundNev.visible=mapId==='nevada'&&nev.phase!=='moon';groundMoon.visible=mapId==='nevada'&&nev.phase==='moon';earthBall.visible=groundMoon.visible;rocketG.visible=mapId==='nevada';if(mapId!=='nevada')ufoG.visible=false;
@@ -9688,9 +9694,9 @@ function edgeBuilding(part,gfx,{x,z,w,d,floors,style,k}){
  part(x+s*2.2,H+1.3,z+2,.08,2.4,.08,0x394252);
  part(x+s*2.2,H+2.5,z+2,.18,.18,.18,0xff4332);
 }
-// Granica Aurory: niewidzialna kopuła. Zapala się dopiero po uderzeniu i gaśnie po chwili.
+// Granica mapy: niewidzialna kopuła, wspólna siatka skalowana do rozmiaru mapy. Zapala się dopiero po uderzeniu i gaśnie po chwili.
 const DOME=53,barrier={mesh:null,power:0,age:9,kx:0,kz:0,warm:2};
-function buildBarrier(group){
+function buildBarrier(){
  const around=192,up=22,pos=[],idx=[];
  for(let j=0;j<=up;j++){
   const a=j/up*Math.PI/2,k=Math.pow(Math.max(0,Math.cos(a)),.55),y=34*Math.sin(a);
@@ -9709,10 +9715,10 @@ function buildBarrier(group){
  const geo=new THREE.BufferGeometry();
  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setIndex(idx);
  const material=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,
-  uniforms:{hit:{value:new THREE.Vector3()},power:{value:0},age:{value:9},time:{value:0}},
+  uniforms:{rim:{value:DOME},hit:{value:new THREE.Vector3()},power:{value:0},age:{value:9},time:{value:0}},
   vertexShader:'varying vec3 spot;void main(){spot=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(spot,1.);}',
   fragmentShader:`
-   varying vec3 spot;uniform vec3 hit;uniform float power,age,time;
+   varying vec3 spot;uniform vec3 hit;uniform float rim,power,age,time;
    float hash(vec3 p){p=fract(p*.3183+vec3(.1,.17,.13));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
    float field(vec3 p){
     vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
@@ -9730,7 +9736,7 @@ function buildBarrier(group){
     float front=age*46.;
     float wave=exp(-pow((d-front)/3.4,2.))*exp(-age*1.9);
     float sweep=smoothstep(front+2.,front-16.,d)*exp(-age*2.4)*.55;
-    float inside=max(0.,53.-max(abs(spot.x),-spot.z));
+    float inside=max(0.,rim-max(abs(spot.x),-spot.z));
     if(spot.y<.2){float fade=1.-smoothstep(1.,10.5,inside);near*=fade;wave*=fade;sweep*=fade;}
     float mask=near+wave*.8+sweep;
     if(mask<.012)discard;
@@ -9747,15 +9753,24 @@ function buildBarrier(group){
     #include <colorspace_fragment>
    }`});
  const mesh=new THREE.Mesh(geo,material);
- mesh.renderOrder=980;mesh.frustumCulled=false;barrier.mesh=mesh;group.add(mesh);
+ mesh.renderOrder=980;mesh.frustumCulled=false;barrier.mesh=mesh;scene.add(mesh);
 }
-function resetBarrier(){Object.assign(barrier,{power:0,age:9,kx:0,kz:0,warm:2});}
+const domeRim=()=>worldHalf()+1.65;
+function resetBarrier(){
+ Object.assign(barrier,{power:0,age:9,kx:0,kz:0,warm:2});
+ if(ruins5()){
+  if(!barrier.mesh)buildBarrier();
+  const k=domeRim()/DOME;
+  barrier.mesh.scale.set(k,1,k);barrier.mesh.material.uniforms.rim.value=domeRim();
+ }
+ if(barrier.mesh)barrier.mesh.visible=false;
+}
 // Gracz dotknął granicy: błysk, trzask i lekkie odepchnięcie w stronę miasta.
 function touchBarrier(){
  const b=barrier;
  b.power=Math.max(b.power,1);
  if(b.mesh){
-  const e=Math.max(Math.abs(P.x),Math.abs(P.z)),k=DOME/e,X=Math.abs(P.x)>=Math.abs(P.z);
+  const e=Math.max(Math.abs(P.x),Math.abs(P.z)),k=domeRim()/e,X=Math.abs(P.x)>=Math.abs(P.z);
   b.mesh.material.uniforms.hit.value.set(X?P.x*k:P.x,1.2+P.scale*.8,X?P.z:P.z*k);
  }
  if(b.age<.85)return;
@@ -9769,7 +9784,7 @@ function touchBarrier(){
 }
 function updBarrier(dt){
  const b=barrier;
- if(mapId!=='city3'||!b.mesh)return;
+ if(!ruins5()||!b.mesh)return;
  b.age+=dt;b.power*=Math.exp(-dt*2.1);
  if(b.kx||b.kz){
   P.x+=b.kx*dt;P.z+=b.kz*dt;
@@ -9783,7 +9798,6 @@ function updBarrier(dt){
  u.power.value=b.power;u.age.value=reducedMotion.matches?9:b.age;u.time.value=reducedMotion.matches?0:clock%600;
 }
 function outskirts(group,gfx){
- buildBarrier(group);
  const blocks=[],trees=[],towers=[[],[],[]],lawns=[],marks=[],homes=[[],[],[],[]];
  const slab=(x,z,w,d,c,y=.03)=>blocks.push([x,y,z,w,.025,d,c]);
  // Ten sam chodnik i asfalt co na planszy. Tekstury liczą się od środka mapy, więc na granicy nie ma szwu.
@@ -11611,7 +11625,7 @@ function impactDust(i,direct){
  dustBurst(vx[i],vy[i],vz[i],vmat[i],count,S*0.55);
 }
 function updateDust(dt){
- if(mapId==='city3')updateRuins();
+ if(ruins5())updateRuins();
  if(!dust.visible&&!dustChanged)return;
  let active=false;
  const drag=Math.exp(-2.2*dt),positions=dustPosition.array;
@@ -14094,7 +14108,7 @@ function updLife(dt,preview=false){
   px=L.ax==='z'?L.c:c.t*L.d;pz=L.ax==='z'?c.t*L.d:L.c;
   const rx=P.x-px,rzWind=P.z-pz,dist=Math.hypot(rx,rzWind)||.01;
   const lean=dist<windRange?.25*(1-dist/windRange):0;
-  const road=mapId==='city3';
+  const road=ruins5();
   const frontDrop=road?depthAt(px+fwx*1.35,pz+fwz*1.35):0;
   const rearDrop=road?depthAt(px-fwx*1.35,pz-fwz*1.35):0;
   const sink=road?(frontDrop+rearDrop+depthAt(px,pz))/3:Math.min(.65,depthAt(px,pz));
@@ -14597,7 +14611,7 @@ function scoreVoxel(i,w=1){
  if(mine){earnGrowth(w*xpMul*xpBoost,o);if(o.broken===1){combo++;if(combo>maxCombo)maxCombo=combo;}comboT=2.5;
  const g=o.val*comboMult();score+=g;o.earned+=g;}
  if(o.explode&&!o.exploded&&o.broken>=Math.max(1,o.total*o.explode.at)){o.exploded=true;queueBoom(o.cx,o.cy||1,o.cz,o.explode.r,o.explode.p,0.12+Math.random()*0.22);}
- if(!o.done&&o.broken>=o.total*Math.min(0.5,o.collapseAt+0.15)){o.done=true;destroyed++;if(!(mapId==='dino'&&o.hitBy==='opp'))destroyedBy[o.name]=(destroyedBy[o.name]||0)+1;if(mine)gainPoints(o.earned);}
+ if(!o.done&&o.broken>=o.total*Math.min(0.5,o.collapseAt+0.15)){o.done=true;destroyed++;if(mapId==='zakopane'&&o.facade)ruinSmoke(o,o.cx,o.cz);if(!(mapId==='dino'&&o.hitBy==='opp'))destroyedBy[o.name]=(destroyedBy[o.name]||0)+1;if(mine)gainPoints(o.earned);}
 }
 let netRemote=false;
 // Jedna pula dla zwisających płyt i odsłoniętego zbrojenia.
@@ -14614,7 +14628,7 @@ function tearFloor(i,o){
   const X=x-nx*h*S,Z=z-nz*h*S;
   const anchor=occ.get(occKey(Math.floor(X/S),Math.round((y-.25)/S),Math.floor(Z/S)));
   if(anchor===undefined||!alive[anchor]||vobj[anchor]!==o.id)continue;
-  torn.push({o,anchor,x:X,y,z:Z,nx,nz,start:clock,length:1.32+.16*(i%5)});break;
+  torn.push({o,anchor,x:X,y,z:Z,nx,nz,start:clock,length:1.32+.16*(i%5),wood:mapId==='zakopane'});break;
  }
 }
 function ruinSmoke(o,x,z){
@@ -14627,7 +14641,7 @@ function updateRuins(){
  for(let j=torn.length-1;j>=0;j--){
   const s=torn[j],t=clock-s.start;
   if(!alive[s.anchor]){
-   if(!reducedMotion.matches)for(let k=0;k<4;k++)spawnRaw(s.x,s.y,s.z,0x928982,BRICK,s.nx*k,-2,s.nz*k);
+   if(!reducedMotion.matches)for(let k=0;k<4;k++)spawnRaw(s.x,s.y,s.z,s.wood?0x8f5b33:0x928982,s.wood?WOOD:BRICK,s.nx*k,-2,s.nz*k);
    torn.splice(j,1);continue;
   }
   const angle=reducedMotion.matches?1:1.04*(1-Math.exp(-4*t)*Math.cos(8*t));
@@ -14638,6 +14652,15 @@ function updateRuins(){
    ruinPose.scale.set(h,d,length);ruinPose.updateMatrix();
    ruinMesh.setMatrixAt(ruinMesh.count,ruinPose.matrix);
    ruinMesh.setColorAt(ruinMesh.count++,ruinColor.setHex(col));
+  }
+  if(s.wood){
+   // Chaty: połamane deski i belki zamiast betonu ze zbrojeniem.
+   for(let n=-2;n<=2;n++){
+    const l=L*(.72+.11*((s.anchor+n*3)%4));
+    beam(cs*l*.5,n*.33,sn*l*.5,.29,.1,angle+.05*n,n%2?0x8f5b33:0xa9713f,l);
+   }
+   for(const n of [-1,1])beam(cs*L*.62,n*.6,sn*L*.62+.13,.17,.19,angle+n*.07,0x5d3820,L*1.24);
+   continue;
   }
   beam(cs*L*.55,0,sn*L*.55,1.56,.23,angle,0x938e87,L*.9);
   for(let n=-1;n<=1;n++){
@@ -14698,7 +14721,7 @@ function breakV(i,ax,ay,az,direct=false){if(!alive[i])return;
  }
  environment7.hit(i,direct);impactDust(i,direct);materialSound(vmat[i]);
  const o=objs[vobj[i]];
- if(mapId==='city3'&&o.facade&&i%5===0)tearFloor(i,o);
+ if(ruins5()&&o.facade&&i%5===0)tearFloor(i,o);
  if(direct)fracture8.hit(o,i);
  if(direct){haptic(18);shake=Math.max(shake,0.26);const l=Math.hypot(ax,az)||1;o.hx=ax/l;o.hz=az/l;}
  dirtyObjs.add(o.id);scoreVoxel(i);}
@@ -15157,6 +15180,7 @@ function domino(c,hits){
  else{pvx=c.vel.x;pvy=c.vel.y;pvz=c.vel.z;}
  const sp=Math.hypot(pvx,pvy,pvz);if(sp<1.2)return;
  for(const j of hits){if(!alive[j])continue;const ho=objs[vobj[j]];
+  // Miażdżenie sąsiadów tylko w Demolce. W kampanii samo zaliczałoby misje.
   if(mapId==='city3')crushWall(c,j,ho,sp);
   breakV(j,pvx*0.6+(Math.random()-0.5)*3,2+Math.random()*4+Math.max(0,pvy*0.2),pvz*0.6+(Math.random()-0.5)*3);
   if(ho.liberty&&libertyLocked(ho))continue;
@@ -15195,7 +15219,7 @@ function shatter(c,n){
 // Duża bryła nie pęka naraz: przy każdym kontakcie z ziemią odpada tylko jej dolna część, a reszta dalej się wali.
 function crumble(c,n){
  if(c.mode==='settle'){
-  if(c.o.facade&&mapId==='city3')ruinSmoke(c.o,c.pos.x,c.pos.z);
+  if(c.o.facade&&ruins5())ruinSmoke(c.o,c.pos.x,c.pos.z);
   if(!reducedMotion.matches&&c.vel.y< -6){
    // Grunt wyrzuca pył tylko przy rzeczywistych punktach kontaktu.
    let left=quality?8:4;
@@ -15440,11 +15464,11 @@ function updPlayer(dt){
  const inSea=(mapId==='dino'&&dinoWet(P.x,P.z))||(mapId==='chiny'&&cnWet(P.x,P.z))||(mapId==='morze'&&P.z<-20)||(mapId==='port'&&P.z<-22),base=((mode==='dzik'?5.5:4.5)+destructionLevel()*0.7)*(1+((roundUpgrades&&roundUpgrades.speed)||0))*(inSea&&mode==='dzik'?0.62:1),target=mag*base*(mapId==='magia'&&!onIsland(P.x,P.z)&&P.dash<=0 ? .42 : 1)*(P.dash>0?2.1:1)*(slowT>0?0.5:1);
  P.spd+=((flyingDragon()?Math.max(3.2,target):target)-P.spd)*Math.min(1,dt*6);
  if(mag>0.1){const want=Math.atan2(ix,iz);let d=want-P.dir;while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;P.dir+=d*Math.min(1,dt*(mode==='dzik'?8:14));}
- P.px=P.x;P.pz=P.z;P.x+=Math.sin(P.dir)*P.spd*dt;P.z+=Math.cos(P.dir)*P.spd*dt;{const e=Math.max(Math.abs(P.x),Math.abs(P.z)),lim=isDemo()?77*DX():worldHalf()-3;if(e>lim){P.spd*=1-Math.min(0.5,(e-lim)*0.18*dt*10);if(mapId==='city3'&&e>worldHalf()-.12)touchBarrier();if(blockMsgT<=0&&e>Math.min(lim+2,worldHalf()-.4)){toast(mapId==='city3'?'Koniec mapy! Wracaj do miasta':mapId==='magia'?'Wróć na wyspy Akademii':mapId==='warszawa'?'Dalej tylko korki, wracaj do centrum!':mapId==='krakow'?'Dalej tylko Planty, wracaj na Rynek!':mapId==='poznan'?'Dalej ciemne zaułki, wracaj na jarmark!':mapId==='morze'&&P.z<0?'Dalej tylko otwarte morze!':mapId==='zakopane'?'Dalej las i góry, wracaj na Krupówki!':'Dalej tylko spokojne przedmieścia, wracaj!');blockMsgT=3;}}}
+ P.px=P.x;P.pz=P.z;P.x+=Math.sin(P.dir)*P.spd*dt;P.z+=Math.cos(P.dir)*P.spd*dt;{const e=Math.max(Math.abs(P.x),Math.abs(P.z)),lim=ruins5()?worldHalf()-1.3:isDemo()?77*DX():worldHalf()-3;if(e>lim){P.spd*=1-Math.min(0.5,(e-lim)*0.18*dt*10);if(ruins5()&&e>worldHalf()-.12)touchBarrier();if(blockMsgT<=0&&e>Math.min(lim+2,worldHalf()-.4)){toast(mapId==='city3'?'Koniec mapy! Wracaj do miasta':mapId==='magia'?'Wróć na wyspy Akademii':mapId==='warszawa'?'Dalej tylko korki, wracaj do centrum!':mapId==='krakow'?'Dalej tylko Planty, wracaj na Rynek!':mapId==='poznan'?'Dalej ciemne zaułki, wracaj na jarmark!':mapId==='morze'&&P.z<0?'Dalej tylko otwarte morze!':mapId==='zakopane'?'Dalej las i góry, wracaj na Krupówki!':'Dalej tylko spokojne przedmieścia, wracaj!');blockMsgT=3;}}}
  {const B=worldHalf();if(mapId==='chiny')P.z=Math.max(floodCN.open?-55:-54.25,P.z);P.x=Math.max(-B,Math.min(B,P.x));P.z=Math.max(-B,Math.min(B,P.z));}
  P.scale+=(growthTarget()-P.scale)*Math.min(1,dt*3);
  if(flyingDragon())return;
- if(mapId==='city3'&&!NET.on)digAurora();
+ if(ruins5()&&!NET.on)digAurora();
  const fx=Math.sin(P.dir),fz=Math.cos(P.dir);
  if(mode==='dzik'){
   const r=(0.55*P.scale+0.3)*upgradeRange,hmax=1.05*P.scale+0.2,wall=facadeReach(hmax),hx=P.x+fx*0.65*P.scale,hz=P.z+fz*0.65*P.scale;let blocked=null,blockedVoxel=-1;const hits=[],tough=[];ramT-=dt;toughHintT-=dt;
@@ -15527,7 +15551,7 @@ function resultPose8(){
 }
 function updModels(dt){
  const reaction=resultPose8(),win=Math.max(0,reaction),loss=Math.max(0,-reaction);
- footDepth+=(Math.min(mapId==='city3'?.65*P.scale:3,depthAt(P.x,P.z))-footDepth)*(1-Math.exp(-dt*13));
+ footDepth+=(Math.min(ruins5()?.65*P.scale:3,depthAt(P.x,P.z))-footDepth)*(1-Math.exp(-dt*13));
  boar.visible=!flyingDragon()&&mode==='dzik'&&state!=='menu';const tv=!flyingDragon()&&mode==='tornado'&&state!=='menu';tor.visible=tv;
  const pulse9=clock%1.85;
  bolt9.visible=tv&&state==='play'&&P.level>=2&&!scatterT&&!reducedMotion.matches&&pulse9<.32;
@@ -19910,7 +19934,7 @@ $('again').onclick=()=>{if(NET.on){netLeave();showMenu('onlineMenu','onlineTitle
 $('toMenu').onclick=()=>{if(NET.on)netLeave();if(!adPending)showMenu('mainMenu','menuTitle');};
 let lastCharge=-1;
 const abilityCooldown=()=>3.5-roundUpgrades.cd;
-function action(){if(dragonEntrance())return;if(state!=='play'||scatterT>0||P.cd>0)return;if(mapId==='city3')resetDig();P.dash=1.2+roundUpgrades.dur;P.cd=abilityCooldown();noise(0.45,mode==='dzik'?180:500,0.5,'lowpass');shake=Math.max(shake,0.25);}
+function action(){if(dragonEntrance())return;if(state!=='play'||scatterT>0||P.cd>0)return;if(ruins5())resetDig();P.dash=1.2+roundUpgrades.dur;P.cd=abilityCooldown();noise(0.45,mode==='dzik'?180:500,0.5,'lowpass');shake=Math.max(shake,0.25);}
 $('act').addEventListener('pointerdown',e=>{e.stopPropagation();action();});
 addEventListener('keydown',e=>{
  if(state!=='play'||settingsDialog.open||linerFilm)return;

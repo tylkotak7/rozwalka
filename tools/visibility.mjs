@@ -15,7 +15,7 @@ const c={NET:{on:false},reducedMotion:{matches:false},tuskCars:[],tossCar(t){t.d
  THREE,P:{},keys:{},input:{x:0,z:1},mode:'dzik',mapId:'zakopane',state:'play',flyover:null,cine:0,
  boar:new THREE.Group(),tor:new THREE.Group(),camera:new THREE.PerspectiveCamera(50,1,.1,320),
  sightRay:vec(),hiddenTarget:new THREE.Object3D(),pullField:{value:vec()},sightTint:{},windSheet:{},nightOn:false,
- reducedMotion:{matches:false},camYaw:0,camLook:vec(),camPos:vec(),camTarget:vec(),inAurora:no,
+ reducedMotion:{matches:false},camYaw:0,camLook:vec(),camPos:vec(),camTarget:vec(),inAurora:no,ruins5:no,
  AUTO:4,ZOOMS:[1,1.45,1.95,2.5],follow:{speed:0,dash:0,distance:0,dx:0,dz:0},
  jumpCd:0,scatterT:0,slowT:0,blockMsgT:0,upgradeRange:1,ramT:0,toughHintT:0,shake:0,
  worldHalf:()=>60,isDemo:no,roundUpgrades:{},style3:yes,wading:no,jumpReady:no,growthTarget:()=>c.P.scale,
