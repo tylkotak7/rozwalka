@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#d6452e">
 <title>Demolka: Tornado i Dzik</title>
-<script src="i18n.js?v=190-aurora"></script>
+<script src="i18n.js?v=191-menu"></script>
 <meta name="claude:search" content="Przeglądarkowa gra 3D w stylu voxel, w której grasz dzikiem albo trąbą powietrzną i rozwalasz miasteczko zbudowane z małych klocków. Sterujesz palcem, rośniesz z każdym zniszczeniem i odblokowujesz coraz większe cele: stragany, auta, domy, sklep i bloki. Gra zręcznościowa z fizyką rozpadu, podobna do gier typu rośnij i niszcz.">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/dzik-192.png">
@@ -471,7 +471,6 @@ html[lang=en] #act.dzik{background-image:url(ui/round.png);color:var(--cream);te
 #mainMenu .home-links{grid-template-columns:1fr;gap:5px}
 #mainMenu .home-links button,.home-tools button{border:1px solid #89785a77;border-radius:11px;background:#242523e8;color:#f9ecd6;font:800 15px Rubik,sans-serif;min-height:44px;cursor:pointer}
 #mainMenu .home-links button{display:flex;justify-content:space-between;align-items:center;padding:0 14px}
-#mainMenu .home-links button span:last-child{font-size:24px;color:#f1c56a;line-height:1}
 #mainMenu .home-tools{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;border-top:1px solid #f1c56a33;padding-top:9px}
 #mainMenu .home-tools button{font:700 11px Rubik,sans-serif;min-height:48px;display:grid;place-content:center;gap:3px;background:#1e201fd6;padding:3px 2px}
 #mainMenu .home-tools button span{font-size:20px;line-height:1;color:#eeb942}
@@ -613,7 +612,6 @@ html[lang=en] #act.dzik{background-image:url(ui/round.png);color:var(--cream);te
 }
 #mainMenu .home-links button{justify-content:center;text-align:center;padding-inline:30px;min-width:0}
 #mainMenu .home-links button span:first-child{flex:0 1 auto;min-width:0;text-align:center}
-#mainMenu .home-links button span:last-child{display:none}
 #mainMenu .home-tools button span{color:#e5c184}
 #menu .clean-menu .nav-back{background:none;position:relative;isolation:isolate}
 #menu .clean-menu .nav-back::before{content:"";position:absolute;inset:0;z-index:-1;background:url(ui/slab.png) center/100% 100% no-repeat;filter:var(--slab-neutral)}
@@ -632,7 +630,6 @@ html[lang=en] #act.dzik{background-image:url(ui/round.png);color:var(--cream);te
 #characterMenu #startLabel{color:#ffe3a5}
 #characterMenu #startBtn:disabled::before{filter:grayscale(1) brightness(.65)}
 #ashTint{position:fixed;inset:0;pointer-events:none;z-index:5;opacity:0;transition:opacity .5s;background:radial-gradient(ellipse at 50% 35%,rgba(255,110,30,.35),rgba(60,20,8,.75) 70%,rgba(10,4,2,.9))}
-#worldMenu #freeMagic::before{filter:sepia(.7) saturate(2) hue-rotate(220deg)}
 /* Pozostałe przyciski menu korzystają z tego samego stonowanego materiału. */
 #menu .btn:not(#continueCampaign):not(#startBtn),#settings .btn,#upgradeShop .btn,#end .btn,#story .btn{
  position:relative;isolation:isolate;background:none!important;filter:none
@@ -936,6 +933,18 @@ dialog.card::backdrop{background:#090c11c9}
 #mainMenu .menu-actions button{filter:drop-shadow(0 3px 2px #1e110984)}
 #mainMenu .home-links button{padding-inline:clamp(12px,5vw,25px)}
 #mainMenu .home-tools button{min-width:0}
+/* Kampania na górze, pod nią Aurora, niżej online i tryb swobodny. */
+#mainMenu .campaign-row{display:grid;grid-template-columns:minmax(0,1fr) clamp(82px,24%,116px);gap:5px}
+#mainMenu .campaign-row #continueCampaign{width:100%;min-width:0}
+#mainMenu #showCharacters{
+ position:relative;isolation:isolate;border:0;background:none;padding:0 6px;color:#f6eee0;text-shadow:0 2px 0 #000;
+ font:400 clamp(12px,3.6vw,16px)/1 Bungee,Rubik,sans-serif;cursor:pointer
+}
+#mainMenu #showCharacters::before{content:"";position:absolute;inset:0;z-index:-1;background:url(ui/slab.png) center/100% 100% no-repeat;filter:var(--slab-bronze)}
+#mainMenu .home-links{grid-template-columns:repeat(2,minmax(0,1fr))}
+#mainMenu .home-links button{min-height:clamp(44px,7dvh,58px);padding-inline:8px;font-size:clamp(10px,3.3vw,15px)}
+#mainMenu #homeOnline::before{filter:var(--slab-steel)}
+#mainMenu #showFreeMode::before{filter:var(--slab-olive)}
 #mainMenu #demoCity3{
  display:flex;align-items:center;justify-content:center;gap:clamp(7px,3vw,16px);
  min-height:clamp(44px,8dvh,68px);padding:4px 6%;border:0;border-radius:0;
@@ -947,7 +956,6 @@ dialog.card::backdrop{background:#090c11c9}
 #mainMenu #demoCity3 span:last-child{font-size:.77em;white-space:nowrap}
 #mainMenu #demoCity3:active{transform:scale(.97)}
 @media(max-height:740px),(max-width:370px){
- #mainMenu .home-links{grid-template-columns:repeat(2,minmax(0,1fr))}
  #mainMenu .home-links button{padding-inline:6px;font-size:clamp(10px,3.2vw,13px)}
 }
 #mapReward[hidden]{display:none}
@@ -1095,24 +1103,20 @@ dialog.card::backdrop{background:#090c11c9}
     <h1 id="menuTitle" class="game-logo" tabindex="-1">Demolka – Tornado i Dzik</h1>
     <div class="menu-actions">
       <div class="campaign-switch" role="group" aria-label="Kampania"><button id="homeTornado" type="button" aria-pressed="true">Tornado</button><button id="homeDzik" type="button" aria-pressed="false">Dzik</button></div>
-      <button class="btn play-btn" id="continueCampaign" type="button"><span id="continueLabel">Kontynuuj kampanię</span><span id="continueSub"></span></button>
+      <div class="campaign-row">
+        <button class="btn play-btn" id="continueCampaign" type="button"><span id="continueLabel">Kontynuuj kampanię</span><span id="continueSub"></span></button>
+        <button id="showCharacters" type="button" aria-label="Mapy kampanii">Mapy</button>
+      </div>
       <button id="demoCity3" type="button"><span>Aurora 5.0</span><span id="city3St"></span><span>60 s</span></button>
       <div class="home-links">
-        <button id="showCharacters" type="button"><span>Mapy kampanii</span><span aria-hidden="true">›</span></button>
-        <button id="showModes" type="button"><span>Inne tryby</span><span aria-hidden="true">›</span></button>
+        <button id="homeOnline" type="button"><span>Online</span></button>
+        <button id="showFreeMode" type="button"><span>Tryb swobodny</span></button>
       </div>
       <div class="home-tools" aria-label="Opcje gry">
         <button id="showUpgrades" type="button"><span aria-hidden="true">◆</span>Garaż</button>
         <button id="showRecords" type="button"><span aria-hidden="true">★</span>Rekordy</button>
         <button id="menuSettings" type="button"><span aria-hidden="true">⚙</span>Opcje</button>
       </div>
-    </div>
-  </section>
-  <section id="modesMenu" class="card screen-card clean-menu hide" aria-labelledby="modesTitle">
-    <header class="menu-head"><button class="nav-back" id="modesBack" type="button" aria-label="Wróć do menu">‹</button><div><p class="menu-kicker">Demolka</p><h2 id="modesTitle" tabindex="-1">Inne tryby</h2></div></header>
-    <div class="mode-list">
-      <button id="showFreeMode" type="button"><span class="mode-icon" aria-hidden="true">∞</span><span><strong>Tryb swobodny</strong><small>Bez limitu czasu</small></span><span aria-hidden="true">›</span></button>
-      <button id="homeOnline" type="button"><span class="mode-icon" aria-hidden="true">↔</span><span><strong>Online</strong><small>Pojedynek z drugim graczem</small></span><span aria-hidden="true">›</span></button>
     </div>
   </section>
   <section id="worldMenu" class="card screen-card clean-menu hide" aria-labelledby="worldTitle">
@@ -1124,7 +1128,6 @@ dialog.card::backdrop{background:#090c11c9}
       <button type="button" id="countryPoland" class="region-pol"><span class="region-symbol" aria-hidden="true">PL</span><span><strong>Polska</strong><small id="polandStatus">Rozdział I · 6 map</small></span><span class="region-chevron" aria-hidden="true">›</span></button>
       <button type="button" id="countryWorld" class="region-world"><span class="region-symbol" aria-hidden="true">◎</span><span><strong>Świat</strong><small id="worldStatus">Rozdział II · 2 mapy</small></span><span class="region-chevron" aria-hidden="true">›</span></button>
       <button type="button" id="countryTime" class="region-time"><span class="region-symbol" aria-hidden="true">⌛</span><span><strong>Podróż w czasie</strong><small id="timeStatus">Rozdział III · 1 mapa</small></span><span class="region-chevron" aria-hidden="true">›</span></button>
-      <button id="freeMagic" type="button" class="hide"><span class="region-symbol">✦</span><span><strong>Akademia Zaćmienia</strong><small>Bonus · bez limitu czasu</small></span><span>›</span></button>
     </div>
   </section>
   <section id="characterMenu" class="card screen-card clean-menu hide" aria-labelledby="characterTitle">
@@ -18512,7 +18515,7 @@ const REGION_LABEL={polska:['Polska','Rozdział I'],swiat:['Świat','Rozdział I
 const regionMaps=region=>CAMPAIGN_MAPS.filter(id=>regionForMap(id)===region);
 let mapRegion='polska';
 function openWorldMenu(free=false){
- worldFree=free;$('freeMagic').classList.toggle('hide',!free||!campaignDone());worldCountry=countryForMap(mapId);renderCampaignButtons();
+ worldFree=free;worldCountry=countryForMap(mapId);renderCampaignButtons();
  const label=free?'Tryb swobodny':'Kampania';
  $('worldContext').textContent=label+' · '+(selChar==='tornado'?'Tornado':'Dzik');
  for(const [region,element] of [['polska','polandStatus'],['swiat','worldStatus'],['czas','timeStatus']]){
@@ -18532,7 +18535,7 @@ function openRegion(region,preferred){
 $('countryPoland').onclick=()=>openRegion('polska');
 $('countryWorld').onclick=()=>openRegion('swiat');
 $('countryTime').onclick=()=>openRegion('czas');
-$('worldBack').onclick=()=>worldFree?showMenu('modesMenu','modesTitle'):showMenu('mainMenu','showCharacters');
+$('worldBack').onclick=()=>worldFree?showMenu('mainMenu','showFreeMode'):showMenu('mainMenu','showCharacters');
 installDrag($('globeCanvas'),(dx,dy)=>{
  if(!globe3d)return;
  globe3d.globe.rotation.y+=dx*.009;
@@ -18577,7 +18580,7 @@ function menuTransition(target,back=false){
  const raised=target.tagName==='DIALOG'||target.closest('#end,#story');
  const offset=raised?'translateY(15px) scale(.97)':'translateX('+(back?-21:21)+'px)';
  enter(target,[{opacity:.24,transform:offset},{opacity:1,transform:'none'}],235);
- if(target.id==='characterMenu'||target.id==='worldMenu'||target.id==='modesMenu'){
+ if(target.id==='characterMenu'||target.id==='worldMenu'){
   const tiles=target.querySelectorAll('.postcard:not(.hide),.mode-list button:not(.hide),.region-list button:not(.hide)');
   tiles.forEach((card,i)=>{
    if(i<8)enter(card,[{opacity:.2,transform:'translateY(9px)'},{opacity:1,transform:'none'}],190,35+i*19);
@@ -18782,7 +18785,7 @@ function showMenu(view='mainMenu',focusId){
  if(view==='mainMenu'){readWallet();homeDirty=true;updateCampaignHome();}
  menu.classList.remove('hide');
  if(changing&&loaded){
-  const path=['mainMenu','modesMenu','worldMenu','characterMenu'];
+  const path=['mainMenu','worldMenu','characterMenu'];
   menuTransition($(view),view==='mainMenu'||path.indexOf(previous)>path.indexOf(view)&&path.includes(view));
  }
  if(focusId)$(focusId).focus({preventScroll:true});
@@ -18981,7 +18984,7 @@ const netStatus=t=>{$('netStatus').textContent=t;};
 const REC_MAPS=[['#','Rozdział I · Polska'],['zakopane','Zakopane'],['morze','Kołobrzeg'],['port','Port Gdańsk'],['poznan','Poznań'],['krakow','Kraków'],['warszawa','Warszawa'],
  ['#','Rozdział II · Świat'],['egipt','Egipt'],['francja','Paryż'],['japonia','Tokio'],['chiny','Chiny'],['nowyjork','Nowy Jork'],['nevada','Nevada'],...(LINER_ON?[['rejs','Wycieczkowiec']]:[]),
  ['#','Rozdział III · Podróż w czasie'],['rzym','Pompeje'],['dino','Dinozaury'],
- ['#','Inne tryby'],['city3','Aurora 5.0'],['nydemo','Nowy Jork · Demolka'],['magia','Akademia']];
+ ['#','Inne tryby'],['city3','Aurora 5.0']];
 function mapBestKey(character){return character==='tornado'?'rozwalka_mapy_tornado':'rozwalka_mapy';}
 function loadMapBest(character='dzik'){try{return Object.fromEntries(Object.entries(saveObject(localStorage.getItem(mapBestKey(character)))||{}).filter(([,n])=>recordNumber(n)));}catch(e){return {};}}
 function saveMapBest(id,sc,character='dzik'){const b=loadMapBest(character);if(sc>(b[id]||0)){b[id]=sc;try{localStorage.setItem(mapBestKey(character),JSON.stringify(b));}catch(e){}}return Math.max(sc,b[id]||0);}
@@ -19096,7 +19099,7 @@ function updNet(dt){if(!NET.on)return;
  const v=new THREE.Vector3(NET.gx,2.2*(o.s||1)+0.6,NET.gz).project(camera);NET.tag.style.display=v.z>1?'none':'';NET.tag.style.left=((v.x+1)/2*innerWidth)+'px';NET.tag.style.top=((1-v.y)/2*innerHeight)+'px';
  NET.tag.textContent=(o.nick||'Przeciwnik')+' · '+fmt(o.sc||0)+' zł';}
 $('homeOnline').onclick=()=>showMenu('onlineMenu','onlineTitle');
-$('backFromOnline').onclick=()=>{netLeave();showMenu('modesMenu','modesTitle');};
+$('backFromOnline').onclick=()=>{netLeave();showMenu('mainMenu','homeOnline');};
 $('netCreate').onclick=()=>netCreate();$('netJoin').onclick=()=>netJoin();
 $('netShare').onclick=async()=>{let url=location.origin+location.pathname+'?pokoj='+NET.code;try{url=crazySDK?.game?.inviteLink?.({pokoj:NET.code})||url;}catch(e){}try{if(navigator.share)await navigator.share({title:'Demolka: pojedynek',text:'Wchodź na pojedynek w Rozwałce! Kod: '+NET.code,url});else{await navigator.clipboard.writeText(url);netStatus('Link skopiowany: '+url);}}catch(e){}};
 let inviteCode=location.search.match(/[?&]pokoj=([A-Za-z]{4})/)?.[1].toUpperCase();
@@ -19899,8 +19902,6 @@ function openCharacterMenu(free=false){
  $('characterMenu').querySelector('.maps').scrollTop=0;
 }
 $('showCharacters').onclick=()=>openWorldMenu(false);
-$('showModes').onclick=()=>showMenu('modesMenu','modesTitle');
-$('modesBack').onclick=()=>showMenu('mainMenu','showModes');
 $('showFreeMode').onclick=()=>openWorldMenu(true);
 $('showRecords').onclick=()=>showMenu('recordsMenu','recordsTitle');
 $('backFromCharacters').onclick=()=>openWorldMenu(freeSelect);
@@ -19939,8 +19940,6 @@ function loadStars(character=selChar||'dzik'){
  return st;
 }
 function saveStars(st,character=selChar||'dzik'){starsMem[character]={...st};try{localStorage.setItem(starsKey(character),JSON.stringify(st));}catch(e){}}
-// Bonusowa Akademia: po przejściu wszystkich map kampanii (gwiazdka na każdej) dowolną postacią.
-function campaignDone(){if(location.search.includes('odblokuj'))return true;return ['dzik','tornado'].some(c=>{const st=loadStars(c);return CAMPAIGN_MAPS.every(id=>(st[id]||0)>=1);});}
 function mapUnlocked(id,character=selChar||'dzik'){if(location.search.includes('odblokuj'))return true;return progressAllows(id,loadStars(character));}
 function recordStars(st,id,got){
  if(got<=(st[id]||0))return;
@@ -20097,7 +20096,6 @@ function startChosen(){
 }
 $('startBtn').onclick=()=>{if(mapUnlocked(mapId))startChosen();};
 $('continueCampaign').onclick=()=>{freeSelect=false;mapId=campaignTarget();startChosen();};
-$('freeMagic').onclick=()=>{freeSelect=true;mapId='magia';startChosen();};
 $('demoCity3').onclick=()=>{freeSelect=false;mapId='city3';startChosen();};
 
 $('nextMap').onclick=()=>{
