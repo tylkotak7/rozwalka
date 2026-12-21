@@ -544,6 +544,12 @@ Nowa mapa kampanii `dino` (po Pompejach, region „Podróż w czasie”). Kod: s
 - Zakopane: pod śniegiem brązowa ziemia (`deepSnow`), w chatach połamane deski (`s.wood`) zamiast betonu. `crushWall` zostaje tylko w Aurorze, żeby nie zaliczał misji.
 - Bot, 4 rundy na postać: wszystkie misje przed i po, średni czas Dzika 96 → 95 s, Tornada 56 → 55 s.
 
+## Claude: niszczenie podłoża na wszystkich mapach
+- `deepDig()` – głębokie kratery wszędzie poza Wycieczkowcem i Akademią. Limit 24 tys. pól (12 tys. kończyło się w Chinach, Nowym Jorku i Pompejach).
+- Rury pod jezdnią tylko na mapach współczesnych (`MODERN`), wzdłuż trafionej jezdni.
+- `ruins5()` (kopuła, zerwane stropy, dym) nadal tylko Aurora i Zakopane.
+- Auta zwalniają w dołach tylko w Aurorze. W kampanii zmniejszało to doświadczenie z rozbitych aut.
+
 ## Wersja angielska (PL/EN)
 - Język wybiera się automatycznie: telefon po polsku → PL, każdy inny → EN. Ręcznie: Opcje → „Język / Language” (Auto / Polski / English), albo `?lang=en` / `?lang=pl` w linku.
 - Gra dalej jest pisana po polsku. `i18n.js` w trybie EN tłumaczy tekst w chwili wyświetlania (DOM, atrybuty, napisy na canvasie, kwoty „zł” → „$”). Logika (nazwy obiektów, misje) się nie zmienia.

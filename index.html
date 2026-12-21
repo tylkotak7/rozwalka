@@ -2091,7 +2091,10 @@ fieldTex.magFilter=fieldTex.minFilter=THREE.LinearFilter;
 const fieldIndex=(x,z)=>Math.abs(x)>=128||Math.abs(z)>=128?-1:4*((Math.floor(z*2)+256)*512+Math.floor(x*2)+256);
 // Mapy z niszczeniem 5.0: głębokie kratery, zerwane stropy, dym z ruin i kopuła na granicy.
 const ruins5=()=>mapId==='city3'||mapId==='zakopane';
-const pitScale=()=>ruins5()?60:200;
+// Głębokie kratery są wszędzie poza pokładem statku i wyspami Akademii, pod którymi nie ma ziemi.
+const deepDig=()=>mapId!=='rejs'&&mapId!=='magia';
+const MODERN=['city3','zakopane','port','morze','poznan','krakow','warszawa','francja','japonia','nowyjork','nydemo'];
+const pitScale=()=>deepDig()?60:200;
 const depthAt=(x,z)=>(fieldData[fieldIndex(x,z)]||0)/pitScale();
 const pits=new Set(),sources=[];
 // Wyrwy są dzielone na kwadraty 16 × 16 m. Po uderzeniu przebudowują się tylko te, które się zmieniły.
@@ -2203,7 +2206,7 @@ const strata={
 };
 // Głębokie kratery w śniegu odsłaniają ziemię, żeby nie ginęły w bieli.
 const deepSnow=[0xe2f3ff,0x8b6647,0x5b3e2b,1.22];
-const strataOf=kind=>ruins5()&&kind==='snow'?deepSnow:strata[kind]||strata.stone;
+const strataOf=kind=>deepDig()&&kind==='snow'?deepSnow:strata[kind]||strata.stone;
 // Aurora: wykopy, sieć wodna i przewody pod alejami.
 const ruptures=[],utilityPose=new THREE.Object3D(),utilityColor=new THREE.Color();
 const utilities=new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshBasicMaterial(),240);
@@ -2236,16 +2239,16 @@ function digAurora(){
   }
  }
 }
-function rupture(x,z){
- if(Math.abs(x)>53||Math.abs(z)>53||ruptures.some(r=>Math.hypot(x-r.x,z-r.z)<6))return;
+function rupture(x,z,road){
+ if(Math.abs(x)>worldHalf()+2||Math.abs(z)>worldHalf()+2||ruptures.some(r=>Math.hypot(x-r.x,z-r.z)<6))return;
  if(ruptures.length>=12)ruptures.shift();
- // W Zakopanem jedyna jezdnia biegnie wschód–zachód.
- const ns=mapId==='city3'&&Math.abs(x-Math.round(x/26)*26)<=Math.abs(z-Math.round(z/26)*26);
+ // Rury biegną wzdłuż jezdni, w którą trafił gracz.
+ const ns=road.d>road.w;
  ruptures.push({x,z,ns,cast:digSerial,water:(Math.round(x/6)+Math.round(z/6))%2===0,start:clock});
 }
 function updateUtilities(){
  utilities.count=0;
- if(!ruins5()||!ruptures.length)return;
+ if(!deepDig()||!ruptures.length)return;
  for(const r of ruptures){
   const age=clock-r.start,base=-Math.min(.85,depthAt(r.x,r.z)*.65);
   function piece(u,y,v,w,h,d,col,roll=0){
@@ -2288,7 +2291,7 @@ function strikeGround(x,z,size,speed,angle=0,stretch=1,dig=false){
  if(s&&s.y>=.12)return;
  const layers=strataOf(s?.kind);
  const force=Math.min(1,Math.abs(speed)/22);
- const aurora=ruins5(),scale=pitScale();
+ const aurora=deepDig(),scale=pitScale();
  const r=Math.min(aurora?7:6,(.63+Math.sqrt(size)*(.04+.065*force))*(aurora?1.38:1));
  const depth=Math.min(aurora?2.5:1.2,(.09+r*(.14+.15*force))*layers[3]*(aurora?1.97:1));
  const major=Math.min(8,r*stretch),minor=r/Math.sqrt(stretch);
@@ -2299,7 +2302,7 @@ function strikeGround(x,z,size,speed,angle=0,stretch=1,dig=false){
   const q=Math.hypot((a*cs+b*sn)/major,(b*cs-a*sn)/minor)*.5;
   if(q>1.08||q>1+.08*Math.sin(a*43+b*17))continue;
   const k=fieldIndex(X,Z);
-  if(k<0||inWater(X,Z)||(!pits.has(k)&&pits.size>=12000))continue;
+  if(k<0||inWater(X,Z)||(!pits.has(k)&&pits.size>=24000))continue;
   const step=aurora?8:16;
   let v=Math.max(step,step*Math.round(depth*scale*Math.max(.08,1-q*q)/step));
   if(dig&&aurora){
@@ -2310,7 +2313,7 @@ function strikeGround(x,z,size,speed,angle=0,stretch=1,dig=false){
   if(v>fieldData[k]){drops.set(k,(v-fieldData[k])/scale);fieldData[k]=v;markPit(k);}
  }
  if(!drops.size)return;
- if(aurora&&depthAt(x,z)>=1.15&&s?.kind==='asphalt')rupture(x,z);
+ if(aurora&&MODERN.includes(mapId)&&depthAt(x,z)>=1.15&&s?.kind==='asphalt')rupture(x,z,s);
  queryRubble(x,z,major*1.1+1,i=>{
   const drop=drops.get(fieldIndex(rbx[i],rbz[i]));
   if(!drop)return;
@@ -2368,12 +2371,12 @@ function buildPitTile(tile){
   const layers=strataOf(kind);
   const grain=.93+.07*Math.sin(k);
   color.setHex(layers[y<-.56?2:1]);
-  face(x,z,x+.5,z+.5,y,y,(.86+y*(ruins5()?.125:.32))*grain);
+  face(x,z,x+.5,z+.5,y,y,(.86+y*(deepDig()?.125:.32))*grain);
   for(const [d,a,b,c,e] of pitSides){
    const h=fieldData[k+d]?-fieldData[k+d]/pitScale():.021;
    if(h<=y)continue;
    const X=x+a,Z=z+b,U=x+c,V=z+e;
-   if(ruins5()){
+   if(deepDig()){
     let bottom=y;
     for(const [top,tint] of [[-1.1,0x603824],[-.52,0xa76b43],[-.17,0xac9d87],[.021,layers[0]]]){
      if(bottom>=top)continue;
@@ -2385,9 +2388,9 @@ function buildPitTile(tile){
    }else if(h<=0){face(X,Z,U,V,y,h,.76);continue;}
    // Odsłonięty przekrój i nieregularny rant po stronie wyrwy.
    const lip=Math.max(y,-.13);
-   if(!ruins5()&&lip>y)face(X,Z,U,V,y,lip,.86);
+   if(!deepDig()&&lip>y)face(X,Z,U,V,y,lip,.86);
    color.setHex(layers[0]);
-   if(!ruins5())face(X,Z,U,V,lip,h,grain);
+   if(!deepDig())face(X,Z,U,V,lip,h,grain);
    if(y<=-.16&&(k/4+d)%3!==0){
     const dx=(1-a-c)*.12,dz=(1-b-e)*.12,H=.09+.08*Math.abs(Math.sin(k+d));
     face(X,Z,U,V,h,H,.8);
@@ -3606,7 +3609,7 @@ const terrainTail=new THREE.Mesh(new THREE.CircleGeometry(430,80),new THREE.Mesh
 terrainTail.rotation.x=-Math.PI/2;terrainTail.position.y=-1.8;scene.add(terrainTail);
 function applyMapLook(){
  grLand.visible=mapId==='grunwald';
- liner.visible=mapId==='rejs';terrainTail.visible=!liner.visible;terrainTail.position.y=ruins5()?-4.6:-1.8;
+ liner.visible=mapId==='rejs';terrainTail.visible=!liner.visible;terrainTail.position.y=deepDig()?-4.6:-1.8;
  terrainTail.material.color.setHex(mapId==='nevada'&&nev.phase==='moon'?0x7a7a80:({city3:0x75797d,city2:0x75797d,nevada:0xc48656,nydemo:0x6a6872,nowyjork:0x6a6872,japonia:0x646079,chiny:0x69905a,egipt:0xe3b678,francja:0xc5b79e,rzym:0xb9a27a,dino:0x4a6a30,zakopane:0xe4efff,magia:0x789080,port:0x286783,morze:0x3479a1})[mapId]||0x678069);
 
  china.visible=mapId==='chiny';groundTokyo.visible=mapId==='japonia';groundEgypt.visible=mapId==='egipt';groundRome.visible=mapId==='rzym';groundDino.visible=mapId==='dino';groundFrance.visible=mapId==='francja';groundNY.visible=isNY();groundNev.visible=mapId==='nevada'&&nev.phase!=='moon';groundMoon.visible=mapId==='nevada'&&nev.phase==='moon';earthBall.visible=groundMoon.visible;rocketG.visible=mapId==='nevada';if(mapId!=='nevada')ufoG.visible=false;
@@ -14288,11 +14291,12 @@ function updLife(dt,preview=false){
   px=L.ax==='z'?L.c:c.t*L.d;pz=L.ax==='z'?c.t*L.d:L.c;
   const rx=P.x-px,rzWind=P.z-pz,dist=Math.hypot(rx,rzWind)||.01;
   const lean=dist<windRange?.25*(1-dist/windRange):0;
-  const road=ruins5();
+  const road=deepDig();
   const frontDrop=road?depthAt(px+fwx*1.35,pz+fwz*1.35):0;
   const rearDrop=road?depthAt(px-fwx*1.35,pz-fwz*1.35):0;
   const sink=road?(frontDrop+rearDrop+depthAt(px,pz))/3:Math.min(.65,depthAt(px,pz));
-  if(road)c.cur*=Math.exp(-dt*1.8*sink);
+  // W kampanii auta nie zwalniają w dołach, bo rozbijanie ich daje doświadczenie potrzebne do misji.
+  if(mapId==='city3')c.cur*=Math.exp(-dt*1.8*sink);
   c.sink9=((c.sink9||0)-sink)*Math.exp(-dt*12)+sink;
   m.position.set(px,lean*1.3-c.sink9,pz);
   m.rotation.set(lean*rzWind/dist,Math.atan2(fwx,fwz),-lean*rx/dist,'ZXY');
@@ -15648,7 +15652,7 @@ function updPlayer(dt){
  {const B=worldHalf();if(mapId==='chiny')P.z=Math.max(floodCN.open?-55:-54.25,P.z);P.x=Math.max(-B,Math.min(B,P.x));P.z=Math.max(-B,Math.min(B,P.z));}
  P.scale+=(growthTarget()-P.scale)*Math.min(1,dt*3);
  if(flyingDragon())return;
- if(ruins5()&&!NET.on)digAurora();
+ if(deepDig()&&!NET.on)digAurora();
  const fx=Math.sin(P.dir),fz=Math.cos(P.dir);
  if(mode==='dzik'){
   const r=(0.55*P.scale+0.3)*upgradeRange,hmax=1.05*P.scale+0.2,wall=facadeReach(hmax),hx=P.x+fx*0.65*P.scale,hz=P.z+fz*0.65*P.scale;let blocked=null,blockedVoxel=-1;const hits=[],tough=[];ramT-=dt;toughHintT-=dt;
@@ -15731,7 +15735,7 @@ function resultPose8(){
 }
 function updModels(dt){
  const reaction=resultPose8(),win=Math.max(0,reaction),loss=Math.max(0,-reaction);
- footDepth+=(Math.min(ruins5()?.65*P.scale:3,depthAt(P.x,P.z))-footDepth)*(1-Math.exp(-dt*13));
+ footDepth+=(Math.min(deepDig()?.65*P.scale:3,depthAt(P.x,P.z))-footDepth)*(1-Math.exp(-dt*13));
  boar.visible=!flyingDragon()&&mode==='dzik'&&state!=='menu';const tv=!flyingDragon()&&mode==='tornado'&&state!=='menu';tor.visible=tv;
  const pulse9=clock%1.85;
  bolt9.visible=tv&&state==='play'&&P.level>=2&&!scatterT&&!reducedMotion.matches&&pulse9<.32;
@@ -18945,7 +18949,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1221235930';
+const BUILD='1222003000';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -20107,7 +20111,7 @@ $('again').onclick=()=>{if(NET.on){netLeave();showMenu('onlineMenu','onlineTitle
 $('toMenu').onclick=()=>{if(NET.on)netLeave();if(!adPending)showMenu('mainMenu','menuTitle');};
 let lastCharge=-1;
 const abilityCooldown=()=>3.5-roundUpgrades.cd;
-function action(){if(dragonEntrance())return;if(state!=='play'||scatterT>0||P.cd>0)return;if(ruins5())resetDig();P.dash=1.2+roundUpgrades.dur;P.cd=abilityCooldown();noise(0.45,mode==='dzik'?180:500,0.5,'lowpass');shake=Math.max(shake,0.25);}
+function action(){if(dragonEntrance())return;if(state!=='play'||scatterT>0||P.cd>0)return;if(deepDig())resetDig();P.dash=1.2+roundUpgrades.dur;P.cd=abilityCooldown();noise(0.45,mode==='dzik'?180:500,0.5,'lowpass');shake=Math.max(shake,0.25);}
 $('act').addEventListener('pointerdown',e=>{e.stopPropagation();action();});
 addEventListener('keydown',e=>{
  if(state!=='play'||settingsDialog.open||linerFilm)return;
