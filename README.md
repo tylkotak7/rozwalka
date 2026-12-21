@@ -532,6 +532,13 @@ Nowa mapa kampanii `dino` (po Pompejach, region „Podróż w czasie”). Kod: s
 - (v156) Wydajność Tornada: twarz (canvas → tekstura) przerysowywała się prawie co klatkę w zwykłym ruchu (mruganie, chrupanie, rozglądanie), w wirze była zamrożona – stąd „wir płynniejszy”. Teraz max ~10 przerysowań/s (`lastFaceDraw`).
 - (v168) Egipt: nowa misja „Zburz 3 domy z gliny” (poz. 3) przed obeliskami – podpowiedź, gdzie zebrać XP na poz. 4. Tło menu głównego: dół `ui/menu-demolka.jpg` podmieniony na render Krakowa 5.0 (Mariacki, Sukiennice, smok).
 
+## Claude: skraj Aurory i komunikaty
+- Chodnik i jezdnie za granicą (`outskirts`) używają tych samych materiałów co plansza, więc na ±55 nie ma szwu. Ulice ±52 zaczynają się od obwodnicy ±78.
+- Domy tła (`edgeBuilding`): 4 scalone siatki z oknami, gzymsami i dachami. `edgeMaterial` robi prześwit (dithering), gdy dom lub drzewo stoi między kamerą a graczem.
+- `UNLOCK_AURORA`: własne teksty awansu dzika. Podpowiedź `#coach` stoi nad `#toast`.
+- `buildBarrier`: niewidzialna kopuła na ±53. `touchBarrier` zapala ją w miejscu dotyku, puszcza falę i odpycha gracza; poza tym siatka jest ukryta i nic nie kosztuje. Komunikat o granicy działa też w Demolce – wcześniej próg leżał poza zasięgiem gracza.
+- Combo ×5: kremowy kolor i słabsza poświata zamiast różu.
+
 ## Wersja angielska (PL/EN)
 - Język wybiera się automatycznie: telefon po polsku → PL, każdy inny → EN. Ręcznie: Opcje → „Język / Language” (Auto / Polski / English), albo `?lang=en` / `?lang=pl` w linku.
 - Gra dalej jest pisana po polsku. `i18n.js` w trybie EN tłumaczy tekst w chwili wyświetlania (DOM, atrybuty, napisy na canvasie, kwoty „zł” → „$”). Logika (nazwy obiektów, misje) się nie zmienia.

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#d6452e">
 <title>Demolka: Tornado i Dzik</title>
-<script src="i18n.js?v=187-aurora"></script>
+<script src="i18n.js?v=190-aurora"></script>
 <meta name="claude:search" content="Przeglądarkowa gra 3D w stylu voxel, w której grasz dzikiem albo trąbą powietrzną i rozwalasz miasteczko zbudowane z małych klocków. Sterujesz palcem, rośniesz z każdym zniszczeniem i odblokowujesz coraz większe cele: stragany, auta, domy, sklep i bloki. Gra zręcznościowa z fizyką rozpadu, podobna do gier typu rośnij i niszcz.">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/dzik-192.png">
@@ -708,7 +708,8 @@ html[lang=en] #act.dzik{background-image:url(ui/round.png);color:var(--cream);te
 /* Pasek informacji poza środkiem kadru, nad sterowaniem. */
 body #toast{top:auto!important;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 109px);background:#181412d9;border-radius:9px;padding:6px 11px;font-size:clamp(13px,3.8vw,18px);max-width:84vw;width:max-content;line-height:1.2;transform:translateX(-50%);box-sizing:border-box}
 @media(max-height:510px){body #toast{bottom:12px;max-width:52vw;font-size:13px}}
-#coach{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:10px;width:min(320px,84vw);box-sizing:border-box;padding:10px 14px;border-radius:14px;background:rgba(20,16,12,.82);border:3px solid #f2b705;color:#fff;font:800 15px/1.25 Rubik,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.45);pointer-events:none;animation:coachIn .35s ease-out}
+#coach{position:fixed;left:50%;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 175px);transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:10px;width:min(320px,84vw);box-sizing:border-box;padding:10px 14px;border-radius:14px;background:rgba(20,16,12,.82);border:3px solid #f2b705;color:#fff;font:800 15px/1.25 Rubik,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.45);pointer-events:none;animation:coachIn .35s ease-out}
+@media(max-height:510px){#coach{bottom:calc(150px + env(safe-area-inset-bottom))}}
 #coach.hide{display:none}
 #coachIcon{font-size:28px;line-height:1;flex:none}
 #coach.swipe #coachIcon{animation:coachSwipe 1.1s ease-in-out infinite}
@@ -1013,7 +1014,10 @@ dialog.card::backdrop{background:#090c11c9}
 #hud[data-heat="2"] #comboAura{opacity:.22}
 #hud[data-heat="3"] #comboAura{opacity:.36}
 #hud[data-heat="4"] #comboAura{opacity:.5}
-#hud[data-heat="5"] #comboAura{opacity:.72}
+#hud[data-heat="5"] #comboAura{opacity:.34}
+#hud[data-heat="5"] #combo{text-shadow:1px 2px 0 #111725,-1px -1px 0 #111725,0 0 5px #0009}
+#hud[data-heat="5"] #combo:not(:empty)::after{box-shadow:none}
+#hud[data-heat="5"] #comboAura i{background:#ffe9c2;box-shadow:0 0 5px #ffb45a99}
 @media(prefers-reduced-motion:reduce){#comboAura{display:none}#hud[data-heat] #combo{transition:none}}
 </style>
 </head>
@@ -1463,7 +1467,8 @@ const UNLOCK_ZAK={2:'choinka, budki i auta',3:'góralskie chaty i wagonik kolejk
 const UNLOCK={6:'WIEŻOWIEC! Podetnij go z dwóch stron',2:'auta, karuzela, przystanki i krowy',3:'domy, stodoła i dmuchany zamek',4:'supermarket',5:'bloki i diabelski młyn!'};
 const UNLOCK_EGYPT={2:'palmy przy oazie',3:'paleniska przed piramidą',4:'obeliski i brama Sfinksa',5:'Sfinks',6:'Wielka Piramida i ZŁOTY DZIK na placu przed nią'};
 const UNLOCK_FRANCE={2:'paryskie samochody',3:'kawiarnie i fontanna',4:'kamienice i Łuk Triumfalny',5:'Luwr i szklana piramida',6:'WIEŻA EIFFLA! Podetnij trzy z czterech nóg'};
-const UNLOCK_BY_MAP={grunwald:{2:'chaty',3:'zabudowania',4:'baszty'},dino:{2:'gniazda, sagowce i kości',3:'olbrzymie drzewa, głazy i szkielety',4:'jaskinie, gejzery i skalny most',5:'ściany kanionu',6:'Skała Czaszka'},rzym:{2:'posągi, wozy, kolumny i domy',3:'insule i termy',4:'świątynie i łuk triumfalny',5:'akwedukt',6:'amfiteatr'},nevada:{2:'łaziki i kosmici w słojach',3:'anteny satelitarne i wieże strażnicze',4:'hangary, wrak UFO i zbiorniki paliwa',5:'hala montażowa',6:'wieża startowa rakiety'},rejs:{2:'bary, szalupy i zjeżdżalnie',3:'kasyno i restauracje',4:'apartamenty i śmigłowiec',5:'kominy',6:'mostek kapitański'},nowyjork:{2:'taksówki, food trucki, bilbordy i metro',3:'kamienice z cegły i wieże ciśnień',4:'teatr na Broadwayu',5:'wieżowce i Chrysler Building',6:'Empire State Building i Statua Wolności'},chiny:{2:'domy nad rzeką',3:'wieże strażnicze',4:'Wielki Mur',5:'świątynia',6:'Tama Trzech Przełomów'},magia:{2:'biblioteki i domy uczniów',3:'wieże zaklęć i archiwum',4:'obserwatoria',5:'strażnice',6:'Iglica Zaćmienia na północy!'},japonia:{2:'wiśnie, manga i automaty do gier',3:'bary ramen i bramy torii',4:'wieżowce Tokio',5:'pagoda',6:'Robot! Uderz w nogi'},zakopane:UNLOCK_ZAK,morze:UNLOCK_SEA,port:UNLOCK_PORT,poznan:UNLOCK_POZ,krakow:UNLOCK_KRK,warszawa:UNLOCK_WAW,egipt:UNLOCK_EGYPT,francja:UNLOCK_FRANCE,miasto:UNLOCK,mega:UNLOCK};
+const UNLOCK_AURORA={2:'auta, kioski i pawilony',3:'niskie budynki',4:'średnie budynki',5:'wysokie budynki',6:'IGLICA AURORY! Podetnij ją z dwóch stron'};
+const UNLOCK_BY_MAP={city3:UNLOCK_AURORA,city2:UNLOCK_AURORA,grunwald:{2:'chaty',3:'zabudowania',4:'baszty'},dino:{2:'gniazda, sagowce i kości',3:'olbrzymie drzewa, głazy i szkielety',4:'jaskinie, gejzery i skalny most',5:'ściany kanionu',6:'Skała Czaszka'},rzym:{2:'posągi, wozy, kolumny i domy',3:'insule i termy',4:'świątynie i łuk triumfalny',5:'akwedukt',6:'amfiteatr'},nevada:{2:'łaziki i kosmici w słojach',3:'anteny satelitarne i wieże strażnicze',4:'hangary, wrak UFO i zbiorniki paliwa',5:'hala montażowa',6:'wieża startowa rakiety'},rejs:{2:'bary, szalupy i zjeżdżalnie',3:'kasyno i restauracje',4:'apartamenty i śmigłowiec',5:'kominy',6:'mostek kapitański'},nowyjork:{2:'taksówki, food trucki, bilbordy i metro',3:'kamienice z cegły i wieże ciśnień',4:'teatr na Broadwayu',5:'wieżowce i Chrysler Building',6:'Empire State Building i Statua Wolności'},chiny:{2:'domy nad rzeką',3:'wieże strażnicze',4:'Wielki Mur',5:'świątynia',6:'Tama Trzech Przełomów'},magia:{2:'biblioteki i domy uczniów',3:'wieże zaklęć i archiwum',4:'obserwatoria',5:'strażnice',6:'Iglica Zaćmienia na północy!'},japonia:{2:'wiśnie, manga i automaty do gier',3:'bary ramen i bramy torii',4:'wieżowce Tokio',5:'pagoda',6:'Robot! Uderz w nogi'},zakopane:UNLOCK_ZAK,morze:UNLOCK_SEA,port:UNLOCK_PORT,poznan:UNLOCK_POZ,krakow:UNLOCK_KRK,warszawa:UNLOCK_WAW,egipt:UNLOCK_EGYPT,francja:UNLOCK_FRANCE,miasto:UNLOCK,mega:UNLOCK};
 const SETTINGS_KEY='rozwalka_settings';
 const qualityPresets={auto:3,low:0,medium:2,high:3};
 const prefs={sound:true,music:true,quality:'auto',vibration:true,fps:false,full:true,lang:'auto',vol:{master:100,music:100,sfx:100,break:100,wind:100}};
@@ -9575,7 +9580,7 @@ function exposeCity(o,i){
 const classicRing=new THREE.Group();
 district.add(classicRing);
 // Dekoracje w partiach. Każdy wpis to [x,y,z,szerokość,wysokość,głębokość,kolor?].
-function drawCityBackground(group,gfx,{blocks=[],trees=[],towers=[]}){
+function drawCityBackground(group,gfx,{blocks=[],trees=[],towers=[],treeMaterial=cityMaterial(),beforeTrees}){
  const pose=new THREE.Object3D(),color=new THREE.Color();
  function batch(geometry,material,list){
   const mesh=new THREE.InstancedMesh(geometry,material,list.length);
@@ -9583,10 +9588,17 @@ function drawCityBackground(group,gfx,{blocks=[],trees=[],towers=[]}){
    pose.position.set(x,y,z);pose.scale.set(w,h,d);pose.updateMatrix();
    mesh.setMatrixAt(i,pose.matrix);if(c!=null)mesh.setColorAt(i,color.setHex(c));
   });
-  mesh.receiveShadow=true;group.add(mesh);
+  mesh.receiveShadow=true;group.add(mesh);return mesh;
  }
  if(blocks.length)batch(new THREE.BoxGeometry(),new THREE.MeshLambertMaterial(),blocks);
- if(trees.length)batch(krakowTree(1,false).geometry,cityMaterial(),trees);
+ if(trees.length){
+  // Tło z prześwitem dzieli drzewa na ćwiartki, żeby karta graficzna pomijała te poza kadrem.
+  const parts=beforeTrees?[0,1,2,3].map(q=>trees.filter(t=>(t[0]>0?1:0)+(t[2]>0?2:0)===q)):[trees];
+  for(const part of parts){
+   const crowns=batch(krakowTree(1,false).geometry,treeMaterial,part);
+   if(beforeTrees)crowns.onBeforeRender=beforeTrees;
+  }
+ }
  towers.forEach((list,k)=>{
   if(!list.length)return;
   const tile=document.createElement('canvas');tile.width=256;tile.height=384;
@@ -9610,30 +9622,209 @@ function drawCityBackground(group,gfx,{blocks=[],trees=[],towers=[]}){
   batch(new THREE.BoxGeometry(),new THREE.MeshLambertMaterial({map}),list);
  });
 }
-function outskirts(group,gfx){
- const blocks=[],trees=[],towers=[[],[],[]];
- const slab=(x,z,w,d,c,y=.03)=>blocks.push([x,y,z,w,.025,d,c]);
- for(const s of [-1,1]){
-  slab(0,s*79,210,50,0xbab5a8,.005);slab(s*79,0,50,108,0xbab5a8,.005);
-  for(const a of [-78,-52,-26,0,26,52,78])for(const ns of [true,false]){
-   const start=Math.abs(a)>54?0:54,len=104-start,mid=s*(104+start)/2;
-   const road=(u,v,w,d,c,y)=>ns?slab(a+u,v,w,d,c,y):slab(v,a+u,d,w,c,y);
-   road(0,mid,9,len,0x444953,ns?.04:.045);
-   for(let j=start+2;j<104;j+=3)if(Math.abs((j+13)%26-13)>5){
-    road(0,s*j,.15,1.55,0xffb837,.065);
-    for(const k of [-1,1])road(k*4.12,s*j,.1,3,0xe9e5d8,.065);
-   }
+// Zabudowa za granicą gry prześwituje, gdy stoi między kamerą a graczem.
+const edgeSight={value:new THREE.Vector3()};
+let edgeMat;
+function edgeMaterial(){
+ if(edgeMat)return edgeMat;
+ edgeMat=cityMaterial().clone();
+ edgeMat.onBeforeCompile=shader=>{
+  cityReflections(shader);
+  shader.uniforms.edgeSight=edgeSight;
+  shader.vertexShader='varying vec3 edgePoint;\n'+shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+   vec4 edgeLocal=vec4(transformed,1.);
+   #ifdef USE_INSTANCING
+    edgeLocal=instanceMatrix*edgeLocal;
+   #endif
+   edgePoint=(modelMatrix*edgeLocal).xyz;`);
+  shader.fragmentShader='varying vec3 edgePoint;uniform vec3 edgeSight;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
+   vec3 sight=edgeSight-cameraPosition,ray=edgePoint-cameraPosition;
+   float along=dot(ray,sight)/dot(sight,sight);
+   float away=length(ray-sight*along)/max(.01,along*15.);
+   float hide=(1.-smoothstep(1.,1.4,away))*(1.-smoothstep(.88,.97,along))*step(0.,along);
+   vec2 cell=mod(floor(gl_FragCoord.xy),4.),low=mod(cell,2.),high=floor(cell*.5);
+   float dither=(4.*(2.*abs(low.x-low.y)+low.y)+2.*abs(high.x-high.y)+high.y+.5)/16.;
+   if(dither<hide*.8)discard;`);
+ };
+ edgeMat.customProgramCacheKey=()=>'aurora-edge';
+ return edgeMat;
+}
+function followSight(){edgeSight.value.set(P.x,1.5,P.z);}
+// Budynek tła w tej samej stylistyce co Aurora: okna z ramami, gzymsy, sklep na parterze i dach z instalacjami.
+function edgeBuilding(part,gfx,{x,z,w,d,floors,style,k}){
+ const {glass,lit,awnings}=gfx.palette,H=floors*3,ink=0x1d2936;
+ const wall=[0xe9dfca,0xffffff,0x435563][style],tile=style===1?CITY_TILE.brick:CITY_TILE.concrete;
+ const trim=[0xdfd5c4,0xe9dcc9,0x9caeb2][style];
+ for(let j=0;j<floors;j++){
+  part(x,j*3+1.5,z,w,3,d,wall,tile);
+  part(x,j*3+2.9,z,w+.2,.2,d+.2,style===2?0x243b4a:trim,3);
+ }
+ for(let f=0;f<4;f++){
+  const a=f*Math.PI/2,cs=Math.round(Math.cos(a)),sn=Math.round(Math.sin(a));
+  const r=(f%2?w:d)/2,len=f%2?d:w,n=style===2?5:4,span=len/n;
+  const face=(u,y,v,W,h,D,c,t=0)=>part(x+cs*u+sn*(r+v),y,z+cs*(r+v)-sn*u,W,h,D,c,t,a);
+  for(let j=0;j<floors;j++)for(let i=0;i<n;i++){
+   const u=(i+.5)*span-len/2,on=j>0&&(i*7+j*5+f*3+k)%13===1;
+   const W=span-(style===1?.55:style===0?.36:.12),h=style===1&&j?1.8:2.2;
+   face(u,j*3+1.45,.02,W+.12,h+.12,.06,ink);
+   face(u,j*3+1.45,.06,W,h,.05,on?lit:glass[(i+j+f+k)%4],on?0:1);
+  }
+  if(cs)face(0,2.45,.6,len,.16,1.2,awnings[k%3]);
+ }
+ // Attyka z naprzemiennych bloczków, płyta dachu, świetliki i klimatyzator.
+ part(x,H+.05,z,w-.3,.14,d-.3,0x8b9095,3);
+ for(let f=0;f<4;f++){
+  const a=f*Math.PI/2,cs=Math.round(Math.cos(a)),sn=Math.round(Math.sin(a)),r=(f%2?w:d)/2-.18,len=f%2?d:w;
+  for(let i=0;i<8;i++){
+   const u=(i+.5)*len/8-len/2;
+   part(x+cs*u+sn*r,H+.25,z+cs*r-sn*u,len/8,.5,.4,i%2?ink:[0xdfd5c4,0xa33a2c,0x9caeb2][style],3,a);
   }
  }
+ const s=k%2?1:-1;
+ part(x+s*1.2,H+.65,z-1.5,1.9,1.1,1.6,0xd3d6d4,3);
+ part(x+s*1.2,H+1.22,z-1.5,1.2,.06,1.1,0x2f3b46);
+ for(let i=0;i<4;i++)part(x-s*1.6,H+.2,z+.6+i*.42,1.7,.14,.24,0x3b4854);
+ part(x-s*2,H+.55,z-2,.9,.9,.9,0x72828c,3);
+ part(x+s*2.2,H+1.3,z+2,.08,2.4,.08,0x394252);
+ part(x+s*2.2,H+2.5,z+2,.18,.18,.18,0xff4332);
+}
+// Granica Aurory: niewidzialna kopuła. Zapala się dopiero po uderzeniu i gaśnie po chwili.
+const DOME=53,barrier={mesh:null,power:0,age:9,kx:0,kz:0,warm:2};
+function buildBarrier(group){
+ const around=192,up=22,pos=[],idx=[];
+ for(let j=0;j<=up;j++){
+  const a=j/up*Math.PI/2,k=Math.pow(Math.max(0,Math.cos(a)),.55),y=34*Math.sin(a);
+  for(let i=0;i<=around;i++){
+   const side=Math.floor(i/around*4)%4,t=(i/around*4)%1*2-1;
+   const [x,z]=[[t,-1],[1,t],[-t,1],[-1,-t]][side];
+   pos.push(x*DOME*k,y,z*DOME*k);
+   if(j<up&&i<around){const n=j*(around+1)+i;idx.push(n,n+1,n+around+1,n+1,n+around+2,n+around+1);}
+  }
+ }
+ // Pas przy ziemi: z boków mapy kamera widzi ścianę z kantu, więc wyładowania pełzną też po podłożu.
+ for(const [x0,x1,z0,z1] of [[-DOME,DOME,-DOME,11-DOME],[-DOME,11-DOME,11-DOME,DOME],[DOME-11,DOME,11-DOME,DOME]]){
+  const n=pos.length/3;
+  pos.push(x0,.14,z0,x0,.14,z1,x1,.14,z1,x1,.14,z0);idx.push(n,n+1,n+2,n,n+2,n+3);
+ }
+ const geo=new THREE.BufferGeometry();
+ geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setIndex(idx);
+ const material=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,
+  uniforms:{hit:{value:new THREE.Vector3()},power:{value:0},age:{value:9},time:{value:0}},
+  vertexShader:'varying vec3 spot;void main(){spot=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(spot,1.);}',
+  fragmentShader:`
+   varying vec3 spot;uniform vec3 hit;uniform float power,age,time;
+   float hash(vec3 p){p=fract(p*.3183+vec3(.1,.17,.13));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+   float field(vec3 p){
+    vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+    return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
+     mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+1.),f.x),f.y),f.z);
+   }
+   float bolt(vec3 p,float thin){
+    vec3 warp=vec3(field(p*1.9+time*.7),field(p*1.9+19.),field(p*1.9-time*.6))-.5;
+    float n=abs(field(p+warp*1.25)-.5);
+    return thin/(n+thin*.55);
+   }
+   void main(){
+    float d=distance(spot,hit);
+    float near=exp(-d*d/95.)*power;
+    float front=age*46.;
+    float wave=exp(-pow((d-front)/3.4,2.))*exp(-age*1.9);
+    float sweep=smoothstep(front+2.,front-16.,d)*exp(-age*2.4)*.55;
+    float inside=max(0.,53.-max(abs(spot.x),-spot.z));
+    if(spot.y<.2){float fade=1.-smoothstep(1.,10.5,inside);near*=fade;wave*=fade;sweep*=fade;}
+    float mask=near+wave*.8+sweep;
+    if(mask<.012)discard;
+    float big=bolt(spot*.25+vec3(0.,-time*.4,0.),.015);
+    float fine=bolt(spot*.46+vec3(time*.4,0.,-time*.3),.017);
+    float foot=exp(-spot.y*1.5-inside*1.1);
+    float arcs=clamp(big*1.05+fine*.85*near+foot*(.75+.5*field(spot*1.3+time*3.))-.16,0.,1.7);
+    float veil=.1*near+.17*wave+.03*sweep;
+    float core=smoothstep(.75,1.5,arcs);
+    float a=clamp(veil+arcs*mask*.95,0.,.96);
+    vec3 col=mix(vec3(.05,.2,.95),vec3(.22,.62,1.),smoothstep(.1,.8,arcs));
+    col=mix(col,vec3(.93,.98,1.),core);
+    gl_FragColor=vec4(col,a);
+    #include <colorspace_fragment>
+   }`});
+ const mesh=new THREE.Mesh(geo,material);
+ mesh.renderOrder=980;mesh.frustumCulled=false;barrier.mesh=mesh;group.add(mesh);
+}
+function resetBarrier(){Object.assign(barrier,{power:0,age:9,kx:0,kz:0,warm:2});}
+// Gracz dotknął granicy: błysk, trzask i lekkie odepchnięcie w stronę miasta.
+function touchBarrier(){
+ const b=barrier;
+ b.power=Math.max(b.power,1);
+ if(b.mesh){
+  const e=Math.max(Math.abs(P.x),Math.abs(P.z)),k=DOME/e,X=Math.abs(P.x)>=Math.abs(P.z);
+  b.mesh.material.uniforms.hit.value.set(X?P.x*k:P.x,1.2+P.scale*.8,X?P.z:P.z*k);
+ }
+ if(b.age<.85)return;
+ b.age=0;
+ if(!reducedMotion.matches){
+  if(Math.abs(P.x)>worldHalf()-.5)b.kx=-Math.sign(P.x)*15;
+  if(Math.abs(P.z)>worldHalf()-.5)b.kz=-Math.sign(P.z)*15;
+  shake=Math.max(shake,.25);
+ }
+ noise(.42,2600,.3,'bandpass');noise(.12,5200,.22,'highpass');haptic(35);
+}
+function updBarrier(dt){
+ const b=barrier;
+ if(mapId!=='city3'||!b.mesh)return;
+ b.age+=dt;b.power*=Math.exp(-dt*2.1);
+ if(b.kx||b.kz){
+  P.x+=b.kx*dt;P.z+=b.kz*dt;
+  const drag=Math.exp(-dt*7);b.kx*=drag;b.kz*=drag;
+  if(Math.abs(b.kx)+Math.abs(b.kz)<.1)b.kx=b.kz=0;
+ }
+ // Dwie pierwsze klatki rundy kompilują shader, żeby pierwszy dotyk nie przycinał.
+ b.mesh.visible=b.warm>0||b.power>.012||b.age<2.6;
+ if(b.warm>0)b.warm--;
+ const u=b.mesh.material.uniforms;
+ u.power.value=b.power;u.age.value=reducedMotion.matches?9:b.age;u.time.value=reducedMotion.matches?0:clock%600;
+}
+function outskirts(group,gfx){
+ buildBarrier(group);
+ const blocks=[],trees=[],towers=[[],[],[]],lawns=[],marks=[],homes=[[],[],[],[]];
+ const slab=(x,z,w,d,c,y=.03)=>blocks.push([x,y,z,w,.025,d,c]);
+ // Ten sam chodnik i asfalt co na planszy. Tekstury liczą się od środka mapy, więc na granicy nie ma szwu.
+ const target=groundTarget;groundTarget=group;
+ for(const s of [-1,1]){
+  plane(210,49,0,s*79.5,0xcac1ae,0,'stone','sidewalk');
+  plane(50,110,s*80,0,0xcac1ae,0,'stone','sidewalk');
+ }
+ const mark=(ns,u,v,w,d,c=0xfff6dc)=>marks.push(ns?[u,v,w,d,c]:[v,u,d,w,c]);
+ for(const ns of [true,false])for(const s of [-1,1]){
+  for(const a of [-52,-26,0,26,52]){
+   // Boczne ulice zaczynają się dopiero od obwodnicy, więc żadna nie urywa się przy planszy.
+   const start=Math.abs(a)>50?78:54,len=104-start,mid=s*(104+start)/2;
+   plane(ns?9:len,ns?len:9,ns?a:mid,ns?mid:a,0x545861,ns?.012:.018,'asphalt');
+   for(let v=start===54?48.5:85;v<103;v+=2.7)if(Math.abs(v-78)>6.4)mark(ns,a,s*v,.15,1.5,0xffbc47);
+   for(const side of [-1,1]){
+    if(start===54)mark(ns,a+side*4.18,s*59.5,.12,28);
+    mark(ns,a+side*4.18,s*93.5,.12,19);
+   }
+   if(start===54)for(let n=-5;n<=5;n++)mark(ns,a+n*.72,s*72.4,.38,1.45);
+  }
+  // Obwodnica w dwóch połowach: krawężniki obsługują najwyżej sześć skrzyżowań na odcinek.
+  for(const half of [-1,1])plane(ns?9:104,ns?104:9,ns?s*78:half*52,ns?half*52:s*78,0x545861,ns?.012:.018,'asphalt');
+  for(const b of [-91,-65,-39,-13,13,39,65,91]){
+   for(const side of [-1,1])mark(ns,s*78+side*4.18,b,.12,16);
+   for(let n=-2;n<=2;n++)mark(ns,s*78,b+n*2.7,.15,1.5,0xffbc47);
+  }
+ }
+ groundTarget=target;
  for(let ix=-7;ix<=7;ix+=2)for(let iz=-7;iz<=7;iz+=2){
   if(Math.max(Math.abs(ix),Math.abs(iz))<5)continue;
   const x=ix*13,z=iz*13,k=(ix+9)*19+(iz+8)*7;
-  const floors=2+k%6,w=7+k%3,h=3*floors;
-  towers[k%3].push([x,h/2,z,w,h,8]);
-  blocks.push([x,h+.16,z,w+.28,.32,8.28,0x374151],[x+1,h+.8,z-1,3,1.3,2,0x828b91]);
-  slab(x,z+6.6,13,2.4,0x6f934d,.055);
+  homes[(x>0?1:0)+(z>0?2:0)].push({x,z,w:7+k%3,d:8,floors:2+k%6,style:[2,1,0][k%3],k});
+  lawns.push([x,z+6.6,13,2.4]);
   for(const dx of [-5,0,5])trees.push([x+dx,.05,z+6.6,.89,.73+Math.abs(dx)*.038,.89]);
   trees.push([x-6,.05,z-3,.93,.91,.93]);
+ }
+ // Zielony pas tuż za granicą wypełnia pusty chodnik między planszą a domami.
+ for(const s of [-1,1])for(const b of [-39,-13,13,39])for(const ns of [true,false]){
+  lawns.push(ns?[b,s*57,13,3.2]:[s*57,b,3.2,13]);
+  for(const u of [-4,4])trees.push(ns?[b+u,.05,s*57,.7,.62,.7]:[s*57,.05,b+u,.7,.62,.7]);
  }
  // Ostatni rząd zamyka perspektywę na końcach alei.
  for(const side of [-1,1])for(const ns of [true,false]){
@@ -9641,11 +9832,31 @@ function outskirts(group,gfx){
   for(let n=-8;n<=8;n++){
    const x=ns?n*13:side*113,z=ns?side*113:n*13,h=10+Math.abs(n*31+side*7)%17;
    towers[(n+9)%3].push([x,h/2,z,11,h,11]);
-   blocks.push([x,h+.2,z,11.3,.4,11.3,0x354153]);
+   blocks.push([x,h+.2,z,11.3,.4,11.3,0x7d8388]);
    trees.push([ns?x-4:side*106,.04,ns?side*106:z-4,1,1,1]);
   }
  }
- drawCityBackground(group,gfx,{blocks,trees,towers});
+ drawCityBackground(group,gfx,{blocks,trees,towers,treeMaterial:edgeMaterial(),beforeTrees:followSight});
+ homes.forEach((list,q)=>{
+  const mesh=cityModel('edge:'+q,part=>{for(const home of list)edgeBuilding(part,gfx,home);});
+  mesh.material=edgeMaterial();mesh.castShadow=false;mesh.onBeforeRender=followSight;
+  group.add(mesh);
+ });
+ // Trawniki z tą samą darnią co parki, w jednym wywołaniu.
+ const turf=makeGroundPlane(1,1,0,0,0x93b75e,.03,undefined,'grass'),pos=[],uv=[],up=[],idx=[];
+ plainGroundCovers.pop();
+ for(const [x,z,w,d] of lawns){
+  const n=pos.length/3;
+  for(const [a,b] of [[-1,-1],[-1,1],[1,1],[1,-1]]){pos.push(x+a*w/2,.055,z+b*d/2);uv.push((x+a*w/2)/11,(z+b*d/2)/11);up.push(0,1,0);}
+  idx.push(n,n+1,n+2,n,n+2,n+3);
+ }
+ turf.geometry.dispose();turf.geometry=new THREE.BufferGeometry();
+ for(const [name,data,size] of [['position',pos,3],['uv',uv,2],['normal',up,3]])turf.geometry.setAttribute(name,new THREE.Float32BufferAttribute(data,size));
+ turf.geometry.setIndex(idx);turf.rotation.set(0,0,0);turf.position.set(0,0,0);group.add(turf);
+ // Pasy korzystają z farby planszy, więc znikają w wyrwach.
+ const paint=new THREE.InstancedMesh(new THREE.BoxGeometry(),district.userData.paint,marks.length),pose=new THREE.Matrix4(),color=new THREE.Color();
+ marks.forEach(([x,z,w,d,c],i)=>{paint.setMatrixAt(i,pose.makeScale(w,.01,d).setPosition(x,.033,z));paint.setColorAt(i,color.setHex(c));});
+ group.add(paint);
 }
 function districtGround(){
  if(district.userData.ready)return;
@@ -9680,6 +9891,7 @@ function districtGround(){
   shader.fragmentShader='varying vec2 roadCell;uniform sampler2D pitMask;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',
    'if(texture2D(pitMask,(floor(roadCell*2.)+256.5)/512.).r>.002)discard;\n#include <opaque_fragment>');
  };
+ district.userData.paint=stripes.material;
  district.add(stripes);groundTarget=prev;
  decorRing(classicRing,{seed:94,noRoads:true,r:4,houses:175,trees:60,treeH:5,walls:[0x657484,0x89959f,0x967f70],roofs:[0x404550],leaves:[0x427844],hedge:0x416343,tall:true});
  dressDecorTrees();
@@ -11492,7 +11704,7 @@ function comboHeat(){
   typeof comboMult==='function'?comboMult(combo):1+Math.min(combo,20)*.15;
  return m>=5?5:m>=4?4:m>=3?3:m>=2?2:m>=1.5?1:0;
 }
-const heatColors=['','#75f9ff','#aaff66','#ffcd38','#ff692b','#fc53bc'];
+const heatColors=['','#75f9ff','#aaff66','#ffcd38','#ff692b','#ffe3ad'];
 let heatLast=0,heatNext=0,heatPulse;
 function showComboHeat(){
  const tier=comboHeat(),hud=$('hud'),aura=$('comboAura');
@@ -15228,7 +15440,7 @@ function updPlayer(dt){
  const inSea=(mapId==='dino'&&dinoWet(P.x,P.z))||(mapId==='chiny'&&cnWet(P.x,P.z))||(mapId==='morze'&&P.z<-20)||(mapId==='port'&&P.z<-22),base=((mode==='dzik'?5.5:4.5)+destructionLevel()*0.7)*(1+((roundUpgrades&&roundUpgrades.speed)||0))*(inSea&&mode==='dzik'?0.62:1),target=mag*base*(mapId==='magia'&&!onIsland(P.x,P.z)&&P.dash<=0 ? .42 : 1)*(P.dash>0?2.1:1)*(slowT>0?0.5:1);
  P.spd+=((flyingDragon()?Math.max(3.2,target):target)-P.spd)*Math.min(1,dt*6);
  if(mag>0.1){const want=Math.atan2(ix,iz);let d=want-P.dir;while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;P.dir+=d*Math.min(1,dt*(mode==='dzik'?8:14));}
- P.px=P.x;P.pz=P.z;P.x+=Math.sin(P.dir)*P.spd*dt;P.z+=Math.cos(P.dir)*P.spd*dt;{const e=Math.max(Math.abs(P.x),Math.abs(P.z)),lim=isDemo()?77*DX():worldHalf()-3;if(e>lim){P.spd*=1-Math.min(0.5,(e-lim)*0.18*dt*10);if(blockMsgT<=0&&e>lim+2){toast(mapId==='magia'?'Wróć na wyspy Akademii':mapId==='warszawa'?'Dalej tylko korki, wracaj do centrum!':mapId==='krakow'?'Dalej tylko Planty, wracaj na Rynek!':mapId==='poznan'?'Dalej ciemne zaułki, wracaj na jarmark!':mapId==='morze'&&P.z<0?'Dalej tylko otwarte morze!':mapId==='zakopane'?'Dalej las i góry, wracaj na Krupówki!':'Dalej tylko spokojne przedmieścia, wracaj!');blockMsgT=3;}}}
+ P.px=P.x;P.pz=P.z;P.x+=Math.sin(P.dir)*P.spd*dt;P.z+=Math.cos(P.dir)*P.spd*dt;{const e=Math.max(Math.abs(P.x),Math.abs(P.z)),lim=isDemo()?77*DX():worldHalf()-3;if(e>lim){P.spd*=1-Math.min(0.5,(e-lim)*0.18*dt*10);if(mapId==='city3'&&e>worldHalf()-.12)touchBarrier();if(blockMsgT<=0&&e>Math.min(lim+2,worldHalf()-.4)){toast(mapId==='city3'?'Koniec mapy! Wracaj do miasta':mapId==='magia'?'Wróć na wyspy Akademii':mapId==='warszawa'?'Dalej tylko korki, wracaj do centrum!':mapId==='krakow'?'Dalej tylko Planty, wracaj na Rynek!':mapId==='poznan'?'Dalej ciemne zaułki, wracaj na jarmark!':mapId==='morze'&&P.z<0?'Dalej tylko otwarte morze!':mapId==='zakopane'?'Dalej las i góry, wracaj na Krupówki!':'Dalej tylko spokojne przedmieścia, wracaj!');blockMsgT=3;}}}
  {const B=worldHalf();if(mapId==='chiny')P.z=Math.max(floodCN.open?-55:-54.25,P.z);P.x=Math.max(-B,Math.min(B,P.x));P.z=Math.max(-B,Math.min(B,P.z));}
  P.scale+=(growthTarget()-P.scale)*Math.min(1,dt*3);
  if(flyingDragon())return;
@@ -18529,7 +18741,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1220193530';
+const BUILD='1221234052';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -18866,7 +19078,7 @@ function startGame(m,free=false,auroraIntro=false){
  if(mapId==='nevada'){P.x=P.px=0;P.z=P.pz=46;}
  if(mapId==='rzym'){P.x=P.px=0;P.z=P.pz=52;}
  if(mapId==='dino'){P.x=P.px=-10;P.z=P.pz=50;}
- resetPompeii();dinoReset();
+ resetPompeii();dinoReset();resetBarrier();
  if(mapId==='francja'){P.x=P.px=46;P.z=P.pz=-50;P.dir=0;}
  cracking.length=0;bossReset();metro.x=-70;metro.dir=1;metro.wait=3;metro.dead=0;metro.on=true;score=0;combo=0;comboT=0;maxCombo=0;destroyed=0;timeLeft=mapId==='rzym'?160+roundUpgrades.time:mapId==='grunwald'?180+roundUpgrades.time:mapId==='dino'?180+roundUpgrades.time:mapId==='nevada'?170+roundUpgrades.time:mapId==='rejs'?140+roundUpgrades.time:mapId==='chiny'?180+roundUpgrades.time:mapId==='nydemo'?120:mapId==='nowyjork'?120+roundUpgrades.time:mapId==='magia'?150:inAurora()?60:mapId==='mega'?DEMO_XL_T:mapId==='miasto'?70:GAME_T+roundUpgrades.time;xpBoost=mapId==='magia'?1.25:isDemo()?3.2:1;demoTotal=Math.max(1,objs.reduce((a,o)=>a+o.total,0));
  const fromMenu=state==='menu'||state==='end';
@@ -19789,7 +20001,7 @@ function frame(now){requestAnimationFrame(frame);fpsTick(now);
  updChunks(dt);
  updRoofSnow(dt);updateRooms(dt);
  if(statDirty){flushStat();statDirty=false;}
- if(mapId!=='grunwald'&&mapId!=='magia'&&mapId!=='chiny'&&mapId!=='rejs'&&mapId!=='dino'&&!(mapId==='nevada'&&nev.phase==='moon')){updLife(dt);updateStreet(dt);}updBooms(dt);if(state==='play'&&!roundFree)updMissions();updCoach(dt);updDebris(dt);updCracks(dt);fracture8.update();updDragon(dt);updMetro(dt);updBoss(dt);updBoarEffects(dt);updNight(dt);environment7.update(dt);updateDust(dt);updChase(dt);if(reportRun)reportCamera(reportRun);else updCamera(realDt);updModels(dt);chaseVisual();updNet(dt);updArrow();if(state==='play')updMini(realDt);{const f=cine>0;$('film').classList.toggle('hide',!f);if(f){$('mission').style.visibility=$('arrow').style.visibility='hidden';}else if($('mission').style.visibility){$('mission').style.visibility=$('arrow').style.visibility='';}}if(state==='play')updHud();
+ if(mapId!=='grunwald'&&mapId!=='magia'&&mapId!=='chiny'&&mapId!=='rejs'&&mapId!=='dino'&&!(mapId==='nevada'&&nev.phase==='moon')){updLife(dt);updateStreet(dt);}updBooms(dt);if(state==='play'&&!roundFree)updMissions();updCoach(dt);updBarrier(dt);updDebris(dt);updCracks(dt);fracture8.update();updDragon(dt);updMetro(dt);updBoss(dt);updBoarEffects(dt);updNight(dt);environment7.update(dt);updateDust(dt);updChase(dt);if(reportRun)reportCamera(reportRun);else updCamera(realDt);updModels(dt);chaseVisual();updNet(dt);updArrow();if(state==='play')updMini(realDt);{const f=cine>0;$('film').classList.toggle('hide',!f);if(f){$('mission').style.visibility=$('arrow').style.visibility='hidden';}else if($('mission').style.visibility){$('mission').style.visibility=$('arrow').style.visibility='';}}if(state==='play')updHud();
  if(state==='play'&&mapId==='dino'&&dino.won&&pomp.escaped&&dino.ast&&!dino.ast.boom&&!dino.ast.film){
   dino.ast.film=beginImpact();
  }
