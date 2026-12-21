@@ -1,4 +1,9 @@
 D = {
+"auta, kioski i pawilony": "cars, kiosks and pavilions",
+"niskie budynki": "low-rise buildings",
+"średnie budynki": "mid-rise buildings",
+"wysokie budynki": "high-rise buildings",
+"IGLICA AURORY! Podetnij ją z dwóch stron": "AURORA SPIRE! Undercut it from both sides",
 "zakończona!": "complete!",
 "Pomiń »": "Skip »",
 "Pomiń animację i pokaż wyniki": "Skip the animation and show the results",
