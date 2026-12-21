@@ -2910,7 +2910,48 @@ plane(8,44,0,25,0xbdb3a3,0.008,'stone','sidewalk');plane(1,44,-4.5,25,0xe4e7ec,0
 plane(100,8,0,0,0xc9cdd3,0.008,'stone');plane(100,6,0,0,0x6e6e6a,0.012,'asphalt');
 for(let i=-48;i<48;i+=4)plane(1.8,0.25,i+1,0,0xf1efe8,0.017);
 plane(17,9,-32,-22,0xa07850,0.007,null,'soil');
-plane(1.3,24,-22.5,-18,0x4a4440,0.0075);
+function zakTrack(){
+ const parts=[],steel=0x748391;
+ const add=(...args)=>parts.push(args);
+ // Ostatnie osiem metrów toru skręca do osi bramy.
+ const path=t=>{const u=Math.max(0,(t-21)/8);return [-22.5-7.5*u*u*(3-2*u),-6-t];};
+ for(let i=0;i<58;i++){
+  const [x,z]=path(i/2),[a,b]=path((i+1)/2),angle=Math.atan2(x-a,z-b),len=Math.hypot(x-a,z-b);
+  const piece=(offset,y,w,h,d,c)=>add((x+a)/2+offset*Math.cos(angle),y,(z+b)/2-offset*Math.sin(angle),w,h,d,c,angle);
+  piece(0,.028,1.9,.05,len+.18,0x92867d);
+  piece(0,.069,1.59,.06,.17,0x573d30);
+  piece(0,.132,.045,.045,len+.03,0x30292b);
+  if(i%3===0)piece(0,.104,.24,.1,.15,steel);
+  for(const s of [-1,1]){
+   piece(s*.56,.125,.095,.105,len+.13,steel);
+   piece(s*.89,.084,.25,.16,len+.26,i%3?0xe0edf8:0xf9fcff);
+  }
+ }
+ for(const [x,z] of [[-22.5,-8],[-30,-33]]){
+  const side=x===-30?-1:1;
+  plane(1.7,4,x+side*1.83,z,0xa39e96,.025,'stone');
+  add(x+side*1.84,.12,z,1.65,.21,4,0xb5aba2);
+  add(x+side*1.15,.23,z,.13,.025,4,0xffbd3c);
+  for(let i=-2;i<=2;i++)add(x+side*2.58,.59,z+i,.085,.86,.085,steel);
+  for(const y of [.57,1])add(x+side*2.58,y,z,.09,.08,4,steel);
+ }
+ const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshLambertMaterial(),parts.length);
+ const d=new THREE.Object3D(),color=new THREE.Color();
+ parts.forEach(([x,y,z,w,h,l,c,angle=0],i)=>{
+  d.position.set(x,y,z);d.rotation.y=angle;d.scale.set(w,h,l);d.updateMatrix();
+  mesh.setMatrixAt(i,d.matrix);mesh.setColorAt(i,color.setHex(c));
+ });
+ mesh.material.onBeforeCompile=shader=>{
+  shader.uniforms.pitMask={value:fieldTex};
+  shader.vertexShader='varying vec2 roadCell;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+   '#include <begin_vertex>\nroadCell=(modelMatrix*instanceMatrix*vec4(position,1.)).xz;');
+  shader.fragmentShader='varying vec2 roadCell;uniform sampler2D pitMask;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',
+   'if(texture2D(pitMask,(floor(roadCell*2.)+256.5)/512.).r>.002)discard;\n#include <opaque_fragment>');
+ };
+ groundZak.add(mesh);
+}
+zakTrack();
+
 plane(11,12,31,-14,0xffffff,0.009,'snow');
 for(const z of[-18,-15,-12])plane(11,0.18,31,z,0x3c78d6,0.011);
 plane(0.25,12,25.6,-14,0xd63c3c,0.011);plane(0.25,12,36.4,-14,0xd63c3c,0.011);
@@ -2947,11 +2988,36 @@ function decorRing(group,opt){
  if(opt.winter){
   group.add(hm,rm,tm,km);
   const caps=new THREE.InstancedMesh(coneG,new THREE.MeshLambertMaterial({color:0xe9f3ff}),opt.trees);
+  // Wspólny lekki świerk w pierwszym pasie lasu. Zachowaj pnie i rozkład drzew.
+  const pos=[],rgb=[];
+  for(let k=0;k<4;k++)for(const white of [false,true]){
+   const y=-.45+k*.19+(white ? .067:0),radius=(1-k*.17)*(white ? .81:1);
+   const edge=i=>{
+    const a=i*Math.PI/5+k;
+    const r=radius*(i%2 ? .62:1);
+    return [r*Math.cos(a),y+(i%2 ? .045:0),r*Math.sin(a)];
+   };
+   c.setHex(white?0xf3faff:k%2?0x23594f:0x154235);
+   for(let i=0;i<10;i++){
+    pos.push(0,y+.34,0,...edge(i+1),...edge(i));
+    for(let j=0;j<3;j++)rgb.push(c.r,c.g,c.b);
+   }
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));geo.computeVertexNormals();
+  const near=new THREE.InstancedMesh(geo,new THREE.MeshLambertMaterial({vertexColors:true}),opt.trees);
+  near.count=caps.count=0;
   for(let n=0;n<opt.trees;n++){
    tm.getMatrixAt(n,d.matrix);d.matrix.decompose(d.position,d.quaternion,d.scale);
-   d.position.y+=d.scale.y*.19;d.scale.multiplyScalar(.67);d.updateMatrix();caps.setMatrixAt(n,d.matrix);
+   if(Math.max(Math.abs(d.position.x),Math.abs(d.position.z))<62){
+    near.setMatrixAt(near.count++,d.matrix);continue;
+   }
+   const i=caps.count++;
+   tm.getColorAt(n,c);tm.setColorAt(i,c);tm.setMatrixAt(i,d.matrix);
+   d.position.y+=d.scale.y*.19;d.scale.multiplyScalar(.67);d.updateMatrix();caps.setMatrixAt(i,d.matrix);
   }
-  group.add(caps);return;
+  tm.count=caps.count;group.add(caps,near);return;
  }
  group.add(hm,rm);
  const grove=[];
@@ -8375,6 +8441,135 @@ function zakAttic(p,j){
  detail(1,8.48,-.25,.84,.13,.84,trim,1,8.25,-.25);
  detail(1,8.59,-.25,.84,.12,.84,0xffffff,1,8.25,-.25,0,0);
 }
+function zakWagon(p,wheel,j){
+ const red=0xd41430,cream=0xffe6ae,iron=0x202c3b;
+ for(let k=0;k<3;k++){
+  const y=k*.5,z=k*2-2;
+  if(j===(k===2?1:0)){
+   p(0,y+2.17-j*3,z,1.96,.34,1.98,0xe6f3ff);
+   p(-.08,y+2.38-j*3,z+.06,1.64,.13,1.68,0xffffff);
+  }
+  if(j)continue;
+  p(0,.36,z,1.33,.25,1.95,iron,0,0,undefined,0,[undefined,.25]);
+  if(k){
+   p(0,.48+y/2,z,1.56,y,1.94,0x354453,0,0,undefined,0,[undefined,.25]);
+   for(const s of [-1,1]){
+    for(let n=0;n<k*2;n++)p(s*.81,.61+n*.22,z,.07,.07,1.82,0x8293a2,0,0,undefined,0,[s*.75,.25]);
+    if(k===2)p(s*.55,.72,2.978,.57,.17,.04,iron,0,0,undefined,0,[s*.55,.25,2.75]);
+   }
+  }
+  p(0,y+.76,z,1.88,.52,1.99,red);
+  p(0,y+1.43,z,1.87,.86,1.94,cream);
+  p(0,y+1.91,z,1.97,.18,2,red);
+  for(const s of [-1,1]){
+   for(const t of [-1,1]){
+    const b=z+t*.47,door=k===1&&t===1;
+    const axle=[s*.75,.25,b];
+    p(s*.8,.29,b,.205,.18,.205,iron,0,0,wheel,Math.PI/2,axle);
+    p(s*.9,.29,b,.112,.045,.112,0xaab7be,0,0,wheel,Math.PI/2,axle);
+    if(door){
+     p(s*.947,y+1.18,b,.04,1.31,.86,iron);
+     p(s*.971,y+1.18,b,.02,1.24,.79,red);
+     p(s*.988,y+1.06,b+.28,.02,.055,.14,cream);
+    }
+    const a=[s*.75,y+1.25,b];
+    p(s*.956,y+1.45,b,.055,.69,.76,iron,0,0,undefined,0,a);
+    p(s*.986,y+1.45,b,.012,.59,.66,0x68acd0,CITY_TILE.glass,0,undefined,0,a);
+   }
+   if(k===1)continue;
+   const end=k===0?-1:1;
+   p(s*.43,y+1.43,z+.975*end,.81,.76,.045,iron);
+   p(s*.43,y+1.43,z+.997*end,.71,.64,.005,0x6799ba,CITY_TILE.glass);
+   p(s*.66,y+.81,z+.991*end,.27,.15,.017,0xffef99);
+  }
+ }
+}
+function zakStand(p){
+ const steel=0x45596b,snow=0xf5fbff,red=0xe02138;
+ for(let r=0;r<4;r++){
+  const z=r-1.5,y=.11+r*.35;
+  p(0,y-.055,z,6.96,.11,.99,steel);
+  for(const s of [-1,1]){
+   p(s*1.98,y,z-.43,2.96,.055,.11,snow);
+   for(let i=0;i<5;i++){
+    const x=s*(.8+i*.56),c=(r+i)%4===0?snow:r%2?red:0x2075af;
+    p(x,y+.075,z,.46,.12,.43,c);
+    p(x,y+.2,z+.19,.46,.3,.085,c);
+   }
+   for(const x of [s*.52,s*3.36]){
+    p(x,(y+.35)/2,z,.074,y+.35,.074,steel);
+    p(x,y+.34,z,.07,.07,.98,0x9aaab0);
+   }
+   if(r>0)for(const t of [-1,1])p(s*1.94,y*.45,z+t*.06,2.93,.06,.06,steel,0,0,undefined,s*t*Math.atan((y-.14)/2.84));
+  }
+  p(0,y+.06,z+.25,.89,.12,.5,0xb7c4c9);
+ }
+ for(const s of [-1,1]){
+  p(s*1.65,1.61,1.87,3.3,.51,.09,0x183955);
+  p(s*1.65,1.88,1.87,3.3,.07,.15,snow);
+  for(let n=0;n<5;n++)p(s*(.55+n*.55),1.6,1.8,.17,.4,.04,snow,0,0,undefined,-.5);
+  p(s*3.41,1.55,1.36,.07,.9,.07,steel);
+  for(let i=0;i<2;i++)p(s*3.05,1.89-i*.19,1.36,.7,.19,.045,i?red:snow);
+ }
+}
+function zakStation(p,j){
+ const wood=CITY_TILE.timber,beam=0x512d23,snow=0xf5fbff,cream=0xffeaaf;
+ if(j){
+  for(const s of [-1,1]){
+   // Dwie połacie, fragmenty dachu przywiązane do pełnej warstwy śniegu.
+   for(let i=0;i<8;i++){
+    const x=s*(i+.5)*.49,y=.78-i*.09;
+    for(const z of [-2,-1,0,1,2]){
+     const a=[x,.75,z+.1];
+     p(x,y,z,.51,.19,1,beam,wood,0,undefined,-s*.182,a);
+     p(x,y+.12,z,.51,.12,1,snow,0,0,undefined,-s*.182,a);
+    }
+    p(x,y*.45,2.22,.49,y*.9,.22,0x984f2b,wood);
+   }
+  }
+  // Czoło zegara i wskazówki.
+  const a=[.25,.25,2.25];
+  for(let n=0;n<4;n++)p(0,.38,2.36,.63,.3,.1,cream,0,0,undefined,n*Math.PI/4,a);
+  p(0,.47,2.43,.045,.23,.04,beam,0,0,undefined,0,a);
+  p(.07,.34,2.43,.18,.05,.04,beam,0,0,undefined,-.58,a);
+  return;
+ }
+ for(const s of [-1,1]){
+  for(let i=0;i<8;i++){
+   const x=i-3.5;
+   if(s>0&&Math.abs(x)<1.5)continue;
+   p(x,.42,s*2.22,.99,.84,.42,i%2?0x837d76:0xa29988,CITY_TILE.concrete);
+   p(x,1.68,s*2.18,.99,1.68,.17,0x589cc1,CITY_TILE.glass);
+   p(x,1.93,s*2.31,1,.075,.12,cream);
+   p(x-.41,1.64,s*2.32,.14,1.79,.21,beam,wood);
+   p(x,.85,s*2.31,1,.09,.38,snow);
+  }
+  for(let i=0;i<5;i++){
+   const z=i-2;
+   p(s*3.8,.4,z,.39,.8,.99,0x958c80,CITY_TILE.concrete);
+   p(s*3.77,1.71,z,.18,1.82,.99,0x6daecc,CITY_TILE.glass);
+   p(s*3.88,1.69,z-.41,.19,1.82,.16,beam,wood);
+  }
+  p(s*1.16,1.27,2.2,.27,2.54,.56,beam,wood);
+  p(s*1.2,1.25,.54,.2,2.5,2.83,0x653a24,wood);
+  p(0,2.73,s*2.24,7.99,.54,.45,beam,wood);
+  p(s*3.78,2.75,0,.4,.5,4.6,beam,wood);
+  p(s*.56,.075,.81,.08,.15,3.37,0x546474);
+ }
+ p(0,1.25,-.9,2.3,2.5,.15,0x202538,0,0,undefined,0,[undefined,undefined,-2.25]);
+ p(0,2.42,.85,2.27,.12,3.28,0x784226,wood,0,undefined,0,[undefined,2.75,2.25]);
+ p(0,2.66,2.38,4.73,.65,.16,0xa21429);
+ // GUBAŁÓWKA – litery z poziomych odcinków, bez osobnej tekstury.
+ const letters=[[0,15,16,16,23,17,15],[0,17,17,17,17,17,14],[0,30,17,30,17,17,30],[0,14,17,17,31,17,17],[0,8,8,12,24,8,15],[2,4,14,17,17,17,14],[0,17,17,17,21,21,10],[0,17,18,28,20,18,17]];
+ [...letters,letters[3]].forEach((rows,i)=>rows.forEach((bits,r)=>{
+  for(let k=0;k<5;k++)if(bits&(16>>k)){
+   const start=k;
+   while(k<4&&(bits&(16>>(k+1))))k++;
+   const x=(6*i+(start+k)/2-26)*.082;
+   p(x,2.67+(3-r)*.08,2.48,(k-start+1)*.082,.08,.03,cream,0,0,undefined,0,[x,2.75,2.25]);
+  }
+ }));
+}
 function zakBuilding(o,api,gfx){
  const [w,d,h]=zakWalls[o.name],hut=!!o.snowRoof,station=o.name==='Stacja kolejki',tower=w===2;
  const x=vx[o.ids[0]]-.25+w/2,z=vz[o.ids[0]]-.25+d/2,floors=hut?3:Math.ceil(h/3);
@@ -8383,6 +8578,7 @@ function zakBuilding(o,api,gfx){
  api.floors(o,{x:x-(hut ? .25 : 0),z,floors,make:j=>{
   const base=j*3,H=Math.min(3,h-base),W=tower&&j===3?3:w,D=tower&&j===3?3:d;
   const mesh=gfx.model('zak:'+o.name+j,p=>{
+   if(station)return zakStation(p,j);
    if(hut&&j)zakAttic(p,j);
    if(hut&&!j){
     for(let k=0;k<9;k++){
@@ -8395,7 +8591,7 @@ function zakBuilding(o,api,gfx){
    const wood=CITY_TILE.timber,dark=0x523222,snow=0xf5fbff;
    const box=(a,b,c,u,v,t,col,tile=0,anchor=[])=>p(a+(hut ? .25 : 0),b,c,u,v,t,col,tile,0,undefined,0,anchor);
    if(!j||tower)box(0,.24,0,W,.48,D,0x898c92,CITY_TILE.concrete);
-   if(base+H===h)box(0,H-.24,0,W,.48,D,station?snow:tower?0x346995:dark,wood);
+   if(base+H===h)box(0,H-.24,0,W,.48,D,tower?0x346995:dark,wood);
    for(const side of [-1,1])for(const end of [true,false]){
     const span=end?W:D,r=end?D/2:W/2;
     // Drewno, stolarka i szyby korzystają z maski ściany pod detalem.
@@ -8407,7 +8603,7 @@ function zakBuilding(o,api,gfx){
     for(let k=0;k<H*2;k++){
      const row=base*2+k;
      const stone=tower||row<(hut?1:3);
-     const color=tower?(row===21?0x346995:0xc2c9d1):station&&row>=6?(row===6?0xb51f32:snow):
+     const color=tower?(row===21?0x346995:0xc2c9d1):
       stone?(hut?0x8b8886:0xd9d3c7):row%2?0xa3693e:0x87512f;
      wall(0,k*.5+.25,-.23,span-(end?0:.96),.493,.48,color,stone?CITY_TILE.concrete:wood);
     }
@@ -8422,23 +8618,23 @@ function zakBuilding(o,api,gfx){
     if(tower&&j<3)continue;
     for(const s of [-1,1])wall(s*(span/2-.15),H/2,.016,.23,H,.15,tower?0x374662:dark,wood);
     if(j&&!(tower&&j===3))continue;
-    const windows=tower?[0]:station&&end?[0]:hut?[-1,1].map(s=>s*(end?1.5:.75)):
+    const windows=tower?[0]:hut?[-1,1].map(s=>s*(end?1.5:.75)):
      Array.from({length:Math.floor(span/1.5)},(_,n)=>.75-span/2+n*1.5);
     for(const a of windows){
-     const u=tower?2.54:station&&end?3:.82,v=tower?1:hut?1.35:1,y=tower?1:station&&end?1.9:2.24;
+     const u=tower?2.54:.82,v=tower?1:hut?1.35:1,y=tower?1:2.24;
      wall(a,y,.05,u+.17,v+.14,.14,dark,wood);
-     wall(a,y,.13,u,v,.05,tower||station?0x8ac5e0:0xffbb60,CITY_TILE.glass,.58);
+     wall(a,y,.13,u,v,.05,tower?0x8ac5e0:0xffbb60,CITY_TILE.glass,.58);
      wall(a,y+v*.54,.12,u+.24,.11,.24,0xc78446,wood);
      wall(a,y,.17,.07,v,.06,dark);wall(a,y,.17,u,.07,.06,dark);
      wall(a,y-v/2-.04,.16,u+.28,.08,.29,snow);
     }
     if(end&&side===1&&!tower){
      wall(0,1.12,.08,1.28,2.24,.19,dark,wood);
-     wall(0,1.04,.2,1.02,2.08,.09,station?0x286481:0x925833,wood);
+     wall(0,1.04,.2,1.02,2.08,.09,0x925833,wood);
      if(hut)for(let k=-2;k<=2;k++)wall(k*.19,1.04,.254,.178,2,.03,0xa15730,wood);
      wall(.34,1,.28,.12,.12,.12,0xffcb70);
     }
-    if(!hut&&!tower&&!station){
+    if(!hut&&!tower){
      wall(0,1.55,.29,span,.14,.67,dark,wood);
      wall(0,2.12,.57,span,.1,.11,snow);
      for(let a=.25;a<span;a+=.5)wall(a-span/2,1.82,.57,.11,.56,.11,dark,wood);
@@ -8477,10 +8673,18 @@ function zakChristmas(o,api,gfx){
  }});
 }
 function zakStreet(o,api,gfx){
+ const wagon=o.name==='Wagonik kolejki';
+ if(wagon||o.name==='Trybuna'){
+  api.floors(o,{x:(o.x0+o.x1)/2,z:(o.z0+o.z1)/2,floors:wagon?2:1,make:j=>({
+   mesh:gfx.model('zak:'+o.name+j,(p,ball,wheel)=>wagon?zakWagon(p,wheel,j):zakStand(p)),
+   width:wagon?6:7,face:0
+  })});
+  return true;
+ }
  if(o.name==='Choinka'){zakChristmas(o,api,gfx);return true;}
  if(zakWalls[o.name]){zakBuilding(o,api,gfx);return true;}
  const pine=o.name==='Świerk',stall=o.name==='Stragan z oscypkami',snowman=o.name==='Bałwan';
- if(!pine&&!stall&&!snowman&&!['Budka','Sanki','Barierka','Ławka','Szyld','Luneta','Wagonik kolejki'].includes(o.name))return false;
+ if(!pine&&!stall&&!snowman&&!['Budka','Sanki','Barierka','Ławka','Szyld','Luneta'].includes(o.name))return false;
  const x=(o.x0+o.x1)/2,z=(o.z0+o.z1)/2,wood=CITY_TILE.wood,red=0xc51e32,snow=0xf5fbff,bark=0x653a21,iron=0x263344;
  const variant=pine?o.id%3:o.name==='Budka'?vcol[o.ids.find(i=>vy[i]===1.75)]:0;
  // Nieparzysty wymiar tylko na jednej osi wymaga przesunięcia siatki o ćwierć metra.
@@ -8525,13 +8729,6 @@ function zakStreet(o,api,gfx){
   }else if(o.name==='Sanki'){
    for(const a of [-.4,.4]){p(a,.15,0,.12,.12,2,iron);p(a,.42,0,.09,.55,1.36,bark,wood);}
    for(let i=-2;i<=2;i++)p(0,.72,i*.36,1,.15,.3,red,wood);
-  }else if(o.name==='Wagonik kolejki'){
-   for(let k=0;k<3;k++){
-    const y=k*.5,b=2*k-2;
-    p(0,.25,b,2,.5,2,iron);p(0,y+1,b,2,1,2,red);p(0,y+1.36,b,2.04,.64,2,0x87b9d1,CITY_TILE.glass);
-    for(const a of [-1,1])p(a,y+1.36,b,.08,.7,.13,red);
-    p(0,y+1.79,b,2.1,.19,2,red);p(0,y+2.05,b,2.13,.34,2,snow);
-   }
   }else if(o.name==='Luneta'){
    p(0,.8,.25,.18,1.6,.18,iron);p(0,1.74,0,.41,.38,1,0x347baa);
    p(0,1.74,-.51,.3,.29,.05,iron);
