@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#d6452e">
 <title>Demolka: Tornado i Dzik</title>
-<script src="i18n.js?v=188-aurora"></script>
+<script src="i18n.js?v=189-aurora"></script>
 <meta name="claude:search" content="Przeglądarkowa gra 3D w stylu voxel, w której grasz dzikiem albo trąbą powietrzną i rozwalasz miasteczko zbudowane z małych klocków. Sterujesz palcem, rośniesz z każdym zniszczeniem i odblokowujesz coraz większe cele: stragany, auta, domy, sklep i bloki. Gra zręcznościowa z fizyką rozpadu, podobna do gier typu rośnij i niszcz.">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/dzik-192.png">
@@ -1014,7 +1014,10 @@ dialog.card::backdrop{background:#090c11c9}
 #hud[data-heat="2"] #comboAura{opacity:.22}
 #hud[data-heat="3"] #comboAura{opacity:.36}
 #hud[data-heat="4"] #comboAura{opacity:.5}
-#hud[data-heat="5"] #comboAura{opacity:.72}
+#hud[data-heat="5"] #comboAura{opacity:.34}
+#hud[data-heat="5"] #combo{text-shadow:1px 2px 0 #111725,-1px -1px 0 #111725,0 0 5px #0009}
+#hud[data-heat="5"] #combo:not(:empty)::after{box-shadow:none}
+#hud[data-heat="5"] #comboAura i{background:#ffe9c2;box-shadow:0 0 5px #ffb45a99}
 @media(prefers-reduced-motion:reduce){#comboAura{display:none}#hud[data-heat] #combo{transition:none}}
 </style>
 </head>
@@ -9685,7 +9688,44 @@ function edgeBuilding(part,gfx,{x,z,w,d,floors,style,k}){
  part(x+s*2.2,H+1.3,z+2,.08,2.4,.08,0x394252);
  part(x+s*2.2,H+2.5,z+2,.18,.18,.18,0xff4332);
 }
+// Granica Aurory: ciąg biało-czerwonych zapór i tablice obrócone zawsze do kamery.
+const BORDER=53.5,borderYaw={value:0};
+function buildBorder(group){
+ const mesh=cityModel('edge:border',part=>{
+  for(const s of [-1,1])for(const ns of [true,false]){
+   const put=(u,y,v,w,h,d,c,t=0)=>ns?part(u,y,s*BORDER+v,w,h,d,c,t):part(s*BORDER+v,y,u,d,h,w,c,t);
+   for(let n=0;n<27;n++){
+    const u=(n-13)*4;
+    put(u,.16,0,3.86,.32,.8,0xaeb0ad,3);
+    put(u,.55,0,3.86,.5,.42,0xd2d3cf,3);
+    for(let i=0;i<4;i++)put(u+(i-1.5)*.965,.95,0,.965,.34,.5,(i+n*4)%2?0xf4f1e8:0xc93a2e);
+    put(u+1.93,1.2,0,.16,.2,.2,0xffb52b);
+   }
+   for(const b of [-39,-26,-13,0,13,26,39])for(const side of [-1,1])part(ns?b+side*1.1:s*(BORDER+1.2)+side*1.1,.95,ns?s*(BORDER+1.2):b,.14,1.9,.14,0x39434e);
+  }
+ });
+ mesh.material=edgeMaterial();mesh.castShadow=false;mesh.onBeforeRender=followSight;group.add(mesh);
+ const board=document.createElement('canvas');board.width=768;board.height=224;
+ const g=board.getContext('2d');
+ g.fillStyle='#f4f1e8';g.fillRect(0,0,768,224);g.save();g.beginPath();g.rect(0,0,768,224);g.rect(26,26,716,172);g.clip('evenodd');
+ g.fillStyle='#c93a2e';for(let x=-224;x<768;x+=80){g.beginPath();g.moveTo(x,224);g.lineTo(x+40,224);g.lineTo(x+264,0);g.lineTo(x+224,0);g.fill();}
+ g.restore();g.fillStyle='#1c2430';g.fillRect(26,26,716,172);
+ g.fillStyle='#ffd35a';g.textAlign='center';g.textBaseline='middle';g.font='900 98px Rubik,sans-serif';g.fillText('KONIEC MAPY',384,116,670);
+ const map=new THREE.CanvasTexture(board);map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;
+ const material=new THREE.MeshBasicMaterial({map,side:THREE.DoubleSide}),spots=[];
+ material.onBeforeCompile=shader=>{
+  shader.uniforms.borderYaw=borderYaw;
+  shader.vertexShader='uniform float borderYaw;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+   transformed.xz=vec2(cos(borderYaw)*transformed.x+sin(borderYaw)*transformed.z,cos(borderYaw)*transformed.z-sin(borderYaw)*transformed.x);`);
+ };
+ for(const s of [-1,1])for(const b of [-39,-26,-13,0,13,26,39])for(const ns of [true,false])spots.push([ns?b:s*(BORDER+1.2),ns?s*(BORDER+1.2):b,b%26?.74:1]);
+ const signs=new THREE.InstancedMesh(new THREE.PlaneGeometry(6,1.75).rotateX(-.6),material,spots.length),pose=new THREE.Matrix4();
+ spots.forEach(([x,z,k],i)=>signs.setMatrixAt(i,pose.makeScale(k,k,k).setPosition(x,2.1,z)));
+ signs.onBeforeRender=()=>{borderYaw.value=camYaw;};
+ group.add(signs);
+}
 function outskirts(group,gfx){
+ buildBorder(group);
  const blocks=[],trees=[],towers=[[],[],[]],lawns=[],marks=[],homes=[[],[],[],[]];
  const slab=(x,z,w,d,c,y=.03)=>blocks.push([x,y,z,w,.025,d,c]);
  // Ten sam chodnik i asfalt co na planszy. Tekstury liczą się od środka mapy, więc na granicy nie ma szwu.
@@ -11606,7 +11646,7 @@ function comboHeat(){
   typeof comboMult==='function'?comboMult(combo):1+Math.min(combo,20)*.15;
  return m>=5?5:m>=4?4:m>=3?3:m>=2?2:m>=1.5?1:0;
 }
-const heatColors=['','#75f9ff','#aaff66','#ffcd38','#ff692b','#fc53bc'];
+const heatColors=['','#75f9ff','#aaff66','#ffcd38','#ff692b','#ffe3ad'];
 let heatLast=0,heatNext=0,heatPulse;
 function showComboHeat(){
  const tier=comboHeat(),hud=$('hud'),aura=$('comboAura');
@@ -13992,7 +14032,7 @@ function updLife(dt,preview=false){
   let want=c.sp;
   if(play){const rx=P.x-px,rz2=P.z-pz,ahead=rx*fwx+rz2*fwz,side=Math.abs(rx*fwz-rz2*fwx);if(ahead>0&&ahead<5+P.scale&&side<1.6+P.scale*0.4){want=0;if(c.cur>2&&Math.random()<dt*2)noise(0.18,520,0.25,'bandpass');}}
   if(mapId==='egipt')want*=.72;
-  c.cur+=(want-c.cur)*Math.min(1,dt*3);c.t+=c.cur*dt;{const L=isDemo()?84*DX():worldHalf()+2;if(c.t>L)c.t=-L;}
+  c.cur+=(want-c.cur)*Math.min(1,dt*3);c.t+=c.cur*dt;{const L=mapId==='city3'?50.8:isDemo()?84*DX():worldHalf()+2;if(c.t>L)c.t=-L;}
   px=L.ax==='z'?L.c:c.t*L.d;pz=L.ax==='z'?c.t*L.d:L.c;
   const rx=P.x-px,rzWind=P.z-pz,dist=Math.hypot(rx,rzWind)||.01;
   const lean=dist<windRange?.25*(1-dist/windRange):0;
@@ -15342,7 +15382,7 @@ function updPlayer(dt){
  const inSea=(mapId==='dino'&&dinoWet(P.x,P.z))||(mapId==='chiny'&&cnWet(P.x,P.z))||(mapId==='morze'&&P.z<-20)||(mapId==='port'&&P.z<-22),base=((mode==='dzik'?5.5:4.5)+destructionLevel()*0.7)*(1+((roundUpgrades&&roundUpgrades.speed)||0))*(inSea&&mode==='dzik'?0.62:1),target=mag*base*(mapId==='magia'&&!onIsland(P.x,P.z)&&P.dash<=0 ? .42 : 1)*(P.dash>0?2.1:1)*(slowT>0?0.5:1);
  P.spd+=((flyingDragon()?Math.max(3.2,target):target)-P.spd)*Math.min(1,dt*6);
  if(mag>0.1){const want=Math.atan2(ix,iz);let d=want-P.dir;while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;P.dir+=d*Math.min(1,dt*(mode==='dzik'?8:14));}
- P.px=P.x;P.pz=P.z;P.x+=Math.sin(P.dir)*P.spd*dt;P.z+=Math.cos(P.dir)*P.spd*dt;{const e=Math.max(Math.abs(P.x),Math.abs(P.z)),lim=isDemo()?77*DX():worldHalf()-3;if(e>lim){P.spd*=1-Math.min(0.5,(e-lim)*0.18*dt*10);if(blockMsgT<=0&&e>lim+2){toast(mapId==='magia'?'Wróć na wyspy Akademii':mapId==='warszawa'?'Dalej tylko korki, wracaj do centrum!':mapId==='krakow'?'Dalej tylko Planty, wracaj na Rynek!':mapId==='poznan'?'Dalej ciemne zaułki, wracaj na jarmark!':mapId==='morze'&&P.z<0?'Dalej tylko otwarte morze!':mapId==='zakopane'?'Dalej las i góry, wracaj na Krupówki!':'Dalej tylko spokojne przedmieścia, wracaj!');blockMsgT=3;}}}
+ P.px=P.x;P.pz=P.z;P.x+=Math.sin(P.dir)*P.spd*dt;P.z+=Math.cos(P.dir)*P.spd*dt;{const e=Math.max(Math.abs(P.x),Math.abs(P.z)),lim=isDemo()?77*DX():worldHalf()-3;if(e>lim){P.spd*=1-Math.min(0.5,(e-lim)*0.18*dt*10);if(blockMsgT<=0&&e>Math.min(lim+2,worldHalf()-.4)){toast(mapId==='city3'?'Koniec mapy! Wracaj do miasta':mapId==='magia'?'Wróć na wyspy Akademii':mapId==='warszawa'?'Dalej tylko korki, wracaj do centrum!':mapId==='krakow'?'Dalej tylko Planty, wracaj na Rynek!':mapId==='poznan'?'Dalej ciemne zaułki, wracaj na jarmark!':mapId==='morze'&&P.z<0?'Dalej tylko otwarte morze!':mapId==='zakopane'?'Dalej las i góry, wracaj na Krupówki!':'Dalej tylko spokojne przedmieścia, wracaj!');blockMsgT=3;}}}
  {const B=worldHalf();if(mapId==='chiny')P.z=Math.max(floodCN.open?-55:-54.25,P.z);P.x=Math.max(-B,Math.min(B,P.x));P.z=Math.max(-B,Math.min(B,P.z));}
  P.scale+=(growthTarget()-P.scale)*Math.min(1,dt*3);
  if(flyingDragon())return;

@@ -536,6 +536,8 @@ Nowa mapa kampanii `dino` (po Pompejach, region „Podróż w czasie”). Kod: s
 - Chodnik i jezdnie za granicą (`outskirts`) używają tych samych materiałów co plansza, więc na ±55 nie ma szwu. Ulice ±52 zaczynają się od obwodnicy ±78.
 - Domy tła (`edgeBuilding`): 4 scalone siatki z oknami, gzymsami i dachami. `edgeMaterial` robi prześwit (dithering), gdy dom lub drzewo stoi między kamerą a graczem.
 - `UNLOCK_AURORA`: własne teksty awansu dzika. Podpowiedź `#coach` stoi nad `#toast`.
+- `buildBorder`: zapory i tablice „KONIEC MAPY” na ±53,5 (tablice obracają się do kamery). Komunikat o granicy działa też w Demolce – wcześniej próg leżał poza zasięgiem gracza.
+- Combo ×5: kremowy kolor i słabsza poświata zamiast różu.
 
 ## Wersja angielska (PL/EN)
 - Język wybiera się automatycznie: telefon po polsku → PL, każdy inny → EN. Ręcznie: Opcje → „Język / Language” (Auto / Polski / English), albo `?lang=en` / `?lang=pl` w linku.
