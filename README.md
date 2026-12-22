@@ -599,6 +599,12 @@ Nowa mapa kampanii `dino` (po Pompejach, region „Podróż w czasie”). Kod: s
 - Paszcza ma warstwy gardła, dziąsła i schodkowe zęby. Przy Ostatnim kęsie grafika uwzględnia zarówno przygotowanie (`eat.last === 2`), jak i samo ugryzienie (`eat.last === 3`). Krąg nadal pokazuje wynik skanowania.
 - Niska jakość ogranicza liczbę odłamków i szczelin. Ograniczony ruch wyłącza m.in. wyskok, obrót pokrywy i rozbłysk awansu. Po wyjściu do menu i przy ponownym starcie `clear()` ukrywa modele oraz efekty.
 
+## Claude: Pożeracz jak rekin (rycie i wyskok)
+- Pod ziemią (`eat.ph==='down'`) grzbiet i oczy wystają nad asfalt. `eatPlow` zostawia rów szeroki jak stworek, łamie drzewa i podpory, a od 2. poziomu wyrzuca auta w powietrze (`eatFling`, korzysta z `skyCars`). Prędkość narasta z `EAT.pace` o `EAT.rush`.
+- Po każdym kęsie jest nowa faza `leap`: `eatLeap` (wystrzał z dziury), `eatFly` (lot sterowany gałką, `eat.y`), lądowanie z falą `eatSmash` w promieniu `eatSlam()`. Za silny budynek zatrzymuje lot (`eatWallAir`). Po udanym kęsie stworek robi salto.
+- Przytrzymanie NURKUJ w locie nurkuje zaraz po lądowaniu. Kolejne skoki w serii są wyższe (`eat.chain`, najwyżej +40%).
+- Progi poziomów podniesione, bo stworek niszczy więcej po drodze. Przy ograniczonym ruchu skok jest niski, bez salta i latających aut.
+
 ## Wersja angielska (PL/EN)
 - Język wybiera się automatycznie: telefon po polsku → PL, każdy inny → EN. Ręcznie: Opcje → „Język / Language” (Auto / Polski / English), albo `?lang=en` / `?lang=pl` w linku.
 - Gra dalej jest pisana po polsku. `i18n.js` w trybie EN tłumaczy tekst w chwili wyświetlania (DOM, atrybuty, napisy na canvasie, kwoty „zł” → „$”). Logika (nazwy obiektów, misje) się nie zmienia.
