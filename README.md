@@ -599,6 +599,12 @@ Nowa mapa kampanii `dino` (po Pompejach, region „Podróż w czasie”). Kod: s
 - Paszcza ma warstwy gardła, dziąsła i schodkowe zęby. Przy Ostatnim kęsie grafika uwzględnia zarówno przygotowanie (`eat.last === 2`), jak i samo ugryzienie (`eat.last === 3`). Krąg nadal pokazuje wynik skanowania.
 - Niska jakość ogranicza liczbę odłamków i szczelin. Ograniczony ruch wyłącza m.in. wyskok, obrót pokrywy i rozbłysk awansu. Po wyjściu do menu i przy ponownym starcie `clear()` ukrywa modele oraz efekty.
 
+### Porównanie wyglądu Pożeracza
+
+Kadry referencyjne z commitu `ceb155f` włączonego do #158, w widoku telefonu 412 × 840. [Poziomy 1–6 z kamery AUTO](https://github.com/tylkotak7/rozwalka/blob/26386073b697da43fb5653f6723389d1177d37a4/review/evo/auto.jpg) · [Wynurzenie co 112 ms](https://github.com/tylkotak7/rozwalka/blob/26386073b697da43fb5653f6723389d1177d37a4/review/evo/rise.jpg) · [Wyrwa w budynku Tarasy](https://github.com/tylkotak7/rozwalka/blob/26386073b697da43fb5653f6723389d1177d37a4/review/evo/bistro.jpg).
+
+Przy porównywaniu sylwetek ustaw postać w tym samym miejscu i kierunku, zostaw zoom AUTO i poczekaj na zakończenie przemiany. W Chromium przy jakości 3 liczba wywołań rysowania całego kadru na poziomach 1–5 pozostała bez zmian. Na poziomie 6 wzrosła z 270–271 do 272. Pomiary dotyczą tej sceny i wersji, a nie wydajności na fizycznym telefonie.
+
 ## Wersja angielska (PL/EN)
 - Język wybiera się automatycznie: telefon po polsku → PL, każdy inny → EN. Ręcznie: Opcje → „Język / Language” (Auto / Polski / English), albo `?lang=en` / `?lang=pl` w linku.
 - Gra dalej jest pisana po polsku. `i18n.js` w trybie EN tłumaczy tekst w chwili wyświetlania (DOM, atrybuty, napisy na canvasie, kwoty „zł” → „$”). Logika (nazwy obiektów, misje) się nie zmienia.
