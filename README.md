@@ -579,6 +579,14 @@ Nowa mapa kampanii `dino` (po Pompejach, region „Podróż w czasie”). Kod: s
 - `mutLook` rysuje detale po animacji postaci w dwóch pulach `InstancedMesh`. Poświata korzysta z tekstury mgły. Przy niskiej jakości jest mniej cząstek, a ograniczenie ruchu wyłącza przemianę i ruch dodatkowych detali.
 - `clearMutLook()` usuwa efekty i przywraca skórkę Tornada przy końcu rundy, powrocie do menu i resecie. Futro Dzika pozostaje pod detalami. Mutacje nie zapisują zmian w portfelu.
 
+## Claude: Pożeracz (prototyp trzeciej postaci)
+- Uruchamia się tylko z adresu `?pozeracz`: gra startuje od razu w Aurorze, a Dzika zastępuje Pożeracz (`eater`, w kodzie nadal `mode==='dzik'`). Runda nie zapisuje monet, rekordów, kariery ani rankingu. Kontener z mutacjami jest wyłączony.
+- Przytrzymanie przycisku lub spacji: nurkowanie (`eatDive`), najwyżej 3 s. Krąg paszczy rośnie: zielony połknie, czerwony nadgryzie, biały nic nie trafi. Puszczenie: kęs (`eatBite`). Zasięgi na poziomach: `EAT.r`.
+- Połknięty obiekt to bryła w trybie `gulp` (`gulpChunk`): zjeżdża w paszczę, a klocki liczą się pod jej krawędzią. Za duży budynek traci najbliższe podpory (`o.bitten` podnosi próg przewrócenia) i pęka.
+- Ostatnie 10 s: „Ostatni kęs” o promieniu `EAT.lastR`, bez limitu poziomu. Nieużyty odpala się sam.
+- Prosty model dla 6 poziomów: `eaterKit.build(l)`. Do podmiany przez Codexa, części: `body`, `jaw` (zawias), `paws`.
+- Bot, 6 rund: 1038–1361 tys. zł, 68–87% miasta (Dzik bez mocy 984–1286 tys., 65–76%). Teksty tylko po polsku.
+
 ## Wersja angielska (PL/EN)
 - Język wybiera się automatycznie: telefon po polsku → PL, każdy inny → EN. Ręcznie: Opcje → „Język / Language” (Auto / Polski / English), albo `?lang=en` / `?lang=pl` w linku.
 - Gra dalej jest pisana po polsku. `i18n.js` w trybie EN tłumaczy tekst w chwili wyświetlania (DOM, atrybuty, napisy na canvasie, kwoty „zł” → „$”). Logika (nazwy obiektów, misje) się nie zmienia.
