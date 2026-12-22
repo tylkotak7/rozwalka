@@ -1144,7 +1144,7 @@ dialog.card::backdrop{background:#090c11c9}
         <button class="btn play-btn" id="continueCampaign" type="button"><span id="continueLabel">Kampania</span><span id="continueSub"></span></button>
         <button id="showCharacters" type="button" aria-label="Mapy kampanii">Mapy</button>
       </div>
-      <button id="demoCity3" type="button"><span>Aurora 5.0</span><span id="city3St"></span><span>60 s</span></button>
+      <button id="demoCity3" type="button"><span>Aurora 7.0</span><span id="city3St"></span><span>60 s</span></button>
       <div class="home-links">
         <button id="homeOnline" type="button"><span>Online</span></button>
         <button id="showFreeMode" type="button"><span>Tryb swobodny</span></button>
@@ -1491,7 +1491,7 @@ const UNLOCK={6:'WIEŻOWIEC! Podetnij go z dwóch stron',2:'auta, karuzela, przy
 const UNLOCK_EGYPT={2:'palmy przy oazie',3:'paleniska przed piramidą',4:'obeliski i brama Sfinksa',5:'Sfinks',6:'Wielka Piramida i ZŁOTY DZIK na placu przed nią'};
 const UNLOCK_FRANCE={2:'paryskie samochody',3:'kawiarnie i fontanna',4:'kamienice i Łuk Triumfalny',5:'Luwr i szklana piramida',6:'WIEŻA EIFFLA! Podetnij trzy z czterech nóg'};
 const UNLOCK_AURORA={2:'auta, kioski i pawilony',3:'niskie budynki',4:'średnie budynki',5:'wysokie budynki',6:'IGLICA AURORY! Podetnij ją z dwóch stron'};
-const UNLOCK_BY_MAP={city3:UNLOCK_AURORA,city2:UNLOCK_AURORA,grunwald:{2:'chaty',3:'zabudowania',4:'baszty'},dino:{2:'gniazda, sagowce i kości',3:'olbrzymie drzewa, głazy i szkielety',4:'jaskinie, gejzery i skalny most',5:'ściany kanionu',6:'Skała Czaszka'},rzym:{2:'posągi, wozy, kolumny i domy',3:'insule i termy',4:'świątynie i łuk triumfalny',5:'akwedukt',6:'amfiteatr'},nevada:{2:'łaziki i kosmici w słojach',3:'anteny satelitarne i wieże strażnicze',4:'hangary, wrak UFO i zbiorniki paliwa',5:'hala montażowa',6:'wieża startowa rakiety'},rejs:{2:'bary, szalupy i zjeżdżalnie',3:'kasyno i restauracje',4:'apartamenty i śmigłowiec',5:'kominy',6:'mostek kapitański'},nowyjork:{2:'taksówki, food trucki, bilbordy i metro',3:'kamienice z cegły i wieże ciśnień',4:'teatr na Broadwayu',5:'wieżowce i Chrysler Building',6:'Empire State Building i Statua Wolności'},chiny:{2:'domy nad rzeką',3:'wieże strażnicze',4:'Wielki Mur',5:'świątynia',6:'Tama Trzech Przełomów'},magia:{2:'biblioteki i domy uczniów',3:'wieże zaklęć i archiwum',4:'obserwatoria',5:'strażnice',6:'Iglica Zaćmienia na północy!'},japonia:{2:'wiśnie, manga i automaty do gier',3:'bary ramen i bramy torii',4:'wieżowce Tokio',5:'pagoda',6:'Robot! Uderz w nogi'},zakopane:UNLOCK_ZAK,morze:UNLOCK_SEA,port:UNLOCK_PORT,poznan:UNLOCK_POZ,krakow:UNLOCK_KRK,warszawa:UNLOCK_WAW,egipt:UNLOCK_EGYPT,francja:UNLOCK_FRANCE,miasto:UNLOCK,mega:UNLOCK};
+const UNLOCK_BY_MAP={city3:{...UNLOCK_AURORA,6:'Iglica Aurory'},city2:UNLOCK_AURORA,grunwald:{2:'chaty',3:'zabudowania',4:'baszty'},dino:{2:'gniazda, sagowce i kości',3:'olbrzymie drzewa, głazy i szkielety',4:'jaskinie, gejzery i skalny most',5:'ściany kanionu',6:'Skała Czaszka'},rzym:{2:'posągi, wozy, kolumny i domy',3:'insule i termy',4:'świątynie i łuk triumfalny',5:'akwedukt',6:'amfiteatr'},nevada:{2:'łaziki i kosmici w słojach',3:'anteny satelitarne i wieże strażnicze',4:'hangary, wrak UFO i zbiorniki paliwa',5:'hala montażowa',6:'wieża startowa rakiety'},rejs:{2:'bary, szalupy i zjeżdżalnie',3:'kasyno i restauracje',4:'apartamenty i śmigłowiec',5:'kominy',6:'mostek kapitański'},nowyjork:{2:'taksówki, food trucki, bilbordy i metro',3:'kamienice z cegły i wieże ciśnień',4:'teatr na Broadwayu',5:'wieżowce i Chrysler Building',6:'Empire State Building i Statua Wolności'},chiny:{2:'domy nad rzeką',3:'wieże strażnicze',4:'Wielki Mur',5:'świątynia',6:'Tama Trzech Przełomów'},magia:{2:'biblioteki i domy uczniów',3:'wieże zaklęć i archiwum',4:'obserwatoria',5:'strażnice',6:'Iglica Zaćmienia na północy!'},japonia:{2:'wiśnie, manga i automaty do gier',3:'bary ramen i bramy torii',4:'wieżowce Tokio',5:'pagoda',6:'Robot! Uderz w nogi'},zakopane:UNLOCK_ZAK,morze:UNLOCK_SEA,port:UNLOCK_PORT,poznan:UNLOCK_POZ,krakow:UNLOCK_KRK,warszawa:UNLOCK_WAW,egipt:UNLOCK_EGYPT,francja:UNLOCK_FRANCE,miasto:UNLOCK,mega:UNLOCK};
 const SETTINGS_KEY='rozwalka_settings';
 const qualityPresets={auto:3,low:0,medium:2,high:3};
 const prefs={sound:true,music:true,quality:'auto',vibration:true,fps:false,full:true,lang:'auto',vol:{master:100,music:100,sfx:100,break:100,wind:100}};
@@ -2005,6 +2005,7 @@ function fitVoxelShadows(){
  sun.shadow.radius=quality===3?2.35:1.55;sun.shadow.normalBias=quality===3?0.025:0.035;
 }
 function render(){
+ if(mapId==='city3'&&gridSix.stations.length)updateSix();
  if(inAurora())for(const sign of districtSigns){
   const o=sign.userData.owner;
   sign.visible=!!o&&!o.collapsed&&(o.skins?o.skins[1].visible&&!o.skins[1].moving&&o.skins[1].left===o.skins[1].ids.length:o.broken===0);
@@ -2353,6 +2354,7 @@ function strikeGround(x,z,size,speed,angle=0,stretch=1,dig=false){
   if(v>fieldData[k]){drops.set(k,(v-fieldData[k])/scale);fieldData[k]=v;markPit(k);}
  }
  if(!drops.size)return;
+ if(mapId==='city3')caveStreet(x,z,drops);
  if(aurora&&MODERN.includes(mapId)&&depthAt(x,z)>=1.15&&s?.kind==='asphalt')rupture(x,z,s);
  queryRubble(x,z,major*1.1+1,i=>{
   const drop=drops.get(fieldIndex(rbx[i],rbz[i]));
@@ -7346,6 +7348,19 @@ function cityGraphics(options={}){
     const p=(u,y,v,w,h,d,c,t=0,glow=0)=>part(cs*u+sn*v,y,cs*v-sn*u,w,h,d,c,t,a,undefined,0,[undefined,undefined,undefined,glow]);
     if(aur){
      const u=(f%2?1:-1)*span*.5;
+     // Podświetlone gzymsy, narożne listwy i korona Iglicy.
+     const accent=width===10||width===6?0xffcf63:[0x47ebcd,0xff9446,0x60ceff][style];
+     for(const s of [-1,1]){
+      p(s*(r-.22),1.5,r+.17,.075,2.73,.085,accent,0,.82);
+      p(s*width*.25,2.86,r+.13,width*.49,.092,.12,accent,0,.7);
+      if(roof&&width===6){
+       for(let n=0;n<4;n++){
+        const h=1.1+n*.55;
+        p(s*(2.76-n*.48),3+h/2,r-.2,.21,h,.22,0x19354c);
+        p(s*(2.76-n*.48),3+h,r-.2,.24,.14,.26,accent,0,1);
+       }
+      }
+     }
      if(style===1){
       p(u,.59,r-1.43,1.67,.52,.86,0xc35333);
       p(u,1.06,r-1.81,1.67,.68,.22,0x9f3829);
@@ -7547,7 +7562,7 @@ function cityGraphics(options={}){
  function avenueProp(name){
   // Nieparzyste wymiary zapór i palet wymagają przesunięcia o pół komórki maski.
   // Przesunięcie cofamy przy osadzaniu modelu, więc kolizje pozostają na miejscu.
-  const dx=name==='Zapora'?.25:0,dz=name==='Zapora'||name==='Dostawa'?.25:0;
+  const dx=['Zapora','Transformator'].includes(name) ? .25 : 0,dz=name==='Dostawa' ? .25 : dx;
   const mesh=model(name,(part,ball,cyl)=>{
    const p=(x,y,z,...args)=>part(x+dx,y,z+dz,...args);
    if(name==='Latarnia'){
@@ -7563,6 +7578,20 @@ function cityGraphics(options={}){
     for(const side of [-1,1]){
      p(0,.85,side*.43,.48,.21,.03,0xe3e6cc);
      for(const x of [-.32,.32])p(x,.62,side*.43,.06,.86,.06,0x519357);
+    }
+   }else if(name==='Transformator'){
+    const steel=0x203247,amber=0xffad23;
+    p(0,.15,0,2.46,.29,1.46,steel);
+    p(0,1,0,2.24,1.52,1.16,0x405265);
+    p(0,1.83,0,2.43,.25,1.37,amber);
+    for(const s of [-1,1]){
+     for(let i=-4;i<=4;i++)p(i*.23,1,s*.61,.105,1.3,.16,0x829bad);
+     p(0,1,s*.698,.68,1,.05,steel);
+     for(const k of [-1,1])p(k*.07,1+k*.16,s*.733,.13,.43,.022,0xffde4e,0,0,undefined,-.5);
+     p(0,1,s*.733,.34,.105,.023,0xffde4e);
+     p(s*.5,2.19,0,.19,.59,.19,steel);
+     for(let n=0;n<3;n++)p(s*.5,2.05+n*.15,0,.42,.089,.42,0x73ecff);
+     p(s*1.155,.96,0,.14,1.08,.7,amber);
     }
    }else if(name==='Zapora'){
     p(0,.19,0,2.49,.36,.49,0x94918b,3);
@@ -8220,7 +8249,7 @@ STYLE3_KITS.city3=cityKit({
   return gfx.car(col);
  },
  object(o,api,gfx){
-  if(!['Zapora','Dostawa','Kosz'].includes(o.name))return false;
+  if(!['Zapora','Dostawa','Kosz','Transformator'].includes(o.name))return false;
   const mesh=gfx.prop(o.name),{dx,dz}=mesh.userData.cellOffset;
   api.prop(o,mesh,o.cx-dx,o.cz-dz,false,i=>vcol[i]);
   if(o.skin)o.skin.keepModel=true;
@@ -10111,6 +10140,8 @@ function districtGround(){
  plane(110,110,0,0,0xcac1ae,0,'stone','sidewalk');
  for(const x of [-39,-13,13,39])for(const z of [-39,-13,13,39])
   if(Math.abs(x)===39&&Math.abs(z)===39)plane(17,17,x,z,0x93b75e,.01,'grass');
+ // Utwardzone place tylko w Aurorze. W starszym wariancie schowane pod trawnikiem.
+ district.userData.plazas=[-39,39].map(x=>plane(16,16,x,39,0x797e85,.016,'asphalt'));
  // Oznakowanie wszystkich skrzyżowań w jednym wywołaniu.
  const lines=[];
  for(const a of avenues)for(const ns of [true,false]){
@@ -10142,8 +10173,204 @@ function districtGround(){
  decorRing(classicRing,{seed:94,noRoads:true,r:4,houses:175,trees:60,treeH:5,walls:[0x657484,0x89959f,0x967f70],roofs:[0x404550],leaves:[0x427844],hedge:0x416343,tall:true});
  dressDecorTrees();
 }
+// Aurora 7.0. Każda ćwiartka miasta ma własne zasilanie szyldów.
+const gridSix={stations:[],towers:[],effects:[],mesh:null};
+function quadrantSix(x,z){return (x>0?2:0)+(z>0?1:0);}
+// Wspólna pula iskier, odłamków szkła i czoła fali. Bez dodatkowych kolizji.
+function updateSix(){
+ const g=gridSix;
+ if(!g.mesh){
+  const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshBasicMaterial(),384);
+  mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  district.add(mesh);g.mesh=mesh;g.part=new THREE.Object3D();g.color=new THREE.Color();
+ }
+ const mesh=g.mesh,d=g.part;
+ mesh.count=0;
+ function burst(o,electric){
+  if(o.waveSix)return;
+  o.waveSix=true;
+  if(g.effects.length>=4)g.effects.shift();
+  g.effects.push({x:o.cx,z:o.cz,t:clock,electric,r:electric?5:Math.min(15,6+o.facade.floors*.7)});
+ }
+ for(const o of g.stations)if(o.exploded)burst(o,true);
+ for(const o of g.towers)if(o.collapsed)burst(o,false);
+ for(const sign of districtSigns){
+  const o=sign.userData.owner;
+  const dark=o&&g.stations[quadrantSix(o.cx,o.cz)]?.exploded;
+  if(sign.userData.darkSix!==dark){sign.userData.darkSix=dark;sign.material.color.setHex(dark?0x353140:0xffffff);}
+ }
+ if(reducedMotion.matches)g.effects.length=0;
+ for(let j=g.effects.length-1;j>=0;j--){
+  const e=g.effects[j],u=(clock-e.t)/(e.electric ? .84:1.28);
+  if(u>=1||u<0){g.effects.splice(j,1);continue;}
+  const count=quality===0?16:32;
+  const radius=e.r*(1-(1-u)**3),fade=1-u*u;
+  for(let i=0;i<count*(quality===0?2:3);i++){
+   const rim=i<count,a=rim?i*2*Math.PI/count:i*2.39996;
+   const seed=(i*.618034)%1;
+   const dist=rim?radius:radius*(.29+seed*.83);
+   const h=rim ? .12:Math.max(0,4*u*(1-u)*(1+seed*3)+(e.electric?1:4)*(1-u)-u*u*seed*2);
+   if(!rim&&!h)continue;
+   d.position.set(e.x+Math.sin(a)*dist,h,e.z+Math.cos(a)*dist);
+   if(rim){
+    d.scale.set(radius*5.7/count,.065*fade,.18*fade);
+    d.rotation.set(0,a,0);
+   }else{
+    d.scale.set(.08*fade,(e.electric ? .5:.27)*fade,.12*fade);
+    d.rotation.set(i+u*7,a+u*6,u*9);
+   }
+   const tint=e.electric?(i%3?0x38dfff:0xffe682):(rim?0xf9d09e:i%3?0x85d4e5:0xf2fbff);
+   d.updateMatrix();mesh.setMatrixAt(mesh.count,d.matrix);mesh.setColorAt(mesh.count++,g.color.setHex(tint));
+  }
+ }
+ mesh.visible=mesh.count>0;
+ if(mesh.visible)mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true;
+}
+// Aurora 7.0. Samochody należą do przęseł i spadają razem z ich nawierzchnią.
+function deckCar(o,x,y,z,color){
+ for(let i=0;i<8;i++)for(let k=0;k<4;k++){
+  const edge=k===0||k===3,wheel=edge&&(i===1||i===6);
+  const set=(j,c,m=METAL)=>put(o,x,z,i,y+j,k,paint(c,m));
+  set(0,wheel?0x16202c:0x394251);
+  if(edge&&(i===0||i===7))set(1,i?0xff4034:0xfff1ae,LIGHT);
+  else set(1,color);
+  if(i>=2&&i<=5)set(2,i===4?color:0x47768b,i===4?METAL:GLASS);
+  if(i===3||i===4)set(3,color);
+ }
+}
+function auroraParking(){
+ // Trzy niezależne segmenty. Rozbicie słupów pod jednym nie zrzuca sąsiednich.
+ const colors=[0xf1ad26,0x259ccd,0xec4337,0xeeeeec,0x23afa0,0x7465ce];
+ for(let n=0;n<3;n++){
+  const o=obj('Parking piętrowy',3,4,.36),x=-45+n*4,z=33;
+  o.toppleAt=.57;
+  for(let floor=0;floor<3;floor++){
+   const h=floor*7;
+   for(let i=0;i<8;i++)for(let k=0;k<24;k++){
+    const post=(i<2||i>=6)&&(k<2||k>=22);
+    const edge=k===0||k===23||n===0&&i===0||n===2&&i===7;
+    const stripe=k===10||k===13||i===0;
+    put(o,x,z,i,h,k,paint(edge?0xced7dc:stripe?0xffd24b:0x475465,PLASTER));
+    if(post&&floor<2)for(let j=1;j<=6;j++)
+     put(o,x,z,i,h+j,k,paint(j<3?0xffba24:j===3?0x263749:0x98a6ab,BRICK));
+    else if(edge)put(o,x,z,i,h+1,k,paint((i+k)%4<2?0x127995:0xeff4e8,METAL));
+   }
+   for(const k of [3,16])deckCar(o,x,h+1,z+k*.5,colors[(n+floor+(k===3?0:3))%6]);
+  }
+  if(n===1){
+   const glyph=['11110','10001','11110','10000','10000'];
+   for(let i=0;i<7;i++)for(let j=0;j<7;j++)
+    put(o,x,z,i,16+j,0,glyph[5-j]?.[i-1]==='1'?paint(0xffffff,LIGHT):paint(0x125ba5,METAL));
+  }
+ }
+}
+function auroraFuel(){
+ const roof=obj('Wiata stacji',2,5,.36);
+ for(let i=0;i<24;i++)for(let k=0;k<14;k++){
+  const rim=!i||i===23||!k||k===13;
+  put(roof,33,34,i,9,k,paint(rim?0xffcf38:0xebe4ce,rim?LIGHT:PLASTER));
+  if(rim)put(roof,33,34,i,10,k,paint(0xdb3432,METAL));
+  else if(k>=2&&k<=11){
+   const radius=[0,1,1,2,2,3,3,3,2,1][k-2],d=Math.abs(i-11);
+   if(d<=radius)put(roof,33,34,i,10,k,paint(d===radius?0xb52c22:0xff9a22,METAL));
+  }
+  if((i===2||i===21)&&(k===2||k===11))
+   for(let j=0;j<9;j++)put(roof,33,34,i,j,k,paint(j<3?0xe43727:0xd9e6ea,METAL));
+ }
+ // Pylon przy wjeździe, z kroplą paliwa i podświetlonymi listwami.
+ const sign=obj('Pylon stacji',1,5,.3);
+ for(let j=0;j<12;j++)for(let i=0;i<5;i++){
+  if(j<4&&i!==2)continue;
+  const drop=j>=8&&Math.abs(i-2)<=Math.min(1,11-j);
+  const c=drop?0xffdb44:j>=8?0xcb3329:j>=4&&j%2&&i>0&&i<4?0x8beef5:0x203345;
+  put(sign,33,44,i,j,0,paint(c,drop||c===0x8beef5?LIGHT:METAL));
+ }
+ // Każdy dystrybutor odpala kolejny poprzez wspólną kolejkę eksplozji.
+ for(let i=0;i<4;i++){
+  const pump=obj('Dystrybutor',1,10,.35);
+  pump.explode={r:4.4,p:15,at:.04};
+  box(pump,34+i*3,37,2,5,2,(a,j,k)=>paint([0x293848,0xd73127,0xd73127,0x64ebef,0xf5ebca][j],j===3?LIGHT:METAL));
+  for(let j=0;j<4;j++)put(pump,34+i*3,37,2,j,1,paint(0x202530,METAL));
+ }
+ const tank=obj('Zbiornik paliwa',2,8,.35);
+ tank.explode={r:7,p:23,at:.025};
+ box(tank,42,40,5,6,6,(i,j,k)=>Math.abs(i-2)===2&&(j===0||j===5)?null:
+  paint(k===1||k===4?0xdb3422:0xbac7cd,METAL));
+ car(35,42,false);
+}
+function auroraViaduct(){
+ // Osobne wyspy fizyki z filarami w pasie rozdzielającym jezdnie.
+ for(let n=-3;n<=3;n++){
+  const o=obj('Przęsło estakady',2,4,.4),x=n*6-3,z=-28.5;
+  o.toppleAt=.56;
+  for(let i=0;i<12;i++){
+   const h=10-Math.floor(Math.max(0,Math.abs(n*12+i-5.5)-18)/2.5);
+   for(let k=0;k<10;k++){
+    const rim=k===0||k===9;
+    put(o,x,z,i,h,k,paint(rim?0xb5c6cb:k===4&&i%6<3?0xffcf4d:0x424958,PLASTER));
+    if(rim)put(o,x,z,i,h+1,k,paint(i%4<2?0xf8f2d5:0xb9312e,METAL));
+    if(i>=4&&i<=7&&k>=4&&k<=5){
+     for(let j=0;j<h;j++)put(o,x,z,i,j,k,paint(j<2?0xfeb52d:j===2?0x273c4d:0x9cabb1,BRICK));
+    }else if((i>=4&&i<=7||Math.abs(n)>=2)&&h>1)put(o,x,z,i,h-1,k,paint(0x879597,BRICK));
+   }
+  }
+  if(n===-1||n===1)deckCar(o,x+1,11,z+1.5,n<0?0xf59322:0x3592dc);
+ }
+}
+// Cztery stropy pod bocznymi ulicami. Geometria garażu jest współdzielona między rundami.
+const streetBays=[];
+function initStreetBays(){
+ if(!streetBays.length)for(const x of [-26,26])for(const z of [-13,13]){
+  const pieces=[],add=(...args)=>pieces.push(args);
+  add(0,-3.97,0,8,.1,8,0x344354);
+  for(const s of [-1,1]){
+   for(const t of [-1,1]){
+    add(s*3.1,-2.16,t*3.1,.56,3.54,.56,0xbcc9c9);
+    add(s*3.1,-3,t*3.1,.61,.8,.61,0xffb629);
+   }
+   add(s*3.8,-1.2,0,.2,.17,7.9,0x56deff);
+   add(0,-3.9,s*3.35,6.6,.05,.1,0xf0dc94);
+   const c=s===1?0xe74a31:0x45aadd;
+   add(s*1.6,-3.32,0,1.9,.72,4,c);
+   add(s*1.6,-2.76,0,1.66,.56,2.4,0x122637);
+   add(s*1.6,-2.44,0,1.7,.16,1.75,c);
+   for(const w of [-1,1])for(const t of [-1,1]){
+    add(s*1.6+w*.89,-3.55,t*1.26,.28,.7,.63,0x151820);
+    add(s*1.6+w*.57,-3.28,t*2,.48,.19,.09,t===s?0xffecad:0xff4223);
+   }
+  }
+  add(0,-3.9,0,.11,.05,6.7,0xffd658);
+  const mesh=new THREE.InstancedMesh(streetBays[0]?.mesh.geometry||new THREE.BoxGeometry(),
+   streetBays[0]?.mesh.material||new THREE.MeshLambertMaterial(),pieces.length);
+  pieces.forEach(([a,y,b,w,h,d,c],i)=>{
+   mesh.setMatrixAt(i,new THREE.Matrix4().makeScale(w,h,d).setPosition(a,y,b));
+   mesh.setColorAt(i,new THREE.Color(c));
+  });
+  mesh.visible=false;mesh.position.set(x,0,z);district.add(mesh);streetBays.push({x,z,mesh});
+ }
+}
+function caveStreet(x,z,drops){
+ for(const bay of streetBays){
+  if(bay.mesh.visible||Math.abs(x-bay.x)>4||Math.abs(z-bay.z)>4||depthAt(x,z)<1.2)continue;
+  const cells=[];
+  for(let i=-8;i<8;i++)for(let j=-8;j<8;j++)cells.push(fieldIndex(bay.x+i*.5,bay.z+j*.5));
+  if(pits.size+cells.filter(k=>!pits.has(k)).length>24000)continue;
+  for(const k of cells){
+   drops.set(k,(drops.get(k)||0)+(240-fieldData[k])/pitScale());
+   fieldData[k]=240;markPit(k);
+  }
+  bay.mesh.visible=true;
+  dustBurst(bay.x,.18,bay.z,PLASTER,quality?28:10,3,true);
+  thump();
+ }
+}
 function buildDistrict(){
+ for(const bay of streetBays)bay.mesh.visible=false;
+ gridSix.stations.length=gridSix.towers.length=gridSix.effects.length=0;
+ if(gridSix.mesh)gridSix.mesh.visible=false;
+ for(const sign of districtSigns){sign.userData.darkSix=false;sign.material.color.setHex(0xffffff);}
  districtGround();
+ for(const p of district.userData.plazas)p.position.y=mapId==='city3' ? .016 : -.04;
  classicRing.visible=!STYLE3_KITS[mapId]?.background;
  let signIndex=0;
  function marquee(o,x,z,text,color){
@@ -10177,6 +10404,7 @@ function buildDistrict(){
   const o=obj(crown?'Iglica Aurory':['Galeria','Tarasy','Hotel Orion'][style],lvl,5,.34);
   if(mapId==='city3')o.facade={x,z,floors,style,crown};
   o.toppleAt=.52;if(crown)o.finale=true;
+  if(mapId==='city3')gridSix.towers.push(o);
   if(Math.abs(x)===13||mapId==='city3')marquee(o,x,z-Math.sign(z)*(w/4+.03),crown?'A U R O R A':['M E T R O','B I S T R O','O R I O N'][style],['#126860','#af3322','#143355'][style]);
   const set=(i,j,k,c,m=METAL)=>put(o,x-w/4,z-w/4,i,j,k,paint(c,m));
   const trim=[0xefe6d5,0x923f32,0x344354][style],glass=[0x498397,0x405668,0x266583][style];
@@ -10222,6 +10450,10 @@ function buildDistrict(){
  for(const side of [-1,1]){
   tower(side*39,-13,5,0,4);tower(side*39,13,3,1,3);
   for(const z of [-39,39]){
+   if(mapId==='city3'&&z===39){
+    if(side<0)auroraParking();else auroraFuel();
+    continue;
+   }
    for(const dx of [-5,0,5])for(const dz of [-5,0,5])if(dx||dz)linden(side*39+dx,z+dz);
    stall(side*39-1,z);bench(side*39-1,z-2);
   }
@@ -10242,6 +10474,7 @@ function buildDistrict(){
   // Stacje zasilania w czterech punktach alei. Zwarcie rozrywa nawierzchnię.
   if(mapId==='city3')for(const z of [-3,3]){
    const x=side*15-1.25,station=obj('Transformator',1,12,.35);
+   gridSix.stations[quadrantSix(x,z)]=station;
    station.explode={r:4.7,p:14,at:.08};
    box(station,x,z-.75,5,4,3,(i,j,k)=>paint(!j?0x353c47:j===3?0xffb52b:
     k!==1&&i===2?0x4eedff:i%2?0x345169:0x60869b,j===2&&i===2?LIGHT:METAL));
@@ -10253,6 +10486,7 @@ function buildDistrict(){
    box(o,side*1.65-1.25,z,5,2,1,(i,j)=>paint(!j?0x474852:i%2?0x21242a:0xffae22,METAL));
   }
  }
+ if(mapId==='city3'){auroraViaduct();initStreetBays();}
 }
 // Grunwald – alternatywna historia. Stała pula postaci i ognia, osobna od fizyki klocków.
 const grLand=new THREE.Group();
@@ -14584,7 +14818,7 @@ const MAPS={
  japonia:{name:'Tokio',m:()=>MISSIONS_JP,need:['francja',2],story:'Rozdział II · Japonia. Przejdź przez tory, zgaś neony i obal giganta Tokio.'},
  francja:{name:'Paryż',m:()=>MISSIONS_FRANCE,need:['egipt',2],story:'Rozdział II · Francja. Od bagietek i kawiarni przez Łuk Triumfalny i Luwr, aż do trzech podpór Wieży Eiffla.'},
  magia:{name:'Akademia Zaćmienia',m:()=>[],need:null,demolka:true,story:'Miasteczko, stadion i zamek.'},
- city3:{name:'Aurora 5.0',m:()=>[],need:null,demolka:true,story:'Rozbij zapory, rozkręć demolkę i przewróć Iglicę Aurory na północnym zachodzie.'},
+ city3:{name:'Aurora 7.0',m:()=>[],need:null,demolka:true,story:'60 s freestyle'},
  city2:{name:'Miasto 2.0',m:()=>[],need:null,demolka:true,story:'Rozbij zapory, rozkręć demolkę i przewróć Iglicę Aurory na północnym zachodzie.'},
  mega:{name:'DEMOLKA XL · Miasto',m:()=>[],need:null,demolka:true,story:`DEMOLKA XL: półtora raza większe miasto, ${DEMO_XL_T} sekund. Fabryki, osiedla bloków, zbiorniki paliwa i dwa wieżowce na obrzeżach.`},
  miasto:{name:'DEMOLKA · Miasteczko',m:()=>[],need:null,demolka:true,story:'Tryb DEMOLKA: 70 sekund i całe miasteczko do rozwalenia. Bez misji, rośniesz szybciej, a stacja paliw, butle z gazem, fajerwerki i auta wybuchają. ★ za 35%, ★★ za 55%, ★★★ za 75% zniszczeń.'}};
@@ -14610,6 +14844,7 @@ function demoPct(){let b=0;for(const o of objs)b+=Math.min(o.broken,o.total);if(
 function showMission(){const el=$('mission');
  if(NET.on&&NET.race){const o=NET.opp||{};$('mText').textContent='WYŚCIG: pierwszy do '+RACE_GOAL+'% mapy';$('mProg').textContent='Ty '+demoPct()+'% · '+(o.nick||'Przeciwnik')+' '+(o.pc||0)+'%';el.classList.remove('hide');return;}
  if(NET.on){const o=NET.opp||{};$('mText').textContent='POJEDYNEK: rozwal więcej niż '+(o.nick||'przeciwnik');$('mProg').textContent='Ty '+fmt(score)+' zł · '+(o.nick||'Przeciwnik')+' '+fmt(o.sc||0)+' zł';el.classList.remove('hide');return;}
+ if(mapId==='city3'){el.classList.add('hide');return;}
  if(isDemo()){const pc=demoPct();$('mText').textContent=mapId==='magia'?'Akademia · '+(pc<10?'Rozbij księgi i kryształy':'Obal wieże') :mapId==='nydemo'?'DEMOLKA! Zniszcz Nowy Jork':mapId==='mega'?'DEMOLKA XL! Rozwal całe miasto':'DEMOLKA! Rozwal całe miasteczko';$('mProg').textContent=(pc>=75?'★★★ ':pc>=55?'★★ ':pc>=35?'★ ':'')+pc+'%'+(pc>=75?'':' / '+(pc>=55?75:pc>=35?55:35)+'%');return;}
  if(mi>=MISSIONS.length){$('mText').textContent='Wszystkie misje zaliczone!';$('mProg').textContent='';return;}
  const m=MISSIONS[mi];$('mText').textContent=m.t;
@@ -19121,7 +19356,7 @@ const netStatus=t=>{$('netStatus').textContent=t;};
 const REC_MAPS=[['#','Rozdział I · Polska'],['zakopane','Zakopane'],['morze','Kołobrzeg'],['port','Port Gdańsk'],['poznan','Poznań'],['krakow','Kraków'],['warszawa','Warszawa'],
  ['#','Rozdział II · Świat'],['egipt','Egipt'],['francja','Paryż'],['japonia','Tokio'],['chiny','Chiny'],['nowyjork','Nowy Jork'],['nevada','Nevada'],...(LINER_ON?[['rejs','Wycieczkowiec']]:[]),
  ['#','Rozdział III · Podróż w czasie'],['rzym','Pompeje'],['dino','Dinozaury'],
- ['#','Inne tryby'],['city3','Aurora 5.0']];
+ ['#','Inne tryby'],['city3','Aurora 7.0']];
 function mapBestKey(character){return character==='tornado'?'rozwalka_mapy_tornado':'rozwalka_mapy';}
 function loadMapBest(character='dzik'){try{return Object.fromEntries(Object.entries(saveObject(localStorage.getItem(mapBestKey(character)))||{}).filter(([,n])=>recordNumber(n)));}catch(e){return {};}}
 function saveMapBest(id,sc,character='dzik'){const b=loadMapBest(character);if(sc>(b[id]||0)){b[id]=sc;try{localStorage.setItem(mapBestKey(character),JSON.stringify(b));}catch(e){}}return Math.max(sc,b[id]||0);}
@@ -19439,10 +19674,10 @@ function startGame(m,free=false,auroraIntro=false){
  followPlayer(0,true);
  resetMissions();resetChase();resetMapRewards();beginFlyover();
  if(fromMenu)menuTransition($('hud'));
- $('mission').classList.toggle('hide',roundFree);
+ $('mission').classList.toggle('hide',roundFree||mapId==='city3'&&!NET.on);
  updHud();
  syncAudio();syncGameplay();
- if(!coach.aurora)toast(mapId==='grunwald'?'Grunwald 1410 · Przebudzenie smoka':inAurora()?'Aurora · Rozbij zapory! Widok ulicy pod zoomem 1×':mapId==='rejs'?(roundFree?'Zburz mostek, aby zatopić statek':'M/S Laguna · Zacznij od leżaków na rufie'):isNY()?'Nowy Jork! Times Square przed tobą':mapId==='chiny'?(roundFree?'Zniszcz 50% tamy na północy':'Zacznij na targu pod lampionami'):mapId==='magia'?'Złoty krąg odnawia moc • kolory łączą portale':roundFree?'Tryb swobodny · bez limitu czasu':mapId==='japonia'?'Tokio! Zacznij od lampionów':mapId==='francja'?'Paryż! Zacznij od bagietek nad Sekwaną':mapId==='egipt'?'Egipt! Zacznij od dzbanów w osadzie':mapId==='warszawa'?'Warszawa! Uważaj na metro':mapId==='krakow'?'Kraków! Uważaj na smoka nad Wisłą':mapId==='poznan'?'Betlejem Poznańskie! Rozwalaj kramy i gaś światła':mapId==='mega'?`DEMOLKA XL! ${DEMO_XL_T} sekund, całe miasto do rozwalenia!`:mapId==='miasto'?'DEMOLKA! 70 sekund, rozwal wszystko!':mapId==='port'?'Port! Beczki z paliwem wybuchają, uważaj na reakcje łańcuchowe':mapId==='morze'?(m==='dzik'?'Plaża! Zacznij od parawanów':'Plaża! Porwij parawany i leżaki'):mapId==='zakopane'?(m==='dzik'?'Krupówki! Zacznij od oscypków':'Krupówki! Zacznij od bałwanów i straganów'):(m==='dzik'?'Taranuj stragany i płoty!':'Zacznij od drzew i straganów!'));
+ if(!coach.aurora)toast(mapId==='grunwald'?'Grunwald 1410 · Przebudzenie smoka':mapId==='city3'?(roundFree?'Aurora 7.0':'Aurora 7.0 · 60 s freestyle'):inAurora()?'Aurora · Rozbij zapory! Widok ulicy pod zoomem 1×':mapId==='rejs'?(roundFree?'Zburz mostek, aby zatopić statek':'M/S Laguna · Zacznij od leżaków na rufie'):isNY()?'Nowy Jork! Times Square przed tobą':mapId==='chiny'?(roundFree?'Zniszcz 50% tamy na północy':'Zacznij na targu pod lampionami'):mapId==='magia'?'Złoty krąg odnawia moc • kolory łączą portale':roundFree?'Tryb swobodny · bez limitu czasu':mapId==='japonia'?'Tokio! Zacznij od lampionów':mapId==='francja'?'Paryż! Zacznij od bagietek nad Sekwaną':mapId==='egipt'?'Egipt! Zacznij od dzbanów w osadzie':mapId==='warszawa'?'Warszawa! Uważaj na metro':mapId==='krakow'?'Kraków! Uważaj na smoka nad Wisłą':mapId==='poznan'?'Betlejem Poznańskie! Rozwalaj kramy i gaś światła':mapId==='mega'?`DEMOLKA XL! ${DEMO_XL_T} sekund, całe miasto do rozwalenia!`:mapId==='miasto'?'DEMOLKA! 70 sekund, rozwal wszystko!':mapId==='port'?'Port! Beczki z paliwem wybuchają, uważaj na reakcje łańcuchowe':mapId==='morze'?(m==='dzik'?'Plaża! Zacznij od parawanów':'Plaża! Porwij parawany i leżaki'):mapId==='zakopane'?(m==='dzik'?'Krupówki! Zacznij od oscypków':'Krupówki! Zacznij od bałwanów i straganów'):(m==='dzik'?'Taranuj stragany i płoty!':'Zacznij od drzew i straganów!'));
 }
 function endGame(){coachHide();if(coach.on&&coach.step>=3)coach.on=false;
  if(state!=='play')return;
