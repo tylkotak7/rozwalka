@@ -566,11 +566,11 @@ Nowa mapa kampanii `dino` (po Pompejach, region „Podróż w czasie”). Kod: s
 - Atlas masek Aurory używa też prawej połowy (do 162 kondygnacji), bo wieże zajmują 80 z 81 pól po lewej.
 
 ## Claude: mutacje w Aurorze (prototyp)
-- Trzy kontenery z energią (`dropCrates`), każdy z inną mocą z `MUTATIONS`. Rozbicie jednego gasi pozostałe. Druga dostawa po 28 s: inna moc zastępuje obecną, ta sama daje stopień 2. W trybie swobodnym dostawy co 28 s. Online i inne mapy: wyłączone (`mutOn`).
+- Jeden kontener z energią na rundę (`dropCrate`). Trzy moce z `MUTATIONS` zmieniają się na nim co 0,35 s (`MUT_SPIN`), a gracz dostaje tę, która świeci w chwili rozbicia. W trybie swobodnym następny kontener pojawia się najwcześniej po 28 s; ta sama moc wzięta drugi raz daje stopień 2. Online i inne mapy: wyłączone (`mutOn`).
 - Dzik: `boom` (wybuch przy uderzeniu w szarży), `volt` (`voltChain`, prąd od auta do auta), `meteor` (`startMeteor`/`flyMeteor`, skok zamiast szarży). Tornado: `fire`, `storm` (pioruny z nieba), `twin` (drugi wir sam szuka budynków).
 - Stopień mocy dodaje 10% do punktów za klocki (`MUT_BONUS`). Wybuchy mocy (`own`) nie liczą się do reakcji łańcuchowej.
 - Dla Codexa: kontener w `buildCrate`, błyskawice, iskry i fala w `mutFx`, przycisk w `#mutChip`. Wygląd zmutowanych postaci jest jeszcze do zrobienia.
-- Bot grający słabiej, średni wynik w tys. zł: Dzik bez mocy 1055, Meteor 1224, Wybuchowa szarża 1288, Piorun 1469; Tornado bez mocy 854, Ogniste 862, Bliźniaczy wir 929, Burza 1138.
+- Bot grający słabiej (pomiar z dwiema dostawami na rundę), średni wynik w tys. zł: Dzik bez mocy 1055, Meteor 1224, Wybuchowa szarża 1288, Piorun 1469; Tornado bez mocy 854, Ogniste 862, Bliźniaczy wir 929, Burza 1138.
 
 ## Wersja angielska (PL/EN)
 - Język wybiera się automatycznie: telefon po polsku → PL, każdy inny → EN. Ręcznie: Opcje → „Język / Language” (Auto / Polski / English), albo `?lang=en` / `?lang=pl` w linku.

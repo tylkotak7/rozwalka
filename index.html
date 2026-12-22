@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#d6452e">
 <title>Demolka: Tornado i Dzik</title>
-<script src="i18n.js?v=192-mutacje"></script>
+<script src="i18n.js?v=193-ruletka"></script>
 <meta name="claude:search" content="Przeglądarkowa gra 3D w stylu voxel, w której grasz dzikiem albo trąbą powietrzną i rozwalasz miasteczko zbudowane z małych klocków. Sterujesz palcem, rośniesz z każdym zniszczeniem i odblokowujesz coraz większe cele: stragany, auta, domy, sklep i bloki. Gra zręcznościowa z fizyką rozpadu, podobna do gier typu rośnij i niszcz.">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/dzik-192.png">
@@ -16127,7 +16127,7 @@ function updChase(dt){
 }
 function chaseVisual(){if(scatterT>0)boar.visible=false;else if(invulnT>0&&Math.sin(clock*30)<0){boar.visible=false;}}
 // ===== Mutacje (Aurora): rozbij świecący kontener, a postać dostaje nową moc do końca rundy =====
-// Trzy kontenery naraz, każdy z inną mocą. Wybór jednego gasi pozostałe; druga dostawa pozwala zmienić moc albo ją wzmocnić.
+// Jeden kontener na rundę. Trzy moce szybko się na nim zmieniają i zostaje ta, która świeci w chwili rozbicia.
 // Ikony: ścieżki w kwadracie od -11 do 11, wspólne dla kontenera, minimapy i przycisku.
 const MUTATIONS={
  dzik:[
@@ -16142,7 +16142,7 @@ const MUTATIONS={
  ]
 };
 // Każdy stopień mocy dodaje 10% do punktów za klocki, żeby opłacało się zboczyć po kontener.
-const MUT_BONUS=.1,MUT_PAUSE=.45,MUT_DROPS=[0,28];
+const MUT_BONUS=.1,MUT_PAUSE=.45,MUT_SPIN=.35,MUT_AGAIN=28; // MUT_AGAIN: kolejny kontener tylko w trybie swobodnym
 const mut={now:null,power:0,wave:0,crates:[],tick:0,clock:0,twin:null,tx:0,tz:0,ta:0,prey:null};
 const mutOn=()=>mapId==='city3'&&!NET.on;
 const mutIs=id=>mut.now?.id===id;
@@ -16250,24 +16250,21 @@ function crateSpots(){
  }
  return spots;
 }
-function dropCrates(){
- const kinds=MUTATIONS[mode].slice(),spots=crateSpots(),taken=[];
+function dropCrate(){
+ const kinds=MUTATIONS[mode].slice(),spots=crateSpots();
  for(let i=kinds.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[kinds[i],kinds[j]]=[kinds[j],kinds[i]];}
- while(mut.crates.length<kinds.length)mut.crates.push(buildCrate());
- kinds.forEach((kind,n)=>{
-  // Z kilkudziesięciu losowych miejsc wybieramy to w dobrej odległości i jak najdalej od pozostałych kontenerów.
-  let best=null,top=-1e9;
-  for(let i=0;i<60&&spots.length;i++){
-   const s=spots[Math.floor(Math.random()*spots.length)];
-   const near=taken.reduce((m,t)=>Math.min(m,Math.hypot(t.x-s.x,t.z-s.z)),30),fit=Math.min(near,17)-2.2*Math.max(0,10-s.d,s.d-19);
-   if(fit>top){top=fit;best=s;}
-  }
-  const c=mut.crates[n];c.on=!!best;c.g.visible=c.on;if(!best)return;
-  taken.push(best);Object.assign(c,{kind,x:best.x,z:best.z,age:0});
-  c.g.position.set(c.x,14,c.z);c.core.material.color.setHex(kind.color);c.beam.material.color.setHex(kind.color);
-  c.sign.material.map=mutIcon(kind);c.sign.material.needsUpdate=true;
- });
- if(mut.wave++){toast(mut.now?'Nowa energia! Zmień moc albo ją wzmocnij':'Nowa energia na mapie!');ring(660,.1,.18);ring(880,.1,.3);}
+ // Losowe miejsce w wygodnej odległości od gracza; gdy takich nie ma, najbliższe tej odległości.
+ let best=null,top=1e9;
+ for(let i=0;i<60&&spots.length;i++){const s=spots[Math.floor(Math.random()*spots.length)],miss=Math.max(0,10-s.d,s.d-19);if(miss<top){top=miss;best=s;}}
+ if(!best)return;
+ if(!mut.crates.length)mut.crates.push(buildCrate());
+ const c=mut.crates[0];Object.assign(c,{kinds,x:best.x,z:best.z,age:0,on:true});c.g.visible=true;c.g.position.set(c.x,14,c.z);
+ showKind(c,kinds[0]);
+ if(mut.wave++){toast('Nowa energia na mapie!');ring(660,.1,.18);ring(880,.1,.3);}
+}
+function showKind(c,kind){
+ c.kind=kind;c.core.material.color.setHex(kind.color);c.beam.material.color.setHex(kind.color);
+ const fresh=!c.sign.material.map;c.sign.material.map=mutIcon(kind);if(fresh)c.sign.material.needsUpdate=true;
 }
 function mutate(kind){
  mut.power=mut.now===kind?2:1;mut.now=kind;mut.tick=0;
@@ -16284,10 +16281,7 @@ function mutate(kind){
 }
 function breakCrate(c){
  const kind=c.kind;
- for(const o of mut.crates){
-  if(o.on&&o!==c)mutFx.burst(o.x,1.4,o.z,o.kind.color,8,4);
-  o.on=false;o.g.visible=false;
- }
+ c.on=c.g.visible=false;
  for(let n=0;n<26;n++){const a=Math.random()*6.283;spawnRaw(c.x+Math.cos(a)*.7,.3+Math.random()*1.7,c.z+Math.sin(a)*.7,n%3?0x515f70:0xf2b21c,METAL,Math.cos(a)*7,4+Math.random()*6,Math.sin(a)*7);}
  mutFx.burst(c.x,1.4,c.z,kind.color,46,9);mutFx.wave(c.x,c.z,8,kind.color);
  for(let n=0;n<3;n++)mutFx.bolt(c.x,1.4,c.z,P.x+(Math.random()-.5)*P.scale,P.scale*(.6+n*.5),P.z+(Math.random()-.5)*P.scale,kind.color);
@@ -16303,7 +16297,7 @@ function resetMut(){
  if(mut.twin)mut.twin.root.visible=false;
  Object.assign(mut,{now:null,power:0,wave:0,tick:0,clock:0,prey:null});
  $('mutChip').hidden=true;$('act').classList.remove('mutated');
- if(mutOn())dropCrates();
+ if(mutOn())dropCrate();
 }
 // Uderzenie obszarowe bez liczenia reakcji łańcuchowej i bez odpychania gracza.
 function mutBoom(x,y,z,r,p){boomQ.push({x,y,z,r,p,t:clock,own:true});}
@@ -16352,8 +16346,7 @@ function flyMeteor(dt){
 function updMut(dt){
  if(!mutOn()||state!=='play'){if(mut.twin&&(state==='menu'||state==='end'))mut.twin.root.visible=false;mutFx.step(dt);return;}
  mut.clock+=dt;mut.tick-=dt;
- const due=MUT_DROPS[mut.wave]??MUT_DROPS.at(-1)*mut.wave;
- if(mut.wave&&mut.clock>=due&&(roundFree||mut.wave<MUT_DROPS.length))dropCrates();
+ if(roundFree&&mut.clock>=MUT_AGAIN*Math.max(1,mut.wave)&&!mut.crates.some(c=>c.on))dropCrate();
  const reach=1.25+(mode==='tornado'?.95:.85)*P.scale;
  for(const c of mut.crates)if(c.on){
   c.age+=dt;
@@ -16361,7 +16354,10 @@ function updMut(dt){
   c.g.position.y=14*fall*fall-depthAt(c.x,c.z);
   const t=reducedMotion.matches?0:clock;
   c.core.rotation.y=t*2;c.core.position.y=1.03+.08*Math.sin(t*3);c.beam.material.opacity=.36+.1*Math.sin(t*4);
-  const s=2.1+.12*Math.sin(t*4);c.sign.scale.set(s,s,1);
+  // Ruletka mocy: ikona lekko podskakuje przy każdej zmianie, a z bliska słychać tykanie.
+  const turn=c.age/MUT_SPIN,kind=c.kinds[Math.floor(turn)%c.kinds.length];
+  if(kind!==c.kind){showKind(c,kind);if(Math.hypot(c.x-P.x,c.z-P.z)<11)ring(720+180*c.kinds.indexOf(kind),.035,.05);}
+  const s=2.3+(reducedMotion.matches?0:.45*Math.max(0,1-turn%1*3));c.sign.scale.set(s,s,1);
   if(scatterT<=0&&!P.jump&&c.age>.5&&Math.hypot(c.x-P.x,c.z-P.z)<reach){breakCrate(c);break;}
  }
  if(mut.now&&scatterT<=0){

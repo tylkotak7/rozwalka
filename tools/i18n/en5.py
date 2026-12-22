@@ -119,7 +119,6 @@ D.update({
  'Bliźniaczy wir':'Twin twister',
  'Drugie tornado kruszy obok':'A second tornado smashes nearby',
  'Nowa energia na mapie!':'New energy on the map!',
- 'Nowa energia! Zmień moc albo ją wzmocnij':'New energy! Swap your power or boost it',
  'Moc podwojona!':'Power doubled!',
  'WYBUCHOWA SZARŻA!':'BLAST CHARGE!',
  'WYBUCHOWA SZARŻA ×2!':'BLAST CHARGE ×2!',
