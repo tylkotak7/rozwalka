@@ -19356,9 +19356,14 @@ function y50RdzenFloor(gfx,o,j,cells){
  return y50Model(gfx,['rdzen',R,j===0,step||j===17?j:'',j%2].join(),cells,[-H+.01,H-.01,-H+.01,H-.01],(add,cyl,ball)=>{
   const C=Y50C,cr=j<8?2:j<13?1.5:1;
   // Kolumna energii: rdzeń, jaśniejszy środek i pierścienie cewek.
-  for(let r=0;r<6;r++)for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[1,1]])add(a*cr*.5,r*.5+.25,b*cr*.5,cr,.502,cr,r%3===1?C.white:C.cyan,{glow:Y50G.fala+1.5});
+  for(let r=0;r<6;r++)for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[1,1]])add(a*cr*.5,r*.5+.25,b*cr*.5,cr,.502,cr,r%3===1?C.white:0x00caff,{glow:Y50G.fala+2.35});
   for(const y of [.75,2.25])y50Ring(add,0,y,0,cr*1.32,10,.2,.26,C.mid,{tile:3});
   y50Ring(add,0,1.5,0,cr*1.34,10,.12,.22,C.violet,{glow:1.1});
+  // Kanały plazmy na czterech ścianach kolumny.
+  for(const s of [-1,1])for(const axis of [0,1]){
+   const at=s*(cr+.035);
+   add(axis?at:0,1.5,axis?0:at,axis?.08:cr*.43,3,axis?cr*.43:.08,C.white,{glow:1.75});
+  }
   // Zebra narożne: grube, wysunięte, z jasną krawędzią od południa.
   for(const s of [-1,1])for(const t of [-1,1])for(let r=0;r<3;r++){
    const at=[s*(H-.3),r+.5,t*(H-.3)],y=r+.5,out=j<3?.42-.1*(j+r/3):.1;
@@ -19369,6 +19374,17 @@ function y50RdzenFloor(gfx,o,j,cells){
   }
   for(let g=0;g<4;g++){
    const cs=[0,1,0,-1][g],sn=[1,0,-1,0][g],P=(u,y,v,w,h,d,c,q={})=>add(cs?cs*(H+v):u*sn,y,cs?-u*cs:sn*(H+v),w,h,d,c,{...q,turn:cs?Math.PI/2:0,at:q.at&&(cs?[cs*(H-.25),q.at[1],-q.at[0]*cs]:[q.at[0]*sn,q.at[1],sn*(H-.25)])});
+   // Śluzy serwisowe, stopnie, szczeliny wentylacyjne i bursztynowe blokady.
+   if(j===0){
+    for(let i=0;i<3;i++)P(0,.12+i*.16,.55-i*.25,4-i*.44,.2,.4,C.light,{tile:3});
+    for(const s of [-1,1]){
+     P(s*1.7,1.53,.1,.48,2.1,.64,C.navy,{tile:3});
+     P(s*1.7,1.53,.45,.16,1.93,.08,C.cyan,{glow:1.5});
+     P(s*3.48,1.52,0,2.64,2.12,.52,C.ink);
+     for(let r=0;r<5;r++)P(s*3.48,.76+r*.31,.31,2.32,.15,.23,C.mid,{tile:3});
+     for(let r=0;r<5;r++)P(s*(2.52+r*.47),2.29,.34,.27,.39,.1,C.yellow,{roll:s*.46,glow:.85});
+    }
+   }
    // Obręcz stropu z odcinków 1 j.
    for(let i=0;i<R;i++){const u=i+.5-H;P(u,.24,-.2,1.002,.48,.55,C.light,{tile:3,at:[u,.25]});P(u,.24,.1,1.002,.12,.08,j%3?C.violet:C.pink,{glow:.95,at:[u,.25]});}
    // Zastrzały układają się w romby na wysokości dwóch pięter.
@@ -19380,7 +19396,16 @@ function y50RdzenFloor(gfx,o,j,cells){
   for(const s of [-1,1])for(let q=cr+.5;q<H-.3;q+=1){add(s*q,.22,0,1.002,.3,.9,C.mid,{tile:3});add(0,.22,s*q,.9,.3,1.002,C.mid,{tile:3});}
   if(step)for(const s of [-1,1])for(const t of [-1,1]){const q=H-.7;add(s*q,3.5,t*q,.5,1,.5,C.mid,{tile:3});add(s*q,4.3,t*q,.2,1.2,.2,C.cyan,{glow:1.1});}
   if(j===17){
-   // Korona: płatki, obracający się pierścień i iglica.
+   // Korona: dwie orbity i cztery dwustopniowe elektrody.
+   for(let i=0;i<4;i++){
+    const a=i*Math.PI/2,c=Math.cos(a),s=Math.sin(a),turn=-a-Math.PI/2,at=[c*1.8,2.75,s*1.8];
+    add(c*2.75,6.1,s*2.75,.65,4.6,.64,C.navy,{turn,tile:3,at});
+    add(c*3.09,6.1,s*3.09,.21,4.55,.08,C.yellow,{turn,glow:1.4,at});
+    add(c*2.75,9.25,s*2.75,.32,1.9,.32,C.pale,{at});
+    add(c*2.75,10.3,s*2.75,.34,.34,.34,C.cyan,{geo:ball,glow:1.6,at});
+   }
+   add(0,7.45,0,1.18,1.6,1.18,C.cyan,{geo:ball,glow:Y50G.fala+1.9});
+   y50Ring(add,0,8.85,0,1.6,12,.19,.28,C.yellow,{glow:1.3});
    for(let i=0;i<8;i++){const a=i*Math.PI/4+Math.PI/8,c=Math.cos(a),s=Math.sin(a);add(c*2.2,3.6,s*2.2,.7,3.2,.3,C.steel,{turn:-a-Math.PI/2,at:[c*1.7,2.75,s*1.7]});add(c*2.42,3.7,s*2.42,.16,3.4,.1,C.cyan,{turn:-a-Math.PI/2,glow:1.15,at:[c*1.7,2.75,s*1.7]});}
    y50Ring(add,0,6.2,0,3.1,20,.34,.42,C.pale,{at:[.25,2.75,.25]});y50Ring(add,0,6.2,0,3.36,20,.16,.1,C.yellow,{glow:1.2,at:[.25,2.75,.25]});
    y50Ring(add,0,7.6,0,2,14,.2,.3,C.violet,{glow:1.2,at:[.25,2.75,.25]});
@@ -19439,12 +19464,25 @@ const Y50_BUILD={
  },(add,cyl,ball)=>{
   const C=Y50C;
   for(let q=0;q<8;q++){const a=(q+.5)*Math.PI/4,c=Math.cos(a),s=Math.sin(a),turn=-a-Math.PI/2;add(c*1.75,.25,s*1.75,1.95,.5,1.35,C.steel,{turn,tile:3});add(c*1.5,.72,s*1.5,1.6,.46,1,C.mid,{turn,tile:3});add(c*2.35,.55,s*2.35,1.2,.12,.16,q%2?C.yellow:C.ink,{turn,glow:q%2?1:0});}
-  for(let q=0;q<4;q++){const a=q*Math.PI/2+Math.PI/4,c=Math.cos(a),s=Math.sin(a);for(let r=0;r<4;r++)add(c*(2.2-r*.05),1.2+r,s*(2.2-r*.05),.4,1.02,.55,C.steel,{turn:-a-Math.PI/2,tile:3});add(c*2.2,5.3,s*2.2,.5,.25,.65,C.yellow,{turn:-a-Math.PI/2,glow:1});}
+  // Cztery widoczne z góry szczęki wokół bursztynowego emitera.
+  for(let q=0;q<4;q++){
+   const a=q*Math.PI/2+Math.PI/4,c=Math.cos(a),s=Math.sin(a),turn=-a-Math.PI/2;
+   for(let r=0;r<4;r++){
+    const R=2.15+.09*r,y=1.36+r*1.18;
+    add(c*R,y,s*R,.82,1.2,.7,C.navy,{turn,tile:3});
+    add(c*(R+.37),y,s*(R+.37),.29,1,.08,0xff790e,{turn,glow:1.55});
+   }
+   add(c*2.4,5.82,s*2.4,.95,.76,.89,C.light,{turn,tile:3});
+   add(c*2.4,6.36,s*2.4,.85,.39,.82,C.yellow,{turn,glow:1.6});
+   add(c*2.4,6.75,s*2.4,.46,.42,.45,C.white,{turn,glow:1.4});
+  }
   for(let r=0;r<11;r++){add(0,1.25+r*.5,0,.86,.502,.86,r%2?C.cyan:C.white,{geo:cyl,glow:Y50G.fala+1.05});}
   [[2.25,2.32,18],[3.75,1.95,16],[5.25,1.55,14]].forEach(([y,R,n],q)=>{const m=q%2?Y50G.wstecz:Y50G.obrot;
    for(let i=0;i<n;i++){const a=(i+.5)/n*Math.PI*2,c=Math.cos(a),s=Math.sin(a),turn=-a-Math.PI/2,L=2*Math.PI*R/n;add(c*R,y,s*R,L*1.08,.5,.5,i%3?C.light:C.pale,{turn,glow:m});if(i%3!==2)add(c*(R+.27),y,s*(R+.27),L*1.1,.2,.08,C.yellow,{turn,glow:m+1.25});}
   });
-  add(0,6.75,0,.66,.3,.66,C.steel,{geo:cyl});add(0,7.15,0,.5,.5,.5,C.yellow,{geo:ball,glow:Y50G.puls+1.5});
+  add(0,6.75,0,.66,.3,.66,C.steel,{geo:cyl});add(0,6.95,0,.93,.91,.93,0xff7814,{geo:ball,glow:1.8});
+  y50Ring(add,0,6.9,0,1.18,12,.18,.17,C.yellow,{glow:1.65});
+  add(0,7.55,0,.54,.48,.54,C.white,{geo:ball,glow:Y50G.puls+1.5});
  },()=>0,(o,x,z)=>{nightLight(o,x,3.5,z+2.5,Y50C.yellow,false);}),
  dron:y50Prop('dron','Dron dostawczy',1,8,.35,set=>{
   const C=Y50C;y50Fill(set,-2,2,0,1,-2,2,(i,j,k)=>(i===-2||i===1)&&(k===-2||k===1)?null:C.steel);y50Fill(set,-1,1,1,3,-1,1,C.light);
@@ -19518,6 +19556,36 @@ const Y50_BUILD={
   add(x+.4,4.42,z,1.1,.12,.2,C.light);add(x+.62,4.32,z,.7,.09,.3,0xdff4ff,{glow:1.3});
  },()=>0,(o,x,z)=>nightLight(o,x+.7,4,z,0xbfe2ff,false))
 };
+// Te same sześć instancji na osobę. Kaptury, hełmy, odblaskowe kołnierze i zasobniki.
+function y50Dress(){
+ const accents=[0x37faff,0xff489c,0xffce36,0xc59cff];
+ ppl.forEach((p,i)=>{
+  const neon=accents[i%4],helmet=i%3!==0;
+  p.top=helmet?1:3;p.extra=[4,1,3][i%3];
+  const set=(k,c)=>pplMesh.setColorAt(i*PK+k,tc.setHex(c));
+  set(0,0x151932);set(1,0x151932);set(2,i%2?0xe0e8ff:0x343163);
+  if(helmet)set(3,neon);
+  set(4,helmet?0x121833:neon);set(5,neon);
+ });
+ if(pplMesh.instanceColor)pplMesh.instanceColor.needsUpdate=true;
+}
+// Radiowóz zachowuje belkę i pojedynczą siatkę nadwozia pościgu.
+let y50PatrolHull;
+function y50Patrol(){
+ for(const c of chasers){
+  if(!c.on||c.look!==CHASE_LOOK.rok2050||c.vehicle.geometry===y50PatrolHull)continue;
+  if(!y50PatrolHull)y50PatrolHull=cityModel('detail:y50:patrol',(part,ball,cyl)=>{
+   const panel=(x,y,z,w,h,d,k,{glow=0,tile=0,turn=0,roll=0,geo}={})=>part(x,y,z,w,h,d,k,tile,turn,geo,roll,[x,y,z,glow]);
+   y50AutoDraw(panel,cyl,ball,0xe5edff,0,.16);
+   for(const s of [-1,1]){
+    panel(s*.96,.94,-.48,.22,.46,2.55,Y50C.navy);
+    panel(s*1.08,.94,-.48,.04,.13,2.48,Y50C.cyan,{glow:1.4});
+    panel(s*.86,.48,-2.05,.44,.19,.16,s<0?0xff304d:0x266bff,{glow:1.4});
+   }
+  }).geometry;
+  c.vehicle.geometry=y50PatrolHull;c.vehicle.material=y50CarMaterial();c.vehicle.onBeforeRender=y50Tick;
+ }
+}
 STYLE3_KITS.rok2050=cityKit({
  palette:{glass:[0x5d7fc0,0x6a78c8,0x4f8fc0,0x7a6ac0],lit:Y50C.warm,windshield:0x7fb8e8,tyre:Y50C.cyan,woodTile:CITY_TILE.wood,leaves:[0x1f7a4a,0x2f9a55,0x3cab5c,0x4cbc62],distant:['#1a2145','#2b2352','#1d2f55']},
  clouds:false,background:(g,gfx)=>y50Background(g,gfx),
@@ -19844,10 +19912,23 @@ const y50Sky=(()=>{
  }
  // Wspólny materiał aut i pociągu. shape.x: 1 przód, -1 tył składu (aerodynamiczny nos).
  const bodyMaterial=(train)=>y50Mat(`
+  ${train?'':'attribute float hull;'}
   attribute vec3 tone;attribute vec4 ext;attribute vec4 mood;varying vec3 vt,wn,spot,vg;varying vec4 ve;varying float vl;
   void main(){
    vec3 p=position;ve=ext;vl=mood.x;vg=mood.yzw;
-   ${train?`float tip=max(0.,p.x*mood.y-2.2)/2.5;p.y=mix(p.y,p.y*.55+.1,tip*tip*.95);p.z*=1.-.42*tip*tip;vg=vec3(1.);if(ext.w>1.5&&mood.y*p.x<1.)ve.x=0.;`:''}
+   ${train?`float tip=max(0.,p.x*mood.y-2.2)/2.5;p.y=mix(p.y,p.y*.55+.1,tip*tip*.95);p.z*=1.-.42*tip*tip;vg=vec3(1.);if(ext.w>1.5&&mood.y*p.x<1.)ve.x=0.;`:`
+   // Coupe, wysoki wahadłowiec, skrzydlaty ścigacz i krótka kapsuła.
+   if(hull>2.5){
+    p.z*=.68;p.x*=1.14;p.y*=1.48;
+   }else if(hull>1.5){
+    p.x*=.8+1.05*smoothstep(.15,1.75,-p.z);
+    p.y*=.77;p.z*=1.14;
+   }else if(hull>.5){
+    p.y+=1.03*max(0.,p.y-.21)*2.;
+    p.x*=1.12+.22*smoothstep(.25,.55,position.y);
+    p.z+=.44*smoothstep(.21,.6,position.y)*sign(p.z+.3);
+   }
+   `}
    vt=mix(tone,tone*${train?'vec3(1.)':'instanceColor'},ext.y);
    vec4 w=instanceMatrix*vec4(p,1.);spot=w.xyz;wn=normalize(mat3(instanceMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;
   }`,`
@@ -20177,7 +20258,9 @@ const y50Sky=(()=>{
   routesOnce();
   const own=(m)=>{m.frustumCulled=false;ground2050.add(m);return m;};
   const mood=n=>{const a=new THREE.InstancedBufferAttribute(new Float32Array(n*4),4);a.setUsage(THREE.DynamicDrawUsage);return a;};
-  const cg=carGeometry();cg.setAttribute('mood',V.mood=mood(CARN));
+  const cg=carGeometry();
+  cg.setAttribute('hull',V.hull=new THREE.InstancedBufferAttribute(new Float32Array(CARN),1));
+  cg.setAttribute('mood',V.mood=mood(CARN));
   V.cars=own(new THREE.InstancedMesh(cg,bodyMaterial(false),CARN));V.cars.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   cars.forEach((c,i)=>{V.cars.setColorAt(i,tint.setHex(c.color));tint.setHex(c.glow);V.mood.setXYZW(i,1,tint.r,tint.g,tint.b);});
   V.trails=own(trailMesh(V.cars));
@@ -20268,7 +20351,7 @@ const y50Sky=(()=>{
    const on=c.mode===0?(fly(c,dt,V.rise,calm),true):plunge(c,i,dt,calm);
    if(!on||c.grow<=0)continue;
    pose.scale.setScalar(c.size*c.grow);pose.updateMatrix();V.cars.setMatrixAt(shown,pose.matrix);
-   if(V.slot[shown]!==i){V.slot[shown]=i;V.cars.setColorAt(shown,tint.setHex(c.color));V.cars.instanceColor.needsUpdate=true;}
+   if(V.slot[shown]!==i){V.slot[shown]=i;V.hull.setX(shown,(i+(i>>2))%4);V.hull.needsUpdate=true;V.cars.setColorAt(shown,tint.setHex(c.color));V.cars.instanceColor.needsUpdate=true;}
    tint.setHex(c.glow);V.mood.setXYZW(shown++,c.lit,tint.r,tint.g,tint.b);
   }
   V.cars.count=V.trails.count=shown;V.cars.instanceMatrix.needsUpdate=V.mood.needsUpdate=true;
@@ -20392,11 +20475,12 @@ const y50Sky=(()=>{
   U.wet.value+=(stormK-U.wet.value)*Math.min(1,dt*1.5);
   U.sight.value.set(P.x,1+P.scale*.6,P.z,.72+.28*P.scale);U.fogC.value=scene.fog.color;U.fogR.value.set(scene.fog.near,scene.fog.far);
   U.center.value.set(camLook.x,0,camLook.z-2,Math.max(1,Math.min(3.2,camera.position.y/19)));
-  stepCars(dt,calm);stepTrain(dt,calm);stepHolos(dt,calm);stepLights();stepStorm(dt,calm);
+  y50Patrol();stepCars(dt,calm);stepTrain(dt,calm);stepHolos(dt,calm);stepLights();stepStorm(dt,calm);
   V.rain.geometry.instanceCount=Math.round([380,560,820,960][quality]*(.72+.78*U.wet.value)*(calm?.5:1));
  }
  function reset(){
   if(!in2050())return;if(!ready)build();
+  y50Dress();
   T=0;power=powerGoal=1;stormK=.25;U0();bolt=9;nextBolt=7;thunder=-1;booms=boomGap=0;scan=0;
   if(hemiAdd){hemiAdd=0;hemi.intensity=skyColors.rok2050.hemiI;}
   cars.forEach((c,i)=>{c.mode=0;c.t=0;c.bank=0;c.lit=1;c.grow=1;c.s=c.s0??=c.s;});
