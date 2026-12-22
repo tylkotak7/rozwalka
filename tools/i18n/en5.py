@@ -1,4 +1,5 @@
 D = {
+"Aktywna mutacja": "Active mutation",
 "Mapy": "Maps",
 "Koniec mapy! Wracaj do miasta": "End of the map! Head back to the city",
 "auta, kioski i pawilony": "cars, kiosks and pavilions",

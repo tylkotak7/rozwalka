@@ -569,8 +569,15 @@ Nowa mapa kampanii `dino` (po Pompejach, region „Podróż w czasie”). Kod: s
 - Jeden kontener z energią na rundę (`dropCrate`). Trzy moce z `MUTATIONS` zmieniają się na nim co 0,35 s (`MUT_SPIN`), a gracz dostaje tę, która świeci w chwili rozbicia. W trybie swobodnym następny kontener pojawia się najwcześniej po 28 s; ta sama moc wzięta drugi raz daje stopień 2. Online i inne mapy: wyłączone (`mutOn`).
 - Dzik: `boom` (wybuch przy uderzeniu w szarży), `volt` (`voltChain`, prąd od auta do auta), `meteor` (`startMeteor`/`flyMeteor`, skok zamiast szarży). Tornado: `fire`, `storm` (pioruny z nieba), `twin` (drugi wir sam szuka budynków).
 - Stopień mocy dodaje 10% do punktów za klocki (`MUT_BONUS`). Wybuchy mocy (`own`) nie liczą się do reakcji łańcuchowej.
-- Dla Codexa: kontener w `buildCrate`, błyskawice, iskry i fala w `mutFx`, przycisk w `#mutChip`. Wygląd zmutowanych postaci jest jeszcze do zrobienia.
 - Bot grający słabiej (pomiar z dwiema dostawami na rundę), średni wynik w tys. zł: Dzik bez mocy 1055, Meteor 1224, Wybuchowa szarża 1288, Piorun 1469; Tornado bez mocy 854, Ogniste 862, Bliźniaczy wir 929, Burza 1138.
+
+## Codex: wygląd mutacji
+
+- W Aurorze offline kapsuła pokazuje wylosowaną moc kolorem rdzenia, obudowy, słupa światła i ikony. Rozbicie uruchamia przemianę trwającą 390 ms. Animacja nie steruje czasem gry ani przyznawaniem mocy.
+- Dzik ma rozżarzone szczeliny, dym i iskry przy racicach (Wybuchowa szarża), niebieskie kły i łuki elektryczne (Piorun) albo skalne płyty z lawą, ogon w locie i odłamki przy lądowaniu (Meteor).
+- Tornado ma płomienie i dym, ciemną chmurę z piorunami lub dwa wiry połączone pulsującą wstęgą. Drugi wir powstaje przy przygotowaniu rundy.
+- `mutLook` rysuje detale po animacji postaci w dwóch pulach `InstancedMesh`. Poświata korzysta z tekstury mgły. Przy niskiej jakości jest mniej cząstek, a ograniczenie ruchu wyłącza przemianę i ruch dodatkowych detali.
+- `clearMutLook()` usuwa efekty i przywraca skórkę Tornada przy końcu rundy, powrocie do menu i resecie. Futro Dzika pozostaje pod detalami. Mutacje nie zapisują zmian w portfelu.
 
 ## Wersja angielska (PL/EN)
 - Język wybiera się automatycznie: telefon po polsku → PL, każdy inny → EN. Ręcznie: Opcje → „Język / Language” (Auto / Polski / English), albo `?lang=en` / `?lang=pl` w linku.
