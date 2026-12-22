@@ -292,10 +292,6 @@ html[lang=en] #act.dzik{background-image:url(ui/round.png);color:var(--cream);te
 #hud #combo{text-shadow:1px 2px 2px #000,0 0 8px currentColor;transition:color .18s}
 #cameraTools{position:fixed;right:max(10px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 101px);display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}
 #cameraTools #mini{position:static;pointer-events:auto}
-#mini.hide~.pct-row,#cameraControls:not(.open){display:none}
-.pct-row{display:flex;align-items:center;gap:6px;pointer-events:none}
-#camToggle{pointer-events:auto;width:42px;height:42px;border:1px solid #ba9961;border-radius:11px;background:#1e1e20ed;color:#ffe4a3;display:grid;place-items:center;padding:0}
-#camToggle[aria-expanded=true]{background:#704719}
 #cameraControls{position:absolute;bottom:1px;right:49px;display:flex;gap:4px;pointer-events:none}
 #cameraControls button{position:static;pointer-events:auto;width:40px;height:40px;padding:0;margin:0;border:1px solid #c3a16e;border-radius:9px;
  background:linear-gradient(#3d3933f2,#211e1cfa);box-shadow:0 2px 4px #0007;color:#fff0cd;font:800 19px Rubik,sans-serif;text-shadow:0 1px 2px #000;touch-action:manipulation}
@@ -1026,7 +1022,7 @@ dialog.card::backdrop{background:#090c11c9}
 @media(prefers-reduced-motion:reduce){#comboAura{display:none}#hud[data-heat] #combo{transition:none}}
 /* Kamienne płyty i pasy ostrzegawcze z menu. */
 #hud{background:linear-gradient(#100f15ba,transparent);column-gap:4px}
-#hud>div:first-child,#hud #time,#hud #pause,#hud #lvltxt,#cameraTools #camToggle{
+#hud>div:first-child,#hud #time,#hud #pause,#hud #lvltxt{
  border:2px solid #211d1a;border-radius:4px;color:#ffe9bb;
  background:linear-gradient(#201d20b0,#131115ec),url(ui/slab.png) center/cover;
  box-shadow:inset 0 2px #ffffff42,inset 0 -3px #0007,0 2px 3px #0007;
@@ -1058,6 +1054,19 @@ dialog.card::backdrop{background:#090c11c9}
  #hud>div:first-child,#hud #time{padding-inline:10px 5px}
  #hud #combo{font-size:23px}
 }
+/* Więcej mapy na ekranie: przezroczysty pasek poziomu i misji, procent na minimapie, kamera przy szarży. */
+#hud #lvlwrap{background:none;box-shadow:none}
+#hud #lvlbar{background:#0d0c0e73;border-color:#0d0c0e8c}
+#mission:not(.flash){background:linear-gradient(90deg,#14121566,#14121526 70%,transparent);box-shadow:none}
+#hud #lvlwrap,#mission,#gain{text-shadow:0 1px 2px #000,0 0 3px #000,0 0 6px #000c}
+#mini{position:relative}
+#mini #mapPct{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);min-width:0;padding:1px 6px 2px;border:0;border-radius:8px;box-shadow:none;background:#141215c4;font:800 13px/1.1 Rubik,sans-serif;color:#ffe08a;white-space:nowrap}
+#mini.big #mapPct{bottom:9px;font-size:17px}
+#cameraControls{position:fixed;right:max(110px,calc(env(safe-area-inset-right) + 104px));bottom:max(24px,calc(env(safe-area-inset-bottom) + 2px));align-items:center;gap:6px}
+#cameraControls:not(.open) :is(#rotL,#rotR){display:none}
+#cameraControls #zoom{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;width:48px;height:48px;border:2px solid #211d1a;border-radius:8px;background:linear-gradient(#201d20a8,#131115c4);box-shadow:inset 0 1px #fff3,0 2px 3px #0006;font:400 11px/1 Bungee,Rubik,sans-serif;color:#ffe9bb}
+#cameraControls #zoom.hide{display:none}
+#zoom svg{width:22px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
 </style>
 </head>
 <body>
@@ -1115,14 +1124,12 @@ dialog.card::backdrop{background:#090c11c9}
 <button id="act" class="hide">Szarża</button>
 <div id="coach" class="hide" role="status" aria-live="polite"><span id="coachIcon"></span><span id="coachText"></span></div>
 <div id="cameraTools">
-  <button id="mini" class="hide" type="button" aria-label="Minimapa, dotknij aby powiększyć"><canvas id="miniC" width="200" height="200"></canvas></button>
+  <button id="mini" class="hide" type="button" aria-label="Minimapa, dotknij aby powiększyć"><canvas id="miniC" width="200" height="200"></canvas><span id="mapPct" aria-live="off"><span id="mapPctN">0%</span></span></button>
   <div id="fpsMeter" aria-hidden="true" hidden>-- fps</div>
-  <div class="pct-row"><span id="mapPct" aria-live="off"><span id="mapPctN">0%</span> <small>mapy</small></span>
-  <button id="camToggle" aria-label="Kamera" aria-controls="cameraControls" aria-expanded="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 7h5l2-3h6l2 3h5v13H2Z"/><circle cx="12" cy="13" r="4"/></svg></button></div>
   <div id="cameraControls"  role="group" aria-label="Sterowanie kamerą">
     <button id="rotL" class="hide" type="button" aria-label="Obróć kamerę w lewo">⟲</button>
-    <button id="zoom" class="hide" type="button" aria-label="Zmień przybliżenie kamery">1x</button>
     <button id="rotR" class="hide" type="button" aria-label="Obróć kamerę w prawo">⟳</button>
+    <button id="zoom" class="hide" type="button" aria-label="Zmień przybliżenie kamery"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7h5l2-3h6l2 3h5v13H2Z"/><circle cx="12" cy="13" r="4"/></svg><span id="zoomLabel">1x</span></button>
   </div>
 </div>
 <div id="film" class="hide" aria-hidden="true"><i></i><i></i></div>
@@ -8408,7 +8415,16 @@ function zakBackground(group){
  const geo=new THREE.BufferGeometry();
  geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
  geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
- group.add(new THREE.Mesh(geo,new THREE.MeshBasicMaterial({side:THREE.DoubleSide,vertexColors:true})));
+ // W najdalszym widoku kamera stoi nad południową granią. Skały przed graczem znikają, żeby go nie zasłaniać.
+ const rock=new THREE.MeshBasicMaterial({side:THREE.DoubleSide,vertexColors:true});
+ rock.onBeforeCompile=shader=>{
+  shader.uniforms.edgeSight=edgeSight;
+  shader.vertexShader='varying vec3 rockPoint;\n'+shader.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nrockPoint=(modelMatrix*vec4(transformed,1.)).xyz;');
+  shader.fragmentShader='varying vec3 rockPoint;uniform vec3 edgeSight;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
+   vec3 sight=edgeSight-cameraPosition;
+   if(dot(rockPoint-cameraPosition,sight)<dot(sight,sight)*.95)discard;`);
+ };
+ const ridge=new THREE.Mesh(geo,rock);ridge.onBeforeRender=followSight;group.add(ridge);
  const iron=new THREE.MeshLambertMaterial({color:0x28364a});
  for(const [y,w,h] of [[56,.55,7],[57.5,4,.5]]){
   const beam=new THREE.Mesh(new THREE.BoxGeometry(w,h,.55),iron);
@@ -16038,27 +16054,27 @@ let camTimeout;
 function toggleCamera(open){
  clearTimeout(camTimeout);
  $('cameraControls').classList.toggle('open',open);
- $('camToggle').setAttribute('aria-expanded',String(open));
  if(open)camTimeout=setTimeout(()=>toggleCamera(false),4000);
 }
-$('camToggle').onclick=()=>toggleCamera(!$('cameraControls').classList.contains('open'));
 $('cameraControls').addEventListener('pointerdown',()=>toggleCamera(true),true);
-const ZOOMS=[1,1.45,1.95,2.5],ZL=['1x','2x','3x','4x','Auto'],AUTO=4;
+// Auto zostaje pod numerem 4, bo taki jest zapisany u graczy. Najdalszy widok ma numer 5.
+const ZOOMS=[1,1.45,1.95,2.5,2.5,3.3],ZL=['1x','2x','3x','4x','Auto','5x'],AUTO=4,FAR=5;
+const nextZoom=(z,who)=>z===3?FAR:z===FAR?(who==='dzik'?AUTO:0):z===AUTO?0:z+1;
 let zoomI=AUTO;
 const zoomPrefs={dzik:AUTO,tornado:3};
 try{
  const old=localStorage.getItem('rozwalka_zoom4');
- if(old!==null&&/^[0-3]$/.test(old))zoomPrefs.tornado=+old;
+ if(old!==null&&/^[0-35]$/.test(old))zoomPrefs.tornado=+old;
  const saved=localStorage.getItem('rozwalka_kamera_dzik');
- if(saved!==null&&/^[0-4]$/.test(saved))zoomPrefs.dzik=+saved;
+ if(saved!==null&&/^[0-5]$/.test(saved))zoomPrefs.dzik=+saved;
 }catch(e){}
 function showZoom(){
- $('zoom').textContent=ZL[zoomI];
+ $('zoomLabel').textContent=ZL[zoomI];
  $('zoom').setAttribute('aria-label','Zmień przybliżenie kamery. Teraz '+ZL[zoomI]);
 }
 $('zoom').addEventListener('pointerdown',e=>{
  e.stopPropagation();
- zoomPrefs[mode]=zoomI=(zoomI+1)%(mode==='dzik'?5:4);
+ zoomPrefs[mode]=zoomI=nextZoom(zoomI,mode);
  showZoom();
  try{localStorage.setItem(mode==='dzik'?'rozwalka_kamera_dzik':'rozwalka_zoom4',zoomI);}catch(e){}
 });
