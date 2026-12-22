@@ -16137,9 +16137,9 @@ function chaseVisual(){if(scatterT>0)boar.visible=false;else if(invulnT>0&&Math.
 // ===== Pożeracz (prototyp): nurkuje pod asfalt, a po puszczeniu przycisku gryzie od spodu =====
 // Działa tylko z adresu ?pozeracz, w Aurorze i poza grą online. Zajmuje miejsce Dzika (mode==='dzik') i niczego nie zapisuje.
 const eaterLink=new URLSearchParams(location.search).has('pozeracz');
-const EAT={air:3,grow:1.15,cool:.45,pace:2.05,cover:.5,lastAt:10,lastR:13.5,
+const EAT={air:3.5,grow:1.15,cool:.45,pace:2.05,cover:.5,lastAt:10,lastR:13.5,
  r:[0,2,2.8,3.8,5,6.4,8]};
-const eat={ph:'up',hold:false,pid:null,t:0,air:0,size:.45,r:1,x:0,z:0,bulge:0,burp:0,big:0,meals:0,last:0,far:0,food:null,scan:0,rx:0,rz:0,walk:0,lid:0,falls:[],hinted:0,wait:0};
+const eat={ph:'up',hold:false,pid:null,t:0,air:0,size:.45,r:1,x:0,z:0,bulge:0,burp:0,big:0,meals:0,last:0,far:0,food:null,scan:0,rx:0,rz:0,walk:0,lid:0,falls:[],hinted:0,wait:0,chew:1,span:0,bites:1,grip:0,gulped:0,belch:0,px:0,pz:0,plow:0};
 const eatDown=()=>eater&&eat.ph!=='up';
 const eatPace=()=>eat.ph==='down'?EAT.pace:eat.ph==='up'?1.12:0;
 const eatLevel=()=>eat.last===2?9:destructionLevel();
@@ -16206,10 +16206,10 @@ const eaterKit=(()=>{
  }
  function build(l){
   const g=new THREE.Group(),body=new THREE.Group(),jaw=new THREE.Group(),paws=[];
-  const shell=part(),chin=part(),eyes=part(),w=W[l],d=D[l],h=H[l],rock=l>=4,spiky=l>=5;
+  const shell=part(),chin=part(),eyes=part(),w=W[l]*1.09,d=D[l]*1.09,h=H[l]*1.075,rock=l>=4,spiky=l>=5;
   const my=h*.94,mz=-.09,lip=0x451439,fire=l===6?0xff662c:0xb52960,shine=rock?(l===4?0x5ffafa:l===5?0xffbf3d:0xff642c):0xe496ff;
   const step=.08,inside=(x,y,z)=>(x/w)**2+((y-h)/h)**2+(z/d)**2<1;
-  shell.volume(step,[-.96,0,-1,.96,1.44,1],(x,y,z)=>{
+  shell.volume(step,[-1.04,0,-1.08,1.04,1.52,1.08],(x,y,z)=>{
    if(!inside(x,y,z)||z>mz&&y<my+.205)return 0;
    if(z>mz&&y<my+.29)return z>d*.76?lip:fire;
    if(z>mz-.09&&y<my+.23)return lip;
@@ -16217,7 +16217,7 @@ const eaterKit=(()=>{
    if(y<h*.96)return 0x692ab1;
    return y>1.76*h?0xb371ff:skin[l];
   });
-  chin.volume(step,[-.96,-.56,0,.96,0,1.12],(x,y,z)=>{
+  chin.volume(step,[-1.04,-.64,0,1.04,0,1.2],(x,y,z)=>{
    if(!inside(x*.97,y+my,z+mz))return 0;
    if(y>-.09)return (x/w)**2+((z+mz)/d)**2>.72?lip:fire;
    return y>-.19?skin[l]:belly[l];
@@ -16236,19 +16236,43 @@ const eaterKit=(()=>{
    if(l>=3)fang(shell,x*.89,my+.23,z*.89,size*.86,-len*.68);
    if(spiky)fang(chin,x*.71,0,z*.71-mz,.077,len*.71,0xffe98e);
   }
-  const ey=1.88*h,ez=.34*d,es=[0,.225,.21,.205,.207,.21,.23][l];
+  // Warstwy futra zachodzą na siebie od karku do zadu. Pomiędzy nimi zostaje znak na grzbiecie.
+  const fluff=rock?.65:1;
+  for(let i=0;i<5;i++){
+   const j=i-2;
+   shell.box(i%2?0xa35ae5:0xc881ff,j*.084,h*2+.047-.023*Math.abs(j),-.026,.11,.21-.03*Math.abs(j),.13,-.39,0,-.21*j);
+  }
+  const ey=1.94*h,ez=.38*d,es=[0,.234,.223,.219,.209,.21,.23][l];
   for(const s of [-1,1]){
-   const x=w*.45*s;
-   // Obwódka oka przechodzi na grzbiet, źrenica widoczna również z góry.
-   shell.box(0x57218e,x,ey-.085,ez,es*2.12,es*1.65,es*1.9);
-   eyes.box(0x301547,x,0,0,es*2.09,es*2.08,es*1.92);
-   eyes.box(rock?shine:0xfffafc,x,es*.1,es*.14,es*1.82,es*1.93,es*1.83);
-   eyes.box(0x211233,x*.91,.01,es*1.07,es*(rock?.55:1.26),es*1.49,.045);
-   eyes.box(0x211233,x*.91,es*1.074,.042,es*(rock?.55:1.18),.028,es*1.16);
-   eyes.box(0xffffff,x*.91-.046,.08,es*1.2,.078,.078,.04);
-   eyes.box(0xffffff,x*.91-.046,es*1.16,.093,.069,.023,.064);
-   if(rock)eyes.box(0x432364,x,es*.76,.134,es*2.35,.098,es*1.44,0,0,s*.34);
-   else shell.box(0xff8eba,s*.64*w,my+.215,d*.7,.156,.064,.073,0,s*.46);
+   const x=(rock?.45:.465)*w*s;
+   for(let j=0;j<3;j++)for(let i=0;i<8;i++){
+    const a=.87+i*.31+.12*(j%2),y=.91+j*.29,r=Math.sqrt(1-(y-1)**2);
+    const reach=rock?1.01:1.07,xx=s*w*r*sin(a)*reach,zz=d*r*cos(a)*reach;
+    const c=j===2?(i%2?0xb067f2:0xc781ff):j===1?0x9849de:0x7432bd;
+    shell.box(c,xx,y*h,zz,.21*fluff,.185,.27,-.28,s*a,-.19*s);
+   }
+   for(let j=0;j<3;j++){
+    shell.box(j===1?0xc478fa:0x9d50db,s*w*(.83+.056*j),my+.174-j*.082,d*.52,.24,.14,.23,.13,-s*.36,-s*.32);
+   }
+   // Zaokrąglony schodkowy obrys i dwa refleksy na źrenicy, także od góry.
+   shell.box(0x63229a,x,ey-.115,ez,es*2.08,es*1.35,es*1.81);
+   function oval(hex,X,Y,Z,width,height,depth){
+    for(let i=-3;i<=3;i++){
+     const span=Math.sqrt(1-(i/3.66)**2);
+     eyes.box(hex,X,Y+i*height/7,Z,width*span,height/7,depth*span);
+    }
+   }
+   oval(0x35114f,x,0,0,es*2.21,es*2.34,es*1.91);
+   oval(rock?shine:0xfff9ff,x,es*.035,es*.15,es*2.02,es*2.11,es*1.85);
+   const pupil=x*.9,pw=es*(rock?.87:1.56);
+   oval(rock?0x351044:0x56288a,pupil,0,es*.89,pw,es*1.81,es*.66);
+   oval(0x170e2f,pupil,.022,es*1.05,pw*.88,es*1.47,es*.46);
+   eyes.box(0xffffff,pupil-.045,.083,es*1.3,.092,.092,.035);
+   eyes.box(0xffedff,pupil+.048,-.039,es*1.31,.04,.04,.026);
+   eyes.box(0x281140,pupil,es*1.083,.035,pw*.79,.036,es*1.08);
+   eyes.box(0xffffff,pupil-.035,es*1.18,.08,.063,.021,.063);
+   if(rock)eyes.box(0x432364,x,es*.83,.142,es*2.23,.09,es*1.43,0,0,s*.31);
+   else shell.box(0xff83bc,s*.67*w,my+.218,d*.74,.16,.069,.083,0,s*.46);
    // Znak w kształcie litery V powtarza się na pancerzu.
    for(let i=0;i<3;i++){
     const z=-d*(.2+i*.253),y=h*(1+Math.sqrt(1-(z/d)**2-.31**2));
@@ -16276,6 +16300,8 @@ const eaterKit=(()=>{
     paws.push({p,s,f,y:p.position.y,z:p.position.z});
    }
   }
+  shell.box(0xd13b8a,0,my+.267,d*.93,.162,.09,.094);
+  shell.box(0xff83b8,0,my+.287,d*.95,.098,.113,.095);
   if(spiky)for(let i=0;i<5;i++){
    const z=-d*(.05+i*.191),y=h*(1+Math.sqrt(1-(z/d)**2));
    fang(shell,0,y-.06,z,.19,(l===6?.57:.39)*(1-i*.1),l===6?0xffec6a:0xf9cbff,shine);
@@ -16379,14 +16405,18 @@ const eaterKit=(()=>{
   const burst=still?0:sin(PI*morph/.4),pop=still?0:sin(PI*Math.min(1,popAge/.46));
   if(R.g.visible){
    const b=eat.bulge,belch=still?0:sin(PI*Math.min(1,eat.burp*2)),walk=still?0:mv*sin(eat.walk);
-   const breath=still?0:sin(clock*3)*.035*(1-mv),gulp=still?0:sin(b*14)*.09*b;
+   // Najpierw zacisk szczęki, potem fala w dół brzucha i miękkie lądowanie.
+   const breath=still?0:sin(clock*3)*.035*(1-mv);
+   const chew=still||!b?0:sin(PI*Math.min(1,popAge/.23));
+   const gulp=still||!b?0:sin(PI*THREE.MathUtils.smoothstep(popAge,.16,.51));
+   const squash=still?0:sin(PI*THREE.MathUtils.smoothstep(popAge,.39,.66));
    R.g.position.set(P.x,-footDepth*.8+s*(pop*1.14+Math.abs(walk)*.075-1.8*u*u),P.z);
    R.g.rotation.y=P.dir;R.g.scale.setScalar(s*1.06*(1+burst*.14));
-   R.body.scale.set(1+.39*b+gulp-breath*.4,1+.12*b-gulp+breath+.09*pop,1+.27*b);
-   R.body.rotation.x=-.105+.06*walk+.79*u-.42*belch-.17*pop;
-   R.jaw.rotation.x=.28+breath+.58*belch+.24*pop+.09*mv+Math.abs(gulp)*2;
+   R.body.scale.set(1+.28*b+.16*gulp+.1*squash-breath*.4,1+.12*b+.11*chew-.18*squash+breath+.09*pop,1+.24*b+.13*gulp);
+   R.body.rotation.x=-.105+.06*walk+.79*u-.42*belch-.17*pop-.19*chew+.13*gulp;
+   R.jaw.rotation.x=.28+breath+.58*belch+.09*mv+.42*chew-.19*gulp;
    const blink=still?0:Math.max(0,1-Math.abs(clock%3.16-2.95)/.095);
-   R.gaze.scale.y=1-.93*blink;R.gaze.position.y=R.ey-.09*blink;
+   R.gaze.scale.y=1-.93*Math.max(blink,.81*gulp);R.gaze.position.y=R.ey-.09*blink-.08*gulp;
    for(const q of R.paws){
     const kick=q.s*(q.f?1:-1)*walk,dig=q.f&&dive?sin(u*13+q.s*1.5):0;
     q.p.rotation.x=.55*kick+dig*.91-.5*pop;
@@ -16409,26 +16439,34 @@ const eaterKit=(()=>{
   }
   maw.visible=eat.ph==='bite';
   if(maw.visible){
-   const k=eat.lid,rows=l>=5||big?2:1,per=big?20:8+2*l,r=eat.r;
-   const shut=eat.wait<=0?1-k:0,hot=big||l===6;
+   // Obie szczęki napinają się, zanim zęby zatrzasną się nad zdobyczą. Między kęsami zaciska je eat.chew.
+   const tension=still?0:1-THREE.MathUtils.smoothstep(eat.wait,0,.18);
+   const k=eat.wait>0?eat.lid*eat.chew:still?eat.lid:1-(1-eat.lid)**2,rows=l>=5||big?2:1,per=big?20:8+2*l,r=eat.r;
+   const shut=eat.wait<=0?1-k:(1-eat.chew)*1.5,hot=big||l===6;
    maw.position.set(eat.x,0,eat.z);
    hole.scale.set(r*k,1,r*k);throat.scale.copy(hole.scale);
    hole.material.color.setHex(hot?0xffb345:0x100919);
    throat.material.color.setRGB(hot?1.6:1,hot?1.18:.94,hot?.36:1);
    teeth.count=per*rows;
    for(let i=0;i<teeth.count;i++){
-    const row=i>=per?1:0,a=(i%per+row*.5)*2*PI/per,q=r*(row?.73:.925)*k;
+    const row=i>=per?1:0,a=(i%per+row*.5)*2*PI/per,q=r*(row?.73:.925)*k*(1-.09*tension);
     const t=r*(row?.205:.34)*(i%2?.77:1),w=r*(row?.1:.135)*Math.sqrt(k);
     pose.position.set(sin(a)*q,.13,cos(a)*q);
-    pose.rotation.set(-.31-1.11*shut-(still?0:.095*sin(clock*12+i)),a,0,'YXZ');
-    pose.scale.set(w,t*(1+.58*shut),w);pose.updateMatrix();teeth.setMatrixAt(i,pose.matrix);
+    pose.rotation.set(-.31-.27*tension-.84*shut-(still?0:.095*sin(clock*12+i)),a,0,'YXZ');
+    pose.scale.set(w,t*(1+.24*tension+.34*shut),w);pose.updateMatrix();teeth.setMatrixAt(i,pose.matrix);
    }
    pose.rotation.order='XYZ';teeth.instanceMatrix.needsUpdate=true;
    // Wał dziąseł i czerwone fałdy zbiegają się wraz ze szczękami.
    for(let i=0;i<per;i++){
     const a=2*PI*i/per,q=r*k;
     bit(i%2?0xa02653:0xc83862,eat.x+sin(a)*q,.08,eat.z+cos(a)*q,6.42*q/per,.14*q,.14*q,0,a);
-    bit(hot?0xff9a26:0x9e214e,eat.x+sin(a)*q*.52,.138,eat.z+cos(a)*q*.52,.046*q,.023,.34*q,0,a);
+    const pulse=still?0:sin(eat.t*13+2*a),fold=q*(.52+.08*pulse);
+    bit(hot?0xff9a26:0x9e214e,eat.x+sin(a)*fold,.138,eat.z+cos(a)*fold,.046*q,.023,.34*q,0,a);
+    if(!still&&eat.big>0&&(!low||i%2===0)){
+     // Drobiny z krawędzi wpadają po łuku do gardła.
+     const f=(eat.t*1.9+i*.618)%1,rad=q*(1-f),w=.052*r*(1-f),dir=a+f*.64;
+     bit(i%2?0x625766:0xa69b92,eat.x+sin(dir)*rad,.18+r*.26*sin(PI*f),eat.z+cos(dir)*rad,w,w*.72,w*1.27,dir,f*7);
+    }
    }
    if(big){
     for(let i=0;i<(low?7:13);i++){
@@ -16461,7 +16499,7 @@ const eaterKit=(()=>{
 })();
 function resetEater(){
  for(const f of eat.falls){f.c.flying9=false;f.c.dead=1;f.c.mesh.visible=false;}
- Object.assign(eat,{ph:'up',hold:false,pid:null,t:9,air:0,size:.45,r:1,bulge:0,burp:0,big:0,meals:0,last:0,far:0,food:null,scan:0,walk:0,lid:0,hinted:0,wait:0});eat.falls.length=0;
+ Object.assign(eat,{ph:'up',hold:false,pid:null,t:9,air:0,size:.45,r:1,bulge:0,burp:0,big:0,meals:0,last:0,far:0,food:null,scan:0,walk:0,lid:0,hinted:0,wait:0,chew:1,span:0,bites:1,grip:0,gulped:0,belch:0,plow:0});eat.falls.length=0;
  eaterKit.clear();
  if(eater)eaterKit.prepare();
  $('act').classList.toggle('eater',eater);
@@ -16476,8 +16514,8 @@ function eatScan(x,z,r){
 }
 function eatDive(pid=null){
  if(state!=='play'||eat.ph!=='up'||P.cd>0||scatterT>0||flyover)return;
- eat.hold=true;eat.auto=false;eat.pid=pid;eat.ph='down';eat.t=0;eat.air=EAT.air;eat.size=.45;eat.rx=P.x;eat.rz=P.z;eat.scan=0;eat.food=null;eat.bulge=eat.burp=0;
- if(eat.last===1){eat.last=2;eat.air=3.4;toast('OSTATNI KĘS! Wybierz miejsce i puść');noise(.5,90,1.2,'lowpass');eatCracks(P.x,P.z,9);}
+ eat.hold=true;eat.auto=false;eat.pid=pid;eat.ph='down';eat.t=0;eat.air=EAT.air;eat.size=.45;eat.rx=eat.px=P.x;eat.rz=eat.pz=P.z;eat.scan=eat.plow=0;eat.food=null;eat.bulge=eat.burp=0;
+ if(eat.last===1){eat.last=2;eat.air=3.8;toast('OSTATNI KĘS! Wybierz miejsce i puść');noise(.5,90,1.2,'lowpass');eatCracks(P.x,P.z,9);}
  for(let n=0;n<9;n++){const a=n*.7;eaterKit.lift(P.x+Math.sin(a)*.8*P.scale,P.z+Math.cos(a)*.8*P.scale,.5*P.scale,.55*P.scale);}
  dustBurst(P.x,.2,P.z,BRICK,14,1+P.scale*.4,true);noise(.4,160,.45,'lowpass');haptic(40);shake=Math.max(shake,.3);
  $('act').textContent='Puść = gryź';
@@ -16486,14 +16524,19 @@ function eatRelease(){eat.hold=false;if(eat.ph==='down'&&state==='play')eatBite(
 function eatCracks(x,z,len){for(let a=0;a<7;a++)for(let d=1;d<len;d+=1.1){const q=a*.9+Math.sin(d*1.7+a)*.16;eaterKit.lift(x+Math.sin(q)*d,z+Math.cos(q)*d,.7+Math.random()*.5,.5+Math.random()*.5);}}
 function eatBite(){
  const x=eat.x=P.x,z=eat.z=P.z,r=eat.r,list=eatScan(x,z,r),huge=eat.last===2;
- eat.ph='bite';eat.t=0;eat.lid=0;P.spd=0;let wait=.2,meal=0,torn=null;
+ eat.ph='bite';eat.t=0;eat.lid=0;P.spd=0;let wait=.2,meal=0,torn=null;eat.span=.2;eat.bites=1;eat.grip=0;eat.gulped=0;eat.chew=1;
  for(const {o,part,ok} of list){
   const live=o.ids.filter(i=>alive[i]);if(!live.length)continue;
   o.hitBy='me';
   if(ok){
-   const c=makeChunk(o,live,'gulp',{gx:x,gz:z,fall:0,drop:0});
    let top=0;for(const i of live)top=Math.max(top,vy[i]);
-   c.pace=Math.max(8,top/.95);wait=Math.max(wait,top/c.pace*.94);meal+=live.length;combo+=1+Math.floor(live.length/220);comboT=2.5;if(combo>maxCombo)maxCombo=combo;
+   // Wysoki budynek: chwyt, a potem 2–4 kęsy. Sekcje pięter ruszają jedna po drugiej i kołyszą się osobno.
+   const big=top>=14,span=top<4?.38:big?1.3+top*.014:.95,bites=top<4?1:top>40?4:big?3:2,grip=top<4?0:big?.3:.16;
+   const parts=new Map(),tall=big?6:1e9;
+   for(const i of live){const k=Math.floor(vy[i]/tall);if(!parts.has(k))parts.set(k,[]);parts.get(k).push(i);}
+   for(const [k,ids] of parts)makeChunk(o,ids,'gulp',{gx:x,gz:z,deep:top+1,span,bites,grip,lag:k*.035,band:k,base:[o.cx,o.cz],sway:big?.05:top<4?0:.035});
+   if(span+(parts.size-1)*.035>wait){wait=span+(parts.size-1)*.035;eat.span=span;eat.bites=bites;eat.grip=grip;}
+   meal+=live.length;combo+=1+Math.floor(live.length/220);comboT=2.5;if(combo>maxCombo)maxCombo=combo;
   }else{
    // Nieudany kęs: wyrwany fragment fundamentów. Resztę rozstrzyga statyka, z niższym progiem przechyłu.
    const gap=Math.max(0,o.minLevel-eatLevel());
@@ -16521,21 +16564,48 @@ function eatBite(){
  if(huge){eat.last=3;slowMotion=1.1;toast('OSTATNI KĘS!');eatCracks(x,z,17);}
  $('act').textContent='Nurkuj';
 }
-// Połykana bryła zjeżdża w paszczę. Klocek znika pod krawędzią i dopiero wtedy liczy się do wyniku.
+// Rytm połykania: każdy kęs to szarpnięcie w dół i krótka przerwa, w której szczęki się zaciskają.
+function gulpPace(age,span,bites,grip){
+ const u=Math.max(0,Math.min(1,(age-grip)/(span-grip)))*bites,k=Math.min(bites,Math.floor(u)),f=k===bites?0:Math.min(1,(u-k)/.7);
+ return [Math.pow((k+f*f*(3-2*f))/bites,1.12),k,k<bites?Math.max(0,(u-k-.7)/.3):0];
+}
+// Klocek znika pod krawędzią paszczy i dopiero wtedy liczy się do wyniku.
 function gulpChunk(c,dt,n){
- c.fall=Math.min(c.pace*1.9,c.fall+c.pace*3.2*dt);c.drop+=c.fall*dt;
- const k=Math.min(1,c.age*2);
- c.pos.set(c.com0.x+(c.gx-c.com0.x)*.25*k+Math.sin(c.age*23)*.07*k,c.com0.y-c.drop,c.com0.z+(c.gz-c.com0.z)*.25*k+Math.cos(c.age*19)*.07*k);
- let kept=0;const ids=[],lx=[],ly=[],lz=[];
+ const [p]=gulpPace(c.age-c.lag,c.span,c.bites,c.grip),still=reducedMotion.matches,held=c.age<c.grip;
+ const k=Math.min(1,c.age*2),shiver=still?0:held?.12:.05,lean=still?0:c.sway*k*(1-p*.5);
+ const a=lean*Math.sin(c.age*7.5+c.band*.55),b=lean*Math.cos(c.age*6.1+c.band*.7),drop=p*c.deep;
+ c.q.setFromEuler(eatTurn.set(a,b*.6,b));
+ // Obrót wokół podstawy budynku, przesunięcie ku środkowi paszczy.
+ vT.set(c.com0.x-c.base[0],c.com0.y,c.com0.z-c.base[1]).applyQuaternion(c.q);
+ c.pos.set(c.base[0]+vT.x+(c.gx-c.base[0])*.3*p+Math.sin(c.age*41+c.band)*shiver,vT.y-drop,c.base[1]+vT.z+(c.gz-c.base[1])*.3*p+Math.cos(c.age*37+c.band)*shiver);
+ c.vel.y=held?0:-5;
+ let kept=0,spit=6;const ids=[],lx=[],ly=[],lz=[],late=c.age>c.span+c.lag+.5;
  for(let j=0;j<c.ids.length;j++){
-  const i=c.ids[j],y=c.pos.y+c.ly[j];
-  if(y<-.15||c.age>4){const pane=movingPane(c,i);if(pane)chipPane(pane,i);stat.setMatrixAt(i,ZERO);vx[i]=c.pos.x+c.lx[j];vz[i]=c.pos.z+c.lz[j];vy[i]=S*.5;scoreVoxel(i,.75);if(j%23===0)materialSound(vmat[i]);continue;}
-  c.wx[kept]=c.pos.x+c.lx[j];c.wy[kept]=y;c.wz[kept]=c.pos.z+c.lz[j];kept++;ids.push(i);lx.push(c.lx[j]);ly.push(c.ly[j]);lz.push(c.lz[j]);
-  if(!c.panes||!movingPane(c,i)){M.compose(vT.set(c.pos.x+c.lx[j],y,c.pos.z+c.lz[j]),c.q,ONE);stat.setMatrixAt(i,M);}
+  const i=c.ids[j];vT2.set(c.lx[j],c.ly[j],c.lz[j]).applyQuaternion(c.q).add(c.pos);
+  if(vT2.y<-.15||late){
+   const pane=movingPane(c,i);if(pane)chipPane(pane,i);
+   if(spit>0&&i%17===0){spit--;stat.getColorAt(i,tc);const d=Math.atan2(vT2.x-c.gx,vT2.z-c.gz);spawnRaw(vT2.x,.5,vT2.z,tc.getHex(),vmat[i],Math.sin(d)*(3+Math.random()*4),5+Math.random()*5,Math.cos(d)*(3+Math.random()*4));}
+   stat.setMatrixAt(i,ZERO);vx[i]=vT2.x;vz[i]=vT2.z;vy[i]=S*.5;scoreVoxel(i,.75);if(j%23===0)materialSound(vmat[i]);continue;
+  }
+  c.wx[kept]=vT2.x;c.wy[kept]=vT2.y;c.wz[kept]=vT2.z;kept++;ids.push(i);lx.push(c.lx[j]);ly.push(c.ly[j]);lz.push(c.lz[j]);
+  if(!c.panes||!movingPane(c,i)){M.compose(vT2,c.q,ONE);stat.setMatrixAt(i,M);}
  }
  statDirty=true;c.ids=ids;c.lx=lx;c.ly=ly;c.lz=lz;if(c.panes)movePanes(c);
  if(!kept)chunks.splice(n,1);
- else if(Math.random()<dt*14)dustBurst(c.pos.x+(Math.random()-.5)*3,.3,c.pos.z+(Math.random()-.5)*3,BRICK,4,1.6,true);
+ else if(c.band<1&&Math.random()<dt*16){const q=Math.random()*6.283;dustBurst(c.gx+Math.sin(q)*eat.r*.8,.3,c.gz+Math.cos(q)*eat.r*.8,BRICK,4,1.7,true);}
+}
+const eatTurn=new THREE.Euler();
+// Rycie: pod ziemią zostaje rów, a ściany nad garbem tracą dolne klocki. Drzewa i auta zostają do połknięcia.
+function eatPlow(){
+ const w=.55+.5*P.scale,h=.9+.55*P.scale,fx=Math.sin(P.dir),fz=Math.cos(P.dir);let left=34,hit=-1;
+ query(P.x,P.z,w,i=>{
+  if(left<=0||vy[i]>h||Math.hypot(vx[i]-P.x,vz[i]-P.z)>w)return;const o=objs[vobj[i]];
+  if(o.parked||o.name==='Drzewo'||o.total>60&&o.total<=200)return;
+  const gap=o.minLevel-destructionLevel(),ax=fx*2+(Math.random()-.5)*4,ay=4+Math.random()*5,az=fz*2+(Math.random()-.5)*4;
+  left--;hit=i;if(gap>0)damageVoxel(i,1/gap,ax,ay,az);else breakV(i,ax,ay,az,true);
+ });
+ if(hit>=0){dustBurst(vx[hit],.4,vz[hit],vmat[hit],6,1,true);shake=Math.max(shake,.35);haptic(25);}
+ if(Math.hypot(P.x-eat.px,P.z-eat.pz)>1.5){strikeGround(eat.px,eat.pz,26+P.scale*16,10,Math.PI/2-P.dir,1.3);eat.px=P.x;eat.pz=P.z;}
 }
 // Auto nad garbem podskakuje.
 function eatHop(c,x,z,dt){
@@ -16593,18 +16663,23 @@ function updEater(dt){
     if(Math.random()<.055&&surfaceAt(P.x,P.z)?.kind==='asphalt'){eaterKit.launch();for(let q=0;q<5;q++)spawnRaw(P.x+(Math.random()-.5)*.5,.3,P.z+(Math.random()-.5)*.5,0x3a3f47,METAL,(Math.random()-.5)*2,12+Math.random()*3,(Math.random()-.5)*2);materialSound(METAL);ring(520,.08,.2);}
    }
    shake=Math.max(shake,.07+.02*P.scale);
+   if((eat.plow-=dt)<=0&&P.spd>1){eat.plow=.07;eatPlow();}
    if((eat.scan-=dt)<=0){eat.scan=.12;let top=null;for(const f of eatScan(P.x,P.z,eat.r))if(!top||f.o.total>top.o.total)top=f;eat.food=top||(traffic.some(c=>c.dead<=0&&Math.hypot(c.mesh.position.x-P.x,c.mesh.position.z-P.z)<eat.r)?{ok:true}:null);}
    if(!eat.hold&&!eat.auto||eat.air<=0)eatBite();
   }else if(eat.ph==='bite'){
    hitCd=Math.max(hitCd,.35);if(combo)comboT=Math.max(comboT,2.5);
-   if(eat.wait>0){eat.wait-=dt;eat.lid=Math.min(1,eat.lid+dt/.12);}
+   if(eat.wait>0){
+    eat.wait-=dt;eat.lid=Math.min(1,eat.lid+dt/.12);
+    const [,k,clench]=gulpPace(eat.t,eat.span,eat.bites,eat.grip);eat.chew=1-.2*Math.sin(Math.PI*clench);
+    if(k>eat.gulped&&eat.bites>1){eat.gulped=k;shake=Math.max(shake,.45+eat.r*.06);thump();noise(.4,700,.16,'bandpass');materialSound(BRICK);haptic(60);dustBurst(eat.x,.3,eat.z,BRICK,18,eat.r*.6,true);}
+   }
    else if((eat.lid-=dt/.17)<=0){
     const r=eat.r;eat.ph='up';eat.t=0;P.cd=EAT.cool;
     strikeGround(eat.x,eat.z,Math.min(1900,60+r*r*24),20);
     if(r>4.5)for(let n=0;n<6;n++)strikeGround(eat.x+Math.sin(n*1.05)*r*.55,eat.z+Math.cos(n*1.05)*r*.55,r*r*9,18);
     thump();shake=Math.max(shake,Math.min(1.6,.4+r*.11));dustBurst(eat.x,.3,eat.z,BRICK,Math.min(50,12+r*4),r*.6,true);
     eatOut();
-    if(eat.big>0){eat.bulge=Math.min(1,.35+eat.big/900);if(eat.big>250)eat.belch=clock+.75;}
+    if(eat.big>0){eat.bulge=Math.min(1,.35+eat.big/900);if(eat.big>150)eat.belch=clock+.32;}
     else if(eat.torn){toast('Za duży kęs! Fundamenty wyrwane');}
    }
   }
@@ -16617,10 +16692,19 @@ function eatBurp(size){
  popup('BEEEK!',P.x,1.6+P.scale*1.8,P.z,'gold');
  dustBurst(P.x+Math.sin(P.dir)*P.scale,P.scale,P.z+Math.cos(P.dir)*P.scale,LEAVES,10,.9,true);
  if(!AC||!canHear())return;
- try{const o=AC.createOscillator(),l=AC.createOscillator(),lg=AC.createGain(),g=AC.createGain(),f=AC.createBiquadFilter(),t=AC.currentTime,low=Math.max(48,120-size*.012);
-  o.type='sawtooth';o.frequency.setValueAtTime(low*1.25,t);o.frequency.exponentialRampToValueAtTime(low*.7,t+.55);l.frequency.value=27;lg.gain.value=low*.3;l.connect(lg).connect(o.frequency);
-  f.type='lowpass';f.frequency.value=620;g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(.3,t+.05);g.gain.exponentialRampToValueAtTime(.001,t+.6);
-  o.connect(f).connect(g).connect(sfxBus||audioOut);o.start(t);l.start(t);o.stop(t+.62);l.stop(t+.62);}catch(e){}
+ try{burpVoice(AC,sfxBus||audioOut,AC.currentTime,size);}catch(e){}
+}
+// Głośnik telefonu nie gra basu, więc bek ma podstawę ok. 130–220 Hz i mocne tony „gardłowe” 500–1300 Hz.
+function burpVoice(ac,out,t,size){
+ const big=Math.min(1,size/6000),len=.42+.5*big,low=215-75*big,mix=ac.createGain(),shape=ac.createWaveShaper(),curve=new Float32Array(257);
+ for(let i=0;i<257;i++)curve[i]=Math.tanh((i/128-1)*3.2);shape.curve=curve;
+ mix.gain.setValueAtTime(.001,t);mix.gain.linearRampToValueAtTime(1.5,t+.035);mix.gain.setValueAtTime(1.5,t+len*.6);mix.gain.exponentialRampToValueAtTime(.001,t+len);mix.connect(out);
+ const o=ac.createOscillator(),wob=ac.createOscillator(),depth=ac.createGain(),trem=ac.createGain(),td=ac.createGain();
+ o.type='sawtooth';o.frequency.setValueAtTime(low*.8,t);o.frequency.linearRampToValueAtTime(low*1.2,t+len*.25);o.frequency.exponentialRampToValueAtTime(low*.62,t+len);
+ wob.type='square';wob.frequency.setValueAtTime(31,t);wob.frequency.linearRampToValueAtTime(17,t+len);depth.gain.value=low*.16;td.gain.value=.38;trem.gain.value=.62;
+ wob.connect(depth).connect(o.frequency);wob.connect(td).connect(trem.gain);o.connect(shape).connect(trem);
+ for(const [f,q,g] of [[520,2.2,1],[1080,3,.62],[2300,3,.16]]){const b=ac.createBiquadFilter(),v=ac.createGain();b.type='bandpass';b.Q.value=q;b.frequency.setValueAtTime(f*.75,t);b.frequency.linearRampToValueAtTime(f*1.15,t+len*.35);b.frequency.linearRampToValueAtTime(f*.7,t+len);v.gain.value=g;trem.connect(b).connect(v).connect(mix);}
+ for(const n of [o,wob]){n.start(t);n.stop(t+len+.03);}
 }
 // ===== Mutacje (Aurora): rozbij świecący kontener, a postać dostaje nową moc do końca rundy =====
 // Jeden kontener na rundę. Trzy moce szybko się na nim zmieniają i zostaje ta, która świeci w chwili rozbicia.
@@ -20535,7 +20619,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1222101654';
+const BUILD='1222103325';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;

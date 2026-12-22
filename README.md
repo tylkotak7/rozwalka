@@ -581,10 +581,10 @@ Nowa mapa kampanii `dino` (po Pompejach, region „Podróż w czasie”). Kod: s
 
 ## Claude: Pożeracz (prototyp trzeciej postaci)
 - Uruchamia się tylko z adresu `?pozeracz`: gra startuje od razu w Aurorze, a Dzika zastępuje Pożeracz (`eater`, w kodzie nadal `mode==='dzik'`). Runda nie zapisuje monet, rekordów, kariery ani rankingu. Kontener z mutacjami jest wyłączony.
-- Przytrzymanie przycisku lub spacji: nurkowanie (`eatDive`), najwyżej 3 s. Krąg paszczy rośnie: zielony połknie, czerwony nadgryzie, biały nic nie trafi. Puszczenie: kęs (`eatBite`). Zasięgi na poziomach: `EAT.r`.
-- Połknięty obiekt to bryła w trybie `gulp` (`gulpChunk`): zjeżdża w paszczę, a klocki liczą się pod jej krawędzią. Za duży budynek traci najbliższe podpory (`o.bitten` podnosi próg przewrócenia) i pęka.
+- Przytrzymanie przycisku lub spacji: nurkowanie (`eatDive`), najwyżej 3,5 s. Po drodze zostaje rów, a ściany nad garbem tracą dolne klocki (`eatPlow`); drzewa i auta zostają do połknięcia. Krąg paszczy rośnie: zielony połknie, czerwony nadgryzie, biały nic nie trafi. Puszczenie: kęs (`eatBite`). Zasięgi na poziomach: `EAT.r`.
+- Połknięty obiekt to bryły w trybie `gulp` (`gulpChunk`), wysoki budynek dzieli się na sekcje po 6 j. Rytm wyznacza `gulpPace`: chwyt, potem 2–4 kęsy z zaciśnięciem szczęk. Klocki liczą się pod krawędzią paszczy. Bek (`burpVoice`) ma tony 500–1300 Hz, bo głośnik telefonu nie gra basu. Za duży budynek traci najbliższe podpory (`o.bitten` podnosi próg przewrócenia) i pęka.
 - Ostatnie 10 s: „Ostatni kęs” o promieniu `EAT.lastR`, bez limitu poziomu. Nieużyty odpala się sam.
-- Bot, 6 rund: 1038–1361 tys. zł, 68–87% miasta (Dzik bez mocy 984–1286 tys., 65–76%). Teksty tylko po polsku.
+- Bot, 6 rund: 885–1280 tys. zł, 67–85% miasta (Dzik bez mocy 984–1286 tys., 65–76%). Teksty tylko po polsku.
 
 ## Codex: wygląd Pożeracza
 
