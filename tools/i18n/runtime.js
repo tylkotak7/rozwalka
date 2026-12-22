@@ -32,8 +32,10 @@ function t(s){
 window.tr=t;
 var ATTR=['aria-label','placeholder','title','alt'];
 function skip(n){var e=n.nodeType===1?n:n.parentNode;while(e&&e.nodeType===1){if(e.getAttribute('translate')==='no'||e.tagName==='SCRIPT'||e.tagName==='STYLE')return true;e=e.parentNode;}return false;}
-function doText(n){var v=n.nodeValue,r=t(v);if(r!==v&&!skip(n))n.nodeValue=r;}
-function doAttrs(e){for(var i=0;i<ATTR.length;i++){var v=e.getAttribute&&e.getAttribute(ATTR[i]);if(v){var r=t(v);if(r!==v)e.setAttribute(ATTR[i],r);}}}
+// Wynik bywa kluczem słownika („Neon city” zawiera „Neon”), więc pamiętamy, co już przetłumaczyliśmy w danym miejscu.
+var done=new WeakMap();
+function doText(n){var v=n.nodeValue;if(done.get(n)===v)return;var r=t(v);if(r!==v&&!skip(n)){done.set(n,r);n.nodeValue=r;}}
+function doAttrs(e){for(var i=0;i<ATTR.length;i++){var v=e.getAttribute&&e.getAttribute(ATTR[i]);if(v){var d=done.get(e);if(!d)done.set(e,d={});if(d[i]===v)continue;var r=t(v);if(r!==v){d[i]=r;e.setAttribute(ATTR[i],r);}}}}
 function walk(root){
  if(root.nodeType===3){doText(root);return;}
  if(root.nodeType!==1&&root.nodeType!==9&&root.nodeType!==11)return;

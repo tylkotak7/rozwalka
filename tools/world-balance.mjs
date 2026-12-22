@@ -8,7 +8,7 @@ function section(start,end){
  assert(a>=0&&b>a,start);
  return html.slice(a,b);
 }
-const saves={},ctx={LINER_ON:false,DEMO_XL_T:120,location:{search:''},isDemo:()=>false,
+const saves={},ctx={in2050:()=>false,Y50_STORY:'',Y50_STAR3:[1,1],MISSIONS_2050:[],LINER_ON:false,DEMO_XL_T:120,location:{search:''},isDemo:()=>false,
  localStorage:{getItem:k=>saves[k],setItem:(k,v)=>saves[k]=v},nev:{},destroyedBy:{},floodCN:{}};
 runInNewContext([
  section('const MISSIONS_NEV=', 'function startNevLaunch'),
@@ -63,6 +63,6 @@ ctx.destroyedBy['Snop ryżu']=4;
 assert.equal(ctx.missionProg(field),field.need);
 const timer=section('timeLeft=mapId===\'rzym\'',';xpBoost=');
 for(const [mapId,base] of Object.entries({chiny:180,nowyjork:120,nevada:170,egipt:100,francja:100,japonia:100})){
- for(const time of [0,6])assert.equal(runInNewContext(timer,{mapId,roundUpgrades:{time},GAME_T:100,inAurora:()=>false}),base+time);
+ for(const time of [0,6])assert.equal(runInNewContext(timer,{mapId,in2050:()=>false,roundUpgrades:{time},GAME_T:100,inAurora:()=>false}),base+time);
 }
 console.log('OK: world missions, stars, saves, field targets and timers');

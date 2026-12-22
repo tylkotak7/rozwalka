@@ -8,7 +8,7 @@ const c={combo:0};
 runInNewContext(part('const COMBO_TIERS=','let xpMul='),c);
 for(const [n,m] of [[0,1],[5,1],[6,1.5],[10,1.5],[11,2],[20,2],[21,3],[35,3],[36,4],[50,4],[51,5],[400,5]])
  assert.equal(c.comboMult(n),m,'combo '+n);
-const g={mapId:'zakopane',mode:'dzik',mDone:0,score:0,isDemo:()=>false,demoPct:()=>0,linerJobs:[],nev:{},pomp:{},destroyedBy:{},
+const g={mapId:'zakopane',in2050:()=>false,Y50_STAR3:[1500000,1100000],mode:'dzik',mDone:0,score:0,isDemo:()=>false,demoPct:()=>0,linerJobs:[],nev:{},pomp:{},destroyedBy:{},
  MISSIONS:Array.from({length:11},(_,i)=>({name:i===10?'Chata':'x',need:1}))};
 runInNewContext(part('const STAR3=',"\$('mapLiner').onclick")+';this.f={roundStars,missionStars,starGoal,STAR3}',g);
 const {roundStars,starGoal,STAR3}=g.f;

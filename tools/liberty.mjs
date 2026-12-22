@@ -22,7 +22,7 @@ const code=[
  'this.MISSIONS=isDemo()?[]:MISSIONS_NY;this.bounds=worldHalf();nyLiberty(36,38);'
 ].join('\n');
 for(const mode of ['dzik','tornado'])for(const mapId of ['nowyjork','nydemo']){
- const c={THREE,mode,mapId,S:.5,MAXV:150000,objs:[],vx:[],vy:[],vz:[],ciy:[],vcol:[],vmat:[],vobj:[],alive:[],NV:0,
+ const c={in2050:()=>false,Y50_STAR3:[1,1],THREE,mode,mapId,S:.5,MAXV:150000,objs:[],vx:[],vy:[],vz:[],ciy:[],vcol:[],vmat:[],vobj:[],alive:[],NV:0,
   nightLight:noop,NET:{on:false},score:1e12,roundFree:false,mi:13,mDone:13,state:'play',P:{x:36,z:44},
   chunks:[],style3:()=>true,carryPanes:noop,creak:noop,popup:noop,toast:noop,collapseEffects:noop,
   reducedMotion:{matches:false},$:()=>({classList:{remove:noop}}),startCrack:o=>o.cracking=true};
