@@ -560,6 +560,11 @@ Nowa mapa kampanii `dino` (po Pompejach, region „Podróż w czasie”). Kod: s
 - Kamera: przycisk przełącza widoki. Dwa palce położone razem przybliżają (`freeZoom`) i obracają; drugi palec w biegu tylko obraca. Klawisze Q/E bez zmian.
 - Widok `5x` ma numer 5 (`FAR`), Auto zostaje pod 4, żeby zapisane ustawienia graczy się nie przesunęły. Kolejność wybiera `nextZoom`.
 
+## Claude: parking, stacja i estakada w stylu Aurory
+- Modele na klockach Codexa: `parkingModel`, `fuelRoofModel`, `fuelSignModel`, `fuelProp`, `viaductModel` (podpięte w `auroraLandmark`). Klocki, kolizje, punkty i wybuchy bez zmian.
+- `layeredModel` dzieli części na kondygnacje po 3 j. `row` oznacza wiersz klocka, z którym detal pęka.
+- Atlas masek Aurory używa też prawej połowy (do 162 kondygnacji), bo wieże zajmują 80 z 81 pól po lewej.
+
 ## Wersja angielska (PL/EN)
 - Język wybiera się automatycznie: telefon po polsku → PL, każdy inny → EN. Ręcznie: Opcje → „Język / Language” (Auto / Polski / English), albo `?lang=en` / `?lang=pl` w linku.
 - Gra dalej jest pisana po polsku. `i18n.js` w trybie EN tłumaczy tekst w chwili wyświetlania (DOM, atrybuty, napisy na canvasie, kwoty „zł” → „$”). Logika (nazwy obiektów, misje) się nie zmienia.
