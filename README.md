@@ -579,6 +579,21 @@ Nowa mapa kampanii `dino` (po Pompejach, region „Podróż w czasie”). Kod: s
 - `mutLook` rysuje detale po animacji postaci w dwóch pulach `InstancedMesh`. Poświata korzysta z tekstury mgły. Przy niskiej jakości jest mniej cząstek, a ograniczenie ruchu wyłącza przemianę i ruch dodatkowych detali.
 - `clearMutLook()` usuwa efekty i przywraca skórkę Tornada przy końcu rundy, powrocie do menu i resecie. Futro Dzika pozostaje pod detalami. Mutacje nie zapisują zmian w portfelu.
 
+## Claude: Pożeracz (prototyp trzeciej postaci)
+- Uruchamia się tylko z adresu `?pozeracz`: gra startuje od razu w Aurorze, a Dzika zastępuje Pożeracz (`eater`, w kodzie nadal `mode==='dzik'`). Runda nie zapisuje monet, rekordów, kariery ani rankingu. Kontener z mutacjami jest wyłączony.
+- Przytrzymanie przycisku lub spacji: nurkowanie (`eatDive`), najwyżej 3 s. Krąg paszczy rośnie: zielony połknie, czerwony nadgryzie, biały nic nie trafi. Puszczenie: kęs (`eatBite`). Zasięgi na poziomach: `EAT.r`.
+- Połknięty obiekt to bryła w trybie `gulp` (`gulpChunk`): zjeżdża w paszczę, a klocki liczą się pod jej krawędzią. Za duży budynek traci najbliższe podpory (`o.bitten` podnosi próg przewrócenia) i pęka.
+- Ostatnie 10 s: „Ostatni kęs” o promieniu `EAT.lastR`, bez limitu poziomu. Nieużyty odpala się sam.
+- Bot, 6 rund: 1038–1361 tys. zł, 68–87% miasta (Dzik bez mocy 984–1286 tys., 65–76%). Teksty tylko po polsku.
+
+## Codex: wygląd Pożeracza
+
+- Tylko prototyp w Aurorze pod `?pozeracz` wywołuje `eaterKit.prepare()`. Sześć modeli, paszcza, krąg, wypiętrzenia i pokrywa studzienki korzystają z buforów przygotowanych przed grą. Krótki render poza ekranem rozgrzewa je przed pierwszym kęsem.
+- Poziom 1 ma duże oczy i dwa ząbki. Na 2 rosną kły i pazury, a na 3 łapy i paszcza. Od poziomu 4 widać pancerz i świecące oczy. Na 5 pojawiają się kolce i drugi rząd zębów, na 6 rozżarzone gardło. Oczy i znaki na grzbiecie widać też z góry.
+- `build(l)` łączy nieruchome detale w obrębie siedmiu ruchomych części. `step(dt)` animuje oddech, chód, mruganie, nurkowanie, wyskok, przełknięcie i beknięcie. Przemiana trwa 0,4 s czasu animacji. Kolory wierzchołków imitują żar bez dodatkowych świateł.
+- Paszcza ma warstwy gardła, dziąsła i schodkowe zęby. Przy Ostatnim kęsie grafika uwzględnia zarówno przygotowanie (`eat.last === 2`), jak i samo ugryzienie (`eat.last === 3`). Krąg nadal pokazuje wynik skanowania.
+- Niska jakość ogranicza liczbę odłamków i szczelin. Ograniczony ruch wyłącza m.in. wyskok, obrót pokrywy i rozbłysk awansu. Po wyjściu do menu i przy ponownym starcie `clear()` ukrywa modele oraz efekty.
+
 ## Wersja angielska (PL/EN)
 - Język wybiera się automatycznie: telefon po polsku → PL, każdy inny → EN. Ręcznie: Opcje → „Język / Language” (Auto / Polski / English), albo `?lang=en` / `?lang=pl` w linku.
 - Gra dalej jest pisana po polsku. `i18n.js` w trybie EN tłumaczy tekst w chwili wyświetlania (DOM, atrybuty, napisy na canvasie, kwoty „zł” → „$”). Logika (nazwy obiektów, misje) się nie zmienia.

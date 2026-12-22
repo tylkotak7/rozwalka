@@ -12,7 +12,7 @@ const launch=part('const auroraKey=', 'let last=performance.now()')+
  part('if(firstVisit){','requestAnimationFrame(frame);');
 const calls=[];
 function boot(extra={}){
- const c={URLSearchParams,selChar:'dzik',localStorage:storage,location:{hash:''},inviteCode:'',portalNick:false,storySeen:()=>false,loadStars:()=>({}),
+ const c={URLSearchParams,eaterLink:false,eater:false,selChar:'dzik',localStorage:storage,location:{hash:''},inviteCode:'',portalNick:false,storySeen:()=>false,loadStars:()=>({}),
  NET:{on:false},state:'play',window:{GAME_LANG:'pl'},P:{x:0,z:10,level:1},$:()=>({}),
  chooseCampaignCharacter:char=>calls.push(char),finishFlyover:()=>calls.push('skip'),
  showMenu:(view='mainMenu')=>calls.push(view),...extra};

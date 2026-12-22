@@ -12,7 +12,7 @@ function part(a,b){
 const noop=()=>{},P={level:1,scale:1.6,x:0,z:0,dir:0,dash:1};
 const car={g:new THREE.Group(),on:true,x:4,z:0,dir:0,spd:0,red:{},blue:{}};
 const c={THREE,P,chasers:[car,{dead:30},{dead:30}],state:'play',mapId:'miasto',mode:'tornado',
- chaseOn:false,chaseFled:false,chaseBreak:0,scatterT:0,hitCd:0,slowT:0,invulnT:0,hitsTaken:0,
+ eater:false,eatDown:()=>false,chaseOn:false,chaseFled:false,chaseBreak:0,scatterT:0,hitCd:0,slowT:0,invulnT:0,hitsTaken:0,
  NET:{on:false},reducedMotion:{matches:false},flyingDragon:()=>false,clock:0,startChase(){c.chaseOn=true},
  updScatter:noop,wading:()=>false,isDemo:()=>false,CHASE_LOOK:{miasto:{body:1,stripe:2,name:'Patrol'}},
  spawnRaw:noop,tossed:[],DN:8,dHead:1,GLASS:1,METAL:2,query:noop,strikeGround:noop,score:0,combo:0,
