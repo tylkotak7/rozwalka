@@ -14641,7 +14641,7 @@ function liftParked9(o){
   alive[j]=0;stat.setMatrixAt(j,ZERO);scoreVoxel(j);
  }
  statDirty=fieldDirty=true;
- (mode==='dzik'?tossCar:liftCar9)({mesh,parked9:true});
+ (eater?eatFling:mode==='dzik'?tossCar:liftCar9)({mesh,parked9:true});
 }
 function flyCars9(dt){
  for(let n=skyCars.length-1;n>=0;n--){
@@ -16139,13 +16139,14 @@ function chaseVisual(){if(scatterT>0)boar.visible=false;else if(invulnT>0&&Math.
 // ===== Pożeracz (prototyp): nurkuje pod asfalt, a po puszczeniu przycisku gryzie od spodu =====
 // Działa tylko z adresu ?pozeracz, w Aurorze i poza grą online. Zajmuje miejsce Dzika (mode==='dzik') i niczego nie zapisuje.
 const eaterLink=new URLSearchParams(location.search).has('pozeracz');
-const EAT={air:3.5,grow:1.15,cool:.3,pace:2.05,cover:.5,lastAt:10,lastR:13.5,lastMul:2,th:[0,300,1500,4500,9000,16000],
+const EAT={air:3.5,grow:1.15,cool:.3,pace:1.9,rush:.55,cover:.5,lastAt:10,lastR:13.5,lastMul:2,th:[0,350,2200,7500,16000,29000],
  r:[0,2,2.8,3.8,5,6.4,8]};
-const eat={ph:'up',hold:false,pid:null,t:0,air:0,size:.45,r:1,x:0,z:0,bulge:0,burp:0,big:0,meals:0,last:0,far:0,food:null,scan:0,rx:0,rz:0,walk:0,lid:0,falls:[],hinted:0,wait:0,chew:1,span:0,bites:1,grip:0,gulped:0,belch:0,px:0,pz:0,plow:0,want:false,over:0,miss:0};
+const eat={ph:'up',hold:false,pid:null,t:0,air:0,size:.45,r:1,x:0,z:0,bulge:0,burp:0,big:0,meals:0,last:0,far:0,food:null,scan:0,rx:0,rz:0,walk:0,lid:0,falls:[],hinted:0,wait:0,chew:1,span:0,bites:1,grip:0,gulped:0,belch:0,px:0,pz:0,plow:0,want:false,over:0,miss:0,y:0,air0:0,top:0,flip:0,land:9,chain:0,front:0};
 const eatDown=()=>eater&&eat.ph!=='up';
 // Zegar może dojść do zera w trakcie kęsa: runda czeka, aż połknie i wynurzy się (najwyżej 4,5 s).
 const eatBusy=()=>eater&&eat.over<4.5&&(eat.ph!=='up'||eat.t<.6||chunks.some(c=>c.mode==='gulp'));
-const eatPace=()=>eat.ph==='down'?EAT.pace:eat.ph==='up'?1.12:0;
+// Pod ziemią rozpędza się jak rekin, w skoku dalej słucha gałki.
+const eatPace=()=>eat.ph==='down'?EAT.pace+EAT.rush*Math.min(1,eat.t/1.2):eat.ph==='leap'?1.55:eat.ph==='up'?1.12:0;
 const eatLevel=()=>eat.last===2?9:destructionLevel();
 const eaterKit=(()=>{
  let ready=false,root,rigs=[],maw,hole,throat,teeth,ringMesh,airMesh,fill,ridge;
@@ -16380,7 +16381,7 @@ const eaterKit=(()=>{
   teeth.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   maw.add(hole,throat,teeth);
   const hud={transparent:true,depthTest:false,depthWrite:false,fog:false};
-  ringMesh=flat(new THREE.RingGeometry(.93,1,64),0xffffff,.2,{...hud,opacity:.95});fill=flat(new THREE.CircleGeometry(.93,48),0xffffff,.19,{...hud,opacity:.16});
+  ringMesh=flat(new THREE.RingGeometry(.93,1,64),0xffffff,.2,{...hud,opacity:.95});fill=flat(new THREE.CircleGeometry(.93,48),0xffffff,.19,{...hud,opacity:.09});
   airMesh=flat(new THREE.RingGeometry(1.05,1.1,64),0x9fe9ff,.2,{...hud,opacity:.9});
   for(const m of [ringMesh,fill,airMesh]){m.renderOrder=980;m.visible=false;scene.add(m);}
   const slab=part();
@@ -16479,14 +16480,14 @@ const eaterKit=(()=>{
   if(level&&l>level&&!still)morph=.4;
   level=l;morph=Math.max(0,morph-dt);
   if(previous!=='bite'&&eat.ph==='bite'&&eat.torn)markWall(eat.torn);
-  if(previous==='bite'&&eat.ph==='up')popAge=0;
+  if(previous==='bite'&&eat.ph==='leap')popAge=0;
   else if(down)popAge=1;
   else popAge+=dt;
   if(down&&previous!=='down'){
    diveY=R.g.position.y;diveScale=R.g.scale.x;diveTilt=R.body.rotation.x;
   }
   previous=eat.ph;capAge+=dt;
-  for(let i=1;i<=6;i++)rigs[i].g.visible=on&&(eat.ph==='up'||dive)&&scatterT<=0&&i===l&&!(invulnT>0&&Math.sin(clock*30)<0);
+  for(let i=1;i<=6;i++)rigs[i].g.visible=on&&(eat.ph==='up'||eat.ph==='leap'||down)&&scatterT<=0&&i===l&&!(invulnT>0&&Math.sin(clock*30)<0);
   fx.count=0;cap.visible=on&&capAge<1&&!still;
   if(cap.visible){
    cap.position.set(cx-1.6*capAge*sin(heading),.2+13*capAge*(1-capAge),cz-1.6*capAge*cos(heading));
@@ -16496,12 +16497,12 @@ const eaterKit=(()=>{
   eat.walk+=dt*(5+P.spd*1.5);
   const smooth=THREE.MathUtils.smoothstep;
   const burst=still?0:sin(PI*morph/.4),rise=still?1:smooth(popAge,.005,.207);
-  const pop=still?0:sin(PI*smooth(popAge,.16,.49));
+  const air=eat.ph==='leap',flight=air?Math.min(1,eat.t/eat.air0):0,pop=0;
   if(!still&&popAge<.26){
    const f=smooth(popAge,0,.26),n=low?6:11;
    for(let i=0;i<n;i++){
     const a=2*PI*i/n,r=s*(.25+.81*f),w=s*(1-f);
-    const x=P.x+r*sin(a),z=P.z+r*cos(a);
+    const x=eat.x+r*sin(a),z=eat.z+r*cos(a);
     bit(0x291e32,x,-depthAt(x,z)+.04,z,.06*w,.06*w,1.3*s,0,a);
     bit(i%2?0x68626a:0x504957,x,-depthAt(x,z)+.46*s*sin(PI*f),z,.63*w,.23*w,.68*w,-f,a);
    }
@@ -16515,18 +16516,20 @@ const eaterKit=(()=>{
    const breath=still?0:sin(clock*3)*.035*(1-mv);
    const chew=still||!meal?0:sin(PI*smooth(popAge,.41,.59));
    const gulp=still||!meal?0:sin(PI*smooth(popAge,.465,.735));
-   const squash=still?0:sin(PI*smooth(popAge,.44,.59));
-   const tuck=smooth(u,0,.34),fold=smooth(u,0,.87),baseScale=s*(l>=4?1.13:1.06);
+   const squash=still||eat.ph!=='up'?0:1.7*sin(PI*smooth(eat.land,0,.24));
+   const tuck=dive?.6*sin(PI*u):0,fold=dive?smooth(u,0,.87):1,baseScale=s*(l>=4?1.13:1.06);
    const ground=-footDepth*.8;
    const height=ground+s*(pop*1.05+Math.abs(walk)*.075)-(1-rise)*(1.04*s+Math.max(0,depthAt(P.x,P.z)+ground));
-   R.g.position.set(P.x,dive?diveY+(ground-diveY)*fold-1.6*s*fold:height,P.z);
-   R.g.rotation.y=P.dir;
-   R.g.scale.setScalar(dive?diveScale*(1-.94*fold):baseScale*(1+burst*.14)*(.28+.72*rise));
+   // Pod ziemią grzbiet i oczy wystają nad asfalt jak płetwa rekina. W locie obrót idzie wokół środka ciała.
+   const swim=-.62*s+(still?0:.09*s*sin(clock*13)),turn=air&&!still?-.95*Math.cos(PI*flight)*(1-eat.flip)+eat.flip*(-.8*(1-smooth(flight,0,.25))+2*PI*smooth(flight,.16,.86)):0,mid=.75*s;
+   R.g.position.set(P.x-sin(P.dir)*mid*sin(turn),down?diveY+(swim-diveY)*fold:height+eat.y+mid*(1-cos(turn)),P.z-cos(P.dir)*mid*sin(turn));
+   R.g.rotation.set(turn,P.dir,down&&!still?.12*sin(clock*9):0,'YXZ');
+   R.g.scale.setScalar(down?diveScale+(baseScale-diveScale)*fold:baseScale*(1+burst*.14)*(.28+.72*rise));
    const belly=still?b:Math.max(b*smooth(popAge,.43,.57),gulp);
    R.body.scale.set((1+.48*belly+.11*squash-breath*.4)*(1-.4*tuck),1+.12*belly+.11*chew-.22*squash+breath+.09*pop,
     (l===4?1.38:1)*(1+.2*belly)*(1-.38*tuck));
-   R.body.rotation.x=dive?diveTilt+.85*tuck:-.105+.06*walk-.42*belch-.17*pop-.19*chew+.13*gulp;
-   R.jaw.rotation.x=.28+breath+.58*belch+.09*mv+.42*chew-.19*gulp;
+   R.body.rotation.x=down?diveTilt*(1-fold)+.95*tuck+.16*fold:-.105+.06*walk-.42*belch-.17*pop-.19*chew+.13*gulp;
+   R.jaw.rotation.x=.28+breath+.58*belch+.09*mv+.42*chew-.19*gulp+(air?.55*(1-smooth(flight,.15,.4)):0);
    if(l===6&&!down&&rise>.8&&!still)for(let i=0;i<(low?5:15);i++){
     const f=(clock*1.4+i*.618)%1,a=P.dir+i*2.4,r=s*(.48+.38*f),w=s*.086*(1-f);
     bit(i%2?0xff7c1c:0xffe47d,P.x+r*sin(a),height+s*(1.59+f*1.15),P.z+r*cos(a),w,w*1.9,w,a,a);
@@ -16534,26 +16537,29 @@ const eaterKit=(()=>{
    const blink=still?0:Math.max(0,1-Math.abs(clock%3.16-2.95)/.095);
    R.gaze.scale.y=1-.93*Math.max(blink,.81*gulp);R.gaze.position.y=R.ey-.09*blink-.08*gulp;
    for(const q of R.paws){
-    const kick=q.s*(q.f?1:-1)*walk,dig=q.f&&dive?sin(u*13+q.s*1.5):0;
+    const kick=q.s*(q.f?1:-1)*walk,dig=q.f&&down&&!still?sin(eat.t*24+q.s*1.5):0;
     q.p.rotation.x=.55*kick+dig*.91-.5*pop+.49*squash;
     q.p.position.y=q.y+.115*Math.max(0,kick)+.15*Math.abs(dig)-q.y*.26*squash;
     q.p.position.z=q.z+(l===1&&!q.f?.046:.13)*kick+.22*dig;
    }
   }
-  if(!still&&scatterT<=0&&!down&&((popAge>=.14&&popAge<.56)||morph>0)){
+  if(!still&&scatterT<=0&&!down&&((!air&&popAge>=.14&&popAge<.56)||morph>0)){
    const grow=morph>0,f=grow?1-morph/.4:(popAge-.14)/.42;
    for(let i=0;i<(low?9:22);i++){
     const a=2.4*i+f,r=s*(.87+f*(grow?.6:1.55)),w=s*(1-f)*.16;
     bit(grow?(i%2?0xdf77ff:0xffe399):(i%2?0x4b4656:0x95816e),P.x+r*sin(a),s*(grow?2.45*f:(4+i%4)*f*(1-f)),P.z+r*cos(a),w,w*(grow?2.2:1),w,i,a);
    }
   }
-  ringMesh.visible=fill.visible=down;airMesh.visible=down&&!big;
+  ringMesh.visible=down||air;fill.visible=down;airMesh.visible=down&&!big;
   if(down){
    const f=eat.food,color=big?0xe07bff:!f?0xffffff:f.ok?0x5dff7a:f.near?0xffb02e:0xff4a3d;
    // Czerwony mruga, żeby odróżnić go od zielonego także bez rozpoznawania barw.
    ringMesh.material.opacity=!big&&f&&!f.ok&&!f.near&&!still&&sin(clock*22)<0?.35:.95;
    for(const m of [ringMesh,fill]){m.position.x=P.x;m.position.z=P.z;m.scale.setScalar(eat.r);m.material.color.setHex(color);}
    airMesh.position.x=P.x;airMesh.position.z=P.z;airMesh.scale.setScalar(eat.r);airMesh.geometry.setDrawRange(0,6*Math.ceil(64*Math.max(0,eat.air/EAT.air)));airMesh.material.color.setHex(eat.air<1?0xff5a48:0x9fe9ff);
+  }
+  if(air){ // cień lądowania: tu uderzy
+   ringMesh.position.x=P.x;ringMesh.position.z=P.z;ringMesh.scale.setScalar(eatSlam()*(1.5-.5*flight));ringMesh.material.color.setHex(0xe9c8ff);ringMesh.material.opacity=.25+.65*flight;
   }
   maw.visible=eat.ph==='bite';
   if(maw.visible){
@@ -16617,7 +16623,7 @@ const eaterKit=(()=>{
 })();
 function resetEater(){
  for(const f of eat.falls){f.c.flying9=false;f.c.dead=1;f.c.mesh.visible=false;}
- Object.assign(eat,{ph:'up',hold:false,pid:null,t:9,air:0,size:.45,r:1,bulge:0,burp:0,big:0,meals:0,last:0,far:0,food:null,scan:0,walk:0,lid:0,hinted:0,wait:0,chew:1,span:0,bites:1,grip:0,gulped:0,belch:0,plow:0,want:false,over:0,miss:0});eat.falls.length=0;eatMul=1;
+ Object.assign(eat,{ph:'up',hold:false,pid:null,t:9,air:0,size:.45,r:1,bulge:0,burp:0,big:0,meals:0,last:0,far:0,food:null,scan:0,walk:0,lid:0,hinted:0,wait:0,chew:1,span:0,bites:1,grip:0,gulped:0,belch:0,plow:0,want:false,over:0,miss:0,y:0,air0:0,top:0,flip:0,land:9,chain:0,front:0});eat.falls.length=0;eatMul=1;P.y=0;
  eaterKit.clear();
  if(eater)eaterKit.prepare();
  $('act').classList.toggle('eater',eater);
@@ -16635,9 +16641,10 @@ function eatScan(x,z,r){
 function eatDive(pid=null){
  if(state!=='play'||flyover||!roundFree&&timeLeft<=0)return;
  // Wciśnięcie w trakcie kęsa lub przerwy czeka: nurkuje, gdy tylko może, o ile palec dalej trzyma.
- if(eat.ph==='bite'||P.cd>0||scatterT>0){eat.want=eat.hold=true;eat.pid=pid;return;}
+ if(eat.ph==='bite'||eat.ph==='leap'||P.cd>0||scatterT>0){eat.want=eat.hold=true;eat.pid=pid;return;}
  if(eat.ph==='down'){if(eat.auto){eat.auto=false;eat.hold=true;eat.pid=pid;}return;}
- eat.want=false;eat.hold=true;eat.auto=false;eat.pid=pid;eat.ph='down';eat.t=0;eat.air=EAT.air;eat.size=.45;eat.rx=eat.px=P.x;eat.rz=eat.pz=P.z;eat.scan=eat.plow=0;eat.food=null;eat.bulge=eat.burp=0;
+ eat.want=false;eat.hold=true;eat.auto=false;eat.pid=pid;eat.ph='down';eat.t=0;eat.air=EAT.air;eat.size=.45;eat.rx=eat.px=P.x;eat.rz=eat.pz=P.z;eat.scan=eat.plow=0;eat.food=null;eat.bulge=eat.burp=0;eat.chain=eat.land<.45?eat.chain+1:0;
+ if(eat.chain>1)popup('SKOK ×'+eat.chain,P.x,1.5+P.scale*2,P.z,'gold');
  if(eat.last===1){eat.last=2;eat.air=3.8;toast('OSTATNI KĘS! Wybierz miejsce i puść');noise(.5,90,1.2,'lowpass');eatCracks(P.x,P.z,9);}
  for(let n=0;n<9;n++){const a=n*.7;eaterKit.lift(P.x+Math.sin(a)*.8*P.scale,P.z+Math.cos(a)*.8*P.scale,.5*P.scale,.55*P.scale);}
  dustBurst(P.x,.2,P.z,BRICK,14,1+P.scale*.4,true);noise(.4,160,.45,'lowpass');haptic(40);shake=Math.max(shake,.3);
@@ -16718,17 +16725,34 @@ function gulpChunk(c,dt,n){
  else if(c.band<1&&Math.random()<dt*16){const q=Math.random()*6.283;dustBurst(c.gx+Math.sin(q)*eat.r*.8,.3,c.gz+Math.cos(q)*eat.r*.8,BRICK,4,1.7,true);}
 }
 const eatTurn=new THREE.Euler();
-// Rycie: pod ziemią zostaje rów, a ściany nad garbem tracą dolne klocki. Drzewa i auta zostają do połknięcia.
+// Rycie: za stworkiem zostaje głęboki rów, ściany tracą dolne klocki, a drzewa i auta wylatują w powietrze.
 function eatPlow(){
- const w=.55+.5*P.scale,h=.9+.55*P.scale,fx=Math.sin(P.dir),fz=Math.cos(P.dir);let left=34,hit=-1;
+ const w=.75+.62*P.scale,h=1.1+.75*P.scale,fx=Math.sin(P.dir),fz=Math.cos(P.dir),cars=new Set();let left=56,hit=-1;
  query(P.x,P.z,w,i=>{
   if(left<=0||vy[i]>h||Math.hypot(vx[i]-P.x,vz[i]-P.z)>w)return;const o=objs[vobj[i]];
-  if(o.parked||o.name==='Drzewo'||o.total>60&&o.total<=200)return;
-  const gap=o.minLevel-destructionLevel(),ax=fx*2+(Math.random()-.5)*4,ay=4+Math.random()*5,az=fz*2+(Math.random()-.5)*4;
+  if(o.parked){if(!o.broken&&P.level>=2)cars.add(o);return;}
+  if(o.total>60&&o.total<=200&&!eatSoft(o))return;
+  const gap=o.minLevel-destructionLevel(),side=(vx[i]-P.x)*fz-(vz[i]-P.z)*fx,out=Math.sign(side||1)*(2+Math.random()*3);
+  const ax=fx*3+fz*out,ay=5+Math.random()*6,az=fz*3-fx*out;
   left--;hit=i;if(gap>0)damageVoxel(i,1/gap,ax,ay,az);else breakV(i,ax,ay,az,true);
  });
- if(hit>=0){dustBurst(vx[hit],.4,vz[hit],vmat[hit],6,1,true);shake=Math.max(shake,.35);haptic(25);}
- if(Math.hypot(P.x-eat.px,P.z-eat.pz)>1.5){strikeGround(eat.px,eat.pz,26+P.scale*16,10,Math.PI/2-P.dir,1.3);eat.px=P.x;eat.pz=P.z;}
+ for(const o of cars)if(eatRoom())liftParked9(o);
+ if(P.level>=2)for(const c of traffic)if(!(c.dead>0)&&!c.flying9&&eatRoom()&&Math.hypot(c.mesh.position.x-P.x,c.mesh.position.z-P.z)<w+.5)eatFling(c);
+ if(hit>=0){dustBurst(vx[hit],.4,vz[hit],vmat[hit],7,1.2,true);shake=Math.max(shake,.4);haptic(25);}
+ if(Math.hypot(P.x-eat.px,P.z-eat.pz)>1+.28*P.scale){
+  // Rozmiar uderzenia dobrany tak, by rów miał szerokość stworka.
+  const size=Math.pow(((.85+.6*P.scale)/1.38-.63)/.087,2);
+  strikeGround(eat.px,eat.pz,Math.max(24,size),16,Math.PI/2-P.dir,1.25);
+  for(const q of [-1,1]){const n=Math.random()<.5,v=q*(4+Math.random()*4);spawnRaw(eat.px+fz*q*w*.8,.3,eat.pz-fx*q*w*.8,n?0x8d5a34:0x4c515b,BRICK,fz*v-fx*2,5+Math.random()*4,-fx*v-fz*2);}
+  eat.px=P.x;eat.pz=P.z;
+ }
+}
+// Auto wyrzucone w powietrze leci od stworka i wybucha tam, gdzie spadnie.
+const eatRoom=()=>!reducedMotion.matches&&skyCars.length<6;
+function eatFling(c,push=1){
+ const p=c.mesh.position,dx=p.x-P.x,dz=p.z-P.z,l=Math.hypot(dx,dz)||1,go=(5+Math.random()*5)*push;
+ c.flying9=true;skyCars.push({c,age:0,yaw:c.mesh.rotation.y,next:9,launched:true,x:dx/l*go+Math.sin(P.dir)*5,z:dz/l*go+Math.cos(P.dir)*5,y:11+Math.random()*4});
+ materialSound(METAL);haptic(30);
 }
 // Auto nad garbem podskakuje.
 function eatHop(c,x,z,dt){
@@ -16767,14 +16791,60 @@ function eatOut(){
  }
  const B=worldHalf()-1.5;P.x=P.px=Math.max(-B,Math.min(B,P.x));P.z=P.pz=Math.max(-B,Math.min(B,P.z));
 }
+// Wyskok: po kęsie stworek wystrzeliwuje z dziury, leci łukiem i ląduje z falą uderzeniową.
+function eatLeap(){
+ const r=eat.r,huge=eat.last===4,still=reducedMotion.matches;
+ eat.ph='leap';eat.t=0;eat.y=0;eat.air0=(.8+.08*P.scale)*(huge?1.35:1);
+ eat.top=(4.2+2.5*P.scale)*(1+.08*Math.min(5,eat.chain))*(huge?1.6:1)*(still?.25:1);eat.flip=!still&&eat.big>0?1:0;
+ P.spd=Math.max(P.spd,(5.5+destructionLevel()*.7)*1.2*Math.min(1,Math.hypot(input.x,input.z)));
+ for(let n=0;n<Math.min(34,12+r*3);n++){const a=n*2.4,v=2+Math.random()*4;spawnRaw(eat.x+Math.sin(a)*r*.5,.4,eat.z+Math.cos(a)*r*.5,n%3?0x8d5a34:0x4c515b,BRICK,Math.sin(a)*v,9+Math.random()*6,Math.cos(a)*v);}
+ eatThrow(eat.x,eat.z,r*1.5+1.5);eatCracks(eat.x,eat.z,r*1.5+1.5);
+ noise(.35,420,.5,'bandpass');
+}
+function eatThrow(x,z,r){
+ for(const c of traffic)if(!(c.dead>0)&&!c.flying9&&eatRoom()&&Math.hypot(c.mesh.position.x-x,c.mesh.position.z-z)<r)eatFling(c,1.4);
+ for(const p of ppl)if(!(p.gone>0)&&!(p.air>0)&&Math.hypot(p.x-x,p.z-z)<r){const a=Math.atan2(p.x-x,p.z-z);p.air=2;p.vy=8;p.vx=Math.sin(a)*7;p.vz=Math.cos(a)*7;p.y=.05;p.tilt=0;}
+}
+const eatSlam=()=>1+.95*P.scale;
+// Kruszy klocki w kuli wokół punktu. Za silne budynki tylko pękają.
+function eatSmash(x,y,z,r,left){
+ const hits=[];query(x,z,r,i=>{if(hits.length<left&&Math.hypot(vx[i]-x,(vy[i]-y)*.8,vz[i]-z)<r)hits.push(i);});
+ for(const i of hits){
+  if(!alive[i])continue;const o=objs[vobj[i]],dx=vx[i]-x,dz=vz[i]-z,l=Math.hypot(dx,dz)||1,gap=o.minLevel-destructionLevel();
+  if(o.parked&&eatRoom()&&!o.broken){if(P.level>=o.minLevel)liftParked9(o);continue;}
+  if(gap>0)damageVoxel(i,1.3/gap,dx/l*5,4,dz/l*5);else breakV(i,dx/l*6,3+Math.random()*6,dz/l*6,true);
+ }
+ return hits.length;
+}
+// Budynek, którego stworek jeszcze nie zburzy, zatrzymuje go w locie jak ściana.
+function eatWallAir(){
+ const pad=.35*P.scale;
+ return objs.some(o=>o.total>90&&!o.done&&o.minLevel>destructionLevel()&&P.x>o.x0-pad&&P.x<o.x1+pad&&P.z>o.z0-pad&&P.z<o.z1+pad&&o.broken<o.total*.6);
+}
+function eatFly(dt){
+ const u=Math.min(1,eat.t/eat.air0);
+ if(eatWallAir()){P.x=P.px;P.z=P.pz;P.spd*=.5;}
+ eat.y=eat.top*4*u*(1-u);P.y=eat.y*.4; // kamera wznosi się tylko trochę, żeby skok było widać
+ if(u>.55&&(eat.plow-=dt)<=0){eat.plow=.06;eatSmash(P.x,eat.y+.6*P.scale,P.z,.55+.55*P.scale,40);}
+ if(u<1)return;
+ const r=eatSlam()*(eat.last===4?1.5:1);
+ eat.ph='up';eat.t=0;eat.y=P.y=0;eat.land=0;P.cd=.06;P.spd*=.5;
+ const n=eatSmash(P.x,.6,P.z,r,150);
+ strikeGround(P.x,P.z,Math.min(1500,40+r*r*20),19);eatThrow(P.x,P.z,r+1.5);
+ for(const c of chasers)if(c.on&&!c.flying9&&Math.hypot(c.x-P.x,c.z-P.z)<r)smashChaser(c);
+ for(let k=0;k<2;k++)for(let a=0;a<6.28;a+=1.5/(r*(1+k*.45))){const q=r*(.75+k*.45);eaterKit.lift(P.x+Math.sin(a)*q,P.z+Math.cos(a)*q,.5+.2*P.scale,(.75-.3*k)*(.4+.3*P.scale));}
+ dustBurst(P.x,.3,P.z,BRICK,Math.min(50,14+r*7),r,true);
+ thump();noise(.5,140,.5,'lowpass');shake=Math.max(shake,Math.min(1.4,.45+.22*P.scale));haptic(Math.min(160,50+P.scale*30));
+ if(n>20)hitStop=Math.max(hitStop,.045);
+}
 function updEater(dt){
  if(!eater){return;}
- eat.t+=dt;eat.bulge=Math.max(0,eat.bulge-dt*.95);eat.burp=Math.max(0,eat.burp-dt);
+ eat.t+=dt;eat.land+=dt;eat.bulge=Math.max(0,eat.bulge-dt*.95);eat.burp=Math.max(0,eat.burp-dt);
  for(let n=eat.falls.length-1;n>=0;n--){const f=eat.falls[n],m=f.c.mesh;f.t+=dt/.4;m.position.y=-2.6*f.t*f.t;m.rotation.x=f.t*.9;m.position.x+=(eat.x-m.position.x)*dt*4;m.position.z+=(eat.z-m.position.z)*dt*4;if(f.t>=1){m.visible=false;m.rotation.x=0;f.c.flying9=false;f.c.dead=8;eat.falls.splice(n,1);}}
  if(state==='play'){
   if(!roundFree&&!eat.last&&timeLeft<=EAT.lastAt&&eat.ph==='up'){eat.last=1;toast('OSTATNI KĘS ×2! Przytrzymaj NURKUJ');ring(220,.12,.7);ring(330,.12,.7);P.cd=0;}
   if(eat.last===1&&timeLeft<3.4&&eat.ph==='up'&&scatterT<=0){P.cd=0;eatDive();eat.auto=true;eat.hold=false;eat.air=1.2;}
-  if(!roundFree&&timeLeft<=0){eat.over+=dt;eat.want=false;if(eat.ph==='down')eatBite();}
+  if(!roundFree&&timeLeft<=0){eat.over+=dt;eat.want=false;if(eat.ph==='down')eatBite();else if(eat.ph==='leap')input.x=input.z=0;}
   if(eat.last===1)hitCd=Math.max(hitCd,.35); // policja nie zabierze Ostatniego kęsa
   if(eat.want&&eat.hold&&eat.ph==='up'&&P.cd<=0&&scatterT<=0)eatDive(eat.pid);
   if(eat.ph==='down'){
@@ -16783,10 +16853,10 @@ function updEater(dt){
    eat.r=(eat.last===2?EAT.lastR:EAT.r[Math.min(6,P.level)]*upgradeRange)*eat.size;
    const d=Math.hypot(P.x-eat.rx,P.z-eat.rz);
    if(d>.55){
-    const n=Math.min(6,Math.floor(d/.55)),w=.3+P.scale*.3;
-    for(let i=1;i<=n;i++){const u=i/n,x=eat.rx+(P.x-eat.rx)*u,z=eat.rz+(P.z-eat.rz)*u;for(const s of [-1,0,1])eaterKit.lift(x+Math.cos(P.dir)*s*w,z-Math.sin(P.dir)*s*w,.45+P.scale*.24,(s?.4:.75)*(.45+P.scale*.32));}
+    const n=Math.min(6,Math.floor(d/.55)),w=.55+P.scale*.48;
+    for(let i=1;i<=n;i++){const u=i/n,x=eat.rx+(P.x-eat.rx)*u,z=eat.rz+(P.z-eat.rz)*u;for(const s of [-1,1])eaterKit.lift(x+Math.cos(P.dir)*s*w,z-Math.sin(P.dir)*s*w,.5+P.scale*.3,.7*(.45+P.scale*.34));}
     eat.rx=P.x;eat.rz=P.z;
-    if(Math.random()<.1)dustBurst(P.x,.2,P.z,BRICK,4,.8,true);
+    if(Math.random()<.3)dustBurst(P.x,.2,P.z,BRICK,5,.6+.4*P.scale,true);
     // Co jakiś czas wylatuje pokrywa studzienki.
     if(Math.random()<.055&&surfaceAt(P.x,P.z)?.kind==='asphalt'){eaterKit.launch();for(let q=0;q<5;q++)spawnRaw(P.x+(Math.random()-.5)*.5,.3,P.z+(Math.random()-.5)*.5,0x3a3f47,METAL,(Math.random()-.5)*2,12+Math.random()*3,(Math.random()-.5)*2);materialSound(METAL);ring(520,.08,.2);}
    }
@@ -16802,17 +16872,19 @@ function updEater(dt){
     if(k>eat.gulped&&eat.bites>1){eat.gulped=k;shake=Math.max(shake,.45+eat.r*.06);thump();noise(.4,700,.16,'bandpass');materialSound(BRICK);haptic(60);dustBurst(eat.x,.3,eat.z,BRICK,18,eat.r*.6,true);}
    }
    else if((eat.lid-=dt/.17)<=0){
-    const r=eat.r;eat.ph='up';eat.t=0;P.cd=eat.big>0?EAT.cool:.2;if(eat.last===3)eat.last=4;
-    strikeGround(eat.x,eat.z,Math.min(1900,60+r*r*24),20);
+    const r=eat.r;P.cd=eat.big>0?EAT.cool:.2;if(eat.last===3)eat.last=4;
+    strikeGround(eat.x,eat.z,Math.min(1900,90+r*r*30),20);
     if(r>4.5)for(let n=0;n<6;n++)strikeGround(eat.x+Math.sin(n*1.05)*r*.55,eat.z+Math.cos(n*1.05)*r*.55,r*r*9,18);
     thump();shake=Math.max(shake,Math.min(1.6,.4+r*.11));dustBurst(eat.x,.3,eat.z,BRICK,Math.min(50,12+r*4),r*.6,true);
-    eatOut();
-    if(eat.big>0){eat.bulge=Math.min(1,.35+eat.big/900);if(eat.big>150)eat.belch=clock+.32;}
+    eatOut();eatLeap();
+    if(eat.big>150)eat.belch=clock+eat.air0+.3;
+    if(eat.big>0){eat.bulge=Math.min(1,.35+eat.big/900);}
     if(eat.big>0)eat.miss=0;
     if(eat.torn){if(eat.big<200)toast(eat.torn.minLevel<=destructionLevel()?'Prawie! Traf w środek budynku':eat.torn.minLevel===destructionLevel()+1?'Prawie! Ugryź go jeszcze raz':'Za duży! Najpierw urośnij');}
     else if(!eat.big&&++eat.miss>=2){eat.miss=0;toast('Pudło! Puść, gdy krąg jest zielony');}
    }
   }
+  else if(eat.ph==='leap'){hitCd=Math.max(hitCd,.35);if(combo)comboT=Math.max(comboT,1.8);eatFly(dt);}
   if(eat.belch&&clock>=eat.belch){eat.belch=0;eat.burp=.5;eatBurp(eat.big);}
  }
  const far=eat.last===2||eat.last===3&&eat.ph==='bite'?1:0;eat.far+=(far-eat.far)*(1-Math.exp(-dt*3));
@@ -20749,7 +20821,7 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1222121928';
+const BUILD='1222190813';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
