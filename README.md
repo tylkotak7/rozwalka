@@ -626,3 +626,9 @@ Czwarta mapa Podróży w czasie (`rok2050`, po Dolinie Dinozaurów). Kod w index
 
 ## Reguły Firebase
 `firebase-rules.json` wklej w konsoli: Realtime Database → Reguły. Test: `node tools/firebase-rules.mjs`.
+
+### Codex: jajo Pożeracza przy Aurorze
+
+Po pierwszej ukończonej rundzie solo w kampanii lub Aurorze przy kaflu Aurory pojawia się jajo. Dotknięcie pokazuje postęp. Po 12 takich rundach (wliczając powitalną) następuje wyklucie. Licznik zaczyna się od zera po wprowadzeniu funkcji. Zapis lokalny `rozwalka_jajo_v1` obejmuje też odblokowanie. Wyjście w trakcie, trening swobodny, online i sam Pożeracz nie zwiększają licznika.
+
+Po wykluciu przycisk obok Aurory zaznacza lub odznacza Pożeracza. Kafel Aurory uruchamia rundę, a „Jeszcze raz” zachowuje postać. Wybór Dzika lub Tornada wyłącza zaznaczenie. Kampania nadal korzysta z własnej postaci. Pożeracz zachowuje zasady prototypu bez monet, rekordów i rankingu. Link `?pozeracz` nadal służy do testów i omija jajo bez odblokowania go.

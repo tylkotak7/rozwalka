@@ -1071,6 +1071,22 @@ dialog.card::backdrop{background:#090c11c9}
 #mutPower{color:var(--mut)}#mutPower:empty{display:none}
 #act.mutated{filter:drop-shadow(0 0 9px var(--mut))}
 .pop.gold.eaterBurp{background:#251037;border:2px solid #fff3ac;border-radius:12px;padding:3px 9px;color:#ffdf62;font-size:clamp(20px,5vw,28px);text-shadow:0 2px #000;z-index:1100}
+#auroraRow{display:flex;gap:4px}
+#mainMenu #demoCity3{flex:1;min-width:0}
+#mainMenu .withEgg #demoCity3{padding-inline:3%;gap:6px;font-size:clamp(13px,4vw,20px)}
+.withEgg #city3St,#eggPick[hidden],#eggGain[hidden],#eggPlay[hidden]{display:none!important}
+#eggPick,#eggGain,#eggDialog button{border:2px solid #bf8df5;border-radius:12px;background:linear-gradient(#60388f,#281542);color:#fff;font:800 13px Rubik,sans-serif;padding:6px 10px}
+#eggPick{display:flex;align-items:center;justify-content:center;gap:2px;padding:0 5px;width:35%;font-size:clamp(10px,2.9vw,14px)}
+#eggIcon,#eggArt{position:static;inset:auto;height:auto;aspect-ratio:1;margin:auto;pointer-events:none}
+#eggIcon{width:34%;max-width:48px;margin:0}
+#eggPick[aria-pressed=true],#eggDialog #eggPlay{background:#ffcf56;border-color:#fff4af;color:#301340;box-shadow:0 0 12px #f7bd4c88}
+#mainMenu #demoCity3.devouring{filter:drop-shadow(0 0 5px #dc83ff)}
+#eggGain{margin:0 auto 5px;padding:4px 12px}
+#eggDialog{margin:auto;width:min(86vw,340px);box-sizing:border-box;text-align:center;border:3px solid #c693ff;border-radius:24px;color:white;background:radial-gradient(ellipse at 50% 35%,#703cb5,#21103f 69%);font:500 16px Rubik,sans-serif;padding:20px}
+#eggDialog::backdrop{background:#090620cb}
+#eggDialog h2{margin:0;color:#ffe58d;font-size:23px}
+#eggArt{width:min(65vw,31dvh,245px)}
+#eggDialog button{min-height:44px}
 #act.eater{font-size:13px;line-height:1.05;touch-action:none;-webkit-user-select:none;user-select:none;padding:35px 3px 0;color:#fff4ce;text-transform:uppercase;
  background:radial-gradient(circle at 50% 20%,#b55eff,#622395 52%,#32104c 69%,#170d26 70%);
  box-shadow:inset 0 0 0 4px #341748,inset 0 0 0 6px #ebafff,0 5px 0 #210c32}
@@ -1080,6 +1096,10 @@ dialog.card::backdrop{background:#090c11c9}
 </style>
 </head>
 <body>
+<dialog id="eggDialog" translate="no" aria-labelledby="eggTitle">
+ <h2 id="eggTitle"></h2><canvas id="eggArt" width="480" height="480"></canvas>
+ <p id="eggHint"></p><button id="eggPlay"></button> <button id="eggClose"></button>
+</dialog>
 <div id="damProgress" hidden style="position:fixed;top:24%;left:50%;transform:translateX(-50%);pointer-events:none;z-index:8;color:#cef9ff;font:bold 14px sans-serif;background:#10273ade;border:1px solid #6be4fc;padding:5px 12px;border-radius:12px;white-space:nowrap"></div>
 <canvas id="c"></canvas>
 
@@ -1158,7 +1178,8 @@ dialog.card::backdrop{background:#090c11c9}
         <button class="btn play-btn" id="continueCampaign" type="button"><span id="continueLabel">Kampania</span><span id="continueSub"></span></button>
         <button id="showCharacters" type="button" aria-label="Mapy kampanii">Mapy</button>
       </div>
-      <button id="demoCity3" type="button"><span>Aurora 7.0</span><span id="city3St"></span><span>60 s</span></button>
+      <div id="auroraRow"><button id="demoCity3" type="button"><span>Aurora 7.0</span><span id="city3St"></span><span>60 s</span></button>
+      <button id="eggPick" type="button" translate="no" hidden><canvas id="eggIcon" width="96" height="96"></canvas><span id="eggLabel"></span></button></div>
       <div class="home-links">
         <button id="homeOnline" type="button"><span>Online</span></button>
         <button id="showFreeMode" type="button"><span>Tryb swobodny</span></button>
@@ -1302,7 +1323,7 @@ dialog.card::backdrop{background:#090c11c9}
       <div><dt>Combo</dt><dd id="eCombo">x0</dd></div>
     </dl>
     <p class="coin-reward">Monety za rundę <strong id="eCoins">+0</strong></p>
-    <p id="damageBonus" hidden></p>
+    <p id="damageBonus" hidden></p><button id="eggGain" type="button" translate="no" hidden></button>
     <div class="round-again">
       <button class="btn" id="again" type="button">Jeszcze raz</button>
       <button class="btn hide" id="nextMap" type="button">Następna mapa<span id="nextSub"></span></button>
@@ -19356,9 +19377,14 @@ function y50RdzenFloor(gfx,o,j,cells){
  return y50Model(gfx,['rdzen',R,j===0,step||j===17?j:'',j%2].join(),cells,[-H+.01,H-.01,-H+.01,H-.01],(add,cyl,ball)=>{
   const C=Y50C,cr=j<8?2:j<13?1.5:1;
   // Kolumna energii: rdzeń, jaśniejszy środek i pierścienie cewek.
-  for(let r=0;r<6;r++)for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[1,1]])add(a*cr*.5,r*.5+.25,b*cr*.5,cr,.502,cr,r%3===1?C.white:C.cyan,{glow:Y50G.fala+1.5});
+  for(let r=0;r<6;r++)for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[1,1]])add(a*cr*.5,r*.5+.25,b*cr*.5,cr,.502,cr,r%3===1?C.white:0x00caff,{glow:Y50G.fala+2.35});
   for(const y of [.75,2.25])y50Ring(add,0,y,0,cr*1.32,10,.2,.26,C.mid,{tile:3});
   y50Ring(add,0,1.5,0,cr*1.34,10,.12,.22,C.violet,{glow:1.1});
+  // Kanały plazmy na czterech ścianach kolumny.
+  for(const s of [-1,1])for(const axis of [0,1]){
+   const at=s*(cr+.035);
+   add(axis?at:0,1.5,axis?0:at,axis?.08:cr*.43,3,axis?cr*.43:.08,C.white,{glow:1.75});
+  }
   // Zebra narożne: grube, wysunięte, z jasną krawędzią od południa.
   for(const s of [-1,1])for(const t of [-1,1])for(let r=0;r<3;r++){
    const at=[s*(H-.3),r+.5,t*(H-.3)],y=r+.5,out=j<3?.42-.1*(j+r/3):.1;
@@ -19369,6 +19395,17 @@ function y50RdzenFloor(gfx,o,j,cells){
   }
   for(let g=0;g<4;g++){
    const cs=[0,1,0,-1][g],sn=[1,0,-1,0][g],P=(u,y,v,w,h,d,c,q={})=>add(cs?cs*(H+v):u*sn,y,cs?-u*cs:sn*(H+v),w,h,d,c,{...q,turn:cs?Math.PI/2:0,at:q.at&&(cs?[cs*(H-.25),q.at[1],-q.at[0]*cs]:[q.at[0]*sn,q.at[1],sn*(H-.25)])});
+   // Śluzy serwisowe, stopnie, szczeliny wentylacyjne i bursztynowe blokady.
+   if(j===0){
+    for(let i=0;i<3;i++)P(0,.12+i*.16,.55-i*.25,4-i*.44,.2,.4,C.light,{tile:3});
+    for(const s of [-1,1]){
+     P(s*1.7,1.53,.1,.48,2.1,.64,C.navy,{tile:3});
+     P(s*1.7,1.53,.45,.16,1.93,.08,C.cyan,{glow:1.5});
+     P(s*3.48,1.52,0,2.64,2.12,.52,C.ink);
+     for(let r=0;r<5;r++)P(s*3.48,.76+r*.31,.31,2.32,.15,.23,C.mid,{tile:3});
+     for(let r=0;r<5;r++)P(s*(2.52+r*.47),2.29,.34,.27,.39,.1,C.yellow,{roll:s*.46,glow:.85});
+    }
+   }
    // Obręcz stropu z odcinków 1 j.
    for(let i=0;i<R;i++){const u=i+.5-H;P(u,.24,-.2,1.002,.48,.55,C.light,{tile:3,at:[u,.25]});P(u,.24,.1,1.002,.12,.08,j%3?C.violet:C.pink,{glow:.95,at:[u,.25]});}
    // Zastrzały układają się w romby na wysokości dwóch pięter.
@@ -19380,7 +19417,16 @@ function y50RdzenFloor(gfx,o,j,cells){
   for(const s of [-1,1])for(let q=cr+.5;q<H-.3;q+=1){add(s*q,.22,0,1.002,.3,.9,C.mid,{tile:3});add(0,.22,s*q,.9,.3,1.002,C.mid,{tile:3});}
   if(step)for(const s of [-1,1])for(const t of [-1,1]){const q=H-.7;add(s*q,3.5,t*q,.5,1,.5,C.mid,{tile:3});add(s*q,4.3,t*q,.2,1.2,.2,C.cyan,{glow:1.1});}
   if(j===17){
-   // Korona: płatki, obracający się pierścień i iglica.
+   // Korona: dwie orbity i cztery dwustopniowe elektrody.
+   for(let i=0;i<4;i++){
+    const a=i*Math.PI/2,c=Math.cos(a),s=Math.sin(a),turn=-a-Math.PI/2,at=[c*1.8,2.75,s*1.8];
+    add(c*2.75,6.1,s*2.75,.65,4.6,.64,C.navy,{turn,tile:3,at});
+    add(c*3.09,6.1,s*3.09,.21,4.55,.08,C.yellow,{turn,glow:1.4,at});
+    add(c*2.75,9.25,s*2.75,.32,1.9,.32,C.pale,{at});
+    add(c*2.75,10.3,s*2.75,.34,.34,.34,C.cyan,{geo:ball,glow:1.6,at});
+   }
+   add(0,7.45,0,1.18,1.6,1.18,C.cyan,{geo:ball,glow:Y50G.fala+1.9});
+   y50Ring(add,0,8.85,0,1.6,12,.19,.28,C.yellow,{glow:1.3});
    for(let i=0;i<8;i++){const a=i*Math.PI/4+Math.PI/8,c=Math.cos(a),s=Math.sin(a);add(c*2.2,3.6,s*2.2,.7,3.2,.3,C.steel,{turn:-a-Math.PI/2,at:[c*1.7,2.75,s*1.7]});add(c*2.42,3.7,s*2.42,.16,3.4,.1,C.cyan,{turn:-a-Math.PI/2,glow:1.15,at:[c*1.7,2.75,s*1.7]});}
    y50Ring(add,0,6.2,0,3.1,20,.34,.42,C.pale,{at:[.25,2.75,.25]});y50Ring(add,0,6.2,0,3.36,20,.16,.1,C.yellow,{glow:1.2,at:[.25,2.75,.25]});
    y50Ring(add,0,7.6,0,2,14,.2,.3,C.violet,{glow:1.2,at:[.25,2.75,.25]});
@@ -19439,12 +19485,25 @@ const Y50_BUILD={
  },(add,cyl,ball)=>{
   const C=Y50C;
   for(let q=0;q<8;q++){const a=(q+.5)*Math.PI/4,c=Math.cos(a),s=Math.sin(a),turn=-a-Math.PI/2;add(c*1.75,.25,s*1.75,1.95,.5,1.35,C.steel,{turn,tile:3});add(c*1.5,.72,s*1.5,1.6,.46,1,C.mid,{turn,tile:3});add(c*2.35,.55,s*2.35,1.2,.12,.16,q%2?C.yellow:C.ink,{turn,glow:q%2?1:0});}
-  for(let q=0;q<4;q++){const a=q*Math.PI/2+Math.PI/4,c=Math.cos(a),s=Math.sin(a);for(let r=0;r<4;r++)add(c*(2.2-r*.05),1.2+r,s*(2.2-r*.05),.4,1.02,.55,C.steel,{turn:-a-Math.PI/2,tile:3});add(c*2.2,5.3,s*2.2,.5,.25,.65,C.yellow,{turn:-a-Math.PI/2,glow:1});}
+  // Cztery widoczne z góry szczęki wokół bursztynowego emitera.
+  for(let q=0;q<4;q++){
+   const a=q*Math.PI/2+Math.PI/4,c=Math.cos(a),s=Math.sin(a),turn=-a-Math.PI/2;
+   for(let r=0;r<4;r++){
+    const R=2.15+.09*r,y=1.36+r*1.18;
+    add(c*R,y,s*R,.82,1.2,.7,C.navy,{turn,tile:3});
+    add(c*(R+.37),y,s*(R+.37),.29,1,.08,0xff790e,{turn,glow:1.55});
+   }
+   add(c*2.4,5.82,s*2.4,.95,.76,.89,C.light,{turn,tile:3});
+   add(c*2.4,6.36,s*2.4,.85,.39,.82,C.yellow,{turn,glow:1.6});
+   add(c*2.4,6.75,s*2.4,.46,.42,.45,C.white,{turn,glow:1.4});
+  }
   for(let r=0;r<11;r++){add(0,1.25+r*.5,0,.86,.502,.86,r%2?C.cyan:C.white,{geo:cyl,glow:Y50G.fala+1.05});}
   [[2.25,2.32,18],[3.75,1.95,16],[5.25,1.55,14]].forEach(([y,R,n],q)=>{const m=q%2?Y50G.wstecz:Y50G.obrot;
    for(let i=0;i<n;i++){const a=(i+.5)/n*Math.PI*2,c=Math.cos(a),s=Math.sin(a),turn=-a-Math.PI/2,L=2*Math.PI*R/n;add(c*R,y,s*R,L*1.08,.5,.5,i%3?C.light:C.pale,{turn,glow:m});if(i%3!==2)add(c*(R+.27),y,s*(R+.27),L*1.1,.2,.08,C.yellow,{turn,glow:m+1.25});}
   });
-  add(0,6.75,0,.66,.3,.66,C.steel,{geo:cyl});add(0,7.15,0,.5,.5,.5,C.yellow,{geo:ball,glow:Y50G.puls+1.5});
+  add(0,6.75,0,.66,.3,.66,C.steel,{geo:cyl});add(0,6.95,0,.93,.91,.93,0xff7814,{geo:ball,glow:1.8});
+  y50Ring(add,0,6.9,0,1.18,12,.18,.17,C.yellow,{glow:1.65});
+  add(0,7.55,0,.54,.48,.54,C.white,{geo:ball,glow:Y50G.puls+1.5});
  },()=>0,(o,x,z)=>{nightLight(o,x,3.5,z+2.5,Y50C.yellow,false);}),
  dron:y50Prop('dron','Dron dostawczy',1,8,.35,set=>{
   const C=Y50C;y50Fill(set,-2,2,0,1,-2,2,(i,j,k)=>(i===-2||i===1)&&(k===-2||k===1)?null:C.steel);y50Fill(set,-1,1,1,3,-1,1,C.light);
@@ -19518,6 +19577,36 @@ const Y50_BUILD={
   add(x+.4,4.42,z,1.1,.12,.2,C.light);add(x+.62,4.32,z,.7,.09,.3,0xdff4ff,{glow:1.3});
  },()=>0,(o,x,z)=>nightLight(o,x+.7,4,z,0xbfe2ff,false))
 };
+// Te same sześć instancji na osobę. Kaptury, hełmy, odblaskowe kołnierze i zasobniki.
+function y50Dress(){
+ const accents=[0x37faff,0xff489c,0xffce36,0xc59cff];
+ ppl.forEach((p,i)=>{
+  const neon=accents[i%4],helmet=i%3!==0;
+  p.top=helmet?1:3;p.extra=[4,1,3][i%3];
+  const set=(k,c)=>pplMesh.setColorAt(i*PK+k,tc.setHex(c));
+  set(0,0x151932);set(1,0x151932);set(2,i%2?0xe0e8ff:0x343163);
+  if(helmet)set(3,neon);
+  set(4,helmet?0x121833:neon);set(5,neon);
+ });
+ if(pplMesh.instanceColor)pplMesh.instanceColor.needsUpdate=true;
+}
+// Radiowóz zachowuje belkę i pojedynczą siatkę nadwozia pościgu.
+let y50PatrolHull;
+function y50Patrol(){
+ for(const c of chasers){
+  if(!c.on||c.look!==CHASE_LOOK.rok2050||c.vehicle.geometry===y50PatrolHull)continue;
+  if(!y50PatrolHull)y50PatrolHull=cityModel('detail:y50:patrol',(part,ball,cyl)=>{
+   const panel=(x,y,z,w,h,d,k,{glow=0,tile=0,turn=0,roll=0,geo}={})=>part(x,y,z,w,h,d,k,tile,turn,geo,roll,[x,y,z,glow]);
+   y50AutoDraw(panel,cyl,ball,0xe5edff,0,.16);
+   for(const s of [-1,1]){
+    panel(s*.96,.94,-.48,.22,.46,2.55,Y50C.navy);
+    panel(s*1.08,.94,-.48,.04,.13,2.48,Y50C.cyan,{glow:1.4});
+    panel(s*.86,.48,-2.05,.44,.19,.16,s<0?0xff304d:0x266bff,{glow:1.4});
+   }
+  }).geometry;
+  c.vehicle.geometry=y50PatrolHull;c.vehicle.material=y50CarMaterial();c.vehicle.onBeforeRender=y50Tick;
+ }
+}
 STYLE3_KITS.rok2050=cityKit({
  palette:{glass:[0x5d7fc0,0x6a78c8,0x4f8fc0,0x7a6ac0],lit:Y50C.warm,windshield:0x7fb8e8,tyre:Y50C.cyan,woodTile:CITY_TILE.wood,leaves:[0x1f7a4a,0x2f9a55,0x3cab5c,0x4cbc62],distant:['#1a2145','#2b2352','#1d2f55']},
  clouds:false,background:(g,gfx)=>y50Background(g,gfx),
@@ -19844,10 +19933,23 @@ const y50Sky=(()=>{
  }
  // Wspólny materiał aut i pociągu. shape.x: 1 przód, -1 tył składu (aerodynamiczny nos).
  const bodyMaterial=(train)=>y50Mat(`
+  ${train?'':'attribute float hull;'}
   attribute vec3 tone;attribute vec4 ext;attribute vec4 mood;varying vec3 vt,wn,spot,vg;varying vec4 ve;varying float vl;
   void main(){
    vec3 p=position;ve=ext;vl=mood.x;vg=mood.yzw;
-   ${train?`float tip=max(0.,p.x*mood.y-2.2)/2.5;p.y=mix(p.y,p.y*.55+.1,tip*tip*.95);p.z*=1.-.42*tip*tip;vg=vec3(1.);if(ext.w>1.5&&mood.y*p.x<1.)ve.x=0.;`:''}
+   ${train?`float tip=max(0.,p.x*mood.y-2.2)/2.5;p.y=mix(p.y,p.y*.55+.1,tip*tip*.95);p.z*=1.-.42*tip*tip;vg=vec3(1.);if(ext.w>1.5&&mood.y*p.x<1.)ve.x=0.;`:`
+   // Coupe, wysoki wahadłowiec, skrzydlaty ścigacz i krótka kapsuła.
+   if(hull>2.5){
+    p.z*=.68;p.x*=1.14;p.y*=1.48;
+   }else if(hull>1.5){
+    p.x*=.8+1.05*smoothstep(.15,1.75,-p.z);
+    p.y*=.77;p.z*=1.14;
+   }else if(hull>.5){
+    p.y+=1.03*max(0.,p.y-.21)*2.;
+    p.x*=1.12+.22*smoothstep(.25,.55,position.y);
+    p.z+=.44*smoothstep(.21,.6,position.y)*sign(p.z+.3);
+   }
+   `}
    vt=mix(tone,tone*${train?'vec3(1.)':'instanceColor'},ext.y);
    vec4 w=instanceMatrix*vec4(p,1.);spot=w.xyz;wn=normalize(mat3(instanceMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;
   }`,`
@@ -20177,7 +20279,9 @@ const y50Sky=(()=>{
   routesOnce();
   const own=(m)=>{m.frustumCulled=false;ground2050.add(m);return m;};
   const mood=n=>{const a=new THREE.InstancedBufferAttribute(new Float32Array(n*4),4);a.setUsage(THREE.DynamicDrawUsage);return a;};
-  const cg=carGeometry();cg.setAttribute('mood',V.mood=mood(CARN));
+  const cg=carGeometry();
+  cg.setAttribute('hull',V.hull=new THREE.InstancedBufferAttribute(new Float32Array(CARN),1));
+  cg.setAttribute('mood',V.mood=mood(CARN));
   V.cars=own(new THREE.InstancedMesh(cg,bodyMaterial(false),CARN));V.cars.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   cars.forEach((c,i)=>{V.cars.setColorAt(i,tint.setHex(c.color));tint.setHex(c.glow);V.mood.setXYZW(i,1,tint.r,tint.g,tint.b);});
   V.trails=own(trailMesh(V.cars));
@@ -20268,7 +20372,7 @@ const y50Sky=(()=>{
    const on=c.mode===0?(fly(c,dt,V.rise,calm),true):plunge(c,i,dt,calm);
    if(!on||c.grow<=0)continue;
    pose.scale.setScalar(c.size*c.grow);pose.updateMatrix();V.cars.setMatrixAt(shown,pose.matrix);
-   if(V.slot[shown]!==i){V.slot[shown]=i;V.cars.setColorAt(shown,tint.setHex(c.color));V.cars.instanceColor.needsUpdate=true;}
+   if(V.slot[shown]!==i){V.slot[shown]=i;V.hull.setX(shown,(i+(i>>2))%4);V.hull.needsUpdate=true;V.cars.setColorAt(shown,tint.setHex(c.color));V.cars.instanceColor.needsUpdate=true;}
    tint.setHex(c.glow);V.mood.setXYZW(shown++,c.lit,tint.r,tint.g,tint.b);
   }
   V.cars.count=V.trails.count=shown;V.cars.instanceMatrix.needsUpdate=V.mood.needsUpdate=true;
@@ -20392,11 +20496,12 @@ const y50Sky=(()=>{
   U.wet.value+=(stormK-U.wet.value)*Math.min(1,dt*1.5);
   U.sight.value.set(P.x,1+P.scale*.6,P.z,.72+.28*P.scale);U.fogC.value=scene.fog.color;U.fogR.value.set(scene.fog.near,scene.fog.far);
   U.center.value.set(camLook.x,0,camLook.z-2,Math.max(1,Math.min(3.2,camera.position.y/19)));
-  stepCars(dt,calm);stepTrain(dt,calm);stepHolos(dt,calm);stepLights();stepStorm(dt,calm);
+  y50Patrol();stepCars(dt,calm);stepTrain(dt,calm);stepHolos(dt,calm);stepLights();stepStorm(dt,calm);
   V.rain.geometry.instanceCount=Math.round([380,560,820,960][quality]*(.72+.78*U.wet.value)*(calm?.5:1));
  }
  function reset(){
   if(!in2050())return;if(!ready)build();
+  y50Dress();
   T=0;power=powerGoal=1;stormK=.25;U0();bolt=9;nextBolt=7;thunder=-1;booms=boomGap=0;scan=0;
   if(hemiAdd){hemiAdd=0;hemi.intensity=skyColors.rok2050.hemiI;}
   cars.forEach((c,i)=>{c.mode=0;c.t=0;c.bank=0;c.lit=1;c.grow=1;c.s=c.s0??=c.s;});
@@ -21639,7 +21744,7 @@ function updCameraBase(dt){
 const fmt=n=>Math.round(n).toLocaleString('pl-PL');
 const WALLET_KEY='rozwalka_upgrades';
 // Kopia zapasowa postępu. Uszkodzony wpis odtwarzamy z ostatniej poprawnej kopii zamiast zaczynać od zera.
-const BACKUP_KEY='rozwalka_kopia',SAVE_KEYS=[WALLET_KEY,'rozwalka_kariera','rozwalka_kampania','rozwalka_kampania_tornado','rozwalka_records_dzik','rozwalka_records_tornado','rozwalka_mapy','rozwalka_mapy_tornado'];
+const BACKUP_KEY='rozwalka_kopia',SAVE_KEYS=[WALLET_KEY,'rozwalka_jajo_v1','rozwalka_kariera','rozwalka_kampania','rozwalka_kampania_tornado','rozwalka_records_dzik','rozwalka_records_tornado','rozwalka_mapy','rozwalka_mapy_tornado'];
 function saveObject(raw){try{const v=JSON.parse(raw);return v&&typeof v==='object'&&!Array.isArray(v)?v:null;}catch(e){return null;}}
 function backupSaves(){
  try{
@@ -22920,7 +23025,106 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
-const BUILD='1222234158';
+// Jajo Pożeracza. Tylko postęp jest trwały, wybór dotyczy kafla Aurory.
+const egg=(()=>{
+ const key='rozwalka_jajo_v1',goal=12,t=careerT,pick=$('eggPick'),dlg=$('eggDialog'),gain=$('eggGain');
+ let n=0,pending=false,raf=0;
+ try{const v=saveObject(localStorage.getItem(key))?.rounds;if(Number.isInteger(v))n=Math.max(0,Math.min(goal,v));}catch{}
+ function draw(canvas,f){
+  const c=canvas.getContext('2d'),s=canvas.width/48;
+  c.setTransform(s,0,0,s,0,0);c.clearRect(0,0,48,48);
+  function box(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h);}
+  const ink='#201139',light='#fff9db',purple='#ad70ff';
+  box(10,42,28,2,'#170c38');
+  c.save();
+  c.translate(24,24);c.rotate(f>0&&f<.3?.13*Math.sin(f*80):0);c.translate(-24,-24);
+  if(f<1){
+   for(let y=4;y<42;y+=2){
+    const w=2*Math.round((7+(y-22)*.07)*Math.sqrt(1-((y-23)/20)**2));
+    const dx=f<.3?0:Math.round((f-.3)*44)*(y<22?-1:1);
+    const h=y+dx;
+    box(23-w,h,2*w+2,2,ink);box(24-w,h,2*w,2,'#8045ca');
+    box(24-w,h,Math.floor(w*1.55),2,y>32?'#b176ed':'#daa3ff');
+    if(y<26)box(25-w,h,3,2,light);
+    if(y===14||y===16||y===30||y===32)box(y<20?28:16,h,4,2,'#7235ae');
+   }
+   if(f<.3){
+    for(let i=0;i<Math.floor(n*1.55);i++){
+     const x=22+[0,2,0,-2,0,2][i%6],y=38-2*i;
+     box(x-1,y,4,2,ink);box(x,y,2,2,'#ffec70');
+    }
+    if(n>=9){box(16,19,16,8,ink);box(19,20,9,6,light);box(21,21,5,5,ink);box(22,21,2,2,'white');}
+   }
+  }
+  c.restore();
+  if(f<=.3)return;
+  const u=Math.min(1,(f-.3)/.5);
+  for(let i=0;i<16;i++){
+   const a=i*2.4,r=14+u*9;
+   box(Math.round(24+r*Math.cos(a)),Math.round(22+r*Math.sin(a)),2,2,i%2?'#ffdc62':'#eeaaff');
+  }
+  c.save();c.translate(24,42-19*u-6*Math.sin(Math.PI*u));c.scale(u,u);
+  box(-17,-8,34,19,ink);box(-13,-12,26,27,ink);
+  box(-15,-7,30,17,'#7834bb');box(-12,-11,24,17,purple);
+  box(-6,-14,8,5,'#c892ff');box(-2,-17,5,6,'#e1bdff');
+  box(-10,2,20,10,ink);box(-6,8,12,4,'#ff7498');
+  for(const d of [-1,1]){
+   const x=d*7;
+   box(x-6,-13,12,13,ink);box(x-5,-12,10,11,light);box(x-3,-10,7,9,'#432063');
+   box(x-2,-9,3,3,'white');box(x+1,-5,2,2,'#8cfaff');
+   box(d*6-2,2,4,4,light);box(d*13-4,9,8,6,'#bb82ff');
+   box(d*13-3,13,2,3,light);box(d*13,13,2,3,light);
+  }
+  c.restore();
+ }
+ function render(){
+  pick.hidden=!n;
+  if(!n)return;
+  const ready=n===goal;
+  $('auroraRow').classList.add('withEgg');
+  $('eggLabel').textContent=ready?(egg.selected?'✓ ':'')+t('Pożeracz','Devourer'):t('Jajo ','Egg ')+n+'/'+goal;
+  if(ready){pick.removeAttribute('aria-haspopup');pick.setAttribute('aria-pressed',String(egg.selected));}
+  else pick.setAttribute('aria-haspopup','dialog');
+  $('demoCity3').classList.toggle('devouring',egg.selected);
+  draw($('eggIcon'),ready?1:0);
+ }
+ function open(){
+  if(dlg.open)return;
+  const ready=n===goal;
+  pending=false;
+  $('eggTitle').textContent=ready?t('Pożeracz się wykluł!','Devourer hatched!'):t('Tajemnicze jajo','Mystery egg')+' · '+n+'/'+goal;
+  $('eggHint').textContent=ready?t('Wybierz go przy Aurorze. Przytrzymaj, żeby zanurkować. Puść, żeby ugryźć!','Select it beside Aurora. Hold to dive. Release to bite!'):t('Kończ rundy w Aurorze lub kampanii. Do wyklucia zostało ','Finish Aurora or campaign rounds. Rounds until hatching: ')+(goal-n)+'.';
+  $('eggPlay').hidden=!ready;
+  $('eggPlay').textContent=t('Graj w Aurorze','Play Aurora');
+  $('eggClose').textContent=t('Zamknij','Close');
+  dlg.showModal();
+  const start=performance.now();
+  function frame(now){
+   if(!dlg.open)return;
+   const f=!ready?0:reducedMotion.matches?1:Math.min(1,(now-start)/1350);
+   draw($('eggArt'),f);
+   if(ready&&f<1)raf=requestAnimationFrame(frame);
+  }
+  frame(start);
+ }
+ dlg.onclose=()=>cancelAnimationFrame(raf);
+ $('eggClose').onclick=()=>dlg.close();
+ $('eggPlay').onclick=()=>{dlg.close();egg.selected=true;render();$('demoCity3').click();};
+ pick.onclick=()=>{if(n<goal)return open();egg.selected=!egg.selected;render();};
+ gain.onclick=open;
+ return {selected:false,get unlocked(){return n===goal;},render,
+  finish(){
+   gain.hidden=true;
+   if(roundFree||NET.on||eater||n>=goal)return;
+   n++;pending=n===goal;
+   try{localStorage.setItem(key,JSON.stringify({rounds:n}));}catch{}
+   gain.hidden=false;
+   gain.textContent=pending?t('Jajo pęka!','Hatching!'):t('Jajo Pożeracza','Devourer egg')+' · '+n+'/'+goal;
+  },
+  reveal(){if(!pending)return false;open();return true;}
+ };
+})();
+const BUILD='1222235759';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -23075,7 +23279,7 @@ try{const code=window.CrazyGames?.SDK?.game?.getInviteParam?.('pokoj');if(/^[A-Z
 function restartRound(){
  if(state!=='end'||adPending)return;
  activateAudio();
- if(roundFree||!crazySDK?.ad?.requestAd){startGame(mode,roundFree);return;}
+ if(roundFree||!crazySDK?.ad?.requestAd){startGame(mode,roundFree,false,eater);return;}
  setAdPending(true,'Sprawdzam dostępność reklamy…');
  let settled=false;
  const finish=()=>{
@@ -23083,7 +23287,7 @@ function restartRound(){
   settled=true;
   clearTimeout(timer);
   setAdPending(false);
-  startGame(mode);
+  startGame(mode,false,false,eater);
  };
  const timer=setTimeout(finish,8000);
  try{
@@ -23226,7 +23430,7 @@ function hideRoundUi(){heatLast=heatNext=0;delete $('hud').dataset.heat;if(typeo
 }
 
 let roundFree=false,auroraVisit=false;
-function startGame(m,free=false,auroraIntro=false){
+function startGame(m,free=false,auroraIntro=false,asEater=false){
  coach.aurora=auroraIntro&&m==='tornado'&&mapId==='city3'&&!free&&!NET.on;
  clearImpact();
  duelLost=false;
@@ -23237,8 +23441,8 @@ function startGame(m,free=false,auroraIntro=false){
  roundUpgrades=treeBonus(m);
  upgradeRange=1+roundUpgrades.range;
  roundFree=free;
- eater=eaterLink&&m==='dzik'&&mapId==='city3'&&!NET.on;
- mode=m;selChar=m;MISSIONS=free?[]:MAPS[mapId].m();
+ eater=(eaterLink||(asEater&&egg.unlocked&&!free))&&m==='dzik'&&mapId==='city3'&&!NET.on;
+ mode=m;if(!eater)selChar=m;MISSIONS=free?[]:MAPS[mapId].m();
  if(m==='tornado')MISSIONS=MISSIONS.map(mission=>({...mission,t:mission.name==='Metro'?'Porwij pociąg metra':mission.boss?'BOSS: czołg (3 trafienia) i 2 śmigłowce':mission.t}));if(mapId==='nevada')resetNevada();else gravMul=1;applyMapLook();resetWeather();netGenWorld();buildStatic();resetPoznanNeons();nightT=0;nightPick.length=0;footDepth=0;resetBoarGroundFx();resetRoofSnow();clearDebris();clearDust();collapseQ.length=0;chunks.length=0;dirtyObjs.clear();resetBooms();$('damProgress').hidden=true;resetLife();xp=growthBank=0;playT=0;cine=0;
  shake=shakePhase=hitStop=slowMotion=0;lastSlowAt=-9;
  Object.assign(P,{x:0,z:10,px:0,pz:10,dir:Math.PI,spd:0,level:1,scale:1,dash:0,cd:0,y:0,jump:null});jumpCd=0;
@@ -23280,6 +23484,7 @@ function startGame(m,free=false,auroraIntro=false){
 }
 function endGame(){coachHide();if(coach.on&&coach.step>=3)coach.on=false;
  if(state!=='play')return;
+ egg.finish();
  // Prototyp Pożeracza kończy rundę jak przejazd swobodny: bez monet, rekordów, kariery i rankingu.
  const wasFree=roundFree;if(eater)roundFree=true;
  $('reportMap').textContent=(mode==='tornado'?'Tornado':eater?'Pożeracz':'Dzik')+' · '+(isDemo()?MAPS[mapId].name.replace('DEMOLKA · ',''):MAPS[mapId].name);
@@ -23486,7 +23691,7 @@ function tickReport(now,finish=false){
  reportRun=null;skip.classList.add('hide');$('end').inert=false;
  if(finish)stopSample();
  for(const [,el] of r.cues)if(el)el.classList.remove('stamp');
- if(r.outro)showStory(r.outro);else $('rank').focus({preventScroll:true});
+ if(r.outro)showStory(r.outro,egg.reveal);else if(!egg.reveal()) $('rank').focus({preventScroll:true});
 }
 $('skipReport').onclick=()=>tickReport(0,true);
 
@@ -23891,6 +24096,7 @@ function renderCampaignButtons(){
  for(const [button,char] of [['homeDzik','dzik'],['homeTornado','tornado']])$(button).setAttribute('aria-pressed',String(selChar===char));
 }
 function chooseCampaignCharacter(char){
+ egg.selected=false;
  selChar=char;
  try{localStorage.setItem('rozwalka_kampania_postac',char);}catch(e){}
  if(!isDemo()&&!mapUnlocked(mapId))mapId=campaignTarget();
@@ -23942,7 +24148,7 @@ function campaignTarget(character=selChar||'dzik'){
 }
 function updateCampaignHome(){
  const id=campaignTarget(),stars=loadStars(),hasProgress=CAMPAIGN_MAPS.some(key=>stars[key]>0)||loadMapBest(selChar||'dzik').zakopane>0;
- $('city3St').textContent=starStr(stars.city3);
+ $('city3St').textContent=starStr(stars.city3);egg.render();
  $('continueLabel').dataset.pl=hasProgress?'Kontynuuj kampanię':'Zacznij kampanię';
  $('continueCampaign').setAttribute('aria-label',$('continueLabel').dataset.pl);
  $('continueSub').textContent=MAPS[id].name;
@@ -24073,7 +24279,7 @@ function startChosen(){
 }
 $('startBtn').onclick=()=>{if(mapUnlocked(mapId))startChosen();};
 $('continueCampaign').onclick=()=>{freeSelect=false;mapId=campaignTarget();startChosen();};
-$('demoCity3').onclick=()=>{freeSelect=false;mapId='city3';startChosen();};
+$('demoCity3').onclick=()=>{freeSelect=false;mapId='city3';if(egg.selected&&egg.unlocked)startGame('dzik',false,false,true);else startChosen();};
 
 $('nextMap').onclick=()=>{
  if(state==='end'&&!adPending&&!NET.on&&auroraVisit&&inAurora()){auroraVisit=false;selChar=readCampaignCharacter();$('continueCampaign').onclick();return;}
