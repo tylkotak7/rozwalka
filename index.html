@@ -1024,6 +1024,40 @@ dialog.card::backdrop{background:#090c11c9}
 #hud[data-heat="4"] #comboAura{opacity:.5}
 #hud[data-heat="5"] #comboAura{opacity:.52}
 @media(prefers-reduced-motion:reduce){#comboAura{display:none}#hud[data-heat] #combo{transition:none}}
+/* Kamienne płyty i pasy ostrzegawcze z menu. */
+#hud{background:linear-gradient(#100f15ba,transparent);column-gap:4px}
+#hud>div:first-child,#hud #time,#hud #pause,#hud #lvltxt,#cameraTools #camToggle{
+ border:2px solid #211d1a;border-radius:4px;color:#ffe9bb;
+ background:linear-gradient(#201d20b0,#131115ec),url(ui/slab.png) center/cover;
+ box-shadow:inset 0 2px #ffffff42,inset 0 -3px #0007,0 2px 3px #0007;
+}
+#hud>div:first-child,#hud #time{
+ position:relative;padding:4px 10px 5px 13px;white-space:nowrap;
+}
+#hud>div:first-child::before,#hud #time::before,#arrivalMode::before,#arrivalMode::after{
+ content:'';background:repeating-linear-gradient(-45deg,#ffbf31 0 5px,#231f20 5px 10px);
+}
+#hud>div:first-child::before,#hud #time::before{position:absolute;inset:2px auto 2px 2px;width:5px}
+#hud #time.low{border-color:#ff653d;background:#401913}
+#hud #time.low::before{background:#ff653d}
+#hud #score,#hud #timer{font-family:Bungee,Rubik,sans-serif;font-size:clamp(15px,4.4vw,20px)}
+#hud .lab{color:#f7e1bc;letter-spacing:.13em}
+#hud #lvlwrap{margin:0;padding:3px 6px 3px 3px;border-radius:4px;background:linear-gradient(90deg,#181619f5,#252127df);box-shadow:0 2px 3px #0006}
+#hud #lvlbar{border-radius:1px;height:9px;border-color:#554433}
+#hud #lvlfill{border-radius:0}
+#hud #lvlfill::after{inset:0;height:auto;background:repeating-linear-gradient(-60deg,transparent 0 13px,#31211380 13px 15px)}
+#mission{border-radius:3px;box-shadow:inset 0 1px #fff3,0 2px 4px #0007}
+#mission:not(.flash){background:linear-gradient(110deg,#181619f7,#2e2925e8)}
+#arrival:not(.counting){box-shadow:inset 0 4dvh #0b0a0c,inset 0 -4dvh #0b0a0c}
+#arrivalMode{display:flex;align-items:center;gap:12px}
+#arrivalMode::before,#arrivalMode::after{width:clamp(20px,7vw,74px);height:7px}
+#arrival:not(.counting) #arrivalTitle{color:#fff2d6;text-shadow:0 3px #814726,0 5px #171114,0 7px 10px #000}
+@media(max-width:390px){
+ #hud{padding-inline:7px}
+ #hud #roundRight{gap:4px}
+ #hud>div:first-child,#hud #time{padding-inline:10px 5px}
+ #hud #combo{font-size:23px}
+}
 </style>
 </head>
 <body>
@@ -12631,7 +12665,7 @@ function resetBoarGroundFx(){
  if(meadow){scene.remove(meadow);meadow.geometry.dispose();meadow.material.dispose();meadow.dispose();meadow=null;}
  meadowReady=false;
  routeCount=0;traceReady=false;
- stormBank=0;
+ stormBank=stormBloom=0;collapseView.age=5;
  Object.assign(boarFx,{hard:0,impactReady:0,slip:0,wet:null,shakeOff:0,dripIn:0,dir:null,dustUntil:0,dryShake:0,dryReady:0});
  roundSurfaces=orderGroundLayers();resetField();lastMirror=-1;
  for(const track of Object.values(groundTraces)){track.head=0;track.mesh.count=0;}
@@ -13270,7 +13304,7 @@ function createStorm(){
  }
   return {root,equip,animate,face};
 }
-const storm=createStorm(),tor=storm.root;scene.add(tor);let stormTime=.8,torYaw=0,stormBank=0;
+const storm=createStorm(),tor=storm.root;scene.add(tor);let stormTime=.8,torYaw=0,stormBank=0,stormBloom=0;
 const bolt9=new THREE.Line(new THREE.BufferGeometry().setFromPoints(
  [[0,5,0],[1.35,4,.4],[.88,3.8,.7],[1.8,2.4,.8],[1.4,2.35,.9],[2.25,0,1]].map(v=>new THREE.Vector3(...v))),
  new THREE.LineBasicMaterial({color:0xc2ecff,transparent:true}));
@@ -15826,9 +15860,20 @@ function updModels(dt){
   boarHead.rotation.x+=.18*fury-.26*win+.32*loss;
   boarHead.rotation.y=oscillation*.24+fury*.09*Math.sin(clock*15);
   boarBody.position.y-=loss*.15;
+  // Dzik ryje racicą na postoju, a po trafieniu podbija kłami gruz.
+  const gesture=driving&&!reducedMotion.matches&&!P.jump&&!wet&&!shakeOff&&!dry&&!tuskCars.length&&scatterT<=0;
+  const idle=gesture&&!moving&&!crouch&&!brace&&P.dash<=0;
+  const paw=idle?Math.min(1,(clock%5.6)*1.6):1;
+  const scrape=Math.sin(Math.PI*paw)**2;
+  const toss=gesture&&follow.age<.42?follow.kick*Math.sin(Math.PI*follow.age/.42)**2:0;
+  boarHead.rotation.x+=.22*scrape-.32*toss;
+  boarHead.rotation.y+=.14*scrape;
+  boarPose.rotation.z+=.08*scrape;
+  boarBody.position.y+=.085*toss;
   legs.forEach((leg,n)=>{
    leg.scale.y=1-0.2*crouch;leg.position.y=legHeight*leg.scale.y;
    leg.rotation.x=(n%3===0?sw:-sw)+(n<2?-0.22:0.14)*brace;
+   if(n===0){leg.rotation.x+=scrape*Math.cos(paw*Math.PI)*1.4;leg.position.y+=.13*scrape;}
   });
   boarFx.dustIn=Math.max(0,boarFx.dustIn-dt);
   const charging=P.dash>0&&boarFx.crouch===0;
@@ -15870,6 +15915,16 @@ function updModels(dt){
   tor.scale.y*=1+.28*win-.45*loss;
   tor.position.y+=win*.4;
   const active=P.dash>0;
+  // Wir rozszerza się przy zasysaniu, po wypuszczeniu gruzu prostuje się sprężyście.
+  const whirl=state==='play'&&!reform&&!reducedMotion.matches;
+  stormBloom=whirl?stormBloom+((active?1:0)-stormBloom)*(1-Math.exp(-dt*(active?12:5))):0;
+  if(whirl){
+   const gust=Math.sin(stormTime*4)*.025,catchPulse=Math.sin(Math.PI*chompT/.6)**2;
+   const flare=.16*stormBloom+.075*catchPulse+gust;
+   tor.scale.x*=1+flare;tor.scale.z*=1+flare;
+   tor.scale.y*=1-.09*stormBloom+.085*catchPulse-gust;
+   tor.rotation.x=-.075*stormBloom+.045*Math.sin(stormTime*2.7);
+  }
   if(!reducedMotion.matches)stormTime+=dt*(reform?strength*(1+2.5*Math.sin(Math.PI*strength)):active?2.1:1);
   storm.animate(stormTime,active,pitch,Math.min(quality,zoomI>=2?1:2),0);
   if(wind){const sp=Math.min(1,Math.abs(P.spd)/8),t=AC.currentTime;wind.f.frequency.setTargetAtTime(330+P.level*90+sp*260+(active?420:0),t,0.15);wind.g.gain.setTargetAtTime(strength*(0.045+P.level*0.025+sp*0.05+(active?0.06:0)),t,0.15);}
@@ -17631,6 +17686,34 @@ function followPlayer(dt,snap=false){
  camLook.lerp(camTarget.set(P.x-sy+follow.dx,(street?1.94:.6)+py,P.z-cy+follow.dz),track);
 }
 function updCamera(dt){updCameraBase(dt);if(mapId==='nevada'&&nev.launch)nevLaunchCamera();}
+// Jednorazowe odsunięcie kamery przy dużej katastrofie. Nie modyfikuje camPos ani camYaw.
+const collapseView={age:5,x:0,z:0,power:0,aim:new THREE.Vector3()};
+function frameCollapse(dt,aim){
+ const v=collapseView;
+ v.age+=dt;
+ if(reducedMotion.matches||state!=='play'||NET.on||cine>0||P.jump||dragonEntrance()||
+    flyingDragon()||aim!==camLook||zoomI!==(mode==='dzik'?AUTO:3)){
+  v.age=5;return aim;
+ }
+ if(v.age>=4.5){
+  let largest=0;
+  for(const c of chunks){
+   if(c.age>.22||c.looseFacade||c.o.total<700||c.com0.y<3||
+      (c.mode!=='settle'&&c.mode!=='tip')||c.ids.length<130)continue;
+   const dx=c.com0.x-P.x,dz=c.com0.z-P.z;
+   const weight=c.ids.length*Math.min(16,c.com0.y);
+   if(weight<900||weight<=largest||dx*dx+dz*dz>18*18)continue;
+   largest=weight;v.x=c.com0.x;v.z=c.com0.z;
+  }
+  if(largest){v.age=0;v.power=Math.min(1,.58+largest/12000);}
+ }
+ if(v.age>=1.65)return aim;
+ const k=v.power*THREE.MathUtils.smoothstep(v.age,0,.42)*(1-THREE.MathUtils.smoothstep(v.age,.64,1.65));
+ const dx=v.x-P.x,dz=v.z-P.z,pan=k*1.65/Math.max(7,Math.hypot(dx,dz));
+ camera.position.lerp(aim,-.14*k);
+ camera.position.y+=1.2*k;
+ return v.aim.set(aim.x+dx*pan,aim.y+1.35*k,aim.z+dz*pan);
+}
 function updCameraBase(dt){
  impactFeedback();
  follow.age+=dt;
@@ -17678,7 +17761,7 @@ function updCameraBase(dt){
   }
   shake*=Math.exp(-dt*(shake>0.3?19:55));
  }else{shake=0;shakePhase=0;}
- camera.lookAt(mapId==='rejs'&&state==='play'&&!reducedMotion.matches&&playT<2.8?linerAim:camLook);if(mapId==='rejs'&&!reducedMotion.matches)camera.rotateZ(.035*Math.sin(playT*.92));sun.position.set(camLook.x+sunDir.x*80,sunDir.y*80,camLook.z+sunDir.z*80);sun.target.position.set(camLook.x,0,camLook.z);
+ camera.lookAt(frameCollapse(dt,mapId==='rejs'&&state==='play'&&!reducedMotion.matches&&playT<2.8?linerAim:camLook));if(mapId==='rejs'&&!reducedMotion.matches)camera.rotateZ(.035*Math.sin(playT*.92));sun.position.set(camLook.x+sunDir.x*80,sunDir.y*80,camLook.z+sunDir.z*80);sun.target.position.set(camLook.x,0,camLook.z);
 }
 
 const fmt=n=>Math.round(n).toLocaleString('pl-PL');
@@ -18872,10 +18955,14 @@ function drawFlyover(elapsed){
   $('arrivalTitle').style.transform='scale('+(1+.4*pulse)+')';
  }
  const u=THREE.MathUtils.smoothstep(f.age,.12,f.intro?4.7:duration),arc=Math.sin(Math.PI*u);
- arrivalView.copy(f.origin).lerp(camPos,u);
+ // Najpierw odsłaniamy panoramę, potem schodzimy za postać.
+ const glide=u*u*(2-u);
+ arrivalView.copy(f.origin).lerp(camPos,glide);
  arrivalView.x+=arc*f.side*f.extent*.27;
- arrivalView.y+=arc*f.extent*.19;
+ arrivalView.y+=arc*f.extent*.13;
+ arrivalView.z-=arc*f.side*f.extent*.095;
  arrivalFocus.copy(f.start).lerp(camLook,u);
+ arrivalFocus.y+=arc*Math.min(4,f.extent*.055);
  camera.position.copy(arrivalView);camera.lookAt(arrivalFocus);
  sun.target.position.copy(arrivalFocus);sun.position.copy(arrivalFocus).addScaledVector(sunDir,80);
  $('arrival').style.opacity=String(1-THREE.MathUtils.smoothstep(f.age,f.intro?4.76:2.05,duration-.03));
