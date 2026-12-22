@@ -16,7 +16,7 @@ const c={NET:{on:false},reducedMotion:{matches:false},tuskCars:[],tossCar(t){t.d
  boar:new THREE.Group(),tor:new THREE.Group(),camera:new THREE.PerspectiveCamera(50,1,.1,320),
  sightRay:vec(),hiddenTarget:new THREE.Object3D(),pullField:{value:vec()},sightTint:{},windSheet:{},nightOn:false,
  reducedMotion:{matches:false},camYaw:0,camLook:vec(),camPos:vec(),camTarget:vec(),inAurora:no,ruins5:no,deepDig:no,
- AUTO:4,ZOOMS:[1,1.45,1.95,2.5],follow:{speed:0,dash:0,distance:0,dx:0,dz:0},
+ AUTO:4,freeZoom:null,ZOOMS:[1,1.45,1.95,2.5],follow:{speed:0,dash:0,distance:0,dx:0,dz:0},
  jumpCd:0,scatterT:0,slowT:0,blockMsgT:0,upgradeRange:1,ramT:0,toughHintT:0,shake:0,
  worldHalf:()=>60,isDemo:no,roundUpgrades:{},style3:yes,wading:no,jumpReady:no,growthTarget:()=>c.P.scale,
  destructionLevel:()=>c.P.level,depthAt:()=>0,windReach:()=>6,AC:null,grid:new Map(),vx:[],vy:[],vz:[],vobj:[],alive:[],objs:[],

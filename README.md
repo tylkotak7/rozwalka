@@ -554,6 +554,12 @@ Nowa mapa kampanii `dino` (po Pompejach, region „Podróż w czasie”). Kod: s
 - Kolejność: postać, kampania z przyciskiem „Mapy”, Aurora, Online i Tryb swobodny, Garaż/Rekordy/Opcje. Ekran „Inne tryby” usunięty.
 - Akademia Zaćmienia ukryta wszędzie, Nowy Jork Demolka zdjęta też z rekordów. Kod map i zapisane wyniki zostają.
 
+## Claude: więcej mapy na ekranie
+- Pasek poziomu i misja mają przezroczyste tło (czytelność daje cień tekstu). Procent zniszczeń jest na minimapie.
+- Góra ekranu: szkody, czas na środku, kamera i pauza. Combo pod paskiem doświadczenia i misją.
+- Kamera: przycisk przełącza widoki. Dwa palce położone razem przybliżają (`freeZoom`) i obracają; drugi palec w biegu tylko obraca. Klawisze Q/E bez zmian.
+- Widok `5x` ma numer 5 (`FAR`), Auto zostaje pod 4, żeby zapisane ustawienia graczy się nie przesunęły. Kolejność wybiera `nextZoom`.
+
 ## Wersja angielska (PL/EN)
 - Język wybiera się automatycznie: telefon po polsku → PL, każdy inny → EN. Ręcznie: Opcje → „Język / Language” (Auto / Polski / English), albo `?lang=en` / `?lang=pl` w linku.
 - Gra dalej jest pisana po polsku. `i18n.js` w trybie EN tłumaczy tekst w chwili wyświetlania (DOM, atrybuty, napisy na canvasie, kwoty „zł” → „$”). Logika (nazwy obiektów, misje) się nie zmienia.
