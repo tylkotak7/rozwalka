@@ -581,7 +581,7 @@ Nowa mapa kampanii `dino` (po Pompejach, region „Podróż w czasie”). Kod: s
 
 ## Claude: Pożeracz (prototyp trzeciej postaci)
 - Uruchamia się tylko z adresu `?pozeracz`: gra startuje od razu w Aurorze, a Dzika zastępuje Pożeracz (`eater`, w kodzie nadal `mode==='dzik'`). Runda nie zapisuje monet, rekordów, kariery ani rankingu. Kontener z mutacjami jest wyłączony.
-- Przytrzymanie przycisku lub spacji: nurkowanie (`eatDive`), najwyżej 3,5 s. Po drodze zostaje rów, a ściany nad garbem tracą dolne klocki (`eatPlow`); drzewa i auta zostają do połknięcia. Krąg paszczy rośnie: zielony połknie, czerwony nadgryzie, biały nic nie trafi. Puszczenie: kęs (`eatBite`). Zasięgi na poziomach: `EAT.r`.
+- Przytrzymanie przycisku lub spacji: nurkowanie (`eatDive`), najwyżej 3,5 s. Po drodze zostaje rów, a ściany nad garbem tracą dolne klocki (`eatPlow`); drzewa i auta zostają do połknięcia. Krąg paszczy rośnie: zielony połknie, pomarańczowy oznacza bliski cel, migający czerwony za duży obiekt, biały brak celu, fioletowy Ostatni kęs. Puszczenie: kęs (`eatBite`). Zasięgi na poziomach: `EAT.r`.
 - Połknięty obiekt to bryły w trybie `gulp` (`gulpChunk`), wysoki budynek dzieli się na sekcje po 6 j. Rytm wyznacza `gulpPace`: chwyt, potem 2–4 kęsy z zaciśnięciem szczęk. Klocki liczą się pod krawędzią paszczy. Bek (`burpVoice`) ma tony 500–1300 Hz, bo głośnik telefonu nie gra basu. Za duży budynek traci najbliższe podpory (`o.bitten` podnosi próg przewrócenia) i pęka.
 - Ostatnie 10 s: „Ostatni kęs” o promieniu `EAT.lastR`, bez limitu poziomu. Nieużyty odpala się sam.
 - Po przeglądzie: własne progi poziomów `EAT.th` (poziom 6 u bota po 15–26 s), krąg pomarańczowy = o poziom za duży lub nietrafiony w środek (budynek pada po drugim kęsie), czerwony mruga. Drobnicy wystarczy 25% w kręgu.
@@ -592,7 +592,9 @@ Nowa mapa kampanii `dino` (po Pompejach, region „Podróż w czasie”). Kod: s
 ## Codex: wygląd Pożeracza
 
 - Tylko prototyp w Aurorze pod `?pozeracz` wywołuje `eaterKit.prepare()`. Sześć modeli, paszcza, krąg, wypiętrzenia i pokrywa studzienki korzystają z buforów przygotowanych przed grą. Krótki render poza ekranem rozgrzewa je przed pierwszym kęsem.
-- Poziom 1 ma duże oczy i dwa ząbki. Na 2 rosną kły i pazury, a na 3 łapy i paszcza. Od poziomu 4 widać pancerz i świecące oczy. Na 5 pojawiają się kolce i drugi rząd zębów, na 6 rozżarzone gardło. Oczy i znaki na grzbiecie widać też z góry.
+- Z kamery AUTO widać jasne oczy i zmiany obrysu. Poziom 1 to puchata kulka, na 2 pojawia się różowy czub i rozstawione pazury, na 3 szerokie barki. Poziom 4 ma wydłużony grzbiet z płyt, 5 grzebień i ogon, a 6 boczne kolce, rozżarzone szczeliny i iskry. Zmiany proporcji są lokalne dla modelu.
+- Po zakończeniu kęsa `popAge` steruje pękaniem nawierzchni, wychodzeniem głowy, skokiem i ugięciem łap. Boki rozszerzają się podczas przełykania. Ponowne nurkowanie zaczyna się z aktualnej wysokości, skali i pochylenia postaci. Animacja nie blokuje sterowania.
+- `markWall` szuka ocalałych klocków ściany nad wyrwą w `eat.torn`. `wallFx` rysuje przez maksymalnie 5 s ślady zębów, odsłonięte pręty i osypujący się tynk. Efekt znika po utracie kotwicy lub zawaleniu budynku. Korzysta ze wspólnej puli efektów i nie zadaje obrażeń.
 - `build(l)` łączy nieruchome detale w obrębie siedmiu ruchomych części. `step(dt)` animuje oddech, chód, mruganie, nurkowanie, wyskok, przełknięcie i beknięcie. Przemiana trwa 0,4 s czasu animacji. Kolory wierzchołków imitują żar bez dodatkowych świateł.
 - Paszcza ma warstwy gardła, dziąsła i schodkowe zęby. Przy Ostatnim kęsie grafika uwzględnia zarówno przygotowanie (`eat.last === 2`), jak i samo ugryzienie (`eat.last === 3`). Krąg nadal pokazuje wynik skanowania.
 - Niska jakość ogranicza liczbę odłamków i szczelin. Ograniczony ruch wyłącza m.in. wyskok, obrót pokrywy i rozbłysk awansu. Po wyjściu do menu i przy ponownym starcie `clear()` ukrywa modele oraz efekty.
