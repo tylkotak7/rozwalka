@@ -4,14 +4,14 @@ D={
  'Rok 2050 · Neonowe miasto':'Year 2050 · Neon city',
  'Strąć 4 drony dostawcze':'Knock down 4 delivery drones',
  'Rozbij 4 automaty z jedzeniem':'Smash 4 food machines',
- 'Zgaś 5 holosłupów w Alei Neonów':'Put out 5 holo-pillars on Neon Avenue',
- 'Zgnieć 4 autoloty':'Crush 4 hovercars',
+ 'Zgaś 6 holosłupów w Alei Neonów':'Put out 6 holo-pillars on Neon Avenue',
+ 'Zgnieć 5 autolotów':'Crush 5 hovercars',
  'Wysadź 4 ogniwa energii':'Blow up 4 energy cells',
  'Zamknij 2 kluby neonowe. Na zawsze!':'Close 2 neon clubs. For good!',
  'Rozsyp 2 bloki kapsułowe':'Scatter 2 capsule blocks',
- 'Zerwij 3 przęsła kolei':'Tear down 3 maglev spans',
+ 'Zerwij 5 przęseł kolei':'Tear down 5 maglev spans',
  'Rozbij pierwszy generator tarczy':'Smash the first shield generator',
- 'Obal 2 wieżowce korporacji':'Topple 2 corporate towers',
+ 'Obal 3 wieżowce korporacji':'Topple 3 corporate towers',
  'Zdejmij tarczę: rozbij 3 generatory':'Drop the shield: smash 3 generators',
  'FINAŁ: obal Wieżę Rdzeń!':'FINALE: topple the Core Tower!',
  'Dron dostawczy':'Delivery drone','Holosłup':'Holo-pillar','Automat z jedzeniem':'Food machine','Kapsuła miejska':'City pod','Pionowy ogród':'Vertical garden',
@@ -36,5 +36,6 @@ D={
  'TARCZA PĘKŁA! Biegnij do Wieży Rdzeń':'SHIELD DOWN! Run to the Core Tower',
  'Wieża Rdzeń się wali! UCIEKAJ!':'The Core Tower is falling! RUN!',
  'Impuls! Całe miasto gaśnie':'EMP! The whole city goes dark',
- 'Patrol 2050':'Patrol 2050','patrol dronów':'drone patrol','Pociąg wykolejony!':'Train derailed!'
+ 'POCIĄG WYKOLEJONY!':'TRAIN DERAILED!','WIEŻA RDZEŃ':'CORE TOWER','WIEŻOWIEC KORPORACJI':'CORPORATE TOWER',': za twarde':': too tough',' CIĘ GONI':' IS CHASING YOU',
+ 'patrol dronów':'drone patrol','Pociąg wykolejony!':'Train derailed!'
 }
