@@ -556,7 +556,8 @@ Nowa mapa kampanii `dino` (po Pompejach, region „Podróż w czasie”). Kod: s
 
 ## Claude: więcej mapy na ekranie
 - Pasek poziomu i misja mają przezroczyste tło (czytelność daje cień tekstu). Procent zniszczeń jest na minimapie.
-- Jeden przycisk kamery obok Szarży: dotknięcie zmienia oddalenie, strzałki obrotu pokazują się na 4 s.
+- Góra ekranu: szkody, czas na środku, kamera i pauza. Combo pod paskiem doświadczenia i misją.
+- Kamera: przycisk przełącza widoki. Dwa palce położone razem przybliżają (`freeZoom`) i obracają; drugi palec w biegu tylko obraca. Klawisze Q/E bez zmian.
 - Widok `5x` ma numer 5 (`FAR`), Auto zostaje pod 4, żeby zapisane ustawienia graczy się nie przesunęły. Kolejność wybiera `nextZoom`.
 
 ## Wersja angielska (PL/EN)
