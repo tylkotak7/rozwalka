@@ -600,7 +600,7 @@ Nowa mapa kampanii `dino` (po Pompejach, region „Podróż w czasie”). Kod: s
 - Niska jakość ogranicza liczbę odłamków i szczelin. Ograniczony ruch wyłącza m.in. wyskok, obrót pokrywy i rozbłysk awansu. Po wyjściu do menu i przy ponownym starcie `clear()` ukrywa modele oraz efekty.
 
 ## Claude: Pożeracz jak rekin (rycie i wyskok)
-- Pod ziemią (`eat.ph==='down'`) grzbiet i oczy wystają nad asfalt. `eatPlow` zostawia rów szeroki jak stworek, łamie drzewa i podpory, a od 2. poziomu wyrzuca auta w powietrze (`eatFling`, korzysta z `skyCars`). Prędkość narasta z `EAT.pace` o `EAT.rush`.
+- Pod ziemią (`eat.ph==='down'`) czubek grzbietu wystaje nad asfalt. `eatPlow` zostawia rów szeroki jak stworek, łamie drzewa i podpory, a od 2. poziomu wyrzuca auta w powietrze (`eatFling`, korzysta z `skyCars`). Prędkość narasta z `EAT.pace` o `EAT.rush`.
 - Po każdym kęsie jest nowa faza `leap`: `eatLeap` (wystrzał z dziury), `eatFly` (lot sterowany gałką, `eat.y`), lądowanie z falą `eatSmash` w promieniu `eatSlam()`. Za silny budynek zatrzymuje lot (`eatWallAir`). Po udanym kęsie stworek robi salto.
 - Przytrzymanie NURKUJ w locie nurkuje zaraz po lądowaniu. Kolejne skoki w serii są wyższe (`eat.chain`, najwyżej +40%).
 - Progi poziomów podniesione, bo stworek niszczy więcej po drodze. Przy ograniczonym ruchu skok jest niski, bez salta i latających aut.

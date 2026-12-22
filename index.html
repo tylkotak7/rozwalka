@@ -16507,6 +16507,14 @@ const eaterKit=(()=>{
     bit(i%2?0x68626a:0x504957,x,-depthAt(x,z)+.46*s*sin(PI*f),z,.63*w,.23*w,.68*w,-f,a);
    }
   }
+  // Garb jadący nad stworkiem: popękane płyty rozchylają się wokół grzbietu.
+  if(down&&!dive){
+   const kind=surfaceAt(P.x,P.z)?.kind,tone=kind==='asphalt'?0x565c67:kind==='grass'?0x74583b:0xb5ac9f,edge=kind==='asphalt'?0x3b404a:kind==='grass'?0x4f7a34:0x8b8379;
+   for(let i=0;i<10;i++){
+    const a=P.dir+(i+.5)*PI/5,front=cos(a-P.dir),q=s*(.6+.12*(i%3)),w=s*(.42+.07*(i%2)),h=s*(.2+.13*front)*(still?1:1+.16*sin(clock*17+i*2));
+    bit(i%2?tone:edge,P.x+q*sin(a),h*.55,P.z+q*cos(a),w,s*.15,w*.95,-.5-.18*front,a);
+   }
+  }
   wallFx(dt,still,low);
 
   if(R.g.visible){
@@ -16520,8 +16528,8 @@ const eaterKit=(()=>{
    const tuck=dive?.6*sin(PI*u):0,fold=dive?smooth(u,0,.87):1,baseScale=s*(l>=4?1.13:1.06);
    const ground=-footDepth*.8;
    const height=ground+s*(pop*1.05+Math.abs(walk)*.075)-(1-rise)*(1.04*s+Math.max(0,depthAt(P.x,P.z)+ground));
-   // Pod ziemią grzbiet i oczy wystają nad asfalt jak płetwa rekina. W locie obrót idzie wokół środka ciała.
-   const swim=-.62*s+(still?0:.09*s*sin(clock*13)),turn=air&&!still?-.95*Math.cos(PI*flight)*(1-eat.flip)+eat.flip*(-.8*(1-smooth(flight,0,.25))+2*PI*smooth(flight,.16,.86)):0,mid=.75*s;
+   // Pod ziemią wystaje sam czubek grzbietu, jak płetwa rekina. Oczy są już pod asfaltem. W locie obrót idzie wokół środka ciała.
+   const swim=-R.ey*baseScale-[0,.14,.17,.17,.24,.46,.56][l]*s+(still?0:.05*s*sin(clock*13)),turn=air&&!still?-.95*Math.cos(PI*flight)*(1-eat.flip)+eat.flip*(-.8*(1-smooth(flight,0,.25))+2*PI*smooth(flight,.16,.86)):0,mid=.75*s;
    R.g.position.set(P.x-sin(P.dir)*mid*sin(turn),down?diveY+(swim-diveY)*fold:height+eat.y+mid*(1-cos(turn)),P.z-cos(P.dir)*mid*sin(turn));
    R.g.rotation.set(turn,P.dir,down&&!still?.12*sin(clock*9):0,'YXZ');
    R.g.scale.setScalar(down?diveScale+(baseScale-diveScale)*fold:baseScale*(1+burst*.14)*(.28+.72*rise));
@@ -16830,7 +16838,11 @@ function eatFly(dt){
  const r=eatSlam()*(eat.last===4?1.5:1);
  eat.ph='up';eat.t=0;eat.y=P.y=0;eat.land=0;P.cd=.06;P.spd*=.5;
  const n=eatSmash(P.x,.6,P.z,r,150);
- strikeGround(P.x,P.z,Math.min(1500,40+r*r*20),19);eatThrow(P.x,P.z,r+1.5);
+ strikeGround(P.x,P.z,Math.min(1900,120+r*r*58),21);
+ // Wokół głównego krateru rozrzucone mniejsze dziury, każda innej wielkości.
+ const holes=4+P.level,spin=Math.random()*6.28;
+ for(let k=0;k<holes;k++){const a=spin+k*6.283/holes+(Math.random()-.5)*.5,q=r*(1.35+Math.random()*.75)+.8;strikeGround(P.x+Math.sin(a)*q,P.z+Math.cos(a)*q,(28+r*r*7)*(.5+Math.random()),16);}
+eatThrow(P.x,P.z,r+1.5);
  for(const c of chasers)if(c.on&&!c.flying9&&Math.hypot(c.x-P.x,c.z-P.z)<r)smashChaser(c);
  for(let k=0;k<2;k++)for(let a=0;a<6.28;a+=1.5/(r*(1+k*.45))){const q=r*(.75+k*.45);eaterKit.lift(P.x+Math.sin(a)*q,P.z+Math.cos(a)*q,.5+.2*P.scale,(.75-.3*k)*(.4+.3*P.scale));}
  dustBurst(P.x,.3,P.z,BRICK,Math.min(50,14+r*7),r,true);
