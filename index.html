@@ -11509,7 +11509,7 @@ const hiddenTarget=(()=>{
  sprite.visible=false;sprite.renderOrder=990;scene.add(sprite);return sprite;
 })();
 function playerVisibility(){
- const wind=mode==='tornado',actor=wind?tor:boar;
+ const wind=mode==='tornado',actor=wind?tor:eater&&eaterKit.actor()||boar;
  hiddenTarget.visible=state==='play'&&!flyover&&cine<=0&&actor.visible&&actor.scale.y>.1&&!(mapId==='nevada'&&nev.launch);
  if(hiddenTarget.visible){
   const pos=hiddenTarget.position.copy(actor.position);
@@ -15298,7 +15298,7 @@ function scoreVoxel(i,w=1){
  if(o.dam)markLeak(o,i);if(noCredit)o.lava=true;const mine=o.hitBy!=='opp'&&!o.lava&&!(mapId==='rzym'&&pomp.lava&&o.hitBy!=='me');
  if(!mine&&mapId==='rzym'&&pomp.lava)pomp.lavaBroken++; // nie liczy się też do % mapy (premia zł)
  if(mine){earnGrowth(w*xpMul*xpBoost,o);if(o.broken===1){combo++;if(combo>maxCombo)maxCombo=combo;}comboT=2.5;
- const g=o.val*comboMult()*(1+MUT_BONUS*mut.power);score+=g;o.earned+=g;}
+ const g=o.val*comboMult()*(1+MUT_BONUS*mut.power)*eatMul;score+=g;o.earned+=g;}
  if(o.explode&&!o.exploded&&o.broken>=Math.max(1,o.total*o.explode.at)){o.exploded=true;queueBoom(o.cx,o.cy||1,o.cz,o.explode.r,o.explode.p,0.12+Math.random()*0.22);}
  if(!o.done&&o.broken>=o.total*Math.min(0.5,o.collapseAt+0.15)){o.done=true;destroyed++;if(mapId==='zakopane'&&o.facade)ruinSmoke(o,o.cx,o.cz);if(!(mapId==='dino'&&o.hitBy==='opp'))destroyedBy[o.name]=(destroyedBy[o.name]||0)+1;if(mine)gainPoints(o.earned);}
 }
@@ -15419,6 +15419,7 @@ function breakV(i,ax,ay,az,direct=false){if(!alive[i])return;
 // Po każdym uszkodzeniu sprawdzamy, które klocki obiektu nadal łączą się z ziemią.
 // Oderwane kawałki spadają jako jedna bryła i pękają dopiero przy uderzeniu o ziemię.
 // Konstrukcja, która straciła zbyt dużo podparcia albo ma środek ciężkości poza podstawą, przechyla się i przewraca.
+let eatMul=1; // Ostatni kęs mnoży punkty za połykane klocki
 let eater=false; // Pożeracz (prototyp) zamiast Dzika w tej rundzie
 const chunks=[],dirtyObjs=new Set();
 const visit=new Uint32Array(MAXV);let visitId=1;
@@ -15994,10 +15995,10 @@ function releaseGrowth(dt){
  xp+=n;growthBank-=n;
 }
 let xp=0,playT=0,cine=0,cineX=0,cineZ=0,cineDX=0,cineDZ=1,cineSide=1;
-const roundThresholds=()=>mode==='tornado'?TORNADO_TH:TH;
+const roundThresholds=()=>mode==='tornado'?TORNADO_TH:eater?EAT.th:TH;
 const roundLevelLimit=()=>roundThresholds().length;
 const destructionLevel=()=>mode==='tornado'?P.level*2:P.level;
-function growthTarget(){if(mode==='tornado')return 1+(TORNADO_SCALE_MAX-1)*Math.min(1,Math.max(0,xp/TORNADO_TH[1]));if(P.level>=6)return 3.5+Math.min(0.6,(xp-TH[5])/5000);const lo=TH[P.level-1],hi=TH[P.level],f=Math.max(0,Math.min(1,(xp-lo)/(hi-lo)));return 1+(P.level-1+f)*0.5;}
+function growthTarget(){if(mode==='tornado')return 1+(TORNADO_SCALE_MAX-1)*Math.min(1,Math.max(0,xp/TORNADO_TH[1]));const TH=roundThresholds();if(P.level>=6)return 3.5+Math.min(0.6,(xp-TH[5])/5000);const lo=TH[P.level-1],hi=TH[P.level],f=Math.max(0,Math.min(1,(xp-lo)/(hi-lo)));return 1+(P.level-1+f)*0.5;}
 function levelUp(){if(P.level>=roundLevelLimit())return;P.level++;haptic(60);boarLevelFx();if(mode==='dzik'&&P.level===6)startMaxBurst();if(mode==='tornado'){toast('Poziom 2 · maksymalny wir!');noise(0.4,1200,0.4,'highpass');return;}console.info('[Demolka] poziom '+P.level+' po '+Math.round(playT)+' s gry, xp '+xp);toast((P.level===6?'★ ':'')+'Poziom '+P.level+'! Łatwiej: '+(UNLOCK_BY_MAP[mapId]||UNLOCK)[P.level]);noise(0.4,1200,0.4,'highpass');}
 
 // ===== Skok dzika z Wielkiej Krokwi =====
@@ -16077,8 +16078,8 @@ function scatterPlayer(){scatterT=2.3;hitsTaken=0;if(chaseOn&&!chaseFled)chaseBr
   noise(.48,420,.35,'bandpass');haptic(130);toast('Wir się rozpada!');
   return;
  }
- boar.updateMatrixWorld(true);const seen=new Set(),v=new THREE.Vector3(),cc=new THREE.Color();const list=[];
- boar.traverse(m=>{if(!m.isMesh||!m.visible)return;const pa=m.geometry.attributes.position,ca=m.geometry.attributes.color;for(let i=0;i<pa.count;i+=3){v.fromBufferAttribute(pa,i).applyMatrix4(m.matrixWorld);const k=Math.round(v.x*8)+','+Math.round(v.y*8)+','+Math.round(v.z*8);if(seen.has(k))continue;seen.add(k);
+ const body=eater&&eaterKit.actor()||boar;body.updateMatrixWorld(true);const seen=new Set(),v=new THREE.Vector3(),cc=new THREE.Color();const list=[];
+ body.traverse(m=>{if(!m.isMesh||!m.visible)return;const pa=m.geometry.attributes.position,ca=m.geometry.attributes.color;for(let i=0;i<pa.count;i+=3){v.fromBufferAttribute(pa,i).applyMatrix4(m.matrixWorld);const k=Math.round(v.x*8)+','+Math.round(v.y*8)+','+Math.round(v.z*8);if(seen.has(k))continue;seen.add(k);
   if(ca)cc.fromBufferAttribute(ca,i);else cc.copy(m.material.color||cc.setHex(0x75432f));list.push([v.x,v.y,v.z,cc.r,cc.g,cc.b]);}});
  const step=Math.max(1,Math.ceil(list.length/BITS));let n=0;
  for(let i=0;i<list.length&&n<BITS;i+=step){const[x,y,z,r,g,b]=list[i];bitP0[n]=[x,y,z];const dx=x-P.x,dz=z-P.z,l=Math.hypot(dx,dz)||1;bitV[n]=[dx/l*(2+Math.random()*4),3+Math.random()*5,dz/l*(2+Math.random()*4)];bits.setColorAt(n,cc.setRGB(r,g,b));n++;}
@@ -16137,10 +16138,12 @@ function chaseVisual(){if(scatterT>0)boar.visible=false;else if(invulnT>0&&Math.
 // ===== Pożeracz (prototyp): nurkuje pod asfalt, a po puszczeniu przycisku gryzie od spodu =====
 // Działa tylko z adresu ?pozeracz, w Aurorze i poza grą online. Zajmuje miejsce Dzika (mode==='dzik') i niczego nie zapisuje.
 const eaterLink=new URLSearchParams(location.search).has('pozeracz');
-const EAT={air:3.5,grow:1.15,cool:.45,pace:2.05,cover:.5,lastAt:10,lastR:13.5,
+const EAT={air:3.5,grow:1.15,cool:.3,pace:2.05,cover:.5,lastAt:10,lastR:13.5,lastMul:2,th:[0,300,1500,4500,9000,16000],
  r:[0,2,2.8,3.8,5,6.4,8]};
-const eat={ph:'up',hold:false,pid:null,t:0,air:0,size:.45,r:1,x:0,z:0,bulge:0,burp:0,big:0,meals:0,last:0,far:0,food:null,scan:0,rx:0,rz:0,walk:0,lid:0,falls:[],hinted:0,wait:0,chew:1,span:0,bites:1,grip:0,gulped:0,belch:0,px:0,pz:0,plow:0};
+const eat={ph:'up',hold:false,pid:null,t:0,air:0,size:.45,r:1,x:0,z:0,bulge:0,burp:0,big:0,meals:0,last:0,far:0,food:null,scan:0,rx:0,rz:0,walk:0,lid:0,falls:[],hinted:0,wait:0,chew:1,span:0,bites:1,grip:0,gulped:0,belch:0,px:0,pz:0,plow:0,want:false,over:0,miss:0};
 const eatDown=()=>eater&&eat.ph!=='up';
+// Zegar może dojść do zera w trakcie kęsa: runda czeka, aż połknie i wynurzy się (najwyżej 4,5 s).
+const eatBusy=()=>eater&&eat.over<4.5&&(eat.ph!=='up'||eat.t<.6||chunks.some(c=>c.mode==='gulp'));
 const eatPace=()=>eat.ph==='down'?EAT.pace:eat.ph==='up'?1.12:0;
 const eatLevel=()=>eat.last===2?9:destructionLevel();
 const eaterKit=(()=>{
@@ -16433,7 +16436,9 @@ const eaterKit=(()=>{
   }
   ringMesh.visible=fill.visible=down;airMesh.visible=down&&!big;
   if(down){
-   const f=eat.food,color=big?0xffa02e:!f?0xffffff:f.ok?0x5dff7a:0xff5a48;
+   const f=eat.food,color=big?0xe07bff:!f?0xffffff:f.ok?0x5dff7a:f.near?0xffb02e:0xff4a3d;
+   // Czerwony mruga, żeby odróżnić go od zielonego także bez rozpoznawania barw.
+   ringMesh.material.opacity=!big&&f&&!f.ok&&!f.near&&!still&&sin(clock*22)<0?.35:.95;
    for(const m of [ringMesh,fill]){m.position.x=P.x;m.position.z=P.z;m.scale.setScalar(eat.r);m.material.color.setHex(color);}
    airMesh.position.x=P.x;airMesh.position.z=P.z;airMesh.scale.setScalar(eat.r);airMesh.geometry.setDrawRange(0,6*Math.ceil(64*Math.max(0,eat.air/EAT.air)));airMesh.material.color.setHex(eat.air<1?0xff5a48:0x9fe9ff);
   }
@@ -16495,32 +16500,37 @@ const eaterKit=(()=>{
   cap.visible=ridge.visible=fx.visible=maw.visible=ringMesh.visible=fill.visible=airMesh.visible=false;
   for(const r of rigs)if(r)r.g.visible=false;
  }
- return {prepare,step,lift,launch,clear};
+ return {prepare,step,lift,launch,clear,actor:()=>rigs[Math.min(6,P.level)]?.g};
 })();
 function resetEater(){
  for(const f of eat.falls){f.c.flying9=false;f.c.dead=1;f.c.mesh.visible=false;}
- Object.assign(eat,{ph:'up',hold:false,pid:null,t:9,air:0,size:.45,r:1,bulge:0,burp:0,big:0,meals:0,last:0,far:0,food:null,scan:0,walk:0,lid:0,hinted:0,wait:0,chew:1,span:0,bites:1,grip:0,gulped:0,belch:0,plow:0});eat.falls.length=0;
+ Object.assign(eat,{ph:'up',hold:false,pid:null,t:9,air:0,size:.45,r:1,bulge:0,burp:0,big:0,meals:0,last:0,far:0,food:null,scan:0,walk:0,lid:0,hinted:0,wait:0,chew:1,span:0,bites:1,grip:0,gulped:0,belch:0,plow:0,want:false,over:0,miss:0});eat.falls.length=0;eatMul=1;
  eaterKit.clear();
  if(eater)eaterKit.prepare();
  $('act').classList.toggle('eater',eater);
 }
 // Co leży w kręgu: udział klocków przy ziemi, które obejmuje paszcza, decyduje, czy obiekt da się połknąć w całości.
 function eatScan(x,z,r){
- const seen=new Map(),lv=eatLevel(),need=eat.last===2?.3:EAT.cover;
+ const seen=new Map(),lv=eatLevel(),last=eat.last===2;
  query(x,z,r,i=>{if(ciy[i]!==0||Math.hypot(vx[i]-x,vz[i]-z)>r)return;seen.set(vobj[i],(seen.get(vobj[i])||0)+1);});
  const list=[];
- for(const [id,n] of seen){const o=objs[id];if(o.done&&o.broken>=o.total)continue;let g=0;for(const i of o.ids)if(alive[i]&&ciy[i]===0)g++;list.push({o,part:n/Math.max(1,g),ok:o.minLevel<=lv&&n/Math.max(1,g)>=need});}
+ for(const [id,n] of seen){const o=objs[id];if(o.done&&o.broken>=o.total)continue;let g=0;for(const i of o.ids)if(alive[i]&&ciy[i]===0)g++;// Drobnica na brzegu paszczy też wpada, inaczej drzewa zostawałyby w stworku.
+  const part=n/Math.max(1,g),ok=o.minLevel<=lv&&part>=(o.total<=200?.25:last?.3:EAT.cover);
+  list.push({o,part,ok,near:!ok&&o.minLevel<=lv+1});}
  return list;
 }
 function eatDive(pid=null){
- if(state!=='play'||eat.ph!=='up'||P.cd>0||scatterT>0||flyover)return;
- eat.hold=true;eat.auto=false;eat.pid=pid;eat.ph='down';eat.t=0;eat.air=EAT.air;eat.size=.45;eat.rx=eat.px=P.x;eat.rz=eat.pz=P.z;eat.scan=eat.plow=0;eat.food=null;eat.bulge=eat.burp=0;
+ if(state!=='play'||flyover||!roundFree&&timeLeft<=0)return;
+ // Wciśnięcie w trakcie kęsa lub przerwy czeka: nurkuje, gdy tylko może, o ile palec dalej trzyma.
+ if(eat.ph==='bite'||P.cd>0||scatterT>0){eat.want=eat.hold=true;eat.pid=pid;return;}
+ if(eat.ph==='down'){if(eat.auto){eat.auto=false;eat.hold=true;eat.pid=pid;}return;}
+ eat.want=false;eat.hold=true;eat.auto=false;eat.pid=pid;eat.ph='down';eat.t=0;eat.air=EAT.air;eat.size=.45;eat.rx=eat.px=P.x;eat.rz=eat.pz=P.z;eat.scan=eat.plow=0;eat.food=null;eat.bulge=eat.burp=0;
  if(eat.last===1){eat.last=2;eat.air=3.8;toast('OSTATNI KĘS! Wybierz miejsce i puść');noise(.5,90,1.2,'lowpass');eatCracks(P.x,P.z,9);}
  for(let n=0;n<9;n++){const a=n*.7;eaterKit.lift(P.x+Math.sin(a)*.8*P.scale,P.z+Math.cos(a)*.8*P.scale,.5*P.scale,.55*P.scale);}
  dustBurst(P.x,.2,P.z,BRICK,14,1+P.scale*.4,true);noise(.4,160,.45,'lowpass');haptic(40);shake=Math.max(shake,.3);
  $('act').textContent='Puść = gryź';
 }
-function eatRelease(){eat.hold=false;if(eat.ph==='down'&&state==='play')eatBite();}
+function eatRelease(){eat.hold=eat.want=false;if(eat.ph==='down'&&state==='play')eatBite();}
 function eatCracks(x,z,len){for(let a=0;a<7;a++)for(let d=1;d<len;d+=1.1){const q=a*.9+Math.sin(d*1.7+a)*.16;eaterKit.lift(x+Math.sin(q)*d,z+Math.cos(q)*d,.7+Math.random()*.5,.5+Math.random()*.5);}}
 function eatBite(){
  const x=eat.x=P.x,z=eat.z=P.z,r=eat.r,list=eatScan(x,z,r),huge=eat.last===2;
@@ -16534,7 +16544,7 @@ function eatBite(){
    const big=top>=14,span=top<4?.38:big?1.3+top*.014:.95,bites=top<4?1:top>40?4:big?3:2,grip=top<4?0:big?.3:.16;
    const parts=new Map(),tall=big?6:1e9;
    for(const i of live){const k=Math.floor(vy[i]/tall);if(!parts.has(k))parts.set(k,[]);parts.get(k).push(i);}
-   for(const [k,ids] of parts)makeChunk(o,ids,'gulp',{gx:x,gz:z,deep:top+1,span,bites,grip,lag:k*.035,band:k,base:[o.cx,o.cz],sway:big?.05:top<4?0:.035});
+   for(const [k,ids] of parts)makeChunk(o,ids,'gulp',{gx:x,gz:z,deep:top+1,span,bites,grip,mul:huge?EAT.lastMul:1,lag:k*.035,band:k,base:[o.cx,o.cz],sway:big?.05:top<4?0:.035});
    if(span+(parts.size-1)*.035>wait){wait=span+(parts.size-1)*.035;eat.span=span;eat.bites=bites;eat.grip=grip;}
    meal+=live.length;combo+=1+Math.floor(live.length/220);comboT=2.5;if(combo>maxCombo)maxCombo=combo;
   }else{
@@ -16543,7 +16553,7 @@ function eatBite(){
    if(o.total>150){
     // Budynki są w środku puste, więc wyrywamy najbliższe podpory przy ziemi razem z tym, co nad nimi.
     const base=live.filter(i=>ciy[i]===0).map(i=>[Math.hypot(vx[i]-x,vz[i]-z),i]).sort((a,b)=>a[0]-b[0]);
-    const full=o.ids.reduce((n,i)=>n+(ciy[i]===0),0),n=Math.ceil(full*[.4,.31,.2,.14,.1,.08][Math.min(5,gap)]),h=.8+r*.4;
+    const full=o.ids.reduce((n,i)=>n+(ciy[i]===0),0),n=Math.ceil(full*[.4,.24,.14,.1,.08,.06][Math.min(5,gap)]),h=.8+r*.4;
     const torn=base.slice(0,n).filter(q=>q[0]<r+3.2).map(q=>q[1]),cut=new Set(torn.map(i=>cix[i]*1000+ciz[i]));
     for(const i of live)if(vy[i]<h&&cut.has(cix[i]*1000+ciz[i])){const dx=vx[i]-x,dz=vz[i]-z,l=Math.hypot(dx,dz)||1;breakV(i,-dx/l*5,2+Math.random()*4,-dz/l*5,true);}
     if(!o.crackDone&&!o.cracking&&torn.length)startCrack(o,o.ids.filter(i=>alive[i]));
@@ -16553,7 +16563,7 @@ function eatBite(){
   }
  }
  for(const c of traffic){const p=c.mesh.position;if(c.dead>0||c.flying9||Math.hypot(p.x-x,p.z-z)>r)continue;c.flying9=true;eat.falls.push({c,t:0});meal+=60;
-  combo++;comboT=2.5;if(combo>maxCombo)maxCombo=combo;const g=600*comboMult();score+=g;earnGrowth(60);destroyed++;destroyedBy['Auto']=(destroyedBy['Auto']||0)+1;popup('+'+Math.round(g)+' Auto',p.x,2.5,p.z,'gold');}
+  combo++;comboT=2.5;if(combo>maxCombo)maxCombo=combo;const g=600*comboMult()*(huge?EAT.lastMul:1);score+=g;earnGrowth(60);destroyed++;destroyedBy['Auto']=(destroyedBy['Auto']||0)+1;popup('+'+Math.round(g)+' Auto',p.x,2.5,p.z,'gold');}
  for(const c of chasers)if(c.on&&!c.flying9&&Math.hypot(c.x-x,c.z-z)<r)smashChaser(c);
  // Ludzi wypluwa całych.
  for(const p of ppl)if(!(p.gone>0)&&!(p.air>0)&&Math.hypot(p.x-x,p.z-z)<r){const a=Math.atan2(p.x-x,p.z-z);p.air=2;p.vy=8;p.vx=Math.sin(a)*7;p.vz=Math.cos(a)*7;p.y=.05;p.tilt=0;score+=25;}
@@ -16561,7 +16571,7 @@ function eatBite(){
  shake=Math.max(shake,Math.min(1.5,.35+r*.12));haptic(Math.min(180,50+r*14));noise(.5,120,.5+wait*.6,'lowpass');materialSound(BRICK);
  dustBurst(x,.3,z,BRICK,Math.min(60,16+r*5),r*.7,true);
  for(let n=0;n<Math.min(26,8+r*2.4);n++){const a=n*2.4,q=r*(.9+Math.random()*.3);spawnRaw(x+Math.sin(a)*q,.3,z+Math.cos(a)*q,n%3?0x4c515b:0x8d5a34,BRICK,Math.sin(a)*4,5+Math.random()*5,Math.cos(a)*4);}
- if(huge){eat.last=3;slowMotion=1.1;toast('OSTATNI KĘS!');eatCracks(x,z,17);}
+ if(huge){eat.last=3;slowMotion=1.1;toast('OSTATNI KĘS! Punkty ×2');eatCracks(x,z,17);}
  $('act').textContent='Nurkuj';
 }
 // Rytm połykania: każdy kęs to szarpnięcie w dół i krótka przerwa, w której szczęki się zaciskają.
@@ -16585,7 +16595,7 @@ function gulpChunk(c,dt,n){
   if(vT2.y<-.15||late){
    const pane=movingPane(c,i);if(pane)chipPane(pane,i);
    if(spit>0&&i%17===0){spit--;stat.getColorAt(i,tc);const d=Math.atan2(vT2.x-c.gx,vT2.z-c.gz);spawnRaw(vT2.x,.5,vT2.z,tc.getHex(),vmat[i],Math.sin(d)*(3+Math.random()*4),5+Math.random()*5,Math.cos(d)*(3+Math.random()*4));}
-   stat.setMatrixAt(i,ZERO);vx[i]=vT2.x;vz[i]=vT2.z;vy[i]=S*.5;scoreVoxel(i,.75);if(j%23===0)materialSound(vmat[i]);continue;
+   stat.setMatrixAt(i,ZERO);vx[i]=vT2.x;vz[i]=vT2.z;vy[i]=S*.5;eatMul=c.mul;scoreVoxel(i,.75);eatMul=1;if(j%23===0)materialSound(vmat[i]);continue;
   }
   c.wx[kept]=vT2.x;c.wy[kept]=vT2.y;c.wz[kept]=vT2.z;kept++;ids.push(i);lx.push(c.lx[j]);ly.push(c.ly[j]);lz.push(c.lz[j]);
   if(!c.panes||!movingPane(c,i)){M.compose(vT2,c.q,ONE);stat.setMatrixAt(i,M);}
@@ -16647,8 +16657,11 @@ function updEater(dt){
  eat.t+=dt;eat.bulge=Math.max(0,eat.bulge-dt*.95);eat.burp=Math.max(0,eat.burp-dt);
  for(let n=eat.falls.length-1;n>=0;n--){const f=eat.falls[n],m=f.c.mesh;f.t+=dt/.4;m.position.y=-2.6*f.t*f.t;m.rotation.x=f.t*.9;m.position.x+=(eat.x-m.position.x)*dt*4;m.position.z+=(eat.z-m.position.z)*dt*4;if(f.t>=1){m.visible=false;m.rotation.x=0;f.c.flying9=false;f.c.dead=8;eat.falls.splice(n,1);}}
  if(state==='play'){
-  if(!roundFree&&!eat.last&&timeLeft<=EAT.lastAt&&eat.ph==='up'){eat.last=1;toast('OSTATNI KĘS! Przytrzymaj NURKUJ');ring(220,.12,.7);ring(330,.12,.7);P.cd=0;}
-  if(eat.last===1&&timeLeft<3.4&&eat.ph==='up'&&scatterT<=0){P.cd=0;eatDive();eat.auto=true;eat.air=1.2;}
+  if(!roundFree&&!eat.last&&timeLeft<=EAT.lastAt&&eat.ph==='up'){eat.last=1;toast('OSTATNI KĘS ×2! Przytrzymaj NURKUJ');ring(220,.12,.7);ring(330,.12,.7);P.cd=0;}
+  if(eat.last===1&&timeLeft<3.4&&eat.ph==='up'&&scatterT<=0){P.cd=0;eatDive();eat.auto=true;eat.hold=false;eat.air=1.2;}
+  if(!roundFree&&timeLeft<=0){eat.over+=dt;eat.want=false;if(eat.ph==='down')eatBite();}
+  if(eat.last===1)hitCd=Math.max(hitCd,.35); // policja nie zabierze Ostatniego kęsa
+  if(eat.want&&eat.hold&&eat.ph==='up'&&P.cd<=0&&scatterT<=0)eatDive(eat.pid);
   if(eat.ph==='down'){
    hitCd=Math.max(hitCd,.35);eat.air-=dt;if(combo)comboT=Math.max(comboT,1.8); // nurkowanie nie gasi combo
    eat.size=Math.min(1,eat.size+dt*.55/EAT.grow);
@@ -16664,7 +16677,7 @@ function updEater(dt){
    }
    shake=Math.max(shake,.07+.02*P.scale);
    if((eat.plow-=dt)<=0&&P.spd>1){eat.plow=.07;eatPlow();}
-   if((eat.scan-=dt)<=0){eat.scan=.12;let top=null;for(const f of eatScan(P.x,P.z,eat.r))if(!top||f.o.total>top.o.total)top=f;eat.food=top||(traffic.some(c=>c.dead<=0&&Math.hypot(c.mesh.position.x-P.x,c.mesh.position.z-P.z)<eat.r)?{ok:true}:null);}
+   if((eat.scan-=dt)<=0){eat.scan=.12;let top=null;const weight=f=>f.o.total+(f.ok&&f.o.total>=40?1e6:0);for(const f of eatScan(P.x,P.z,eat.r))if(!top||weight(f)>weight(top))top=f;eat.food=top||(traffic.some(c=>c.dead<=0&&Math.hypot(c.mesh.position.x-P.x,c.mesh.position.z-P.z)<eat.r)?{ok:true}:null);}
    if(!eat.hold&&!eat.auto||eat.air<=0)eatBite();
   }else if(eat.ph==='bite'){
    hitCd=Math.max(hitCd,.35);if(combo)comboT=Math.max(comboT,2.5);
@@ -16674,13 +16687,15 @@ function updEater(dt){
     if(k>eat.gulped&&eat.bites>1){eat.gulped=k;shake=Math.max(shake,.45+eat.r*.06);thump();noise(.4,700,.16,'bandpass');materialSound(BRICK);haptic(60);dustBurst(eat.x,.3,eat.z,BRICK,18,eat.r*.6,true);}
    }
    else if((eat.lid-=dt/.17)<=0){
-    const r=eat.r;eat.ph='up';eat.t=0;P.cd=EAT.cool;
+    const r=eat.r;eat.ph='up';eat.t=0;P.cd=eat.big>0?EAT.cool:.2;if(eat.last===3)eat.last=4;
     strikeGround(eat.x,eat.z,Math.min(1900,60+r*r*24),20);
     if(r>4.5)for(let n=0;n<6;n++)strikeGround(eat.x+Math.sin(n*1.05)*r*.55,eat.z+Math.cos(n*1.05)*r*.55,r*r*9,18);
     thump();shake=Math.max(shake,Math.min(1.6,.4+r*.11));dustBurst(eat.x,.3,eat.z,BRICK,Math.min(50,12+r*4),r*.6,true);
     eatOut();
     if(eat.big>0){eat.bulge=Math.min(1,.35+eat.big/900);if(eat.big>150)eat.belch=clock+.32;}
-    else if(eat.torn){toast('Za duży kęs! Fundamenty wyrwane');}
+    if(eat.big>0)eat.miss=0;
+    if(eat.torn){if(eat.big<200)toast(eat.torn.minLevel<=destructionLevel()?'Prawie! Traf w środek budynku':eat.torn.minLevel===destructionLevel()+1?'Prawie! Ugryź go jeszcze raz':'Za duży! Najpierw urośnij');}
+    else if(!eat.big&&++eat.miss>=2){eat.miss=0;toast('Pudło! Puść, gdy krąg jest zielony');}
    }
   }
   if(eat.belch&&clock>=eat.belch){eat.belch=0;eat.burp=.5;eatBurp(eat.big);}
@@ -21804,7 +21819,7 @@ function stopInput(){
 }
 const jend=e=>{if(e.pointerId===jid)stopPointer();};
 addEventListener('pointerup',jend);addEventListener('pointercancel',jend);
-addEventListener('blur',()=>{stopInput();if(eater)eat.hold=false;});
+addEventListener('blur',()=>{stopInput();if(eater)eat.hold=eat.want=false;});
 
 loadStep(80,'Buduję miasteczko…');
 await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
@@ -21869,7 +21884,7 @@ function frame(now){requestAnimationFrame(frame);fpsTick(now);
  else if(slowMotion>0)dt*=1-0.65*Math.min(1,slowMotion/0.14);
  slowMotion=Math.max(0,slowMotion-Math.min(elapsed,0.25));clock+=dt;
  // Uderzenia dalej ustawiają 2,5 s. Magnes daje dodatkowy czas przed wyzerowaniem combo.
- if(state==='play'){if(!roundFree&&!(mapId==='dino'&&dino.won))timeLeft-=roundDt;comboT-=roundDt;if(comboT<=-roundUpgrades.combo)combo=0;updPlayer(cine>0?dt:roundDt);if(tuskCars.length)tickToss(roundDt);if(skyCars.length)flyCars9(roundDt);if(mapId==='grunwald'&&cine<=0)grBattle.update(roundDt);if(mapId==='rejs')linerMotion(dt);if(mapId==='rzym')updPompeii(dt);if(mapId==='dino')updDino(dt);if(mapId==='nevada')updNevada(dt,roundDt);if(mapId==='magia')updateMagic(roundDt);if(mapId==='chiny')updateChina(roundDt);releaseGrowth(roundDt);playT+=roundDt;cine=Math.max(0,cine-realDt);while(P.level<roundLevelLimit()&&xp>=roundThresholds()[P.level])levelUp();if(!roundFree&&finishT>0){finishT-=realDt;if(finishT<=0&&state==='play')finishWithTimeBonus();}if(duelLost||(mapId==='dino'&&dino.ast?.boom&&dino.ast.t>=10.9)||(!roundFree&&timeLeft<=0&&!(mapId==='dino'&&dino.won&&pomp.suck)))endGame();}
+ if(state==='play'){if(!roundFree&&!(mapId==='dino'&&dino.won))timeLeft-=roundDt;comboT-=roundDt;if(comboT<=-roundUpgrades.combo)combo=0;updPlayer(cine>0?dt:roundDt);if(tuskCars.length)tickToss(roundDt);if(skyCars.length)flyCars9(roundDt);if(mapId==='grunwald'&&cine<=0)grBattle.update(roundDt);if(mapId==='rejs')linerMotion(dt);if(mapId==='rzym')updPompeii(dt);if(mapId==='dino')updDino(dt);if(mapId==='nevada')updNevada(dt,roundDt);if(mapId==='magia')updateMagic(roundDt);if(mapId==='chiny')updateChina(roundDt);releaseGrowth(roundDt);playT+=roundDt;cine=Math.max(0,cine-realDt);while(P.level<roundLevelLimit()&&xp>=roundThresholds()[P.level])levelUp();if(!roundFree&&finishT>0){finishT-=realDt;if(finishT<=0&&state==='play')finishWithTimeBonus();}if(duelLost||(mapId==='dino'&&dino.ast?.boom&&dino.ast.t>=10.9)||(!roundFree&&timeLeft<=0&&!eatBusy()&&!(mapId==='dino'&&dino.won&&pomp.suck)))endGame();}
  for(let n=collapseQ.length-1;n>=0;n--){const q=collapseQ[n];if(q[1]<=clock){const i=q[0];collapseQ.splice(n,1);if(alive[i])breakV(i,(Math.random()-0.5)*2,-0.5-Math.random(),(Math.random()-0.5)*2);}}
  processDirty();
  updChunks(dt);
