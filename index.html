@@ -1071,6 +1071,22 @@ dialog.card::backdrop{background:#090c11c9}
 #mutPower{color:var(--mut)}#mutPower:empty{display:none}
 #act.mutated{filter:drop-shadow(0 0 9px var(--mut))}
 .pop.gold.eaterBurp{background:#251037;border:2px solid #fff3ac;border-radius:12px;padding:3px 9px;color:#ffdf62;font-size:clamp(20px,5vw,28px);text-shadow:0 2px #000;z-index:1100}
+#auroraRow{display:flex;gap:4px}
+#mainMenu #demoCity3{flex:1;min-width:0}
+#mainMenu .withEgg #demoCity3{padding-inline:3%;gap:6px;font-size:clamp(13px,4vw,20px)}
+.withEgg #city3St,#eggPick[hidden],#eggGain[hidden],#eggPlay[hidden]{display:none!important}
+#eggPick,#eggGain,#eggDialog button{border:2px solid #bf8df5;border-radius:12px;background:linear-gradient(#60388f,#281542);color:#fff;font:800 13px Rubik,sans-serif;padding:6px 10px}
+#eggPick{display:flex;align-items:center;justify-content:center;gap:2px;padding:0 5px;width:35%;font-size:clamp(10px,2.9vw,14px)}
+#eggIcon,#eggArt{position:static;inset:auto;height:auto;aspect-ratio:1;margin:auto;pointer-events:none}
+#eggIcon{width:34%;max-width:48px;margin:0}
+#eggPick[aria-pressed=true],#eggDialog #eggPlay{background:#ffcf56;border-color:#fff4af;color:#301340;box-shadow:0 0 12px #f7bd4c88}
+#mainMenu #demoCity3.devouring{filter:drop-shadow(0 0 5px #dc83ff)}
+#eggGain{margin:0 auto 5px;padding:4px 12px}
+#eggDialog{margin:auto;width:min(86vw,340px);box-sizing:border-box;text-align:center;border:3px solid #c693ff;border-radius:24px;color:white;background:radial-gradient(ellipse at 50% 35%,#703cb5,#21103f 69%);font:500 16px Rubik,sans-serif;padding:20px}
+#eggDialog::backdrop{background:#090620cb}
+#eggDialog h2{margin:0;color:#ffe58d;font-size:23px}
+#eggArt{width:min(65vw,31dvh,245px)}
+#eggDialog button{min-height:44px}
 #act.eater{font-size:13px;line-height:1.05;touch-action:none;-webkit-user-select:none;user-select:none;padding:35px 3px 0;color:#fff4ce;text-transform:uppercase;
  background:radial-gradient(circle at 50% 20%,#b55eff,#622395 52%,#32104c 69%,#170d26 70%);
  box-shadow:inset 0 0 0 4px #341748,inset 0 0 0 6px #ebafff,0 5px 0 #210c32}
@@ -1080,6 +1096,10 @@ dialog.card::backdrop{background:#090c11c9}
 </style>
 </head>
 <body>
+<dialog id="eggDialog" translate="no" aria-labelledby="eggTitle">
+ <h2 id="eggTitle"></h2><canvas id="eggArt" width="480" height="480"></canvas>
+ <p id="eggHint"></p><button id="eggPlay"></button> <button id="eggClose"></button>
+</dialog>
 <div id="damProgress" hidden style="position:fixed;top:24%;left:50%;transform:translateX(-50%);pointer-events:none;z-index:8;color:#cef9ff;font:bold 14px sans-serif;background:#10273ade;border:1px solid #6be4fc;padding:5px 12px;border-radius:12px;white-space:nowrap"></div>
 <canvas id="c"></canvas>
 
@@ -1158,7 +1178,8 @@ dialog.card::backdrop{background:#090c11c9}
         <button class="btn play-btn" id="continueCampaign" type="button"><span id="continueLabel">Kampania</span><span id="continueSub"></span></button>
         <button id="showCharacters" type="button" aria-label="Mapy kampanii">Mapy</button>
       </div>
-      <button id="demoCity3" type="button"><span>Aurora 7.0</span><span id="city3St"></span><span>60 s</span></button>
+      <div id="auroraRow"><button id="demoCity3" type="button"><span>Aurora 7.0</span><span id="city3St"></span><span>60 s</span></button>
+      <button id="eggPick" type="button" translate="no" hidden><canvas id="eggIcon" width="96" height="96"></canvas><span id="eggLabel"></span></button></div>
       <div class="home-links">
         <button id="homeOnline" type="button"><span>Online</span></button>
         <button id="showFreeMode" type="button"><span>Tryb swobodny</span></button>
@@ -1302,7 +1323,7 @@ dialog.card::backdrop{background:#090c11c9}
       <div><dt>Combo</dt><dd id="eCombo">x0</dd></div>
     </dl>
     <p class="coin-reward">Monety za rundę <strong id="eCoins">+0</strong></p>
-    <p id="damageBonus" hidden></p>
+    <p id="damageBonus" hidden></p><button id="eggGain" type="button" translate="no" hidden></button>
     <div class="round-again">
       <button class="btn" id="again" type="button">Jeszcze raz</button>
       <button class="btn hide" id="nextMap" type="button">Następna mapa<span id="nextSub"></span></button>
@@ -21723,7 +21744,7 @@ function updCameraBase(dt){
 const fmt=n=>Math.round(n).toLocaleString('pl-PL');
 const WALLET_KEY='rozwalka_upgrades';
 // Kopia zapasowa postępu. Uszkodzony wpis odtwarzamy z ostatniej poprawnej kopii zamiast zaczynać od zera.
-const BACKUP_KEY='rozwalka_kopia',SAVE_KEYS=[WALLET_KEY,'rozwalka_kariera','rozwalka_kampania','rozwalka_kampania_tornado','rozwalka_records_dzik','rozwalka_records_tornado','rozwalka_mapy','rozwalka_mapy_tornado'];
+const BACKUP_KEY='rozwalka_kopia',SAVE_KEYS=[WALLET_KEY,'rozwalka_jajo_v1','rozwalka_kariera','rozwalka_kampania','rozwalka_kampania_tornado','rozwalka_records_dzik','rozwalka_records_tornado','rozwalka_mapy','rozwalka_mapy_tornado'];
 function saveObject(raw){try{const v=JSON.parse(raw);return v&&typeof v==='object'&&!Array.isArray(v)?v:null;}catch(e){return null;}}
 function backupSaves(){
  try{
@@ -23004,6 +23025,105 @@ function setAdPending(pending,text=''){
 }
 // ===== ONLINE: pojedynek DEMOLKA na żywo (Firebase Realtime Database; ?lokalnie = test w dwóch kartach) =====
 // Wklej tu konfigurację aplikacji webowej z konsoli Firebase (Ustawienia projektu → Twoje aplikacje → Konfiguracja).
+// Jajo Pożeracza. Tylko postęp jest trwały, wybór dotyczy kafla Aurory.
+const egg=(()=>{
+ const key='rozwalka_jajo_v1',goal=12,t=careerT,pick=$('eggPick'),dlg=$('eggDialog'),gain=$('eggGain');
+ let n=0,pending=false,raf=0;
+ try{const v=saveObject(localStorage.getItem(key))?.rounds;if(Number.isInteger(v))n=Math.max(0,Math.min(goal,v));}catch{}
+ function draw(canvas,f){
+  const c=canvas.getContext('2d'),s=canvas.width/48;
+  c.setTransform(s,0,0,s,0,0);c.clearRect(0,0,48,48);
+  function box(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h);}
+  const ink='#201139',light='#fff9db',purple='#ad70ff';
+  box(10,42,28,2,'#170c38');
+  c.save();
+  c.translate(24,24);c.rotate(f>0&&f<.3?.13*Math.sin(f*80):0);c.translate(-24,-24);
+  if(f<1){
+   for(let y=4;y<42;y+=2){
+    const w=2*Math.round((7+(y-22)*.07)*Math.sqrt(1-((y-23)/20)**2));
+    const dx=f<.3?0:Math.round((f-.3)*44)*(y<22?-1:1);
+    const h=y+dx;
+    box(23-w,h,2*w+2,2,ink);box(24-w,h,2*w,2,'#8045ca');
+    box(24-w,h,Math.floor(w*1.55),2,y>32?'#b176ed':'#daa3ff');
+    if(y<26)box(25-w,h,3,2,light);
+    if(y===14||y===16||y===30||y===32)box(y<20?28:16,h,4,2,'#7235ae');
+   }
+   if(f<.3){
+    for(let i=0;i<Math.floor(n*1.55);i++){
+     const x=22+[0,2,0,-2,0,2][i%6],y=38-2*i;
+     box(x-1,y,4,2,ink);box(x,y,2,2,'#ffec70');
+    }
+    if(n>=9){box(16,19,16,8,ink);box(19,20,9,6,light);box(21,21,5,5,ink);box(22,21,2,2,'white');}
+   }
+  }
+  c.restore();
+  if(f<=.3)return;
+  const u=Math.min(1,(f-.3)/.5);
+  for(let i=0;i<16;i++){
+   const a=i*2.4,r=14+u*9;
+   box(Math.round(24+r*Math.cos(a)),Math.round(22+r*Math.sin(a)),2,2,i%2?'#ffdc62':'#eeaaff');
+  }
+  c.save();c.translate(24,42-19*u-6*Math.sin(Math.PI*u));c.scale(u,u);
+  box(-17,-8,34,19,ink);box(-13,-12,26,27,ink);
+  box(-15,-7,30,17,'#7834bb');box(-12,-11,24,17,purple);
+  box(-6,-14,8,5,'#c892ff');box(-2,-17,5,6,'#e1bdff');
+  box(-10,2,20,10,ink);box(-6,8,12,4,'#ff7498');
+  for(const d of [-1,1]){
+   const x=d*7;
+   box(x-6,-13,12,13,ink);box(x-5,-12,10,11,light);box(x-3,-10,7,9,'#432063');
+   box(x-2,-9,3,3,'white');box(x+1,-5,2,2,'#8cfaff');
+   box(d*6-2,2,4,4,light);box(d*13-4,9,8,6,'#bb82ff');
+   box(d*13-3,13,2,3,light);box(d*13,13,2,3,light);
+  }
+  c.restore();
+ }
+ function render(){
+  pick.hidden=!n;
+  if(!n)return;
+  const ready=n===goal;
+  $('auroraRow').classList.add('withEgg');
+  $('eggLabel').textContent=ready?(egg.selected?'✓ ':'')+t('Pożeracz','Devourer'):t('Jajo ','Egg ')+n+'/'+goal;
+  if(ready){pick.removeAttribute('aria-haspopup');pick.setAttribute('aria-pressed',String(egg.selected));}
+  else pick.setAttribute('aria-haspopup','dialog');
+  $('demoCity3').classList.toggle('devouring',egg.selected);
+  draw($('eggIcon'),ready?1:0);
+ }
+ function open(){
+  if(dlg.open)return;
+  const ready=n===goal;
+  pending=false;
+  $('eggTitle').textContent=ready?t('Pożeracz się wykluł!','Devourer hatched!'):t('Tajemnicze jajo','Mystery egg')+' · '+n+'/'+goal;
+  $('eggHint').textContent=ready?t('Wybierz go przy Aurorze. Przytrzymaj, żeby zanurkować. Puść, żeby ugryźć!','Select it beside Aurora. Hold to dive. Release to bite!'):t('Kończ rundy w Aurorze lub kampanii. Do wyklucia zostało ','Finish Aurora or campaign rounds. Rounds until hatching: ')+(goal-n)+'.';
+  $('eggPlay').hidden=!ready;
+  $('eggPlay').textContent=t('Graj w Aurorze','Play Aurora');
+  $('eggClose').textContent=t('Zamknij','Close');
+  dlg.showModal();
+  const start=performance.now();
+  function frame(now){
+   if(!dlg.open)return;
+   const f=!ready?0:reducedMotion.matches?1:Math.min(1,(now-start)/1350);
+   draw($('eggArt'),f);
+   if(ready&&f<1)raf=requestAnimationFrame(frame);
+  }
+  frame(start);
+ }
+ dlg.onclose=()=>cancelAnimationFrame(raf);
+ $('eggClose').onclick=()=>dlg.close();
+ $('eggPlay').onclick=()=>{dlg.close();egg.selected=true;render();$('demoCity3').click();};
+ pick.onclick=()=>{if(n<goal)return open();egg.selected=!egg.selected;render();};
+ gain.onclick=open;
+ return {selected:false,get unlocked(){return n===goal;},render,
+  finish(){
+   gain.hidden=true;
+   if(roundFree||NET.on||eater||n>=goal)return;
+   n++;pending=n===goal;
+   try{localStorage.setItem(key,JSON.stringify({rounds:n}));}catch{}
+   gain.hidden=false;
+   gain.textContent=pending?t('Jajo pęka!','Hatching!'):t('Jajo Pożeracza','Devourer egg')+' · '+n+'/'+goal;
+  },
+  reveal(){if(!pending)return false;open();return true;}
+ };
+})();
 const BUILD='1222234158';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
@@ -23159,7 +23279,7 @@ try{const code=window.CrazyGames?.SDK?.game?.getInviteParam?.('pokoj');if(/^[A-Z
 function restartRound(){
  if(state!=='end'||adPending)return;
  activateAudio();
- if(roundFree||!crazySDK?.ad?.requestAd){startGame(mode,roundFree);return;}
+ if(roundFree||!crazySDK?.ad?.requestAd){startGame(mode,roundFree,false,eater);return;}
  setAdPending(true,'Sprawdzam dostępność reklamy…');
  let settled=false;
  const finish=()=>{
@@ -23167,7 +23287,7 @@ function restartRound(){
   settled=true;
   clearTimeout(timer);
   setAdPending(false);
-  startGame(mode);
+  startGame(mode,false,false,eater);
  };
  const timer=setTimeout(finish,8000);
  try{
@@ -23310,7 +23430,7 @@ function hideRoundUi(){heatLast=heatNext=0;delete $('hud').dataset.heat;if(typeo
 }
 
 let roundFree=false,auroraVisit=false;
-function startGame(m,free=false,auroraIntro=false){
+function startGame(m,free=false,auroraIntro=false,asEater=false){
  coach.aurora=auroraIntro&&m==='tornado'&&mapId==='city3'&&!free&&!NET.on;
  clearImpact();
  duelLost=false;
@@ -23321,8 +23441,8 @@ function startGame(m,free=false,auroraIntro=false){
  roundUpgrades=treeBonus(m);
  upgradeRange=1+roundUpgrades.range;
  roundFree=free;
- eater=eaterLink&&m==='dzik'&&mapId==='city3'&&!NET.on;
- mode=m;selChar=m;MISSIONS=free?[]:MAPS[mapId].m();
+ eater=(eaterLink||(asEater&&egg.unlocked&&!free))&&m==='dzik'&&mapId==='city3'&&!NET.on;
+ mode=m;if(!eater)selChar=m;MISSIONS=free?[]:MAPS[mapId].m();
  if(m==='tornado')MISSIONS=MISSIONS.map(mission=>({...mission,t:mission.name==='Metro'?'Porwij pociąg metra':mission.boss?'BOSS: czołg (3 trafienia) i 2 śmigłowce':mission.t}));if(mapId==='nevada')resetNevada();else gravMul=1;applyMapLook();resetWeather();netGenWorld();buildStatic();resetPoznanNeons();nightT=0;nightPick.length=0;footDepth=0;resetBoarGroundFx();resetRoofSnow();clearDebris();clearDust();collapseQ.length=0;chunks.length=0;dirtyObjs.clear();resetBooms();$('damProgress').hidden=true;resetLife();xp=growthBank=0;playT=0;cine=0;
  shake=shakePhase=hitStop=slowMotion=0;lastSlowAt=-9;
  Object.assign(P,{x:0,z:10,px:0,pz:10,dir:Math.PI,spd:0,level:1,scale:1,dash:0,cd:0,y:0,jump:null});jumpCd=0;
@@ -23364,6 +23484,7 @@ function startGame(m,free=false,auroraIntro=false){
 }
 function endGame(){coachHide();if(coach.on&&coach.step>=3)coach.on=false;
  if(state!=='play')return;
+ egg.finish();
  // Prototyp Pożeracza kończy rundę jak przejazd swobodny: bez monet, rekordów, kariery i rankingu.
  const wasFree=roundFree;if(eater)roundFree=true;
  $('reportMap').textContent=(mode==='tornado'?'Tornado':eater?'Pożeracz':'Dzik')+' · '+(isDemo()?MAPS[mapId].name.replace('DEMOLKA · ',''):MAPS[mapId].name);
@@ -23570,7 +23691,7 @@ function tickReport(now,finish=false){
  reportRun=null;skip.classList.add('hide');$('end').inert=false;
  if(finish)stopSample();
  for(const [,el] of r.cues)if(el)el.classList.remove('stamp');
- if(r.outro)showStory(r.outro);else $('rank').focus({preventScroll:true});
+ if(r.outro)showStory(r.outro,egg.reveal);else if(!egg.reveal()) $('rank').focus({preventScroll:true});
 }
 $('skipReport').onclick=()=>tickReport(0,true);
 
@@ -23975,6 +24096,7 @@ function renderCampaignButtons(){
  for(const [button,char] of [['homeDzik','dzik'],['homeTornado','tornado']])$(button).setAttribute('aria-pressed',String(selChar===char));
 }
 function chooseCampaignCharacter(char){
+ egg.selected=false;
  selChar=char;
  try{localStorage.setItem('rozwalka_kampania_postac',char);}catch(e){}
  if(!isDemo()&&!mapUnlocked(mapId))mapId=campaignTarget();
@@ -24026,7 +24148,7 @@ function campaignTarget(character=selChar||'dzik'){
 }
 function updateCampaignHome(){
  const id=campaignTarget(),stars=loadStars(),hasProgress=CAMPAIGN_MAPS.some(key=>stars[key]>0)||loadMapBest(selChar||'dzik').zakopane>0;
- $('city3St').textContent=starStr(stars.city3);
+ $('city3St').textContent=starStr(stars.city3);egg.render();
  $('continueLabel').dataset.pl=hasProgress?'Kontynuuj kampanię':'Zacznij kampanię';
  $('continueCampaign').setAttribute('aria-label',$('continueLabel').dataset.pl);
  $('continueSub').textContent=MAPS[id].name;
@@ -24157,7 +24279,7 @@ function startChosen(){
 }
 $('startBtn').onclick=()=>{if(mapUnlocked(mapId))startChosen();};
 $('continueCampaign').onclick=()=>{freeSelect=false;mapId=campaignTarget();startChosen();};
-$('demoCity3').onclick=()=>{freeSelect=false;mapId='city3';startChosen();};
+$('demoCity3').onclick=()=>{freeSelect=false;mapId='city3';if(egg.selected&&egg.unlocked)startGame('dzik',false,false,true);else startChosen();};
 
 $('nextMap').onclick=()=>{
  if(state==='end'&&!adPending&&!NET.on&&auroraVisit&&inAurora()){auroraVisit=false;selChar=readCampaignCharacter();$('continueCampaign').onclick();return;}
