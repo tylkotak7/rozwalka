@@ -605,6 +605,16 @@ Nowa mapa kampanii `dino` (po Pompejach, region „Podróż w czasie”). Kod: s
 - Przytrzymanie NURKUJ w locie nurkuje zaraz po lądowaniu. Kolejne skoki w serii są wyższe (`eat.chain`, najwyżej +40%).
 - Progi poziomów podniesione, bo stworek niszczy więcej po drodze. Przy ograniczonym ruchu skok jest niski, bez salta i latających aut.
 
+## Studio: mapa „Rok 2050” (nocny cyberpunk)
+Czwarta mapa Podróży w czasie (`rok2050`, po Dolinie Dinozaurów). Kod w index.html w dwóch miejscach: dane `// ===== Rok 2050: dane mapy` (przed `UNLOCK_BY_MAP`) i moduły `// ===== Rok 2050: …` (przed sekcją żyjących dinozaurów). Wszystkie nazwy zaczynają się od `y50`/`Y50`, a `in2050()` mówi, czy gramy na tej mapie.
+- **Dane** (`Y50_LAYOUT`, `MISSIONS_2050`, `Y50_STAR3`, `Y50_GROWTH`, teksty): ok. 185 obiektów, 74 tys. klocków, 12 misji, 170 s.
+- **Budynki** (`Y50_BUILD[typ](x,z,opcje)` i `STYLE3_KITS.rok2050`): klocki i modele tych samych brył, kruszone piętrami jak w Aurorze. Własny atlas pęknięć i shader świecenia.
+- **Niebo i ulica** (`y50Background`, `y50Sky`): 96 latających aut, hologramy, odbicia na mokrej jezdni, deszcz i pioruny, kolej magnetyczna (wykoleja się na brakującym przęśle, +3000), megamiasto w tle. `power(k)` gasi miasto, `drop(x,z,r)` strąca auta, `storm(k)` steruje burzą.
+- **Przebieg** (`y50.core`): 0 – tarcza Wieży Rdzeń działa, dopóki stoi któryś z 3 generatorów (`shield2050` chroni klocki wieży, `wallShield2050` odpycha gracza); 1 – tarcza pękła; 2 – wieża się wali, rdzeń się przeciąża i rusza fala EMP (wybija szyby, strąca auta, gasi neony); 3 – po impulsie. Online tarczy nie ma.
+- **Dźwięk**: `y50Snd` (Web Audio) i własny utwór `music-2050.js`.
+- Zakończenie ze snem przeniesione z Doliny Dinozaurów na tę mapę. Korona za rozdział III nie wymaga nowej mapy.
+- Codex: wygląd poprawiaj w sekcjach „budynki i ulica” oraz „niebo”. Nie zmieniaj nazw obiektów (`Klub neonowy`, `Przęsło kolei` itd.), układu ani rozmiaru klocków.
+
 ## Wersja angielska (PL/EN)
 - Język wybiera się automatycznie: telefon po polsku → PL, każdy inny → EN. Ręcznie: Opcje → „Język / Language” (Auto / Polski / English), albo `?lang=en` / `?lang=pl` w linku.
 - Gra dalej jest pisana po polsku. `i18n.js` w trybie EN tłumaczy tekst w chwili wyświetlania (DOM, atrybuty, napisy na canvasie, kwoty „zł” → „$”). Logika (nazwy obiektów, misje) się nie zmienia.

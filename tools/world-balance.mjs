@@ -8,7 +8,7 @@ function section(start,end){
  assert(a>=0&&b>a,start);
  return html.slice(a,b);
 }
-const saves={},ctx={LINER_ON:false,DEMO_XL_T:120,location:{search:''},isDemo:()=>false,
+const saves={},ctx={in2050:()=>false,Y50_STORY:'',Y50_STAR3:[1,1],MISSIONS_2050:[],LINER_ON:false,DEMO_XL_T:120,location:{search:''},isDemo:()=>false,
  localStorage:{getItem:k=>saves[k],setItem:(k,v)=>saves[k]=v},nev:{},destroyedBy:{},floodCN:{}};
 runInNewContext([
  section('const MISSIONS_NEV=', 'function startNevLaunch'),
