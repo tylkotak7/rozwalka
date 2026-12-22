@@ -16623,18 +16623,20 @@ function eatHop(c,x,z,dt){
  if(eat.ph==='down'&&!(c.hop9>0)&&Math.hypot(x-P.x,z-P.z)<1.7+P.scale)c.hop9=.5;
  c.hop9=Math.max(0,(c.hop9||0)-dt);return Math.sin(Math.PI*c.hop9/.5)*(.6+.22*P.scale);
 }
+// Co stworek tratuje w marszu: drzewa zawsze, drobnicę od jej poziomu, a od 3. poziomu też auta i kioski. Reszta to ściany.
+const eatSoft=o=>o.name==='Drzewo'||o.minLevel<=P.level&&o.total<=(P.level>=3?200:90);
 function eatWalk(fx,fz){
  const r=.5*P.scale+.25,h=1.1*P.scale+.2,hx=P.x+fx*.45*P.scale,hz=P.z+fz*.45*P.scale;let wall=null;const bites=[];
  if(P.spd>.05)query(hx,hz,r,i=>{
   if(vy[i]>h||(vx[i]-hx)**2+(vz[i]-hz)**2>r*r)return;const o=objs[vobj[i]];
   const within=P.x>o.x0&&P.x<o.x1&&P.z>o.z0&&P.z<o.z1;
-  if(within||o.total<=90&&o.minLevel<=P.level)bites.push(i);
+  if(within||eatSoft(o))bites.push(i);
   else if((vx[i]-P.px)*fx+(vz[i]-P.pz)*fz>0)wall=o;
  });
  for(const i of bites)breakV(i,fx*3+(Math.random()-.5)*3,2+Math.random()*4,fz*3+(Math.random()-.5)*3,true);
  if(wall){
   // Ślizg wzdłuż ściany: cofamy tylko tę oś, która wchodzi w przeszkodę.
-  const tall=(x,z)=>{let hit=false;query(x,z,r,i=>{if(hit||vy[i]>h||(vx[i]-x)**2+(vz[i]-z)**2>r*r)return;const o=objs[vobj[i]];if(o.total>90||o.minLevel>P.level)hit=true;});return hit;};
+  const tall=(x,z)=>{let hit=false;query(x,z,r,i=>{if(hit||vy[i]>h||(vx[i]-x)**2+(vz[i]-z)**2>r*r)return;const o=objs[vobj[i]];if(!eatSoft(o))hit=true;});return hit;};
   const ox=hx-P.x,oz=hz-P.z,nx=P.x,nz=P.z,dt=.5;
   if(Math.abs(fx)>.2&&!tall(nx+Math.sign(fx)*Math.abs(ox)*dt,P.pz)){P.z=P.pz;P.x=nx;}
   else if(Math.abs(fz)>.2&&!tall(P.px,nz+Math.sign(fz)*Math.abs(oz)*dt)){P.x=P.px;P.z=nz;}
@@ -16646,7 +16648,7 @@ function eatWalk(fx,fz){
 function eatOut(){
  const pad=.5+.6*P.scale;
  for(let n=0;n<4;n++){
-  const o=objs.find(o=>o.total>90&&P.x>o.x0-pad*.6&&P.x<o.x1+pad*.6&&P.z>o.z0-pad*.6&&P.z<o.z1+pad*.6&&o.ids.some(i=>alive[i]&&vy[i]<2));if(!o)break;
+  const o=objs.find(o=>o.total>90&&!eatSoft(o)&&P.x>o.x0-pad*.6&&P.x<o.x1+pad*.6&&P.z>o.z0-pad*.6&&P.z<o.z1+pad*.6&&o.ids.some(i=>alive[i]&&vy[i]<2));if(!o)break;
   const way=[[P.x-o.x0,-1,0],[o.x1-P.x,1,0],[P.z-o.z0,0,-1],[o.z1-P.z,0,1]].map(w=>[w[0]-4*(w[1]*Math.sin(camYaw)+w[2]*Math.cos(camYaw)),w[1],w[2]]).sort((a,b)=>a[0]-b[0])[n?1:0];
   if(way[1])P.x=way[1]<0?o.x0-pad:o.x1+pad;else P.z=way[2]<0?o.z0-pad:o.z1+pad;
  }

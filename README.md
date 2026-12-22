@@ -585,6 +585,7 @@ Nowa mapa kampanii `dino` (po Pompejach, region „Podróż w czasie”). Kod: s
 - Połknięty obiekt to bryły w trybie `gulp` (`gulpChunk`), wysoki budynek dzieli się na sekcje po 6 j. Rytm wyznacza `gulpPace`: chwyt, potem 2–4 kęsy z zaciśnięciem szczęk. Klocki liczą się pod krawędzią paszczy. Bek (`burpVoice`) ma tony 500–1300 Hz, bo głośnik telefonu nie gra basu. Za duży budynek traci najbliższe podpory (`o.bitten` podnosi próg przewrócenia) i pęka.
 - Ostatnie 10 s: „Ostatni kęs” o promieniu `EAT.lastR`, bez limitu poziomu. Nieużyty odpala się sam.
 - Po przeglądzie: własne progi poziomów `EAT.th` (poziom 6 u bota po 15–26 s), krąg pomarańczowy = o poziom za duży lub nietrafiony w środek (budynek pada po drugim kęsie), czerwony mruga. Drobnicy wystarczy 25% w kręgu.
+- W marszu tratuje drzewa, a od 3. poziomu też zaparkowane auta i kioski (`eatSoft`). Budynki dalej są ścianą.
 - NURKUJ wciśnięty w trakcie kęsa czeka (`eat.want`). Runda nie kończy się w połowie kęsa (`eatBusy`, najwyżej 4,5 s). Ostatni kęs liczy punkty ×2 (`EAT.lastMul`); przy ×3 sama Iglica dawała 910 tys. zł.
 - Bot, 6 rund: 1052–1399 tys. zł, 70–85% miasta, finał zwykle 150–180 tys. zł. Teksty tylko po polsku.
 
