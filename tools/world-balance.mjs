@@ -63,6 +63,6 @@ ctx.destroyedBy['Snop ryżu']=4;
 assert.equal(ctx.missionProg(field),field.need);
 const timer=section('timeLeft=mapId===\'rzym\'',';xpBoost=');
 for(const [mapId,base] of Object.entries({chiny:180,nowyjork:120,nevada:170,egipt:100,francja:100,japonia:100})){
- for(const time of [0,6])assert.equal(runInNewContext(timer,{mapId,roundUpgrades:{time},GAME_T:100,inAurora:()=>false}),base+time);
+ for(const time of [0,6])assert.equal(runInNewContext(timer,{mapId,in2050:()=>false,roundUpgrades:{time},GAME_T:100,inAurora:()=>false}),base+time);
 }
 console.log('OK: world missions, stars, saves, field targets and timers');
