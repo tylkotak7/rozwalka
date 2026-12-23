@@ -1112,8 +1112,7 @@ dialog.card::backdrop{background:#090c11c9}
 #hud #lvlwrap.max #lvlNext{display:none}
 #hud #lvlwrap.max #lvlbar{flex:1;height:4px;min-height:4px}
 #hud #combo{
- position:absolute;top:calc(max(10px,env(safe-area-inset-top)) + 83px);
- left:max(12px,env(safe-area-inset-left));transform:none;display:flex;align-items:center;gap:7px;
+ display:flex;align-items:center;
  font:800 11px/1 Rubik,sans-serif;letter-spacing:.06em;padding:3px 4px 5px 9px;
  background:#10141df5;border-radius:7px;box-shadow:0 2px 4px #0006;
  color:var(--heat,#87eaff);text-shadow:none}
@@ -1124,62 +1123,49 @@ dialog.card::backdrop{background:#090c11c9}
 #hud #factor:empty{display:none}
 #hud #combo:not(:empty)::before,#hud #combo:not(:empty)::after{width:calc(100% - 12px);bottom:1px;height:3px}
 #hud #combo:not(:empty)::before{background:#55515a}
-#hud #gain{top:calc(max(10px,env(safe-area-inset-top)) + 86px);left:auto;right:max(12px,env(safe-area-inset-right));color:#ffe27b;font-size:14px;padding:4px 8px}
-#cameraTools,#mission{top:calc(max(10px,env(safe-area-inset-top)) + 119px)}
-#mission:not(.flash){background:linear-gradient(105deg,#0d131ef5,#141723cd);border-radius:7px;border-left:3px solid #ffcc50}
+/* Poziom i seria dzielą górny rząd. Radar ma wysokość obu rzędów. */
+body{--hud-edge:max(10px,env(safe-area-inset-right));--hud-left:max(10px,env(safe-area-inset-left));
+ --hud-row:calc(max(10px,env(safe-area-inset-top)) + 48px);--radar:84px}
+#hud{padding-inline:var(--hud-left) var(--hud-edge)}
+#hud #gain{position:static;color:#ffdc76;font:800 11px/12px Rubik,sans-serif;background:none;padding:0;text-shadow:none}
+#hud .lab:has(+ #gain:not([hidden])){display:none}
+#hud #lvlwrap{margin-right:calc(var(--radar) + 10px);height:34px;padding:2px 6px 2px 3px;gap:6px}
+#hud #lvltxt{height:28px;width:57px;flex-shrink:0}
+#hud #combo{position:relative;inset:auto;transform:none;align-self:center;gap:5px;
+ padding:3px 0 5px 8px;box-shadow:none;background:none;border-radius:0;border-left:1px solid #ffffff36;
+ letter-spacing:0;font-size:10px}
+#hud #combo:not(:empty)::before,#hud #combo:not(:empty)::after{left:calc(50% + 4px);bottom:0;width:calc(100% - 8px)}
+#hud #factor{padding:4px 5px}
+#cameraTools{right:var(--hud-edge);top:var(--hud-row)}
+#cameraTools #mini.big{margin-top:38px}
+#cameraTools #mini:not(.big){width:var(--radar);height:var(--radar);border-width:3px}
+#mission:not(.hide){
+ top:calc(var(--hud-row) + 38px);left:var(--hud-left);right:calc(var(--hud-edge) + var(--radar) + 10px);
+ max-width:none;min-height:46px;padding:5px 8px;align-content:center;justify-content:center;text-align:center;
+ gap:2px 7px;overflow-wrap:anywhere;font:700 clamp(12px,3.3vw,15px)/1.16 Rubik,sans-serif;
+ border-radius:7px;border:0}
+#mission:not(.flash){background:#10141de8;box-shadow:inset 0 1px #fff2,0 2px 3px #0006}
+#mission:not(.hide) #mProg{font-size:clamp(11px,2.9vw,13px);line-height:1.15}
+#cameraTools:has(#mini.big:not(.hide))~#mission{right:calc(var(--hud-edge) + min(50vw,190px) + 9px)}
+@media(max-width:440px){
+ #hud #lvlNext{display:none}
+ #hud #lvldetail{justify-content:center}
+ #hud #lvlwrap.max #lvltrack{gap:4px}
+}
 @media(max-width:375px){
+ body{--radar:76px}
  #hud>div:first-child{padding-left:10px;padding-right:2px}
  #hud #score{font-size:clamp(11px,3.8vw,14px)!important}
  #hud #time{min-width:62px}
  #hud #zoom,#hud #pause{width:36px}
- #hud #combo{gap:4px}
- #hud #gain{font-size:12px}
+ #hud #combo{gap:3px;font-size:9px;padding-left:4px}
+ #hud #chain{font-size:13px;padding-right:0}
+ #hud #factor{font-size:13px;padding-inline:3px}
+ #hud #lvltxt{width:49px;gap:3px}
+ #hud #lvlwrap{gap:4px}
 }
 @media(max-height:500px) and (orientation:landscape){
- #cameraTools,#mission{top:calc(max(10px,env(safe-area-inset-top)) + 86px)}
- #hud #combo{left:50%;transform:translateX(-50%)}
- #hud #gain{display:none}
- #mission{max-width:calc(50vw - 100px)}
-}
-/* Kampania: wspólna linia dla serii, radaru i celu. Aurora zachowuje wolny środek. */
-body:has(#mission:not(.hide)){
- --row-y:calc(max(10px,env(safe-area-inset-top)) + 83px);
- --radar:clamp(58px,17vw,80px);
- --wing:calc((100vw - var(--radar))/2 - 9px);
-}
-body:has(#mission:not(.hide)) #cameraTools{
- top:var(--row-y);left:50%;right:auto;transform:translateX(-50%);align-items:center
-}
-body:has(#mission:not(.hide)) #mini:not(.big){
- width:var(--radar);height:var(--radar);border-width:2px
-}
-body:has(#mission:not(.hide)) #mini:not(.big) #mapPct{bottom:1px;font-size:11px}
-body:has(#mission:not(.hide)) #mini.big{margin-top:69px}
-body:has(#mission:not(.hide)) #cameraTools:has(#mini.big){left:calc(50% + var(--radar)/2);transform:translateX(-100%)}
-body:has(#mission:not(.hide)) #hud #combo{
- top:var(--row-y);left:max(10px,env(safe-area-inset-left));transform:none;
- width:min(172px,calc(var(--wing) - max(10px,env(safe-area-inset-left))));
- justify-content:space-between;gap:3px;padding:4px 5px 6px 8px
-}
-body:has(#mission:not(.hide)) #hud #gain{
- display:block;left:max(10px,env(safe-area-inset-left));right:auto;
- top:calc(var(--row-y) + 37px);font-size:13px
-}
-body:has(#mission:not(.hide)) #hud #gain[hidden]{display:none}
-body:has(#mission:not(.hide)) #hud:has(#combo[hidden]) #gain{top:var(--row-y)}
-#mission:not(.hide){
- top:var(--row-y);left:auto;right:max(10px,env(safe-area-inset-right));
- width:min(360px,calc(var(--wing) - max(10px,env(safe-area-inset-right))));
- max-width:none;min-height:54px;padding:6px 8px;align-content:center;
- gap:3px;overflow-wrap:anywhere;font:700 clamp(12px,3.2vw,14px)/1.16 Rubik,sans-serif;
- border-radius:7px;border:0;border-left:3px solid #ffcc50
-}
-#mission:not(.hide) #mProg{font-size:clamp(11px,2.9vw,13px);line-height:1.15}
-@media(max-width:400px){
- body:has(#mission:not(.hide)) #hud #combo{padding-inline:3px;letter-spacing:0;font-size:10px}
- body:has(#mission:not(.hide)) #chain{font-size:13px;padding-right:0}
- body:has(#mission:not(.hide)) #factor{font-size:14px;padding-inline:3px}
- #mission:not(.hide){padding-inline:5px}
+ #cameraTools:has(#mini.big:not(.hide))~#mission{right:calc(var(--hud-edge) + 130px)}
 }
 #act.eater{font-size:13px;line-height:1.05;touch-action:none;-webkit-user-select:none;user-select:none;padding:35px 3px 0;color:#fff4ce;text-transform:uppercase;
  background:radial-gradient(circle at 50% 20%,#b55eff,#622395 52%,#32104c 69%,#170d26 70%);
@@ -1229,9 +1215,7 @@ body:has(#mission:not(.hide)) #hud:has(#combo[hidden]) #gain{top:var(--row-y)}
 
 <div id="arrival"><span id="arrivalMode"></span><strong id="arrivalTitle"></strong><small>Dotknij lub naciśnij spację, aby pominąć</small></div>
 <div id="hud" class="hide">
-  <div><div class="lab">Szkody</div><div class="big" id="score">0 zł</div></div>
-  <div id="gain" hidden></div>
-  <div id="combo" hidden translate="no"><span>COMBO</span><strong id="chain"></strong><b id="factor"></b></div>
+  <div><div class="lab">Szkody</div><div id="gain" hidden></div><div class="big" id="score">0 zł</div></div>
   <div id="comboAura" aria-hidden="true"></div>
   <div id="time"><div class="lab">Czas</div><div class="big" id="timer">1:40</div></div>
   <div id="roundRight">
@@ -1244,6 +1228,7 @@ body:has(#mission:not(.hide)) #hud:has(#combo[hidden]) #gain{top:var(--row-y)}
       <div id="lvldetail"><span id="lvlNext">Do poziomu 2</span><span id="lvlpct">0%</span></div>
       <div id="lvlbar" role="progressbar" aria-label="Doświadczenie do kolejnego poziomu" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="lvlfill"></div></div>
     </div>
+    <div id="combo" hidden translate="no"><span>COMBO</span><strong id="chain"></strong><b id="factor"></b></div>
   </div>
 </div>
 <button id="act" class="hide">Szarża</button>
