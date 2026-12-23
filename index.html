@@ -13094,6 +13094,8 @@ function voxMesh(cells,yOffset=0,details=[]){
  mesh.castShadow=true;
  return mesh;
 }
+// Wysokość żuchwy: zamknięta chowa język w pysku.
+const JAW_OPEN=-.366,JAW_SHUT=-.216;
 {
  const body=new Map(),jaw=new Map(),ears=[new Map(),new Map()],head=new Map(),brows=[];
  // Przekroje od zadu do szyi. Każdy wiersz podaje półszerokości kolejnych poziomów.
@@ -13239,7 +13241,7 @@ function voxMesh(cells,yOffset=0,details=[]){
   mesh.name=name;mesh.castShadow=false;mesh.position.set(x,y,z);parent.add(mesh);return mesh;
  }
  for(let i=0;i<7;i++)part(boarBody,'crest'+i,new THREE.Mesh(boarStages[2].locks[i],boarMaterial),0,.9,backZ((2*i-7)*BV));
- part(boarHead,'jaw',voxMesh(jaw,0,chin),0,-.366,.197);
+ part(boarHead,'jaw',voxMesh(jaw,0,chin),0,JAW_SHUT,.197);
  let link=boarBody;
  for(let i=0;i<4;i++){
   const cells=new Map();setBoarVoxel(cells,0,0,0,i===3?BC.mane:BC.fur,1.24);
@@ -13349,7 +13351,12 @@ function poseDetails(r,t,speed,dash,chain,dizzy,hit,level,turn=0){
  r.sway=quiet?0:THREE.MathUtils.lerp(r.sway||0,steer,1-Math.exp(-elapsed*9));
  const recoil=quiet?0:hit+.48*pulse(t-r.release-.11,.11);
  const wind=quiet?0:speed*(.6+.4*focus);
- r.jaw.rotation.x=.095+.35*open+(quiet?0:.018*idle*Math.sin(t*3.1));
+ // Paszcza jest zamknięta. Otwiera się przy szarży, uderzeniu i awansie, a w spoczynku przy żuciu i prychnięciu.
+ const rest=t%7.5,chew=.3*(pulse(rest-1.1,.17)+pulse(rest-1.55,.17)+pulse(rest-2,.17))+.85*pulse(rest-4.5,.42);
+ const gape=Math.min(1,Math.max(open,.85*focus,quiet?0:idle*chew,quiet?0:.13*speed*(1+Math.sin(t*9)),dizzy?.6:0));
+ r.gape=quiet||r.gape===undefined?gape:THREE.MathUtils.lerp(r.gape,gape,1-Math.exp(-elapsed*22));
+ r.jaw.position.y=THREE.MathUtils.lerp(JAW_SHUT,JAW_OPEN,r.gape);
+ r.jaw.rotation.x=.1*r.gape+.35*open;
  r.body.scale.y=1+(quiet?0:.016*idle*Math.sin(t*3.1)+.075*proud-.09*dip);
  for(let i=0;i<7;i++){
   const m=r.locks[i],wave=quiet?0:speed*Math.sin(t*12-(6-i)*.94);
@@ -23456,7 +23463,7 @@ const egg=(()=>{
   reveal(){if(!pending)return false;open();return true;}
  };
 })();
-const BUILD='1223184245';
+const BUILD='1223190105';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
