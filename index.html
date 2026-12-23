@@ -289,7 +289,7 @@ html[lang=en] #act.dzik{background-image:url(ui/round.png);color:var(--cream);te
 #cameraTools #mini{position:static;pointer-events:auto}
 #mission{top:calc(max(10px,env(safe-area-inset-top)) + 101px)}
 #cameraTools:has(#mini:not(.hide))~#toast{top:calc(max(10px,env(safe-area-inset-top)) + 247px)}
-#cameraTools:has(#mini.big:not(.hide))~#mission{max-width:calc(100% - min(50vw,190px) - 32px)}
+
 #cameraTools #mini.big{max-width:50vw;max-height:50vw}
 #cameraTools:has(#mini.big:not(.hide))~#toast{top:calc(max(10px,env(safe-area-inset-top)) + 330px)}
 @media(max-height:500px) and (orientation:landscape){
@@ -1140,6 +1140,46 @@ dialog.card::backdrop{background:#090c11c9}
  #hud #combo{left:50%;transform:translateX(-50%)}
  #hud #gain{display:none}
  #mission{max-width:calc(50vw - 100px)}
+}
+/* Kampania: wspólna linia dla serii, radaru i celu. Aurora zachowuje wolny środek. */
+body:has(#mission:not(.hide)){
+ --row-y:calc(max(10px,env(safe-area-inset-top)) + 83px);
+ --radar:clamp(58px,17vw,80px);
+ --wing:calc((100vw - var(--radar))/2 - 9px);
+}
+body:has(#mission:not(.hide)) #cameraTools{
+ top:var(--row-y);left:50%;right:auto;transform:translateX(-50%);align-items:center
+}
+body:has(#mission:not(.hide)) #mini:not(.big){
+ width:var(--radar);height:var(--radar);border-width:2px
+}
+body:has(#mission:not(.hide)) #mini:not(.big) #mapPct{bottom:1px;font-size:11px}
+body:has(#mission:not(.hide)) #mini.big{margin-top:69px}
+body:has(#mission:not(.hide)) #cameraTools:has(#mini.big){left:calc(50% + var(--radar)/2);transform:translateX(-100%)}
+body:has(#mission:not(.hide)) #hud #combo{
+ top:var(--row-y);left:max(10px,env(safe-area-inset-left));transform:none;
+ width:min(172px,calc(var(--wing) - max(10px,env(safe-area-inset-left))));
+ justify-content:space-between;gap:3px;padding:4px 5px 6px 8px
+}
+body:has(#mission:not(.hide)) #hud #gain{
+ display:block;left:max(10px,env(safe-area-inset-left));right:auto;
+ top:calc(var(--row-y) + 37px);font-size:13px
+}
+body:has(#mission:not(.hide)) #hud #gain[hidden]{display:none}
+body:has(#mission:not(.hide)) #hud:has(#combo[hidden]) #gain{top:var(--row-y)}
+#mission:not(.hide){
+ top:var(--row-y);left:auto;right:max(10px,env(safe-area-inset-right));
+ width:min(360px,calc(var(--wing) - max(10px,env(safe-area-inset-right))));
+ max-width:none;min-height:54px;padding:6px 8px;align-content:center;
+ gap:3px;overflow-wrap:anywhere;font:700 clamp(12px,3.2vw,14px)/1.16 Rubik,sans-serif;
+ border-radius:7px;border:0;border-left:3px solid #ffcc50
+}
+#mission:not(.hide) #mProg{font-size:clamp(11px,2.9vw,13px);line-height:1.15}
+@media(max-width:400px){
+ body:has(#mission:not(.hide)) #hud #combo{padding-inline:3px;letter-spacing:0;font-size:10px}
+ body:has(#mission:not(.hide)) #chain{font-size:13px;padding-right:0}
+ body:has(#mission:not(.hide)) #factor{font-size:14px;padding-inline:3px}
+ #mission:not(.hide){padding-inline:5px}
 }
 #act.eater{font-size:13px;line-height:1.05;touch-action:none;-webkit-user-select:none;user-select:none;padding:35px 3px 0;color:#fff4ce;text-transform:uppercase;
  background:radial-gradient(circle at 50% 20%,#b55eff,#622395 52%,#32104c 69%,#170d26 70%);
