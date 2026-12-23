@@ -289,7 +289,7 @@ html[lang=en] #act.dzik{background-image:url(ui/round.png);color:var(--cream);te
 #cameraTools #mini{position:static;pointer-events:auto}
 #mission{top:calc(max(10px,env(safe-area-inset-top)) + 101px)}
 #cameraTools:has(#mini:not(.hide))~#toast{top:calc(max(10px,env(safe-area-inset-top)) + 247px)}
-#cameraTools:has(#mini.big:not(.hide))~#mission{max-width:calc(100% - min(50vw,190px) - 32px)}
+
 #cameraTools #mini.big{max-width:50vw;max-height:50vw}
 #cameraTools:has(#mini.big:not(.hide))~#toast{top:calc(max(10px,env(safe-area-inset-top)) + 330px)}
 @media(max-height:500px) and (orientation:landscape){
@@ -1057,13 +1057,11 @@ dialog.card::backdrop{background:#090c11c9}
 #hud #lvlwrap{grid-column:1/-1}
 #hud #time{grid-column:2;text-align:center}
 #hud #roundRight{grid-column:3;gap:5px}
-#hud #combo{top:calc(max(10px,env(safe-area-inset-top)) + 158px)}
-#hud:has(~#cameraTools #mini.big) #combo{left:27%}
 #zoom,#hud #zoom{position:static;display:flex;flex-direction:column;align-items:center;justify-content:center;width:40px;height:40px;padding:0;pointer-events:auto;border:2px solid #211d1a;border-radius:4px;background:linear-gradient(#201d20b0,#131115ec),url(ui/slab.png) center/cover;box-shadow:inset 0 2px #ffffff42,inset 0 -3px #0007,0 2px 3px #0007;font:400 9px/1 Bungee,Rubik,sans-serif;color:#ffe9bb}
 #hud #zoom.hide{display:none}
 #zoom:active{transform:scale(.94)}
 @media(max-width:390px){#hud #zoom{width:36px}}
-@media(max-height:500px) and (orientation:landscape){#hud #combo{top:calc(max(10px,env(safe-area-inset-top)) + 84px)}}
+
 /* Mutacja: moc zdobyta z kontenera, opis nad przyciskiem akcji. */
 #mutChip{position:fixed;right:calc(max(18px,env(safe-area-inset-right)) + 90px);bottom:calc(max(22px,env(safe-area-inset-bottom)) + 26px);display:flex;align-items:center;gap:5px;padding:4px 9px 4px 6px;border-radius:14px;background:linear-gradient(115deg,#273549,#0b1020 70%);box-shadow:inset 0 1px #ffffff42,0 0 0 2px var(--mut),0 0 12px var(--mut);color:#fff;font:800 12px Rubik,sans-serif;pointer-events:none}
 #mutChip[hidden],#hud.hide~#mutChip,.arriving #mutChip{display:none}
@@ -1087,6 +1085,88 @@ dialog.card::backdrop{background:#090c11c9}
 #eggDialog h2{margin:0;color:#ffe58d;font-size:23px}
 #eggArt{width:min(65vw,31dvh,245px)}
 #eggDialog button{min-height:44px}
+/* HUD 2.0 • wynik i czas, pod nimi poziom i seria */
+#hud{row-gap:4px;background:linear-gradient(#0c111bef,#10131cc9 58%,transparent);padding-bottom:10px}
+#hud>div:first-child,#hud #time,#hud #pause,#hud #zoom,#hud #lvltxt{
+ border-radius:8px;border:1px solid #73604b;background:linear-gradient(165deg,#34313a,#16161d 78%);
+ box-shadow:inset 0 1px #fff2,0 2px 3px #0006}
+#hud>div:first-child,#hud #time{height:44px;display:grid;align-content:center;gap:2px;padding:3px 10px 3px 14px}
+#hud>div:first-child{width:100%;max-width:180px}
+#hud>div:first-child::before{inset:5px auto 5px 3px;width:5px;border-radius:2px}
+#hud #time{min-width:76px;padding-inline:6px;border-color:#827d77}
+#hud #time::before{display:none}
+#hud #time.low{background:#731d11;border-color:#ff974b;color:white}
+#hud .lab{font-size:10px;color:#e3ddcf}
+#hud #score{color:#ffda69}
+#hud #timer{color:#fff}
+#hud #roundRight{justify-self:end;align-items:center;gap:6px}
+#hud #pause,#hud #zoom{height:44px;width:44px;color:#ffebc5}
+#hud #zoom{flex-direction:row;gap:3px;font-size:12px}
+#hud #zoom svg{width:17px;height:17px}
+#hud #zoomLabel{font:800 10px Rubik,sans-serif}
+#hud #lvlwrap{background:#10141de8;border-radius:7px;padding:3px 9px 3px 3px;gap:8px;height:30px}
+#hud #lvltxt{height:24px;width:62px;background:#42351f;border-color:#8a6c34;border-radius:5px}
+#hud #lvlbar{height:7px;border:0;border-radius:2px;background:#42424b}
+#hud #lvldetail{font-size:10px}
+#hud #lvlwrap.max #lvltrack{flex-direction:row-reverse;align-items:center;gap:10px}
+#hud #lvlwrap.max #lvlNext{display:none}
+#hud #lvlwrap.max #lvlbar{flex:1;height:4px;min-height:4px}
+#hud #combo{
+ display:flex;align-items:center;
+ font:800 11px/1 Rubik,sans-serif;letter-spacing:.06em;padding:3px 4px 5px 9px;
+ background:#10141df5;border-radius:7px;box-shadow:0 2px 4px #0006;
+ color:var(--heat,#87eaff);text-shadow:none}
+#hud #combo[hidden]{display:none!important}
+#hud #combo span{color:#fff2d6}
+#hud #chain{font:400 16px/1 Bungee,sans-serif;color:white;letter-spacing:0;padding:3px 3px 3px 0}
+#hud #factor{text-shadow:none;background:var(--heat,#ffd865);color:#17131a;font:900 16px/1 Rubik,sans-serif;padding:4px 7px;border-radius:5px;letter-spacing:0}
+#hud #factor:empty{display:none}
+#hud #combo:not(:empty)::before,#hud #combo:not(:empty)::after{width:calc(100% - 12px);bottom:1px;height:3px}
+#hud #combo:not(:empty)::before{background:#55515a}
+/* Poziom i seria dzielą górny rząd. Radar ma wysokość obu rzędów. */
+body{--hud-edge:max(10px,env(safe-area-inset-right));--hud-left:max(10px,env(safe-area-inset-left));
+ --hud-row:calc(max(10px,env(safe-area-inset-top)) + 48px);--radar:84px}
+#hud{padding-inline:var(--hud-left) var(--hud-edge)}
+#hud #gain{position:static;color:#ffdc76;font:800 11px/12px Rubik,sans-serif;background:none;padding:0;text-shadow:none}
+#hud .lab:has(+ #gain:not([hidden])){display:none}
+#hud #lvlwrap{margin-right:calc(var(--radar) + 10px);height:34px;padding:2px 6px 2px 3px;gap:6px}
+#hud #lvltxt{height:28px;width:57px;flex-shrink:0}
+#hud #combo{position:relative;inset:auto;transform:none;align-self:center;gap:5px;
+ padding:3px 0 5px 8px;box-shadow:none;background:none;border-radius:0;border-left:1px solid #ffffff36;
+ letter-spacing:0;font-size:10px}
+#hud #combo:not(:empty)::before,#hud #combo:not(:empty)::after{left:calc(50% + 4px);bottom:0;width:calc(100% - 8px)}
+#hud #factor{padding:4px 5px}
+#cameraTools{right:var(--hud-edge);top:var(--hud-row)}
+#cameraTools #mini.big{margin-top:38px}
+#cameraTools #mini:not(.big){width:var(--radar);height:var(--radar);border-width:3px}
+#mission:not(.hide){
+ top:calc(var(--hud-row) + 38px);left:var(--hud-left);right:calc(var(--hud-edge) + var(--radar) + 10px);
+ max-width:none;min-height:46px;padding:5px 8px;align-content:center;justify-content:center;text-align:center;
+ gap:2px 7px;overflow-wrap:anywhere;font:700 clamp(12px,3.3vw,15px)/1.16 Rubik,sans-serif;
+ border-radius:7px;border:0}
+#mission:not(.flash){background:#10141de8;box-shadow:inset 0 1px #fff2,0 2px 3px #0006}
+#mission:not(.hide) #mProg{font-size:clamp(11px,2.9vw,13px);line-height:1.15}
+#cameraTools:has(#mini.big:not(.hide))~#mission{right:calc(var(--hud-edge) + min(50vw,190px) + 9px)}
+@media(max-width:440px){
+ #hud #lvlNext{display:none}
+ #hud #lvldetail{justify-content:center}
+ #hud #lvlwrap.max #lvltrack{gap:4px}
+}
+@media(max-width:375px){
+ body{--radar:76px}
+ #hud>div:first-child{padding-left:10px;padding-right:2px}
+ #hud #score{font-size:clamp(11px,3.8vw,14px)!important}
+ #hud #time{min-width:62px}
+ #hud #zoom,#hud #pause{width:36px}
+ #hud #combo{gap:3px;font-size:9px;padding-left:4px}
+ #hud #chain{font-size:13px;padding-right:0}
+ #hud #factor{font-size:13px;padding-inline:3px}
+ #hud #lvltxt{width:49px;gap:3px}
+ #hud #lvlwrap{gap:4px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #cameraTools:has(#mini.big:not(.hide))~#mission{right:calc(var(--hud-edge) + 130px)}
+}
 #act.eater{font-size:13px;line-height:1.05;touch-action:none;-webkit-user-select:none;user-select:none;padding:35px 3px 0;color:#fff4ce;text-transform:uppercase;
  background:radial-gradient(circle at 50% 20%,#b55eff,#622395 52%,#32104c 69%,#170d26 70%);
  box-shadow:inset 0 0 0 4px #341748,inset 0 0 0 6px #ebafff,0 5px 0 #210c32}
@@ -1135,9 +1215,7 @@ dialog.card::backdrop{background:#090c11c9}
 
 <div id="arrival"><span id="arrivalMode"></span><strong id="arrivalTitle"></strong><small>Dotknij lub naciśnij spację, aby pominąć</small></div>
 <div id="hud" class="hide">
-  <div><div class="lab">Szkody</div><div class="big" id="score">0 zł</div></div>
-  <div id="gain" hidden></div>
-  <div class="big" id="combo"></div>
+  <div><div class="lab">Szkody</div><div id="gain" hidden></div><div class="big" id="score">0 zł</div></div>
   <div id="comboAura" aria-hidden="true"></div>
   <div id="time"><div class="lab">Czas</div><div class="big" id="timer">1:40</div></div>
   <div id="roundRight">
@@ -1150,6 +1228,7 @@ dialog.card::backdrop{background:#090c11c9}
       <div id="lvldetail"><span id="lvlNext">Do poziomu 2</span><span id="lvlpct">0%</span></div>
       <div id="lvlbar" role="progressbar" aria-label="Doświadczenie do kolejnego poziomu" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="lvlfill"></div></div>
     </div>
+    <div id="combo" hidden translate="no"><span>COMBO</span><strong id="chain"></strong><b id="factor"></b></div>
   </div>
 </div>
 <button id="act" class="hide">Szarża</button>
@@ -12230,7 +12309,7 @@ function wirRelease(){if(mode!=='tornado'||state!=='play')return;let n=0;
   dvx[i]=x/l*sp-z/l*4;dvz[i]=z/l*sp+x/l*4;dvy[i]=4+Math.random()*5;tossed[i]=clock+0.9;dkick[i]=clock-1;dsl[i]=0;}
  for(let k=0;k<8;k++)dustBurst(P.x+Math.cos(k*0.785)*P.scale*1.6,0.3,P.z+Math.sin(k*0.785)*P.scale*1.6,PLASTER,4,0.8*P.scale,true);
  noise(0.55,900,0.7,'highpass');noise(0.4,320,0.9,'bandpass');shake=Math.max(shake,0.35);haptic(50);
- if(n>4)popup('WYRZUT! '+n+' klocków',P.x,3+P.scale,P.z,'gold');}
+ if(n>4&&combo<6)popup('WYRZUT! '+n+' klocków',P.x,3+P.scale,P.z,'gold');}
 function dropOrbit(i){
  if(caught[i]){caught[i]=0;carried--}
 }
@@ -12507,7 +12586,7 @@ function showComboHeat(){
   }else delete hud.dataset.heat;
   if(tier>heatLast&&!reducedMotion.matches){
    heatPulse?.cancel();
-   heatPulse=$('combo').animate([{scale:'1'},{scale:'1.24',offset:.32},{scale:'1'}],{duration:280,easing:'ease-out'});
+   heatPulse=$('factor').animate([{scale:'1'},{scale:'1.24',offset:.32},{scale:'1'}],{duration:280,easing:'ease-out'});
   }
   if(tier<5){
    heatNext=0;
@@ -13878,7 +13957,15 @@ let slowMotion=0,shakePhase=0,nextHaptic=0;
 const P={x:0,z:10,px:0,pz:10,dir:Math.PI,spd:0,level:1,scale:1,dash:0,cd:0};
 const input={x:0,z:0};const keys={};const collapseQ=[];
 
-function popup(text,x,y,z,cls=''){const v=new THREE.Vector3(x,y,z).project(camera);if(v.z>1)return;const el=document.createElement('div');el.className='pop '+cls;el.textContent=text;el.style.left=((v.x+1)/2*innerWidth)+'px';el.style.top=((1-v.y)/2*innerHeight)+'px';document.body.appendChild(el);setTimeout(()=>el.remove(),1150);}
+let nextCry=0;
+function popup(text,x,y,z,cls=''){
+ // Okrzyki przechodniów mają niższy priorytet niż komunikaty o zniszczeniach.
+ if(/^(Aaa!|Dzik!!?|Auć!|Ratunku!|Uciekać!|Mój kręgosłup!)$/.test(text)){
+  if(clock<nextCry||combo>=6)return;
+  nextCry=clock+2.6;
+  if(text.startsWith('Dzik')&&(mode==='tornado'||eater))text='Uciekać!';
+ }
+ const v=new THREE.Vector3(x,y,z).project(camera);if(v.z>1)return;const el=document.createElement('div');el.className='pop '+cls;el.textContent=text;el.style.left=((v.x+1)/2*innerWidth)+'px';el.style.top=((1-v.y)/2*innerHeight)+'px';document.body.appendChild(el);setTimeout(()=>el.remove(),1150);}
 let toastT=null;function toast(t){if(flyover){flyover.notice=t;return;}const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('show'),1500);}
 
 // ===== Życie na ulicach: przechodnie, gołębie, ruch uliczny =====
@@ -17891,7 +17978,7 @@ try{
  if(saved!==null&&/^[0-5]$/.test(saved))zoomPrefs.dzik=+saved;
 }catch(e){}
 function showZoom(){
- $('zoomLabel').textContent=ZL[zoomI];
+ $('zoomLabel').textContent=zoomI===AUTO?'AUTO':ZL[zoomI].slice(0,-1);
  $('zoom').setAttribute('aria-label','Zmień przybliżenie kamery. Teraz '+ZL[zoomI]);
 }
 $('zoom').addEventListener('pointerdown',e=>{
@@ -22860,12 +22947,12 @@ function showMenu(view='mainMenu',focusId){
  if(focusId)$(focusId).focus({preventScroll:true});
 }
 
-let gainTotal=0,gainCount=0,gainUntil=0;
+let gainTotal=0,gainUntil=0;
 function gainPoints(value){
- if(clock>=gainUntil)gainTotal=gainCount=0;
- gainTotal+=value;gainCount++;gainUntil=clock+1.05;
+ if(clock>=gainUntil)gainTotal=0;
+ gainTotal+=value;gainUntil=clock+1.05;
  $('gain').hidden=false;
- $('gain').textContent='+'+fmt(gainTotal)+' zł'+(gainCount>1?' · ×'+gainCount:'');
+ $('gain').textContent='+'+fmt(gainTotal)+' zł';
 }
 // Premia za zniszczenia: 1000 zł za każdy procent mapy (100% = 100 000 zł), doliczana do wyniku na końcu rundy.
 // Bez premii w trybie swobodnym i online. Monety liczą się potem normalnie z wyniku.
@@ -22960,9 +23047,13 @@ addEventListener('keydown',e=>{
 function updHud(){
  updateMapRewards();
  if(clock>=gainUntil&&!$('gain').hidden)$('gain').hidden=true;
- const comboEl=$('combo'),comboLabel=combo>1?'x'+combo:'';
- if(comboEl.textContent!==comboLabel)comboEl.textContent=comboLabel;
+ const comboEl=$('combo');
+ if(comboEl.hidden!==(combo<2))comboEl.hidden=combo<2;
  if(combo>1){
+  const chain=$('chain'),factor=$('factor'),mult=comboMult(combo);
+  if(chain.textContent!==String(combo))chain.textContent=combo;
+  const bonus=mult>1?'×'+String(mult).replace('.',window.GAME_LANG==='en'?'.':','):'';
+  if(factor.textContent!==bonus)factor.textContent=bonus;
   const extra=roundUpgrades.combo;
   comboEl.style.setProperty('--remaining',Math.min(1,Math.max(0,(comboT+extra)/(2.5+extra))));
  }
@@ -23468,7 +23559,7 @@ function startGame(m,free=false,auroraIntro=false,asEater=false){
  cracking.length=0;bossReset();metro.x=-70;metro.dir=1;metro.wait=3;metro.dead=0;metro.on=true;score=0;combo=0;comboT=0;maxCombo=0;destroyed=0;timeLeft=mapId==='rzym'?160+roundUpgrades.time:in2050()?Y50_TIME+roundUpgrades.time:mapId==='grunwald'?180+roundUpgrades.time:mapId==='dino'?180+roundUpgrades.time:mapId==='nevada'?170+roundUpgrades.time:mapId==='rejs'?140+roundUpgrades.time:mapId==='chiny'?180+roundUpgrades.time:mapId==='nydemo'?120:mapId==='nowyjork'?120+roundUpgrades.time:mapId==='magia'?150:inAurora()?60:mapId==='mega'?DEMO_XL_T:mapId==='miasto'?70:GAME_T+roundUpgrades.time;xpBoost=mapId==='magia'?1.25:isDemo()?3.2:1;demoTotal=Math.max(1,objs.reduce((a,o)=>a+o.total,0));
  const fromMenu=state==='menu'||state==='end';
  state='play';$('menu').classList.add('hide');$('end').classList.add('hide');$('hud').classList.remove('hide');$('act').classList.remove('hide');$('mini').classList.remove('hide');$('zoom').classList.remove('hide');camYaw=camYawT=mapId==='francja'?Math.PI:0;
- lastCharge=-1;$('act').classList.remove('ready');
+ nextCry=0;lastCharge=-1;$('act').classList.remove('ready');
  $('act').textContent=eater?'Nurkuj':m==='dzik'?'Szarża':'Wir';$('act').classList.toggle('dzik',m==='dzik'&&!eater);
  gainUntil=0;$('gain').hidden=true;
  freeZoom=null;zoomI=zoomPrefs[m];showZoom();
