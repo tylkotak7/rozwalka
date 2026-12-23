@@ -16717,10 +16717,14 @@ const eaterKit=(()=>{
   const gaze=eyes.mesh(body);gaze.position.set(0,ey,ez);
   g.visible=false;return {g,body,jaw,paws,gaze,ey};
  }
- function prepare(){
-  if(ready)return;ready=true;
+ function initParts(){
+  if(cube)return;
   cube=new THREE.BoxGeometry().toNonIndexed();pose=new THREE.Object3D();tint=new THREE.Color();
   paint=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,toneMapped:false});
+ }
+ function prepare(){
+  if(ready)return;ready=true;
+  initParts();
   root=new THREE.Group();scene.add(root);
   for(let l=1;l<=6;l++){const r=build(l);rigs[l]=r;root.add(r.g);}
   maw=new THREE.Group();maw.visible=false;scene.add(maw);
@@ -16986,7 +16990,7 @@ const eaterKit=(()=>{
   cap.visible=ridge.visible=fx.visible=maw.visible=ringMesh.visible=fill.visible=airMesh.visible=false;
   for(const r of rigs)if(r)r.g.visible=false;
  }
- return {prepare,step,lift,launch,clear,actor:()=>rigs[Math.min(6,P.level)]?.g};
+ return {vox,hatchling(){initParts();return build(1);},prepare,step,lift,launch,clear,actor:()=>rigs[Math.min(6,P.level)]?.g};
 })();
 function resetEater(){
  for(const f of eat.falls){f.c.flying9=false;f.c.dead=1;f.c.mesh.visible=false;}
@@ -22363,12 +22367,17 @@ function drawMenu3D(canvas,preview){
   const ratio=Math.min(devicePixelRatio,canvas.id==='globeCanvas'||canvas.id==='homeFigure'?2:1.4);
   const w=Math.round(canvas.clientWidth*ratio),h=Math.round(canvas.clientHeight*ratio);
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
-  if(menu3dRenderer.domElement.width!==w||menu3dRenderer.domElement.height!==h)menu3dRenderer.setSize(w,h,false);
+  // Ikona korzysta z rogu bufora postaci, bez zmiany rozmiaru WebGL co klatkę.
+  const surface=menu3dRenderer.domElement;
+  const corner=canvas.id==='eggIcon'&&surface.width>=w&&surface.height>=h;
+  if(corner)menu3dRenderer.setViewport(0,0,w,h);
+  else if(surface.width!==w||surface.height!==h)menu3dRenderer.setSize(w,h,false);
   preview.camera.aspect=w/h;preview.camera.updateProjectionMatrix();
   menu3dRenderer.render(preview.scene,preview.camera);
   const context=canvas.getContext('2d');
   context.clearRect(0,0,w,h);
-  context.drawImage(menu3dRenderer.domElement,0,0,w,h);
+  context.drawImage(surface,0,surface.height-h,w,h,0,0,w,h);
+  if(corner)menu3dRenderer.setViewport(0,0,surface.width,surface.height);
   return true;
  }catch(err){menu3dFailed=true;console.warn('Podgląd 3D niedostępny',err);return false;}
 }
@@ -23345,7 +23354,182 @@ const egg=(()=>{
   }
  }
  // f<0: żywe jajko w pętli (t w sekundach). f 0..1: jednorazowe wyklucie, potem żywy Pożeracz.
+ let view=null;
+ function nextPart(){
+  const at=[3,6,9].find(k=>n<k);
+  if(!at)return '';
+  const part={3:t('noga','a leg'),6:t('ręka','an arm'),9:t('druga noga i oko','the other leg and an eye')}[at];
+  return ' '+t('Po '+at+'. rundzie wyjdzie ','After round '+at+': ')+part+'.';
+ }
+ function makeEgg(){
+  const scene=new THREE.Scene(),camera=new THREE.OrthographicCamera(-1.32,1.32,1.32,-1.32,.1,30);
+  camera.position.set(0,2.4,8);camera.lookAt(0,1.13,0);
+  const keyLight=new THREE.DirectionalLight(0xfff0db,2.25);
+  keyLight.position.set(-4,6,3);
+  scene.add(keyLight,new THREE.HemisphereLight(0xffedff,0x7753cc,1.65));
+  const root=new THREE.Group(),lid=new THREE.Object3D(),bottom=new THREE.Object3D(); // same położenia połówek
+  scene.add(root);
+  const material=new THREE.MeshLambertMaterial({vertexColors:true});
+  // vox używa dwustronnego materiału. Dla oświetlonych brył ustawiamy przód na zewnątrz.
+  const solid=(step,box,fn)=>{
+   const geo=eaterKit.vox(step,box,fn),normals=geo.attributes.normal,indices=[];
+   for(let i=0;i<normals.count;i+=3){
+    if(normals.getX(i)+normals.getY(i)+normals.getZ(i)>0)indices.push(i,i+2,i+1);
+    else indices.push(i,i+1,i+2);
+   }
+   geo.setIndex(indices);return new THREE.Mesh(geo,material);
+  };
+  // Obie połówki korzystają z identycznego zygzaka na styku.
+  const seam=x=>1.08+.09*(Math.abs(Math.round(x/.09)%4-2)-1);
+  const cut=x=>seam(x+.9);
+  // Dziury w skorupie: noga (3), ręka (6), druga noga i oko (9). Każda ma promień i etap.
+  const holes=[[-.52,.4,.26,.3,1],[.68,1.36,.24,.27,2],[.52,.4,.26,.3,3],[-.2,1.42,.68,.31,3]];
+  const shellsAt=[];
+  function shellAt(stage){
+   shellsAt.forEach(g=>{if(g)g.visible=false;});
+   const show=shellsAt[stage]??=(()=>{
+    const pair=new THREE.Group();
+    for(const upper of [false,true]){
+     const mesh=solid(.09,[-.9,0,-.9,.9,2.16,.9],(x,y,z)=>{
+      const h=(y-1.08)/1.08,q=.81*(1-.18*h),d=(x*x+z*z)/(q*q)+h*h;
+      if(d>1||d<.72||(y>=cut(x))!==upper)return 0;
+      let edge=false;
+      for(const [X,Y,Z,R,from] of holes){
+       if(stage<from)continue;
+       const dist=Math.hypot(x-X,y-Y,z-Z);
+       if(dist<R)return 0;
+       if(dist<R+.085)edge=true;
+      }
+      if(edge)return 0x572380;
+      const spot=(x+.32)**2+(y-1.76)**2<.022||(x-.47)**2+(y-1.6)**2<.013||
+        (x-.1)**2+(y-.6)**2<.032||(x+.51)**2+(y-.86)**2<.016;
+      if(spot)return 0x853ac0;
+      return y<.27?0x7233ae:y<.55?0xa05ce3:y>1.8?0xf9dcff:0xcd96f9;
+     });
+     mesh.userData.upper=upper;pair.add(mesh);
+    }
+    root.add(pair);return pair;
+   })();
+   show.visible=true;
+   for(const mesh of show.children){const to=mesh.userData.upper?lid:bottom;mesh.position.copy(to.position);mesh.rotation.copy(to.rotation);}
+  }
+  // Ciemne wnętrze widoczne przez dziury.
+  const core=new THREE.Mesh(new THREE.SphereGeometry(1,14,12),new THREE.MeshBasicMaterial({color:0x230c3d}));
+  core.scale.set(.64,.92,.64);core.position.y=1.08;root.add(core);
+  const cream=0xfff6dc,skin=0xa873f7,dark=0x552184;
+  function limb(length){
+   const pivot=new THREE.Group();
+   pivot.add(solid(.07,[-.21,-length,-.21,.21,.14,.21],(x,y,z)=>x*x+z*z<.034?(y<-length*.55?0x9660ec:skin):0));
+   return pivot;
+  }
+  function leg(side){
+   const pivot=limb(.5),foot=new THREE.Group();
+   foot.position.y=-.5;
+   foot.add(solid(.07,[-.35,-.21,-.35,.35,.14,.56],(x,y,z)=>{
+    if((x/.31)**2+((y+.03)/.21)**2+((z-.08)/.42)**2>1)return 0;
+    return y<-.12?dark:z>.33&&Math.abs(Math.abs(x)-.14)<.05?cream:skin;
+   }));
+   pivot.add(foot);pivot.position.set(side*.5,.42,.2);root.add(pivot);return {pivot,foot};
+  }
+  const legs=[leg(-1),leg(1)];
+  const arm=limb(.42),paw=new THREE.Group();
+  paw.position.y=-.5;paw.add(solid(.06,[-.36,-.48,-.3,.36,.3,.3],(x,y,z)=>{
+   if(x*x+y*y+z*z*1.5<.073)return z>.1&&Math.hypot(x,y+.02)<.13?0xff9ccc:0xb98aff;
+   for(const X of [-.2,0,.2])if(Math.hypot(x-X,z)<.085&&y>-(X?.36:.43)&&y<-.1)return y<-(X?.29:.36)?cream:0xb98aff;
+   return 0;
+  }));
+  arm.add(paw);arm.position.set(.62,1.33,.22);root.add(arm);
+  const eye=new THREE.Group();eye.position.set(-.2,1.42,.6);root.add(eye);
+  eye.add(solid(.05,[-.3,-.3,-.3,.3,.3,.3],(x,y,z)=>{
+   if(x*x+y*y+z*z>.076)return 0;
+   if(z>.12&&(x+.06)**2+(y-.07)**2<.004)return 0xffffff;
+   if(z>.1&&x*x+y*y<.016)return 0x170e2f;
+   return z>.1&&x*x+y*y<.031?0x6a37a8:0xfff9ff;
+  }));
+  const lash=solid(.05,[-.35,-.05,-.3,.35,.05,.35],(x,y,z)=>x*x+z*z<.1?0x8a4fe0:0);
+  lash.position.copy(eye.position);root.add(lash);
+  // Pęknięcie: ciemny rowek i światło, oba wydłużają się z każdą rundą.
+  const cube=new THREE.BoxGeometry(),gold=new THREE.MeshBasicMaterial({color:0xffdf62,toneMapped:false});
+  const crack=new THREE.InstancedMesh(cube,gold,17),groove=new THREE.InstancedMesh(cube,new THREE.MeshBasicMaterial({color:0x43186b}),17),pose=new THREE.Object3D();
+  for(let i=0;i<17;i++){
+   const x=(i%2?1:-1)*Math.ceil(i/2)*.09,y=cut(x),z=Math.sqrt(.81**2-x*x);
+   pose.position.set(x,y,z-.065);pose.scale.set(.094,.108,.27);
+   pose.updateMatrix();crack.setMatrixAt(i,pose.matrix);
+   pose.position.z-=.012;pose.scale.set(.19,.23,.26);pose.updateMatrix();groove.setMatrixAt(i,pose.matrix);
+  }
+  root.add(crack,groove);
+  const chips=new THREE.InstancedMesh(cube,new THREE.MeshLambertMaterial(),18);
+  for(let i=0;i<18;i++)chips.setColorAt(i,new THREE.Color([0xffc539,0xd990ff,0xffeeff][i%3]));
+  chips.frustumCulled=false;scene.add(chips);
+  const baby=eaterKit.hatchling();root.add(baby.g);
+  const floor=new THREE.Mesh(new THREE.CircleGeometry(.84,32),new THREE.MeshBasicMaterial({color:0x160925,transparent:true,opacity:.45}));
+  floor.rotation.x=-Math.PI/2;floor.scale.y=.74;scene.add(floor);
+  baby.jaw.userData.y=baby.jaw.position.y;
+  // Brzuch pod żuchwą, żeby po zamknięciu paszczy nie było prześwitu.
+  baby.body.add(solid(.08,[-.64,0,-.64,.64,.48,.64],(x,y,z)=>(x/.58)**2+((y-.58)/.58)**2+(z/.58)**2<1?0xe2cbff:0));
+  return {scene,camera,root,lid,bottom,shellAt,core,legs,arm,eye,lash,crack,groove,baby,chips};
+ }
  function draw(canvas,f,t=0){
+  if(menu3dFailed||!canvas.clientWidth)return drawFlat(canvas,f,t);
+  if(!view)view=makeEgg();
+  const {root,lid,bottom,legs,arm,eye,lash,crack,groove,baby,chips}=view;
+  const live=f<0,p=t%5.6,pulse=(a,b)=>p>a&&p<b?Math.sin((p-a)/(b-a)*Math.PI):0;
+  // 0: całe jajko, 1: noga (3 rundy), 2: noga i ręka (6), 3: obie nogi i oko (9), chodzi.
+  const stage=live?Math.min(3,Math.floor(n/3)):3,walk=stage===3,step=t*7.5;
+  const shake=live?(walk?0:pulse(.5,1.15)+pulse(1.5,2.3)):f<.3?1:0;
+  const fly=ease((f-.3)/.45),rise=ease((f-.31)/.53),kick=stage&&!walk?pulse(.5,1.15)+pulse(1.5,2.3)+pulse(3.3,3.8)+pulse(3.9,4.4):0;
+  const size=stage?.8:.98;
+  root.rotation.y=walk&&live?.5*Math.cos(t*.8):.23+.17*Math.sin(t*1.7);
+  root.rotation.z=shake*Math.sin(t*34)*(.045+.007*n)+(walk&&live?.075*Math.sin(step):0);
+  root.position.x=walk&&live?.2*Math.sin(t*.8):stage===1?.14:0;
+  // Na dwóch nogach jajko stoi wyżej, w wykluciu opada razem ze skorupą.
+  root.position.y=(walk?.23*(1-rise)+(live?.06*Math.abs(Math.cos(step)):0):live?.12*pulse(1.5,1.9):0);
+  root.scale.setScalar(size+(1-size)*rise);root.scale.y*=1+.015*Math.sin(t*2.7);
+  lid.position.set(.56*fly,2.6*fly,0);lid.rotation.z=-1.4*fly;
+  bottom.position.y=-1.52*fly;
+  view.shellAt(stage);
+  root.children.forEach(o=>{if(o.isGroup&&o.children[0]?.userData.upper===false&&fly>=1)o.visible=false;});
+  const inside=rise<=0;
+  view.core.visible=stage>0&&inside;
+  legs[0].pivot.visible=stage>0&&inside;legs[1].pivot.visible=walk&&inside;
+  arm.visible=stage>1&&inside;
+  if(walk)legs.forEach(({pivot,foot},i)=>{
+   const a=step+i*Math.PI,swing=live?Math.sin(a):0;
+   pivot.rotation.set(.62*swing,0,0);pivot.position.y=.42+(live?.13*Math.max(0,Math.cos(a)):0);foot.rotation.set(-.45*swing,0,0);
+  });else{
+   const {pivot,foot}=legs[0];
+   pivot.position.y=.42;pivot.rotation.set(-.2-.35*kick,0,-1.02-.38*kick);
+   foot.rotation.set(.2+.3*Math.sin(t*9)*kick,0,.75+.25*kick);
+  }
+  arm.rotation.set(-.15,0,2.25+(stage>1?.42*Math.sin(t*7)*(walk?.55:pulse(2.3,3.3)+pulse(4.4,5.5)):0));
+  const blink=t>0&&Math.abs(t%2.8-1.1)<.083;
+  eye.visible=walk&&inside;eye.scale.y=blink?.12:1;
+  eye.rotation.set(0,(p<1.4?-.35:p<2.7?.4:p<3.8?0:-.2)-root.rotation.y*.6,0);
+  lash.visible=eye.visible;lash.position.y=eye.position.y+(blink?0:.25);
+  crack.visible=groove.visible=!fly;
+  crack.count=groove.count=n?Math.min(17,3+2*Math.floor(Math.min(n,11)*.6)):0;
+  crack.material.color.setRGB(1,.63+.23*Math.sin(t*4),.11);
+  baby.g.visible=rise>0;
+  baby.g.scale.setScalar(.68+.56*rise);
+  baby.g.position.y=.36-.19*rise+.48*Math.sin(Math.PI*rise);
+  baby.g.rotation.y=.16*Math.sin(t*2);
+  baby.gaze.scale.y=blink?.1:1;
+  // Paszcza zamknięta. Szeroko w chwili wyklucia, potem tylko czasem kłapie.
+  const gape=f<1&&!live?1:reducedMotion.matches?0:.75*(pulse(1.7,2.05)+pulse(2.1,2.45))+pulse(4.2,5.1);
+  baby.jaw.position.y=baby.jaw.userData.y+.19*(1-gape);baby.jaw.rotation.x=.34*gape;
+  const v=live?(p<1.6?p-.78:p-1.8)/.57:(f-.3)/.63;
+  chips.visible=v>0&&v<1&&n>1;
+  if(chips.visible){
+   chips.count=live?5:18;
+   for(let i=0;i<chips.count;i++){
+    const a=2.4*i,r=.58+v*(live ? .55 : 1.13);
+    homeBlock(chips,i,r*Math.cos(a),1.08+r*Math.sin(a)-1.5*v*v+.68*v,.7*Math.cos(a*3),(.06+.03*(i%3))*(1-v),a+v*7);
+   }
+  }
+  if(!drawMenu3D(canvas,view))drawFlat(canvas,f,t);
+ }
+ // Zapasowa wersja dla przeglądarek bez podglądu WebGL.
+ function drawFlat(canvas,f,t=0){
   if(!shells)makeShells();
   const c=canvas.getContext('2d'),s=canvas.width/48;
   c.setTransform(s,0,0,s,0,0);c.clearRect(0,0,48,48);c.imageSmoothingEnabled=false;
@@ -23407,7 +23591,7 @@ const egg=(()=>{
  }
  let drawn=0;
  function tick(now){
-  if(!n||now-drawn<48||mainMenu.classList.contains('hide')||!menuMotionAllowed()||reducedMotion.matches)return;
+  if(dlg.open||!n||now-drawn<48||mainMenu.classList.contains('hide')||!menuMotionAllowed()||reducedMotion.matches)return;
   drawn=now;
   if(n<goal)return draw($('eggIcon'),-1,now/1000);
   // Pierwszy powrót do menu po dwunastej rundzie: wyklucie także w przycisku.
@@ -23425,14 +23609,14 @@ const egg=(()=>{
   if(ready){pick.removeAttribute('aria-haspopup');pick.setAttribute('aria-pressed',String(egg.selected));}
   else pick.setAttribute('aria-haspopup','dialog');
   $('demoCity3').classList.toggle('devouring',egg.selected);
-  if(!drawn)draw($('eggIcon'),ready?1:-1);
+  if(!drawn||reducedMotion.matches)draw($('eggIcon'),ready?1:-1);
  }
  function open(){
   if(dlg.open)return;
   const ready=n===goal;
   pending=false;
   $('eggTitle').textContent=ready?t('Pożeracz się wykluł!','Devourer hatched!'):t('Tajemnicze jajo','Mystery egg')+' · '+n+'/'+goal;
-  $('eggHint').textContent=ready?t('Wybierz go przy Aurorze. Przytrzymaj, żeby zanurkować. Puść, żeby ugryźć!','Select it beside Aurora. Hold to dive. Release to bite!'):t('Kończ rundy w Aurorze lub kampanii. Do wyklucia zostało ','Finish Aurora or campaign rounds. Rounds until hatching: ')+(goal-n)+'.';
+  $('eggHint').textContent=ready?t('Wybierz go przy Aurorze. Przytrzymaj, żeby zanurkować. Puść, żeby ugryźć!','Select it beside Aurora. Hold to dive. Release to bite!'):t('Kończ rundy w Aurorze lub kampanii. Do wyklucia zostało ','Finish Aurora or campaign rounds. Rounds until hatching: ')+(goal-n)+'.'+nextPart();
   $('eggPlay').hidden=!ready;
   $('eggPlay').textContent=t('Graj w Aurorze','Play Aurora');
   $('eggClose').textContent=t('Zamknij','Close');
@@ -23463,7 +23647,7 @@ const egg=(()=>{
   reveal(){if(!pending)return false;open();return true;}
  };
 })();
-const BUILD='1223190105';
+const BUILD='1224000515';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -24311,7 +24495,7 @@ function homeChange(now,wind){
  return true;
 }
 function drawHome(now){
- if(mainMenu.classList.contains('hide')||$('menu').classList.contains('hide')||shopDialog.open||state!=='menu')return;
+ if(mainMenu.classList.contains('hide')||$('menu').classList.contains('hide')||shopDialog.open||$('eggDialog').open||state!=='menu')return;
  const tornado=selChar==='tornado';
  drawTitle(now,tornado);
  if(homeType!==selChar){
