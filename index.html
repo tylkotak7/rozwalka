@@ -157,7 +157,11 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #menu.menu-screen{padding:0;background:#1d1a17;overflow:hidden}
 #menu>*{position:relative;z-index:1}
 #menu.menu-screen::before{content:"";position:absolute;z-index:0;inset:-30px;background:url(ui/menu-demolka.jpg?v=2) center/cover;filter:blur(16px) brightness(.7)}
-#mainMenu.menu-home{position:relative;display:block;gap:0;width:min(100vw,calc(100dvh*941/1672));height:auto;min-height:0;aspect-ratio:941/1672;padding:0;background:url(ui/menu-demolka.jpg?v=2) center/100% 100% no-repeat;box-shadow:0 0 40px rgba(0,0,0,.6)}
+#mainMenu.menu-home{position:relative;display:block;gap:0;width:min(100vw,calc(100dvh*941/1672));height:auto;min-height:0;aspect-ratio:941/1672;padding:0;background:#362621;box-shadow:0 0 40px rgba(0,0,0,.6);isolation:isolate}
+#mainMenu.menu-home::before{content:"";position:absolute;inset:-6% -8%;background:url(ui/menu-demolka.jpg?v=2) center/100% 100% no-repeat;filter:blur(14px);pointer-events:none}
+#mainMenu.menu-home::after{content:"";position:absolute;inset:0 5% 10%;background:url(ui/menu-demolka.jpg?v=2) center/100% 100% no-repeat;mask-image:linear-gradient(90deg,transparent,#000 2%,#000 98%,transparent),linear-gradient(#000 86%,transparent 100%);mask-composite:intersect;pointer-events:none}
+#mainMenu #menuEffects,#mainMenu #demolkaLogo{transform:scale(.9);transform-origin:top center}
+#mainMenu #menuEffects{z-index:1}
 #menuEffects{position:absolute;pointer-events:none}
 #mainMenu .game-logo{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #menuEffects{clip-path:inset(0 0 56% 0)}
@@ -668,7 +672,7 @@ html[lang=en] #act.dzik{background-image:url(ui/round.png);color:var(--cream);te
  .region-list .region-symbol,.mode-list .mode-icon{width:34px;height:34px}
 }
 
-#mainMenu #homeFigure{position:absolute;inset:auto auto auto 50%;transform:translateX(-50%);width:62%;height:0;z-index:3;touch-action:none;cursor:grab;filter:drop-shadow(0 3px 2px #24150c66)}
+#mainMenu #homeFigure{position:absolute;inset:auto auto auto 50%;transform:translateX(-50%);width:98%;height:0;z-index:3;touch-action:none;cursor:grab;filter:drop-shadow(0 3px 2px #24150c66)}
 #homeFigure:active{cursor:grabbing}
 /* Pasek informacji poza środkiem kadru, nad sterowaniem. */
 body #toast{top:auto!important;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 109px);background:#181412d9;border-radius:9px;padding:6px 11px;font-size:clamp(13px,3.8vw,18px);max-width:84vw;width:max-content;line-height:1.2;transform:translateX(-50%);box-sizing:border-box}
@@ -23430,7 +23434,7 @@ const egg=(()=>{
   reveal(){if(!pending)return false;open();return true;}
  };
 })();
-const BUILD='1223181659';
+const BUILD='1223182022';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -24041,7 +24045,7 @@ const logoColors=[['#e9cf9c','#fff1cc','#8e6c47'],['#dcbf8a','#f7e2b4','#7a5a3a'
 const chipColors=[['#b78960','#f2ca98','#724331'],['#7d5540','#bc956f','#482c22'],['#ac6944','#f3ab59','#623926']];
 let chargeStart=-2000;
 function chargeHome(){
- if(selChar!=='dzik'||performance.now()-chargeStart<930)return;
+ if(homeSwap||selChar!=='dzik'||performance.now()-chargeStart<930)return;
  chargeStart=performance.now();homeDirty=true;noise(.13,340,.22);
 }
 function homeParticles(parent,n,color){
@@ -24054,7 +24058,7 @@ function homeBlock(mesh,i,x,y,z,size,a){
  previewPose.rotation.set(a,a*.8,a*.4);previewPose.updateMatrix();
  mesh.setMatrixAt(i,previewPose.matrix);mesh.instanceMatrix.needsUpdate=true;
 }
-function boarIdle(p,now){
+function boarIdle(p,now,rush=0){
  const pose=p.model.children[0],head=pose.children[0].children[0];
  if(!p.breath){
   p.breath=homeParticles(head,14,0xffefd8);
@@ -24063,13 +24067,15 @@ function boarIdle(p,now){
  const t=reducedMotion.matches?0:now/1000,u=(now-chargeStart)/1000;
  const pulse=(x,w)=>Math.abs(x)<w?Math.cos(x/w*1.5708)**2:0;
  const run=u>=0&&u<.95&&!reducedMotion.matches;
- const dash=run?pulse(u-.51,.43):0,prep=run?pulse(u-.14,.14):0;
+ const dash=rush||(run?pulse(u-.51,.43):0),prep=run?pulse(u-.14,.14):0;
  const snort=run?u-.08:t%7.5-4.25,stamp=run?0:pulse(t%7.5-2,.23)+pulse(t%7.5-2.46,.22);
  if(snort>=0&&snort<.42&&!p.snorting)noise(.095,490,.32);
  p.snorting=snort>=0&&snort<.42;
  poseDetails(p.rig,t,dash,dash,0,false,0,2);
  const stride=Math.sin(u*29)*dash;
  head.rotation.set(.05*Math.sin(t*2)+.18*prep+.12*dash-.19*pulse(snort-.09,.21),run?0:.34*Math.sin(t*1.15),.055*Math.sin(t*1.8));
+ const shake=run||rush?0:pulse(t%7.5-6,.5)*Math.sin(29*t);
+ head.rotation.z+=shake*.22;pose.rotation.z=shake*.075;
  pose.position.y=.014*Math.sin(t*3)+.065*Math.abs(stride)-.045*prep;
  pose.position.z=.49*dash-.14*prep;
  p.contact.rotation.set(-Math.PI/2,p.model.rotation.y,0,'YXZ');
@@ -24106,8 +24112,8 @@ function fitHomeFigure(){
  if(mainMenu.classList.contains('hide'))return;
  const rect=mainMenu.getBoundingClientRect(),bottom=$('homeDzik').getBoundingClientRect().top-rect.top-3;
  if(!rect.height)return;
- const h=1.25*Math.min(rect.height*.14,Math.max(0,bottom-rect.height*.337));
- homeFigure.style.top=(bottom-h+rect.height*.023)+'px';homeFigure.style.height=h+'px';homeDirty=true;
+ const h=1.25*1.2*Math.min(rect.height*.14,Math.max(0,bottom-rect.height*.337));
+ homeFigure.style.top=(bottom-h+rect.height*.014)+'px';homeFigure.style.height=h+'px';homeDirty=true;
 }
 const titleCtx=$('demolkaLogo').getContext('2d'),titleTiles=[];
 for(const [x,y] of [[292,465],[314,462],[419,456],[439,454],[469,451],[491,458],[513,456],[535,450],[598,453],[619,451]]){
@@ -24211,7 +24217,7 @@ function drawTitle(now,tornado){
   const size=(1-q*.94)*(blue?1+.55*Math.sin(Math.PI*p):1);
   g.save();
   g.translate(x+r+(464-x-r)*q+Math.sin(a)*110*Math.sin(Math.PI*p),
-    y+r+(766-y-r)*q+Math.cos(a)*25*Math.sin(Math.PI*p));
+    y+r+(842-y-r)*q+Math.cos(a)*25*Math.sin(Math.PI*p));
   g.rotate(p*5);g.scale(size,size);
   if(blue){
    g.fillStyle='#365473';g.fillRect(-r,-r,2*r,2*r+4);
@@ -24223,6 +24229,58 @@ function drawTitle(now,tornado){
   g.restore();
  }
 }
+// Oba modele na jedną klatkę trafiają do wspólnej sceny, bez drugiego renderera.
+let homeSwap=null;
+function prepareHomeBoar(){
+ if(!homeBoar){
+  homeBoar=makeGarage3D();
+  homeBoar.camera.position.set(0,1.52,4.22);homeBoar.camera.lookAt(0,.84,0);
+  for(const node of homeBoar.scene.children)if(node.isMesh&&!node.material.transparent)node.visible=false;
+ }
+ paintPreview(homeBoar,wallet.boarCoat);
+}
+function homeChange(now,wind){
+ if(!homeSwap)return false;
+ const u=Math.max(0,(now-homeSwap.start)/(wind?940:820));
+ if(u>=1||reducedMotion.matches){homeSwap=null;return false;}
+ const smooth=(a,b)=>THREE.MathUtils.smoothstep(u,a,b);
+ prepareHomeBoar();
+ if(!homeStorm)homeStorm=makeStormPreview();
+ const scene=homeStorm.scene,m=homeStorm.model,f=m.root,b=homeBoar.model,t=now*.001;
+ const edge=3.65*homeFigure.clientWidth/homeFigure.clientHeight+3;
+ const grab=smooth(.19,.87),hit=smooth(.35,.8),enter=smooth(0,.59);
+ const kick=Math.sin(Math.PI*grab),bounce=Math.sin(Math.PI*smooth(.52,1));
+ m.equip(wallet.stormSkin);m.animate(t,false,.1);drawSuction(homeStorm,t);
+ f.position.x=wind?edge*(1-smooth(0,.52)):-edge*hit;
+ f.rotation.z=wind?-.22*kick:.55*Math.sin(hit*Math.PI);
+ f.rotation.y=wind?0:homeSwap.angle;
+ f.scale.setScalar(wind ? .72+.28*smooth(0,.49)+.13*kick:1-.77*hit);
+ const chips=homeStorm.rubble;
+ chips.position.x=f.position.x;
+ if(!wind&&u>.35){
+  // Rozpędzone odłamki odrywają się od leja i opadają za Dzikiem.
+  const v=(u-.35)/.65;
+  chips.position.x=0;
+  for(let i=0;i<24;i++){
+   const a=i*2.4,r=1.2+v*(4+i%6);
+   homeBlock(chips,i,r*Math.cos(a)-3*v,1.3+i%5*.6+v*(4+i%4)-12*v*v,
+    Math.sin(a)*1.6,(.24+i%4*.06)*(1-v),a+v*9);
+  }
+ }
+ b.rotation.y=wind?homeSwap.angle+grab*7.5:-1.57+2.21*smooth(.53,1);
+ const size=wind?1-grab:1;
+ b.scale.setScalar(2.74*size);
+ b.position.set(wind?2.45*kick*Math.sin(grab*6.28):edge*(1-enter)-1.2*bounce,
+  .52+(wind?3*grab+.63*kick:0),wind?1.5*kick*Math.cos(grab*6.28):.42*bounce);
+ b.rotation.z=wind?grab*4:0;
+ boarIdle(homeBoar,now,wind?0:1-smooth(.53,.94));
+ scene.add(b);
+ drawMenu3D(homeFigure,homeStorm);
+ homeBoar.scene.add(b);
+ b.position.set(0,0,0);b.scale.setScalar(1);b.rotation.set(0,.64,0);
+ f.position.x=chips.position.x=0;f.rotation.z=0;f.scale.setScalar(1);
+ return true;
+}
 function drawHome(now){
  if(mainMenu.classList.contains('hide')||$('menu').classList.contains('hide')||shopDialog.open||state!=='menu')return;
  const tornado=selChar==='tornado';
@@ -24232,27 +24290,26 @@ function drawHome(now){
   chargeStart=-2000;homeType=selChar;homeAngle=tornado?0:.64;homeDirty=true;
   homeFigure.setAttribute('aria-label',(tornado?'Tornado':'Dzik · stuknij, żeby zaszarżować')+' · przeciągnij, żeby obrócić');
  }
- if(!homeDirty&&(reducedMotion.matches||now-homeLast<48))return;
+ if(!homeDirty&&(reducedMotion.matches||now-homeLast<(homeSwap?24:48)))return;
  if(homeDirty)fitHomeFigure();
  if(!homeFigure.clientHeight)return;
  homeDirty=false;homeLast=now;
+ if(homeChange(now,tornado))return;
  if(tornado){
   if(!homeStorm)homeStorm=makeStormPreview();
   const m=homeStorm.model;m.equip(wallet.stormSkin);m.root.rotation.y=homeAngle;
-  m.animate(reducedMotion.matches?.9:now*.001,false,.1);
+  const t=reducedMotion.matches?0:now*.001;
+  m.root.rotation.z=.085*Math.sin(1.7*t);
+  m.root.scale.y=1+.055*Math.sin(2.7*t);
+  m.animate(reducedMotion.matches?.9:t+.32*Math.sin(1.52*t),false,.1);
   drawSuction(homeStorm,reducedMotion.matches?.9:now*.001);drawMenu3D(homeFigure,homeStorm);
  }else{
-  if(!homeBoar){
-   homeBoar=makeGarage3D();
-   homeBoar.camera.position.set(0,1.52,4.22);homeBoar.camera.lookAt(0,.84,0);
-   for(const node of homeBoar.scene.children)if(node.isMesh&&!node.material.transparent)node.visible=false;
-  }
-  paintPreview(homeBoar,wallet.boarCoat);
+  prepareHomeBoar();
   homeBoar.model.rotation.y=homeAngle;boarIdle(homeBoar,now);
   drawMenu3D(homeFigure,homeBoar);
  }
 }
-function turnHome(dx){homeAngle+=dx*.022;homeDirty=true;}
+function turnHome(dx){homeSwap=null;homeAngle+=dx*.022;homeDirty=true;}
 installDrag(homeFigure,turnHome,chargeHome);
 homeFigure.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();chargeHome()}
  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){turnHome(e.key==='ArrowRight'?18:-18);e.preventDefault()}
@@ -24409,6 +24466,10 @@ function renderCampaignButtons(){
  for(const [button,char] of [['homeDzik','dzik'],['homeTornado','tornado']])$(button).setAttribute('aria-pressed',String(selChar===char));
 }
 function chooseCampaignCharacter(char){
+ if(char!==selChar)homeSwap=null;
+ if(char!==homeType&&homeType&&menuMotionAllowed()&&!reducedMotion.matches){
+  homeSwap={start:performance.now(),angle:homeAngle};homeDirty=true;
+ }
  egg.selected=false;
  selChar=char;
  try{localStorage.setItem('rozwalka_kampania_postac',char);}catch(e){}
