@@ -157,9 +157,9 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #menu.menu-screen{padding:0;background:#1d1a17;overflow:hidden}
 #menu>*{position:relative;z-index:1}
 #menu.menu-screen::before{content:"";position:absolute;z-index:0;inset:-30px;background:url(ui/menu-demolka.jpg?v=2) center/cover;filter:blur(16px) brightness(.7)}
-#mainMenu.menu-home{position:relative;display:block;gap:0;flex:none;width:min(100vw,calc(100dvh*941/1600));height:auto;min-height:0;aspect-ratio:941/1672;padding:0;background:url(ui/menu-demolka.jpg?v=2) center/100% 100% no-repeat;box-shadow:0 0 40px rgba(0,0,0,.6);isolation:isolate}
+#mainMenu.menu-home{position:relative;display:block;gap:0;flex:none;--mw:min(100vw,calc(100dvh*941/1600));--mtop:calc((100dvh - var(--mw)*1.7768)/2);--mshift:clamp(0px,calc(50px - var(--mtop)),24px);top:var(--mshift);width:var(--mw);height:auto;min-height:0;aspect-ratio:941/1672;padding:0;background:url(ui/menu-demolka.jpg?v=2) center/100% 100% no-repeat;box-shadow:0 0 40px rgba(0,0,0,.6);isolation:isolate}
 /* Wysoki telefon: niebo i trawa ciągną się dalej, aż do krawędzi ekranu. */
-#mainMenu.menu-home::before,#mainMenu.menu-home::after{content:"";position:absolute;left:0;right:0;aspect-ratio:941/320;pointer-events:none;background:url(ui/menu-gora.jpg) center/100% 100% no-repeat}
+#mainMenu.menu-home::before,#mainMenu.menu-home::after{content:"";position:absolute;left:0;right:0;aspect-ratio:941/320;pointer-events:none;background:url(ui/menu-gora.jpg?v=2) center/100% 100% no-repeat}
 #mainMenu.menu-home::before{bottom:calc(100% - 1px)}
 #mainMenu.menu-home::after{top:calc(100% - 1px);background-image:url(ui/menu-dol.jpg)}
 #mainMenu #menuEffects{z-index:1}
@@ -1027,11 +1027,16 @@ dialog.card::backdrop{background:#090c11c9}
 #careerGain b{display:block;color:#ffdf80}
 #careerGain.up{color:#ffdf80;background:linear-gradient(90deg,transparent,#643c14,transparent)}
 #recordsMenu .records-tabs{flex:none}
-.career-level{margin:2px 0 8px;padding:9px 10px;border:1px solid #807665;border-radius:8px;background:#1d1f22}
-.career-level b{display:block;font:900 clamp(15px,4.6vw,19px)/1.2 Rubik,sans-serif;color:#ffda77}
-.career-level small{display:block;font:700 12px/1.4 Rubik,sans-serif;color:#e7d5b5}
-.career-track{height:13px;margin:7px 0 5px;border-radius:4px;background:#0c0d0f;overflow:hidden}
-.career-track i{display:block;height:100%;background:repeating-linear-gradient(90deg,#ffcf45 0 18px,#e2a21c 18px 20px)}
+.career-level{flex:none;display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 11px;align-items:center;margin:0 2px 8px;padding:8px 10px;border:1px solid #d5b57a99;border-radius:9px;background:linear-gradient(105deg,#4a3817,#22201d 62%);text-align:left}
+.career-badge{display:grid;place-content:center;justify-items:center;gap:1px;width:58px;height:62px;padding-bottom:7px;box-sizing:border-box;clip-path:polygon(0 0,100% 0,100% 72%,50% 100%,0 72%);background:linear-gradient(#ffe08a,#d18d1c);color:#2b1a05}
+.career-badge small{font:800 11px/1 Rubik,sans-serif}
+.career-badge strong{font:400 25px/1 Bungee,Rubik,sans-serif}
+.career-level b{display:block;font:900 clamp(15px,4.6vw,19px)/1.15 Rubik,sans-serif;color:#ffda77}
+.career-level div>small,#careerNext{display:block;font:700 12px/1.3 Rubik,sans-serif;color:#e7d5b5}
+#careerNext{grid-column:1/-1;padding-top:5px;border-top:1px solid #ffffff1c;text-align:center}
+.career-track{position:relative;height:17px;margin:5px 0 4px;border-radius:5px;background:#0c0d0f;box-shadow:0 0 0 1px #0009,inset 0 1px 3px #000;overflow:hidden}
+.career-track i{display:block;height:100%;border-radius:5px;background:linear-gradient(#fff3 40%,#0002 41%),repeating-linear-gradient(90deg,#ffcf45 0 18px,#e2a21c 18px 20px)}
+.career-track span{position:absolute;inset:0;display:grid;place-content:center;font:900 12px/1 Rubik,sans-serif;color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000}
 #recordsMenu .career-table{table-layout:auto}
 #recordsMenu .career-table td{text-align:right;white-space:nowrap}
 #careerTrophies{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
@@ -1221,6 +1226,16 @@ body{--hud-edge:max(10px,env(safe-area-inset-right));--hud-left:max(10px,env(saf
 @media(max-height:500px) and (orientation:landscape){
  #cameraTools:has(#mini.big:not(.hide))~#mission{right:calc(var(--hud-edge) + 130px)}
 }
+/* Poziom kariery na niebie nad logo. */
+#mainMenu #homeLevel{position:absolute;z-index:6;left:3.5%;right:3.5%;top:calc(max(7px,env(safe-area-inset-top)) - var(--mtop) - var(--mshift));display:flex;align-items:center;height:36px;padding:0;border:0;background:none;cursor:pointer;touch-action:manipulation}
+#homeLevel .career-badge{position:relative;z-index:1;flex:none;width:38px;height:40px;padding-bottom:5px;filter:none}
+#homeLevel .career-badge strong{font-size:17px}
+#homeLevel .career-track{flex:1;height:24px;margin:0 0 0 -13px;border-radius:0 7px 7px 0;background:#17131de0;box-shadow:0 0 0 2px #3a2c1f,0 3px 5px #0006}
+#homeLevel .career-track i{border-radius:0;background:linear-gradient(#fff3 40%,#0002 41%),repeating-linear-gradient(90deg,#e79c1b 0 18px,#c67f0e 18px 20px)}
+#homeLevel .career-track>span{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 9px 0 21px;font:800 12px/1 Rubik,sans-serif}
+#homeLevel .career-track b{font-weight:900;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#homeLevel .career-track em{font-style:normal;white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-height:560px){#mainMenu #homeLevel{height:30px}#homeLevel .career-badge{width:32px;height:33px}#homeLevel .career-badge strong{font-size:14px}#homeLevel .career-track{height:20px}}
 /* GRAJ: niebieska płyta wielkości Aurory i ten sam krój napisu. Mapy są neutralne. */
 #mainMenu .campaign-row{grid-template-columns:minmax(0,1fr) 35%;gap:4px}
 #mainMenu .campaign-row #continueCampaign{min-height:clamp(44px,8dvh,68px);padding:1px 12px 4px;color:#fff4d8;text-shadow:0 2px 0 #101a33,0 0 6px #101a33,0 0 10px #101a33}
@@ -1344,6 +1359,7 @@ html #act.dzik,html[lang=en] #act.dzik{
 
 <div id="menu" class="panel menu-screen hide">
   <section id="mainMenu" class="menu-home" aria-labelledby="menuTitle">
+    <button id="homeLevel" type="button" translate="no"><span class="career-badge"><strong id="homeLevelNum"></strong></span><span class="career-track"><i id="homeLevelBar"></i><span><b id="homeLevelTitle"></b><em id="homeLevelPct"></em></span></span></button>
     <canvas id="menuEffects" class="hide" aria-hidden="true"></canvas>
     <canvas id="homeFigure" tabindex="0" aria-label="Obróć postać"></canvas>
     <canvas id="demolkaLogo" width="942" height="960" aria-hidden="true" style="position:absolute;inset:0 auto auto 0;width:100%;height:auto;pointer-events:none;z-index:4"></canvas>
@@ -1426,21 +1442,15 @@ html #act.dzik,html[lang=en] #act.dzik{
     <h2 id="recordsTitle" tabindex="-1">Rekordy</h2>
     <div class="campaign-switch records-tabs" role="group" aria-label="Rekordy"><button id="recordsTab" type="button" aria-pressed="true">Rekordy</button><button id="careerTab" type="button" aria-pressed="false">Moja kariera</button></div>
     <div class="records-content hide" id="careerPane" translate="no">
-      <div class="career-level"><b id="careerLevel"></b><div class="career-track"><i id="careerBar"></i></div><small id="careerXp"></small><small id="careerNext"></small></div>
+    <div class="career-level"><span class="career-badge"><small id="careerWord"></small><strong id="careerNum"></strong></span>
+      <div><b id="careerLevel"></b><div class="career-track" id="careerTrack" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i id="careerBar"></i><span id="careerPct"></span></div><small id="careerXp"></small></div>
+      <small id="careerNext"></small></div>
       <table class="record-table career-table"><tbody id="careerStats"></tbody></table>
       <table class="record-table" id="careerDuel"><thead><tr><td></td><th scope="col">🐗 Dzik</th><th scope="col">🌪️ Tornado</th></tr></thead><tbody></tbody></table>
       <h2 class="rec-sub" id="careerTrophyHead"></h2>
       <ul id="careerTrophies"></ul>
     </div>
     <div class="records-content" id="recordsPane">
-    <table class="record-table" aria-labelledby="recordsTitle">
-      <thead><tr><td></td><th scope="col">Dzik</th><th scope="col">Tornado</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">Najlepszy wynik</th><td id="recordScoreDzik">0 zł</td><td id="recordScoreTornado">0 zł</td></tr>
-        <tr><th scope="row">Najwięcej misji</th><td id="recordMissionsDzik">0</td><td id="recordMissionsTornado">0</td></tr>
-        <tr><th scope="row">Najdłuższe combo</th><td id="recordComboDzik">x0</td><td id="recordComboTornado">x0</td></tr>
-      </tbody>
-    </table>
     <h2 class="rec-sub">Top 5 online</h2>
     <div class="campaign-switch" role="group" aria-label="Postać do rankingu"><button id="recDzik" type="button" aria-pressed="true">Dzik</button><button id="recTornado" type="button" aria-pressed="false">Tornado</button></div>
     <div id="recTabs" role="group" aria-label="Mapa do rankingu"></div>
@@ -22087,9 +22097,11 @@ function careerRound(pc,roundScore,coins,newStars){
 }
 function renderCareer(){
  const c=readCareer(),lv=careerLevel(c.xp),part=lv.level<CAREER_MAX?lv.into/lv.need:1;
- $('careerLevel').textContent=careerT('Poziom ','Level ')+lv.level+' – '+careerTitle(lv.level);
- $('careerBar').style.width=part*100+'%';
- $('careerXp').textContent=lv.level<CAREER_MAX?fmt(lv.into)+' / '+fmt(lv.need)+careerT(' PD',' XP')+' · '+Math.floor(part*100)+'%':careerT('Najwyższy poziom!','Top level!');
+ $('careerWord').textContent=careerT('Poziom','Level');$('careerNum').textContent=lv.level;
+ $('careerLevel').textContent=careerTitle(lv.level);
+ $('careerBar').style.width=part*100+'%';$('careerPct').textContent=Math.floor(part*100)+'%';
+ $('careerTrack').setAttribute('aria-valuenow',Math.floor(part*100));$('careerTrack').setAttribute('aria-label',careerT('Doświadczenie','Experience'));
+ $('careerXp').textContent=lv.level<CAREER_MAX?fmt(lv.into)+' / '+fmt(lv.need)+careerT(' PD · brakuje ',' XP · to go: ')+fmt(lv.need-lv.into):careerT('Najwyższy poziom!','Top level!');
  const next=careerSkins.find(s=>s.career>lv.level);
  $('careerNext').textContent=next?'🎁 '+careerT('Poziom ','Level ')+next.career+': '+careerT('skórka ','skin ')+(isStormSkin(next.id)?careerT('tornada','for the tornado'):careerT('dzika','for the boar'))+careerT(' „',' “')+(window.tr?window.tr(next.name):next.name)+'”':careerT('🎁 Wszystkie skórki zdobyte','🎁 All skins unlocked');
  const stars={dzik:loadStars('dzik'),tornado:loadStars('tornado')},rec={dzik:readRecords('dzik'),tornado:readRecords('tornado')};
@@ -22112,6 +22124,8 @@ function renderCareer(){
  rows($('careerDuel').tBodies[0],[
   [careerT('Rundy','Rounds'),fmt(c.dzik.rounds),fmt(c.tornado.rounds)],
   [careerT('Rekord','Record'),cash(rec.dzik.score),cash(rec.tornado.score)],
+  [careerT('Najwięcej misji','Most missions'),fmt(rec.dzik.missions),fmt(rec.tornado.missions)],
+  [careerT('Najdłuższe combo','Longest combo'),'×'+fmt(rec.dzik.combo),'×'+fmt(rec.tornado.combo)],
   [careerT('Totalne demolki','Total demolitions'),fmt(c.dzik.total),fmt(c.tornado.total)],
   [careerT('Pokonani bossowie','Bosses defeated'),fmt(c.dzik.bosses),fmt(c.tornado.bosses)]]);
  // Rozdział na 100%: po trzy gwiazdki na każdej mapie, dowolną postacią.
@@ -22129,6 +22143,18 @@ function renderCareer(){
   const li=document.createElement('li'),i=document.createElement('i'),b=document.createElement('b'),small=document.createElement('small');
   li.classList.toggle('won',done);i.textContent=icon;b.textContent=name;small.textContent=done?careerT('✓ Zdobyte','✓ Earned'):progress||careerT('🔒 Do zdobycia','🔒 Locked');
   li.append(i,b,small);return li;}));
+}
+// Pasek na górze menu: poziom kariery i ile już uzbierane do następnego.
+let homeLevelPart=null;
+function renderHomeLevel(){
+ const lv=careerLevel(readCareer().xp),part=lv.level<CAREER_MAX?lv.into/lv.need:1,pct=Math.floor(part*100)+'%',bar=$('homeLevelBar');
+ $('homeLevelNum').textContent=lv.level;$('homeLevelTitle').textContent=careerTitle(lv.level);$('homeLevelPct').textContent=lv.level<CAREER_MAX?fmt(lv.into)+' / '+fmt(lv.need)+careerT(' PD',' XP'):careerT('MAKS.','MAX');
+ bar.style.width=part*100+'%';
+ $('homeLevel').setAttribute('aria-label',careerT('Moja kariera · poziom ','My career · level ')+lv.level+' · '+pct);
+ // Po rundzie pasek dorasta od poprzedniego stanu, po awansie od zera.
+ const from=homeLevelPart&&homeLevelPart[0]===lv.level?homeLevelPart[1]:0;
+ if(homeLevelPart&&(homeLevelPart[0]!==lv.level||from<part)&&!reducedMotion.matches)bar.animate([{width:from*100+'%'},{width:part*100+'%'}],{duration:900,delay:250,fill:'backwards',easing:'ease-out'});
+ homeLevelPart=[lv.level,part];
 }
 function showRecordsTab(career){
  $('recordsTab').setAttribute('aria-pressed',String(!career));$('careerTab').setAttribute('aria-pressed',String(career));
@@ -23072,14 +23098,7 @@ function saveRoundRecords(roundScore){
  try{localStorage.setItem(recordsKey(mode),JSON.stringify(best));}catch(e){}
  return {best,newScore};
 }
-function renderRecords(){recChar=selChar||'dzik';recMap=REC_MAPS.some(m=>m[0]!=='#'&&m[0]===mapId)?mapId:'zakopane';renderMapRecords();
- for(const [character,suffix] of [['dzik','Dzik'],['tornado','Tornado']]){
-  const best=readRecords(character);
-  $('recordScore'+suffix).textContent=fmt(best.score)+' zł';
-  $('recordMissions'+suffix).textContent=fmt(best.missions);
-  $('recordCombo'+suffix).textContent='x'+fmt(best.combo);
- }
-}
+function renderRecords(){recChar=selChar||'dzik';recMap=REC_MAPS.some(m=>m[0]!=='#'&&m[0]===mapId)?mapId:'zakopane';renderMapRecords();}
 
 // Nick podajemy dopiero przy pierwszym wejściu do menu, po pierwszej rundzie.
 let nickAsked=false;const waitingTops=new Map();
@@ -23437,7 +23456,7 @@ const egg=(()=>{
   reveal(){if(!pending)return false;open();return true;}
  };
 })();
-const BUILD='1223183038';
+const BUILD='1223184245';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -24458,6 +24477,7 @@ $('showCharacters').onclick=()=>openWorldMenu(false);
 $('showFreeMode').onclick=()=>openWorldMenu(true);
 $('showRecords').onclick=()=>showMenu('recordsMenu','recordsTitle');
 $('backFromCharacters').onclick=()=>openWorldMenu(freeSelect);
+$('homeLevel').onclick=()=>{showMenu('recordsMenu','recordsTitle');showRecordsTab(true);};
 $('recordsTab').onclick=()=>showRecordsTab(false);$('careerTab').onclick=()=>showRecordsTab(true);
 $('backFromRecords').onclick=()=>showMenu('mainMenu','showRecords');
 // ===== Kampania: gwiazdki na mapach odblokowują kolejne rozdziały =====
@@ -24525,7 +24545,7 @@ function campaignTarget(character=selChar||'dzik'){
 }
 function updateCampaignHome(){
  const id=campaignTarget(),stars=loadStars(),hasProgress=CAMPAIGN_MAPS.some(key=>stars[key]>0)||loadMapBest(selChar||'dzik').zakopane>0;
- $('city3St').textContent=starStr(stars.city3);egg.render();
+ $('city3St').textContent=starStr(stars.city3);egg.render();renderHomeLevel();
  $('continueLabel').dataset.pl=hasProgress?'Kontynuuj kampanię':'Zacznij kampanię';
  $('continueCampaign').setAttribute('aria-label',$('continueLabel').dataset.pl);
  $('continueSub').textContent=MAPS[id].name;
