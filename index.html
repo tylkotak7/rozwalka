@@ -16717,10 +16717,14 @@ const eaterKit=(()=>{
   const gaze=eyes.mesh(body);gaze.position.set(0,ey,ez);
   g.visible=false;return {g,body,jaw,paws,gaze,ey};
  }
- function prepare(){
-  if(ready)return;ready=true;
+ function initParts(){
+  if(cube)return;
   cube=new THREE.BoxGeometry().toNonIndexed();pose=new THREE.Object3D();tint=new THREE.Color();
   paint=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,toneMapped:false});
+ }
+ function prepare(){
+  if(ready)return;ready=true;
+  initParts();
   root=new THREE.Group();scene.add(root);
   for(let l=1;l<=6;l++){const r=build(l);rigs[l]=r;root.add(r.g);}
   maw=new THREE.Group();maw.visible=false;scene.add(maw);
@@ -16986,7 +16990,7 @@ const eaterKit=(()=>{
   cap.visible=ridge.visible=fx.visible=maw.visible=ringMesh.visible=fill.visible=airMesh.visible=false;
   for(const r of rigs)if(r)r.g.visible=false;
  }
- return {prepare,step,lift,launch,clear,actor:()=>rigs[Math.min(6,P.level)]?.g};
+ return {vox,hatchling(){initParts();return build(1);},prepare,step,lift,launch,clear,actor:()=>rigs[Math.min(6,P.level)]?.g};
 })();
 function resetEater(){
  for(const f of eat.falls){f.c.flying9=false;f.c.dead=1;f.c.mesh.visible=false;}
@@ -22363,12 +22367,17 @@ function drawMenu3D(canvas,preview){
   const ratio=Math.min(devicePixelRatio,canvas.id==='globeCanvas'||canvas.id==='homeFigure'?2:1.4);
   const w=Math.round(canvas.clientWidth*ratio),h=Math.round(canvas.clientHeight*ratio);
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
-  if(menu3dRenderer.domElement.width!==w||menu3dRenderer.domElement.height!==h)menu3dRenderer.setSize(w,h,false);
+  // Ikona korzysta z rogu bufora postaci, bez zmiany rozmiaru WebGL co klatkę.
+  const surface=menu3dRenderer.domElement;
+  const corner=canvas.id==='eggIcon'&&surface.width>=w&&surface.height>=h;
+  if(corner)menu3dRenderer.setViewport(0,0,w,h);
+  else if(surface.width!==w||surface.height!==h)menu3dRenderer.setSize(w,h,false);
   preview.camera.aspect=w/h;preview.camera.updateProjectionMatrix();
   menu3dRenderer.render(preview.scene,preview.camera);
   const context=canvas.getContext('2d');
   context.clearRect(0,0,w,h);
-  context.drawImage(menu3dRenderer.domElement,0,0,w,h);
+  context.drawImage(surface,0,surface.height-h,w,h,0,0,w,h);
+  if(corner)menu3dRenderer.setViewport(0,0,surface.width,surface.height);
   return true;
  }catch(err){menu3dFailed=true;console.warn('Podgląd 3D niedostępny',err);return false;}
 }
@@ -23345,7 +23354,92 @@ const egg=(()=>{
   }
  }
  // f<0: żywe jajko w pętli (t w sekundach). f 0..1: jednorazowe wyklucie, potem żywy Pożeracz.
+ let view=null;
+ function makeEgg(){
+  const scene=new THREE.Scene(),camera=new THREE.OrthographicCamera(-1.32,1.32,1.32,-1.32,.1,30);
+  camera.position.set(0,2.4,8);camera.lookAt(0,1.13,0);
+  const keyLight=new THREE.DirectionalLight(0xfff0db,2.25);
+  keyLight.position.set(-4,6,3);
+  scene.add(keyLight,new THREE.HemisphereLight(0xffedff,0x7753cc,1.65));
+  const root=new THREE.Group(),lid=new THREE.Group(),bottom=new THREE.Group();
+  scene.add(root);root.add(lid,bottom);
+  const material=new THREE.MeshLambertMaterial({vertexColors:true});
+  // Obie połówki korzystają z identycznego zygzaka na styku.
+  const seam=x=>1.08+.09*(Math.abs(Math.round(x/.09)%4-2)-1);
+  const cut=x=>seam(x+.9);
+  for(const upper of [false,true]){
+   const geo=eaterKit.vox(.09,[-.9,0,-.9,.9,2.16,.9],(x,y,z)=>{
+    const h=(y-1.08)/1.08,r=.81*(1-.18*h),d=(x*x+z*z)/(r*r)+h*h;
+    if(d>1||d<.72||(y>=cut(x))!==upper)return 0;
+    if(Math.abs(y-cut(x))<.055)return 0x572380;
+    const spot=(x+.32)**2+(y-1.66)**2<.029||(x-.47)**2+(y-1.47)**2<.013||
+      (x-.31)**2+(y-.53)**2<.038||(x+.51)**2+(y-.72)**2<.022;
+    if(spot)return 0x853ac0;
+    return y<.27?0x7233ae:y<.55?0xa05ce3:y>1.8?0xf9dcff:0xcd96f9;
+   });
+   // vox używa dwustronnego materiału. Dla oświetlonej skorupy ustawiamy przód na zewnątrz.
+   const normals=geo.attributes.normal,indices=[];
+   for(let i=0;i<normals.count;i+=3){
+    if(normals.getX(i)+normals.getY(i)+normals.getZ(i)>0)indices.push(i,i+2,i+1);
+    else indices.push(i,i+1,i+2);
+   }
+   geo.setIndex(indices);
+   (upper?lid:bottom).add(new THREE.Mesh(geo,material));
+  }
+  const cube=new THREE.BoxGeometry(),gold=new THREE.MeshBasicMaterial({color:0xffdf62,toneMapped:false});
+  const crack=new THREE.InstancedMesh(cube,gold,17),pose=new THREE.Object3D();
+  for(let i=0;i<17;i++){
+   const x=(i%2?1:-1)*Math.ceil(i/2)*.09,y=cut(x),z=Math.sqrt(.81**2-x*x);
+   pose.position.set(x,y,z-.065);pose.scale.set(.094,.108,.27);
+   pose.updateMatrix();crack.setMatrixAt(i,pose.matrix);
+  }
+  root.add(crack);
+  const chips=new THREE.InstancedMesh(cube,new THREE.MeshLambertMaterial(),18);
+  for(let i=0;i<18;i++)chips.setColorAt(i,new THREE.Color([0xffc539,0xd990ff,0xffeeff][i%3]));
+  chips.frustumCulled=false;scene.add(chips);
+  const baby=eaterKit.hatchling();root.add(baby.g);
+  const floor=new THREE.Mesh(new THREE.CircleGeometry(.84,32),new THREE.MeshBasicMaterial({color:0x160925,transparent:true,opacity:.45}));
+  floor.rotation.x=-Math.PI/2;floor.scale.y=.74;scene.add(floor);
+  return {scene,camera,root,lid,bottom,crack,baby,chips};
+ }
  function draw(canvas,f,t=0){
+  if(menu3dFailed||!canvas.clientWidth)return drawFlat(canvas,f,t);
+  if(!view)view=makeEgg();
+  const {root,lid,bottom,crack,baby,chips}=view;
+  const live=f<0,p=t%5.6,pulse=(a,b)=>p>a&&p<b?Math.sin((p-a)/(b-a)*Math.PI):0;
+  const shake=live?pulse(.5,1.15)+pulse(1.5,2.3):f<.3?1:0;
+  const peek=live?(n<3?0:n<6 ? .15 : n<9 ? .36 : .56)*(ease((p-2.5)/.4)-ease((p-4.5)/.25)):0;
+  const fly=ease((f-.3)/.45),rise=ease((f-.31)/.53);
+  root.rotation.y=.23+.17*Math.sin(t*1.7);
+  root.rotation.z=shake*Math.sin(t*34)*(.045+.007*n);
+  root.position.y=live ? .12*pulse(1.5,1.9):0;
+  root.scale.setScalar(1-.245*peek);root.scale.y*=1+.015*Math.sin(t*2.7);
+  lid.visible=bottom.visible=fly<1;
+  lid.position.set(.56*fly,peek+2.6*fly,0);lid.rotation.z=-.11*peek-1.4*fly;
+  bottom.position.y=-1.52*fly;
+  crack.visible=peek<.02&&!fly;
+  crack.count=Math.min(17,1+2*Math.ceil(n*.7));
+  crack.material.color.setRGB(1,.63+.23*Math.sin(t*4),.11);
+  baby.g.visible=peek>.04||rise>0;
+  baby.g.scale.setScalar(.68+.56*rise);
+  baby.g.position.y=.36+.41*peek-.19*rise+.48*Math.sin(Math.PI*rise);
+  baby.g.rotation.y=.16*Math.sin(t*2);
+  const blink=t>0&&Math.abs(t%2.8-1.1)<.083;
+  baby.gaze.scale.y=blink ? .1 : 1;
+  baby.jaw.rotation.x=.22+.23*rise*(1+Math.sin(t*5));
+  const v=live?(p<1.6?p-.78:p-1.8)/.57:(f-.3)/.63;
+  chips.visible=v>0&&v<1&&n>1;
+  if(chips.visible){
+   chips.count=live?5:18;
+   for(let i=0;i<chips.count;i++){
+    const a=2.4*i,r=.58+v*(live ? .55 : 1.13);
+    homeBlock(chips,i,r*Math.cos(a),1.08+r*Math.sin(a)-1.5*v*v+.68*v,.7*Math.cos(a*3),(.06+.03*(i%3))*(1-v),a+v*7);
+   }
+  }
+  if(!drawMenu3D(canvas,view))drawFlat(canvas,f,t);
+ }
+ // Zapasowa wersja dla przeglądarek bez podglądu WebGL.
+ function drawFlat(canvas,f,t=0){
   if(!shells)makeShells();
   const c=canvas.getContext('2d'),s=canvas.width/48;
   c.setTransform(s,0,0,s,0,0);c.clearRect(0,0,48,48);c.imageSmoothingEnabled=false;
@@ -23407,7 +23501,7 @@ const egg=(()=>{
  }
  let drawn=0;
  function tick(now){
-  if(!n||now-drawn<48||mainMenu.classList.contains('hide')||!menuMotionAllowed()||reducedMotion.matches)return;
+  if(dlg.open||!n||now-drawn<48||mainMenu.classList.contains('hide')||!menuMotionAllowed()||reducedMotion.matches)return;
   drawn=now;
   if(n<goal)return draw($('eggIcon'),-1,now/1000);
   // Pierwszy powrót do menu po dwunastej rundzie: wyklucie także w przycisku.
@@ -23425,7 +23519,7 @@ const egg=(()=>{
   if(ready){pick.removeAttribute('aria-haspopup');pick.setAttribute('aria-pressed',String(egg.selected));}
   else pick.setAttribute('aria-haspopup','dialog');
   $('demoCity3').classList.toggle('devouring',egg.selected);
-  if(!drawn)draw($('eggIcon'),ready?1:-1);
+  if(!drawn||reducedMotion.matches)draw($('eggIcon'),ready?1:-1);
  }
  function open(){
   if(dlg.open)return;
@@ -24311,7 +24405,7 @@ function homeChange(now,wind){
  return true;
 }
 function drawHome(now){
- if(mainMenu.classList.contains('hide')||$('menu').classList.contains('hide')||shopDialog.open||state!=='menu')return;
+ if(mainMenu.classList.contains('hide')||$('menu').classList.contains('hide')||shopDialog.open||$('eggDialog').open||state!=='menu')return;
  const tornado=selChar==='tornado';
  drawTitle(now,tornado);
  if(homeType!==selChar){
