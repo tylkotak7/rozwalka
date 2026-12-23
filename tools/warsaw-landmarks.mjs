@@ -78,11 +78,18 @@ for(const jet of c.objs.slice(-2)){
  c.chipPane(skin,skin.ids[0]);assert(skin.visible&&skin.left===left-1);
 }
 const hud={textContent:'',style:{setProperty(key,value){this[key]=value}}};
-function bar(combo,comboT,extra){
- runInNewContext(part('const comboEl=', 'comboEl.style.color='),{$:()=>hud,combo,comboT,roundUpgrades:{combo:extra}});
+const parts={combo:hud,chain:{},factor:{}};
+function bar(combo,comboT,extra,lang='pl'){
+ runInNewContext(part('const COMBO_TIERS=', 'let xpMul=')+part('const comboEl=', 'comboEl.style.color='),
+  {$:id=>parts[id],window:{GAME_LANG:lang},combo,comboT,roundUpgrades:{combo:extra}});
  return hud.style['--remaining'];
 }
 assert.equal(bar(3,2.5,1),1);assert.equal(bar(3,1.25,0),.5);
 assert.equal(bar(3,-1,1),0);assert(bar(3,0,1)>0);
-bar(0,0,0);assert.equal(hud.textContent,'');
+assert.equal(parts.factor.textContent,'');
+bar(6,2,0);assert.equal(parts.factor.textContent,'×1,5');
+bar(6,2,0,'en');assert.equal(parts.factor.textContent,'×1.5');
+bar(96,2,0);assert.equal(String(parts.chain.textContent),'96');assert.equal(parts.factor.textContent,'×5');
+bar(0,0,0);assert.equal(hud.hidden,true);
+bar(2,2,0);assert.equal(hud.hidden,false);assert.equal(parts.factor.textContent,'');
 console.log('OK: both jets, local damage, combo time with and without upgrades');
