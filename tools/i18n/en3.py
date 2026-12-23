@@ -14,7 +14,7 @@ D = {
 "Dotknij lub naciśnij spację, aby pominąć": "Tap or press space to skip",
 "Dołącz": "Join",
 "Drewno": "Wood",
-"Drzewko": "Small tree",
+"Drzewko": "Skill tree",
 "Dźwięk": "Sound",
 "Efekty": "Effects",
 "Gotowe": "Done",
