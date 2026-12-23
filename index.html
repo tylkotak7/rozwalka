@@ -982,7 +982,7 @@ dialog.card::backdrop{background:#090c11c9}
  text-shadow:0 2px 0 #121422,0 0 6px #10121e,0 0 10px #10121e;
 }
 #mainMenu #city3St{font:700 1.05em/1 Rubik,sans-serif;color:#ffda55}
-#mainMenu #demoCity3 span:last-child{font-size:.77em;white-space:nowrap}
+#mainMenu #demoCity3 span:last-child{font-size:max(11px,.77em);white-space:nowrap}
 #mainMenu #demoCity3:active{transform:scale(.97)}
 @media(max-height:740px),(max-width:370px){
  #mainMenu .home-links button{padding-inline:6px;font-size:clamp(10px,3.2vw,13px)}
@@ -1207,6 +1207,22 @@ body{--hud-edge:max(10px,env(safe-area-inset-right));--hud-left:max(10px,env(saf
 @media(max-height:500px) and (orientation:landscape){
  #cameraTools:has(#mini.big:not(.hide))~#mission{right:calc(var(--hud-edge) + 130px)}
 }
+/* GRAJ to jedyny złoty przycisk menu. Mapy są obok, mniejsze i neutralne. */
+#mainMenu .campaign-row{grid-template-columns:minmax(0,1fr) clamp(74px,23%,104px);gap:6px}
+#mainMenu .campaign-row #continueCampaign{min-height:clamp(60px,9.4dvh,82px);padding:2px 22px 6px;color:#2a1704;text-shadow:0 1px 0 #fff0b0}
+#mainMenu #continueCampaign::before{filter:sepia(1) saturate(2.7) hue-rotate(-9deg) brightness(1.85)}
+#mainMenu .campaign-row #continueLabel{font-size:clamp(24px,min(8vw,4.6dvh),36px);line-height:1;letter-spacing:.04em}
+#mainMenu .play-sub{display:block;max-width:100%;margin-top:2px;font:900 clamp(11px,min(3.2vw,1.8dvh),14px)/1.1 Rubik,sans-serif;color:#241303;text-shadow:0 0 3px #ffe49a,0 0 3px #ffe49a,0 0 5px #ffe49a}
+#mainMenu .play-sub #continueSub{display:inline;margin:0;font:inherit;color:inherit;text-shadow:inherit;white-space:normal}
+#mainMenu .campaign-row #showCharacters{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px;font:800 clamp(11px,3vw,14px)/1 Rubik,sans-serif;color:#f6eee0}
+#mainMenu .campaign-row #showCharacters::before{filter:var(--slab-neutral)}
+#mainMenu .home-links button{font-size:clamp(11px,3.2vw,15px)}
+#mainMenu #demoCity3{font-size:clamp(14px,min(4.7vw,2.7dvh),22px)}
+#showCharacters svg{width:32px;height:28px;flex:none}
+@media(prefers-reduced-motion:no-preference){
+ #mainMenu .menu-actions #continueCampaign{animation:playGlow 1.8s ease-in-out infinite alternate}
+}
+@keyframes playGlow{from{filter:drop-shadow(0 3px 2px #1e110984)}to{filter:drop-shadow(0 2px 1px #1e110984) drop-shadow(0 0 9px #ffc23a)}}
 #act.eater{font-size:13px;line-height:1.05;touch-action:none;-webkit-user-select:none;user-select:none;padding:35px 3px 0;color:#fff4ce;text-transform:uppercase;
  background:radial-gradient(circle at 50% 20%,#b55eff,#622395 52%,#32104c 69%,#170d26 70%);
  box-shadow:inset 0 0 0 4px #341748,inset 0 0 0 6px #ebafff,0 5px 0 #210c32}
@@ -1323,8 +1339,8 @@ html #act.dzik,html[lang=en] #act.dzik{
     <div class="menu-actions">
       <div class="campaign-switch" role="group" aria-label="Kampania"><button id="homeTornado" type="button" aria-pressed="true">Tornado</button><button id="homeDzik" type="button" aria-pressed="false">Dzik</button></div>
       <div class="campaign-row">
-        <button class="btn play-btn" id="continueCampaign" type="button"><span id="continueLabel">Kampania</span><span id="continueSub"></span></button>
-        <button id="showCharacters" type="button" aria-label="Mapy kampanii">Mapy</button>
+        <button class="btn play-btn" id="continueCampaign" type="button"><span id="continueLabel">Graj</span><span class="play-sub"><span>Kampania</span> · <span id="continueSub"></span></span></button>
+        <button id="showCharacters" type="button" aria-label="Mapy kampanii"><svg viewBox="0 0 32 28" aria-hidden="true"><path d="M2 6l9-4 10 4 9-4v20l-9 4-10-4-9 4z" fill="#e9d3a0" stroke="#241a10" stroke-width="2" stroke-linejoin="round"/><path d="M11 2v20M21 6v20" stroke="#8a6a3c" stroke-width="1.6"/><path d="M5 19l4-4M13 13l4 3" stroke="#b5452f" stroke-width="2" stroke-dasharray="2 2"/><path d="M25 8a3.6 3.6 0 0 1 3.6 3.6c0 2.600-3.600 6.400-3.600 6.400s-3.600-3.800-3.600-6.400A3.600 3.600 0 0 1 25 8z" fill="#e2452c" stroke="#241a10" stroke-width="1.400"/></svg><span>Mapy</span></button>
       </div>
       <div id="auroraRow"><button id="demoCity3" type="button"><span>Aurora 7.0</span><span id="city3St"></span><span>60 s</span></button>
       <button id="eggPick" type="button" translate="no" hidden><canvas id="eggIcon" width="96" height="96"></canvas><span id="eggLabel"></span></button></div>
@@ -23349,7 +23365,7 @@ const egg=(()=>{
   reveal(){if(!pending)return false;open();return true;}
  };
 })();
-const BUILD='1223174911';
+const BUILD='1223180045';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
