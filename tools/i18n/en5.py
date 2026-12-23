@@ -2,6 +2,7 @@ D = {
 "Aktywna mutacja": "Active mutation",
 "Mapy": "Maps",
 "60 s demolki": "60 s of smashing",
+"Aurora · 60 s demolki": "Aurora · 60 s of smashing",
 "Koniec mapy! Wracaj do miasta": "End of the map! Head back to the city",
 "auta, kioski i pawilony": "cars, kiosks and pavilions",
 "niskie budynki": "low-rise buildings",

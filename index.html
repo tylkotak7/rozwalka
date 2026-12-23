@@ -157,10 +157,11 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #menu.menu-screen{padding:0;background:#1d1a17;overflow:hidden}
 #menu>*{position:relative;z-index:1}
 #menu.menu-screen::before{content:"";position:absolute;z-index:0;inset:-30px;background:url(ui/menu-demolka.jpg?v=2) center/cover;filter:blur(16px) brightness(.7)}
-#mainMenu.menu-home{position:relative;display:block;gap:0;width:min(100vw,calc(100dvh*941/1672));height:auto;min-height:0;aspect-ratio:941/1672;padding:0;background:#362621;box-shadow:0 0 40px rgba(0,0,0,.6);isolation:isolate}
-#mainMenu.menu-home::before{content:"";position:absolute;inset:-6% -8%;background:url(ui/menu-demolka.jpg?v=2) center/100% 100% no-repeat;filter:blur(14px);pointer-events:none}
-#mainMenu.menu-home::after{content:"";position:absolute;inset:0 5% 10%;background:url(ui/menu-demolka.jpg?v=2) center/100% 100% no-repeat;mask-image:linear-gradient(90deg,transparent,#000 2%,#000 98%,transparent),linear-gradient(#000 86%,transparent 100%);mask-composite:intersect;pointer-events:none}
-#mainMenu #menuEffects,#mainMenu #demolkaLogo{transform:scale(.9);transform-origin:top center}
+#mainMenu.menu-home{position:relative;display:block;gap:0;flex:none;width:min(100vw,calc(100dvh*941/1600));height:auto;min-height:0;aspect-ratio:941/1672;padding:0;background:url(ui/menu-demolka.jpg?v=2) center/100% 100% no-repeat;box-shadow:0 0 40px rgba(0,0,0,.6);isolation:isolate}
+/* Wysoki telefon: niebo i trawa ciągną się dalej, aż do krawędzi ekranu. */
+#mainMenu.menu-home::before,#mainMenu.menu-home::after{content:"";position:absolute;left:0;right:0;aspect-ratio:941/320;pointer-events:none;background:url(ui/menu-gora.jpg) center/100% 100% no-repeat}
+#mainMenu.menu-home::before{bottom:calc(100% - 1px)}
+#mainMenu.menu-home::after{top:calc(100% - 1px);background-image:url(ui/menu-dol.jpg)}
 #mainMenu #menuEffects{z-index:1}
 #menuEffects{position:absolute;pointer-events:none}
 #mainMenu .game-logo{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -790,7 +791,7 @@ body #toast{top:auto!important;bottom:calc(max(18px,env(safe-area-inset-bottom))
 .garage-directions button{font-size:13px}
 @media(max-height:640px){#upgradeShop.workshop[open]{overflow:auto}#coatList{flex:none;max-height:none;overflow:visible}}
 /* Menu: grafika przechodzi w rozmyte tło bez ostrej krawędzi. */
-@media(max-aspect-ratio:900/1672){#mainMenu.menu-home{box-shadow:none;-webkit-mask-image:linear-gradient(transparent,#000 5.5%,#000 95.5%,transparent);mask-image:linear-gradient(transparent,#000 5.5%,#000 95.5%,transparent)}}
+@media(max-aspect-ratio:900/1672){#mainMenu.menu-home{box-shadow:none}}
 /* Drzewko garażu */
 #upgradeShop:not(.workshop){width:min(480px,98vw);max-height:98dvh;padding:4px;overflow:auto;touch-action:pan-y}
 #upgradeShop:not(.workshop) h2{font-size:clamp(16px,5vw,22px);margin:0}
@@ -1229,7 +1230,7 @@ body{--hud-edge:max(10px,env(safe-area-inset-right));--hud-left:max(10px,env(saf
 #mainMenu .play-sub #continueSub{display:inline;margin:0;font:inherit;color:inherit;text-shadow:inherit;white-space:normal}
 #mainMenu .campaign-row #showCharacters{display:flex;align-items:center;justify-content:center;gap:7px;padding:4px;font:800 clamp(12px,3.4vw,15px)/1 Rubik,sans-serif;color:#f6eee0}
 #mainMenu .campaign-row #showCharacters::before{filter:var(--slab-neutral)}
-#mainMenu .home-links button{font-size:clamp(11px,3.2vw,15px)}
+#mainMenu .home-links button{font-size:clamp(11px,min(3.2vw,2.3dvh),15px)}
 #mainMenu #demoCity3,#mainMenu .withEgg #demoCity3{flex-direction:column;gap:2px;padding:1px 12px 4px;font-size:clamp(17px,min(5.4vw,3.1dvh),26px)}
 .aurora-name{display:flex;align-items:center;gap:10px}
 #mainMenu #demoCity3 .aurora-sub{font:800 clamp(11px,min(3.2vw,1.8dvh),14px)/1.1 Rubik,sans-serif;letter-spacing:0;text-shadow:0 1px 0 #121422,0 0 5px #10121e,0 0 5px #10121e}
@@ -10709,7 +10710,7 @@ function districtGround(){
  decorRing(classicRing,{seed:94,noRoads:true,r:4,houses:175,trees:60,treeH:5,walls:[0x657484,0x89959f,0x967f70],roofs:[0x404550],leaves:[0x427844],hedge:0x416343,tall:true});
  dressDecorTrees();
 }
-// Aurora 7.0. Każda ćwiartka miasta ma własne zasilanie szyldów.
+// Aurora. Każda ćwiartka miasta ma własne zasilanie szyldów.
 const gridSix={stations:[],towers:[],effects:[],mesh:null};
 function quadrantSix(x,z){return (x>0?2:0)+(z>0?1:0);}
 // Wspólna pula iskier, odłamków szkła i czoła fali. Bez dodatkowych kolizji.
@@ -10762,7 +10763,7 @@ function updateSix(){
  mesh.visible=mesh.count>0;
  if(mesh.visible)mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true;
 }
-// Aurora 7.0. Samochody należą do przęseł i spadają razem z ich nawierzchnią.
+// Aurora. Samochody należą do przęseł i spadają razem z ich nawierzchnią.
 function deckCar(o,x,y,z,color){
  for(let i=0;i<8;i++)for(let k=0;k<4;k++){
   const edge=k===0||k===3,wheel=edge&&(i===1||i===6);
@@ -15378,7 +15379,7 @@ const MAPS={
  japonia:{name:'Tokio',m:()=>MISSIONS_JP,need:['francja',2],story:'Rozdział II · Japonia. Przejdź przez tory, zgaś neony i obal giganta Tokio.'},
  francja:{name:'Paryż',m:()=>MISSIONS_FRANCE,need:['egipt',2],story:'Rozdział II · Francja. Od bagietek i kawiarni przez Łuk Triumfalny i Luwr, aż do trzech podpór Wieży Eiffla.'},
  magia:{name:'Akademia Zaćmienia',m:()=>[],need:null,demolka:true,story:'Miasteczko, stadion i zamek.'},
- city3:{name:'Aurora 7.0',m:()=>[],need:null,demolka:true,story:'60 s freestyle'},
+ city3:{name:'Aurora',m:()=>[],need:null,demolka:true,story:'60 s demolki'},
  city2:{name:'Miasto 2.0',m:()=>[],need:null,demolka:true,story:'Rozbij zapory, rozkręć demolkę i przewróć Iglicę Aurory na północnym zachodzie.'},
  mega:{name:'DEMOLKA XL · Miasto',m:()=>[],need:null,demolka:true,story:`DEMOLKA XL: półtora raza większe miasto, ${DEMO_XL_T} sekund. Fabryki, osiedla bloków, zbiorniki paliwa i dwa wieżowce na obrzeżach.`},
  miasto:{name:'DEMOLKA · Miasteczko',m:()=>[],need:null,demolka:true,story:'Tryb DEMOLKA: 70 sekund i całe miasteczko do rozwalenia. Bez misji, rośniesz szybciej, a stacja paliw, butle z gazem, fajerwerki i auta wybuchają. ★ za 35%, ★★ za 55%, ★★★ za 75% zniszczeń.'}};
@@ -23436,7 +23437,7 @@ const egg=(()=>{
   reveal(){if(!pending)return false;open();return true;}
  };
 })();
-const BUILD='1223182328';
+const BUILD='1223183038';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -23468,7 +23469,7 @@ const netStatus=t=>{$('netStatus').textContent=t;};
 const REC_MAPS=[['#','Rozdział I · Polska'],['zakopane','Zakopane'],['morze','Kołobrzeg'],['port','Port Gdańsk'],['poznan','Poznań'],['krakow','Kraków'],['warszawa','Warszawa'],
  ['#','Rozdział II · Świat'],['egipt','Egipt'],['francja','Paryż'],['japonia','Tokio'],['chiny','Chiny'],['nowyjork','Nowy Jork'],['nevada','Nevada'],...(LINER_ON?[['rejs','Wycieczkowiec']]:[]),
  ['#','Rozdział III · Podróż w czasie'],['rzym','Pompeje'],['dino','Dinozaury'],['grunwald','Grunwald 1410'],['rok2050','Rok 2050'],
- ['#','Inne tryby'],['city3','Aurora 7.0']];
+ ['#','Inne tryby'],['city3','Aurora']];
 function mapBestKey(character){return character==='tornado'?'rozwalka_mapy_tornado':'rozwalka_mapy';}
 function loadMapBest(character='dzik'){try{return Object.fromEntries(Object.entries(saveObject(localStorage.getItem(mapBestKey(character)))||{}).filter(([,n])=>recordNumber(n)));}catch(e){return {};}}
 function saveMapBest(id,sc,character='dzik'){const b=loadMapBest(character);if(sc>(b[id]||0)){b[id]=sc;try{localStorage.setItem(mapBestKey(character),JSON.stringify(b));}catch(e){}}return Math.max(sc,b[id]||0);}
@@ -23793,7 +23794,7 @@ function startGame(m,free=false,auroraIntro=false,asEater=false){
  updHud();
  syncAudio();syncGameplay();
  if(eater){coach.on=false;coachHide();toast('Przytrzymaj NURKUJ, puść pod celem');}
- else if(!coach.aurora)toast(in2050()?Y50_TOAST.start:mapId==='grunwald'?'Grunwald 1410 · Przebudzenie smoka':mapId==='city3'?(roundFree?'Aurora 7.0':'Aurora 7.0 · 60 s freestyle'):inAurora()?'Aurora · Rozbij zapory! Widok ulicy pod zoomem 1×':mapId==='rejs'?(roundFree?'Zburz mostek, aby zatopić statek':'M/S Laguna · Zacznij od leżaków na rufie'):isNY()?'Nowy Jork! Times Square przed tobą':mapId==='chiny'?(roundFree?'Zniszcz 50% tamy na północy':'Zacznij na targu pod lampionami'):mapId==='magia'?'Złoty krąg odnawia moc • kolory łączą portale':roundFree?'Tryb swobodny · bez limitu czasu':mapId==='japonia'?'Tokio! Zacznij od lampionów':mapId==='francja'?'Paryż! Zacznij od bagietek nad Sekwaną':mapId==='egipt'?'Egipt! Zacznij od dzbanów w osadzie':mapId==='warszawa'?'Warszawa! Uważaj na metro':mapId==='krakow'?'Kraków! Uważaj na smoka nad Wisłą':mapId==='poznan'?'Betlejem Poznańskie! Rozwalaj kramy i gaś światła':mapId==='mega'?`DEMOLKA XL! ${DEMO_XL_T} sekund, całe miasto do rozwalenia!`:mapId==='miasto'?'DEMOLKA! 70 sekund, rozwal wszystko!':mapId==='port'?'Port! Beczki z paliwem wybuchają, uważaj na reakcje łańcuchowe':mapId==='morze'?(m==='dzik'?'Plaża! Zacznij od parawanów':'Plaża! Porwij parawany i leżaki'):mapId==='zakopane'?(m==='dzik'?'Krupówki! Zacznij od oscypków':'Krupówki! Zacznij od bałwanów i straganów'):(m==='dzik'?'Taranuj stragany i płoty!':'Zacznij od drzew i straganów!'));
+ else if(!coach.aurora)toast(in2050()?Y50_TOAST.start:mapId==='grunwald'?'Grunwald 1410 · Przebudzenie smoka':mapId==='city3'?(roundFree?'Aurora':'Aurora · 60 s demolki'):inAurora()?'Aurora · Rozbij zapory! Widok ulicy pod zoomem 1×':mapId==='rejs'?(roundFree?'Zburz mostek, aby zatopić statek':'M/S Laguna · Zacznij od leżaków na rufie'):isNY()?'Nowy Jork! Times Square przed tobą':mapId==='chiny'?(roundFree?'Zniszcz 50% tamy na północy':'Zacznij na targu pod lampionami'):mapId==='magia'?'Złoty krąg odnawia moc • kolory łączą portale':roundFree?'Tryb swobodny · bez limitu czasu':mapId==='japonia'?'Tokio! Zacznij od lampionów':mapId==='francja'?'Paryż! Zacznij od bagietek nad Sekwaną':mapId==='egipt'?'Egipt! Zacznij od dzbanów w osadzie':mapId==='warszawa'?'Warszawa! Uważaj na metro':mapId==='krakow'?'Kraków! Uważaj na smoka nad Wisłą':mapId==='poznan'?'Betlejem Poznańskie! Rozwalaj kramy i gaś światła':mapId==='mega'?`DEMOLKA XL! ${DEMO_XL_T} sekund, całe miasto do rozwalenia!`:mapId==='miasto'?'DEMOLKA! 70 sekund, rozwal wszystko!':mapId==='port'?'Port! Beczki z paliwem wybuchają, uważaj na reakcje łańcuchowe':mapId==='morze'?(m==='dzik'?'Plaża! Zacznij od parawanów':'Plaża! Porwij parawany i leżaki'):mapId==='zakopane'?(m==='dzik'?'Krupówki! Zacznij od oscypków':'Krupówki! Zacznij od bałwanów i straganów'):(m==='dzik'?'Taranuj stragany i płoty!':'Zacznij od drzew i straganów!'));
 }
 function endGame(){coachHide();if(coach.on&&coach.step>=3)coach.on=false;
  if(state!=='play')return;
@@ -24114,7 +24115,7 @@ function fitHomeFigure(){
  if(mainMenu.classList.contains('hide'))return;
  const rect=mainMenu.getBoundingClientRect(),bottom=$('homeDzik').getBoundingClientRect().top-rect.top-3;
  if(!rect.height)return;
- const h=1.25*1.2*Math.min(rect.height*.14,Math.max(0,bottom-rect.height*.337));
+ const h=1.25*1.07*Math.min(rect.height*.14,Math.max(0,bottom-rect.height*.337));
  homeFigure.style.top=(bottom-h+rect.height*.014)+'px';homeFigure.style.height=h+'px';homeDirty=true;
 }
 const titleCtx=$('demolkaLogo').getContext('2d'),titleTiles=[];
@@ -24219,7 +24220,7 @@ function drawTitle(now,tornado){
   const size=(1-q*.94)*(blue?1+.55*Math.sin(Math.PI*p):1);
   g.save();
   g.translate(x+r+(464-x-r)*q+Math.sin(a)*110*Math.sin(Math.PI*p),
-    y+r+(842-y-r)*q+Math.cos(a)*25*Math.sin(Math.PI*p));
+    y+r+(770-y-r)*q+Math.cos(a)*25*Math.sin(Math.PI*p));
   g.rotate(p*5);g.scale(size,size);
   if(blue){
    g.fillStyle='#365473';g.fillRect(-r,-r,2*r,2*r+4);
