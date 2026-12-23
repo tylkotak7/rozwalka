@@ -1214,6 +1214,24 @@ body{--hud-edge:max(10px,env(safe-area-inset-right));--hud-left:max(10px,env(saf
 #act.eater::before{content:"";position:absolute;inset:12% 25% 48%;pointer-events:none;
  background:linear-gradient(#fffad8,#ffce53);clip-path:polygon(0 10%,50% 40%,100% 10%,100% 33%,50% 66%,0 33%,0 45%,50% 77%,100% 45%,100% 68%,50% 100%,0 68%)}
 #zoom svg{width:20px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+
+/* Ta sama pęknięta płyta i pasy ostrzegawcze co w menu. */
+#act.windKey,html #act.dzik,html[lang=en] #act.dzik{
+ --mark:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 42 28'%3E%3Cpath fill='%23ffcb43' d='M1 2h40l-5 6H5zm6 9h28l-6 6H11zm7 9h13l-9 7z'/%3E%3C/svg%3E");
+ background:var(--mark) center 26% / 34% 25% no-repeat,url(ui/round.png) center/100% 100% no-repeat;
+ color:#fff1c8;font:400 18px/1 Bungee,Rubik,sans-serif;text-shadow:0 2px #1e1105,0 0 4px #1e1105;
+ padding:25px 0 0;box-sizing:border-box;box-shadow:0 3px 4px #100c09a8;
+}
+html #act.dzik,html[lang=en] #act.dzik{
+ --mark:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 42 28'%3E%3Cpath fill='%23ffcb43' d='M1 2h11l11 12-11 12H1l11-12zm18 0h11l11 12-11 12H19l11-12z'/%3E%3C/svg%3E");
+ font-size:14px;
+}
+#act:is(.windKey,.dzik):not(.cd)::after{inset:0;border:2px solid #2c2014;box-shadow:inset 0 0 0 1px #ffda8366}
+@media(max-height:550px),(max-width:360px){html #act.dzik,html[lang=en] #act.dzik{font-size:12px}}
+/* Jeden przestrzenny grot, bez ramki na obiekcie. */
+#arrow{border:0;width:32px;height:24px;margin:-12px 0 0 -16px;transform-origin:center;
+ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 24'%3E%3Cpath stroke='%2332261b' stroke-width='2' fill='%23ffbc19' d='M1 13L16 2l15 11v9L16 14 1 22Z'/%3E%3Cpath fill='%23fff2a1' d='M2 14L16 4l14 10v3L16 8 2 17Z'/%3E%3C/svg%3E") center/contain no-repeat;
+ filter:drop-shadow(0 2px 2px #1b1209b3)}
 </style>
 </head>
 <body>
@@ -13945,9 +13963,9 @@ function makeZadzior(face){
 }
 const stormFace={chomp:0,happy:0,dizzy:0,look:0};
 const mistTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,2,32,32,31);r.addColorStop(0,'rgba(255,255,255,.95)');r.addColorStop(.55,'rgba(255,255,255,.45)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);})();
-function createStorm(mistCount=14){
+function createStorm(mistCount=14,player=false){
  const root=new THREE.Group(),cube=new THREE.BoxGeometry();
- const cloud=new THREE.InstancedMesh(cube,new THREE.MeshLambertMaterial({transparent:true,opacity:.58,depthWrite:false}),288);
+ const cloud=new THREE.InstancedMesh(cube,new THREE.MeshLambertMaterial({transparent:true,opacity:player ? .81 : .58,depthWrite:false}),288);
  const plate=new THREE.InstancedMesh(cube,new THREE.MeshLambertMaterial({transparent:true,opacity:.15,depthWrite:false}),28);
  const sparks=new THREE.InstancedMesh(cube,new THREE.MeshBasicMaterial({toneMapped:false}),30);
  for(const m of [cloud,plate,sparks]){m.frustumCulled=false;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);root.add(m)}
@@ -13989,6 +14007,21 @@ function createStorm(mistCount=14){
   const drift=.34*Math.sin(t*1.72),curl=.47+.24*Math.cos(t*1.26),boost=power?1.12:1;
   const roll=.17*Math.cos(t*1.63),rows=profiles[detail];
   const frost=skin.id==='frost',fire=skin.id==='magma';
+  // Gęsty rdzeń i dwie spiralne smugi w wolnych miejscach puli chmur.
+  // 3 × 76 + 28 + 2 × 14 = 284 z 288 instancji, bez dodatkowego materiału.
+  if(player){
+   const n=detail?28:18;
+   for(let j=0;j<n;j++){
+    const h=(j+.5)/n,a=14*h-t*3,b=Math.sin(h*5.45),w=(.26+1.62*h*h)*boost;
+    block(cloud,drift*h+curl*b,.12+5.25*h,roll*b,w,6/n,w,Math.cos(a),Math.sin(a),.04,j%4===0?1:0);
+   }
+   const len=detail?14:9;
+   for(let side=0;side<2;side++)for(let j=0;j<len;j++){
+    const u=j/(len-1),h=.14+.74*u,a=u*7.9+side*Math.PI-t*(power?5:3.4);
+    const b=Math.sin(h*5.45),r=(.36+1.99*h**1.65)*boost,c=Math.cos(a),v=Math.sin(a);
+    block(cloud,drift*h+curl*b+r*c,.12+5.43*h,r*v+roll*b,.10,.08+.11*u,r*6.8/len,c,v,.08,side?0:4);
+   }
+  }
   for(let k=0;k<rows.length;k++){
    const chain=rows[k];
    for(let i=0;i<chain.length;i++){
@@ -13997,8 +14030,8 @@ function createStorm(mistCount=14){
     const co=Math.cos(a),si=Math.sin(a),rad=r*boost*(1+.035*jitter);
     const size=(.12+.24*h)*(1+.13*jitter)*(1-.55*THREE.MathUtils.smoothstep(h,.96,1));
     block(cloud,drift*h+curl*bend+rad*co,.12+5.43*h+.04*jitter+.09*si*h,
-     si*rad+roll*bend,size,size*1.14,arc*boost*1.06+.055,co,si,.07*jitter,
-     Math.min(4,Math.floor(h*2.25)+k+(i%7===1?1:0)));
+     si*rad+roll*bend,size,size*(player?1.57:1.14),arc*boost*1.06+.055,co,si,.07*jitter,
+     player&&k===2&&h<.94?1:Math.min(4,Math.floor(h*2.25)+k+(i%7===1?1:0)));
    }
   }
   const fy=4.23+.065*Math.sin(t*2.5),fx=drift*.76-.71*curl;
@@ -14041,7 +14074,7 @@ function createStorm(mistCount=14){
  }
   return {root,equip,animate,face};
 }
-const storm=createStorm(),tor=storm.root;scene.add(tor);let stormTime=.8,torYaw=0,stormBank=0,stormBloom=0;
+const storm=createStorm(14,true),tor=storm.root;scene.add(tor);let stormTime=.8,torYaw=0,stormBank=0,stormBloom=0;
 const bolt9=new THREE.Line(new THREE.BufferGeometry().setFromPoints(
  [[0,5,0],[1.35,4,.4],[.88,3.8,.7],[1.8,2.4,.8],[1.4,2.35,.9],[2.25,0,1]].map(v=>new THREE.Vector3(...v))),
  new THREE.LineBasicMaterial({color:0xc2ecff,transparent:true}));
@@ -15438,7 +15471,7 @@ function updArrow(){
  const W=innerWidth,Hh=innerHeight,cx=W/2,cy=Hh/2;let sx=(tgtV.x+1)/2*W,sy=(1-tgtV.y)/2*Hh;
  if(tgtV.z>1){sx=W-sx;sy=Hh-sy;}
  const m=46,inside=tgtV.z<=1&&sx>m&&sx<W-m&&sy>210&&sy<Hh-120;
- if(inside){el.style.left=sx+'px';el.style.top=(sy-36-Math.abs(Math.sin(clock*5))*10)+'px';el.style.transform='rotate(180deg)';return;}
+ if(inside){el.style.left=sx+'px';el.style.top=(sy-32-(reducedMotion.matches?0:3*Math.sin(clock*4)))+'px';el.style.transform='rotate(180deg)';return;}
  const dx=sx-cx,dy=sy-cy,k=Math.min((W/2-m)/Math.abs(dx||1e-6),(dy<0?Hh/2-205:Hh/2-130)/Math.abs(dy||1e-6));
  el.style.left=(cx+dx*k)+'px';el.style.top=(cy+dy*k)+'px';el.style.transform='rotate('+(Math.atan2(dy,dx)+Math.PI/2)+'rad)';
 }
@@ -23316,7 +23349,7 @@ const egg=(()=>{
   reveal(){if(!pending)return false;open();return true;}
  };
 })();
-const BUILD='1223164154';
+const BUILD='1223174014';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -23661,6 +23694,7 @@ function startGame(m,free=false,auroraIntro=false,asEater=false){
  const fromMenu=state==='menu'||state==='end';
  state='play';$('menu').classList.add('hide');$('end').classList.add('hide');$('hud').classList.remove('hide');$('act').classList.remove('hide');$('mini').classList.remove('hide');$('zoom').classList.remove('hide');camYaw=camYawT=mapId==='francja'?Math.PI:0;
  nextCry=0;lastCharge=-1;$('act').classList.remove('ready');
+ $('act').classList.toggle('windKey',m==='tornado'&&!eater);
  $('act').textContent=eater?'Nurkuj':m==='dzik'?'Szarża':'Wir';$('act').classList.toggle('dzik',m==='dzik'&&!eater);
  gainUntil=0;$('gain').hidden=true;
  freeZoom=null;zoomI=zoomPrefs[m];showZoom();
