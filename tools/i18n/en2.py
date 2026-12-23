@@ -45,7 +45,6 @@ D = {
 "RDZEŃ 51": "CORE 51",
 "REAKCJA ŁAŃCUCHOWA x": "CHAIN REACTION x",
 "ROZBIEG SIĘ ZAWALA!": "THE IN-RUN IS COLLAPSING!",
-"ROZSYPAŁ SIĘ! +50": "SHATTERED! +50",
 "Rakieta": "Rocket",
 "Rakieta, Strefa 51 i Księżyc": "Rocket, Area 51 and the Moon",
 "Raptor cię ugryzł! Szarżą go rozbijesz": "A raptor bit you! Charge to smash it",
