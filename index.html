@@ -8084,7 +8084,8 @@ function revealProp(s){
 }
 function chipPane(s,i){
  if(!s.visible)return;
- if(s.prop&&!s.keepModel&&5*(s.left-1)<=s.ids.length){s.left--;revealProp(s);return}
+ // Ostatnie 20% straganu czy auta rozsypuje się samo. Dawniej model przeskakiwał wtedy na surowe klocki.
+ if(s.prop&&!s.keepModel&&!s.crumbling&&5*(s.left-1)<=s.ids.length){s.crumbling=true;for(const j of s.ids)if(alive[j]&&j!==i)collapseQ.push([j,clock+.04+(j%7)*.035]);}
  if(!s.prop&&s.left<=s.ids.length*.42)splitSlab(s,Math.min(1,1.4-2*s.left/s.ids.length));
  const at=paneCell(s,i);
  paneCuts.image.data[at>>3]|=1<<(at&7);
@@ -31306,7 +31307,7 @@ const egg=(()=>{
   reveal(){if(!pending)return false;open();return true;}
  };
 })();
-const BUILD='1224221705';
+const BUILD='1224224201';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;

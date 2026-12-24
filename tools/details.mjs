@@ -31,14 +31,18 @@ const api={prop(o,mesh,x,z){
 assert.equal(c.objs.length,47);
 for(const o of c.objs)(o.name==='Bambus'?c.bambooDetail:c.poznanDetail)(o,api);
 c.paneCuts={image:{width:256,data:new Uint8Array(256*384)}};
-c.chinaCuts=null;c.revealProp=s=>s.visible=false;
+// Model nie przeskakuje na surowe klocki: przy 80% zniszczeń reszta sama trafia do kolejki rozsypania.
+c.chinaCuts=null;c.revealProp=()=>assert.fail('model przeskoczył na klocki');c.ZERO=0;c.alive=[];c.collapseQ=[];c.clock=0;
 runInNewContext(section('function chipPane(','// Zachowaj model'),c);
 for(const o of c.objs){
- const s={prop:true,visible:true,ids:o.ids,left:o.ids.length,tile:[6,262,5,0],matrix:new THREE.Matrix4()};
+ const s={prop:true,visible:true,ids:o.ids,left:o.ids.length,tile:[6,262,5,0],index:0,pool:{setMatrixAt(){},instanceMatrix:{}},matrix:new THREE.Matrix4()};
+ for(const i of o.ids)c.alive[i]=1;
+ c.collapseQ.length=0;
  for(const i of o.ids){
-  c.chipPane(s,i);
-  assert.equal(s.visible,s.left>o.ids.length*.2);
-  if(!s.visible)break;
+  const left=s.left-1,had=!!s.crumbling;c.alive[i]=0;c.chipPane(s,i);
+  assert.equal(!!s.crumbling,5*left<=o.ids.length);
+  if(s.crumbling&&!had)assert.equal(c.collapseQ.length,left);
+  assert.equal(s.visible,left>0);
  }
 }
 let windows=0;
