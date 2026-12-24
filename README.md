@@ -641,6 +641,17 @@ Po wykluciu przycisk obok Aurory zaznacza lub odznacza Pożeracza. Kafel Aurory 
 - Skocznia: `zakKrokiew` dzieli model na 33 kawałki (`o.sectorSkins`) zgodnie z `toppleSplit`. Klocki i kolizje bez zmian, inne są tylko kolory. Trybuny (`zakStand`, `zakFan`), wieża sędziowska (`zakJudges`), zeskok (`zakLanding`).
 - Przelot startowy w Zakopanem zaczyna się nisko nad Krupówkami, żeby pokazać Krokiew i Giewont.
 
+## Studio: Kraina Mikołaja (mapa bonusowa `kraina`)
+
+Rozdział 2 po Wigilii. Wejście w kominek zapisuje odkrycie (`rozwalka_odkryta_kraina`, wspólne dla obu postaci) i daje przycisk „Do krainy Mikołaja”. `?odblokuj#kraina` otwiera mapę od razu.
+
+- Kod: bloki `// ===== Kraina: … =====` po blokach Wigilii. `KRA_OBJ` (116 obiektów, 20 typów, pozycje = środki), `kraBuildLand()` (teren w `kraLand`), `kraUpdate(dt,roundDt)`, `kraReset()`. Z Wigilii współdzieli `wigPeek` (prześwit), `wigCalm`, `wigNoChase`, `wigBoxes`.
+- Kule śniegowe (`kraBallStep`): kopnięte toczą się do 5 s, rosną, miażdżą obiekty do poziomu gracza+1 i lekko skręcają do celu. Odradzają się po 12 s w następnym miejscu z `KRA_BALLS`. Online ich nie ma.
+- Lód (`KRA_LAKE`): +32% prędkości i zarzucanie w zakręcie (`kraSlide`). Pakowarki to pościg: jedno złapanie zamyka gracza w paczce na 1,7 s.
+- Finał: `o.filmFall` (Maszyna i Wielka choinka) wymusza upadek na południe i film. `kraFinale` włącza film także wtedy, gdy Maszyna rozsypie się kawałkami. Potem 6,4 s odlotu sań (`kra.ride`), do pominięcia dotknięciem.
+- Części od Grafika i Animatora: `kraParts`, `kraModel(o,api,gfx)`, `kraEvent`, `kraUpdateAnim`; dźwięk: `kraSound`, `KRA_MUSIC`, `kraAudioReady`. Brakujące mają proste zastępniki (`kraStub`).
+- Test: `node tools/kraina.mjs` (z `-v` tabela typów i plan mapy).
+
 ## Studio: Wigilia w salonie (mapa bonusowa `wigilia`)
 - Dostępna od razu z własnego kafla pod Aurorą (`#playWig`), w trybie swobodnym na liście Polski, w Online na liście map. Nie należy do `CAMPAIGN_MAPS`, więc niczego nie odblokowuje i nie jest wymagana. Ma gwiazdki, rekord i liczy się do kariery.
 - Kod: bloki `// ===== Wigilia: … =====`. `WIG_OBJ` (116 obiektów, bryły jako funkcje klocka), `wigBuildRoom()` (podłoga, dywan, ściany, kominek), `wigUpdate(dt,roundDt)` w `frame`, `wigReset()` na starcie każdej rundy. W kodzie wspólnym jest tylko warunek `mapId==='wigilia'`.

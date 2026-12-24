@@ -1,4 +1,4 @@
-// node tools/kraina.mjs: układ mapy „Kraina Mikołaja”, statyka brył i misje. Z „-v” wypisuje tabelę typów i plan mapy.
+// node tools/kraina.mjs: układ mapy „Kraina Mikołaja”, statyka brył, misje, kule śniegowe, lód, elfy i scena odlotu. Z „-v” wypisuje tabelę typów i plan mapy.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
@@ -41,4 +41,37 @@ if(process.argv.includes('-v')){
 }
 if(bad.length)console.log('BŁĘDY:\n'+bad.join('\n'));
 assert.equal(bad.length,0);assert(c.NV<45000,'klocki '+c.NV);assert.equal(M.length,8);assert(c.objs.find(o=>o.name===M[7].name).finale);
-console.log('OK: '+c.objs.length+' obiektów, '+c.NV+' klocków, przejścia, statyka, misje');
+
+// ===== Mechanika na atrapach =====
+const calls=[],ev=[];class V{constructor(x=0,y=0,z=0){this.set(x,y,z);}set(x,y,z){this.x=x;this.y=y;this.z=z;return this;}copy(v){return this.set(v.x,v.y,v.z);}}
+const el={classList:{add:noop,remove:noop},hidden:true,textContent:''};
+const P={x:0,z:42,y:0,px:0,pz:42,dir:Math.PI,spd:0,scale:1,level:2,dash:0,cd:0};
+Object.assign(c,{P,mode:'dzik',NET:{on:false},roundFree:false,MISSIONS:M,mi:0,mDone:0,score:0,clock:0,cine:0,cineX:0,cineZ:0,cineDX:0,cineDZ:0,cineSide:1,scatterT:0,slowMotion:0,shake:0,quality:0,combo:0,hitsTaken:0,chaseOn:false,chaseFled:false,chaseBreak:0,destroyed:0,
+ finishT:0,timeLeft:60,suckLift:0,state:'play',destroyedBy:{},bits:{count:0},bitP0:[],bitV:[],sweepMesh:{count:0},wasWir:false,reducedMotion:{matches:false},input:{},innerWidth:400,innerHeight:800,camera:{},camPos:new V(),camLook:new V(),careerT:a=>a,
+ kraLand:{},STYLE3_KITS:{},cityKit:()=>({}),THREE:{Vector3:V,Object3D:class{},Quaternion:class{}},addEventListener:noop,$:()=>el,destructionLevel:()=>P.level,worldHalf:()=>48,growthTarget:()=>1,toast:t=>calls.push(t),kraEvent:(n,d)=>ev.push(n),kraSound:noop,kraShowStubs:noop,
+ gainPoints:noop,haptic:noop,thump:noop,spawnRaw:noop,dustBurst:noop,stopInput:noop,wirRelease:noop,topple:o=>{o.collapsed=true;},finishWithTimeBonus(){c.timeLeft=0;},ciy:c.vy.map(y=>Math.round((y-.25)*2)),
+ query(x,z,r,f){for(let i=0;i<c.NV;i++)if(c.alive[i]&&Math.abs(c.vx[i]-x)<r&&Math.abs(c.vz[i]-z)<r)f(i);},
+ breakV(i){if(!c.alive[i])return;c.alive[i]=0;const o=c.objs[c.vobj[i]];o.broken++;c.t.kraHit(o,i);if(!o.done&&o.broken>=o.total*.5){o.done=true;c.destroyedBy[o.name]=(c.destroyedBy[o.name]||0)+1;}}});
+for(const o of c.objs){const n=o.ids.length;o.cx=o.ids.reduce((a,i)=>a+c.vx[i],0)/n;o.cz=o.ids.reduce((a,i)=>a+c.vz[i],0)/n;o.ground0=o.ids.filter(i=>c.ciy[i]===0).length;}
+runInNewContext(part('// ===== Kraina: mechanika =====','function kraUpdate(')+part('const kraStub=','\n')+'this.t={kra,kraReset,kraHit,kraHop,kraSlide,kraBallStep,kraFriendStep,kraFree,kraFinale,kraRideStep,kraHold,kraPace,kraTarget,kraWrap,kraWrapStep};',c);
+const K=c.t,{kra}=K,step=(f,n,dt=.05)=>{for(let i=0;i<n;i++){c.clock+=dt;f(dt,dt);}};
+// Skok z komina oddaje sterowanie do 0,6 s, dokładnie na starcie.
+K.kraReset();assert(K.kraHold());assert(P.y>4);step(K.kraHop,12);assert(!K.kraHold());assert.deepEqual([P.x,P.z,P.y],[0,42,0]);assert(ev.includes('wyskok'));
+// Kula: pchnięta na północ toczy się, rośnie, zalicza zburzone rzeczy, rozpada się i wraca w innym miejscu listy.
+c.mi=2;P.z=29.5;P.spd=8;assert.deepEqual([...K.kraTarget()].map(Math.round),[0,2,28]);step(K.kraBallStep,1);const b=kra.balls[2];assert.equal(b.mode,'toczy');P.x=40;P.z=44;P.spd=0;step(K.kraBallStep,20);
+assert(b.r>2,'kula rośnie');step(K.kraBallStep,110);assert.equal(b.mode,'brak');assert(c.destroyedBy['Kula śniegowa']>=2,'zaliczone: '+c.destroyedBy['Kula śniegowa']);assert(!c.objs.some(o=>o.minLevel>P.level+1&&o.broken));
+step(K.kraBallStep,260);assert.equal(b.mode,'spi');assert.equal(b.slot,4);assert(ev.includes('kulaStart')&&ev.includes('kulaUderz')&&ev.includes('kulaKoniec'));
+// Lód: szybciej i z opóźnionym skrętem, poza lodem bez zmian.
+P.x=0;P.z=10;P.dir=0;P.spd=8;assert(K.kraPace()>1.2);step(K.kraSlide,20);P.dir=Math.PI/2;const z0=P.z;step(K.kraSlide,2);assert(P.z>z0,'zarzuca');P.x=30;assert.equal(K.kraPace(),1);step(K.kraSlide,40);const x1=P.x;step(K.kraSlide,5);assert.equal(P.x,x1);
+// Elfy i renifery dobiegają do sań, każdy na swoje miejsce.
+for(const o of c.objs)if(/^Zapakowany/.test(o.name))K.kraFree(o.name.endsWith('elf')?'elf':'deer',o);step(K.kraFriendStep,260);
+assert.equal(kra.friends.length,18);assert(kra.friends.every(f=>f.phase==='czeka'));assert.equal(new Set(kra.friends.map(f=>f.tx+','+f.tz)).size,18);assert(kra.friends.every(f=>Math.hypot(f.tx-KRA_SLEIGH.x,f.tz-KRA_SLEIGH.z)>KRA_SLEIGH.r));
+// Pakowarka: paczka trzyma krótko.
+K.kraWrap();assert(c.scatterT<2&&kra.wrap);c.scatterT=0;K.kraWrapStep(.05);assert(!kra.wrap&&ev.includes('zapakowany'));
+// Finał: film włącza się także wtedy, gdy Maszyna sypie się kawałkami; potem Mikołaj i odlot, który zawsze się kończy.
+const m=kra.machine;c.mi=7;for(const i of m.ids.slice(0,Math.ceil(m.total*.4))){c.alive[i]=0;m.broken++;}K.kraFinale(.05,.05);assert(c.cine>0&&kra.film&&m.collapsed);c.timeLeft=1;K.kraFinale(.05,.05);assert.equal(c.timeLeft,6);
+c.cine=0;step(K.kraFinale,130);assert(m.done);c.mi=8;c.finishT=20;step(K.kraFinale,2);assert(kra.ride&&kra.santa);assert(ev.includes('maszyna')&&ev.includes('mikolaj'));let top=0;step(d=>{if(kra.ride)K.kraRideStep(d);top=Math.max(top,P.y);},140);
+assert(top>20,'lot '+top);assert(!kra.ride&&kra.done&&P.y===0&&c.timeLeft===0);
+// Restart czyści wszystko; online nie ma kul ani skoku.
+K.kraReset();assert(!kra.film&&!kra.santa&&!kra.friends.length&&!kra.done);c.NET.on=true;K.kraReset();assert(!kra.balls.length&&!K.kraHold());
+console.log('OK: '+c.objs.length+' obiektów, '+c.NV+' klocków, przejścia, statyka, misje, kule, lód, elfy, finał');

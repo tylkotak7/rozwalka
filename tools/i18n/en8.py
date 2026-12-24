@@ -6,7 +6,7 @@ D={
  'Do krainy Mikołaja':'To Santa’s land',
  'Maszyna i zamarznięte jezioro':'The Machine and the frozen lake',
  'Mapa świąteczna · Maszyna zapakowała wszystko. Rozpakuj święta na czas.':'Christmas map · The Machine wrapped everything. Unwrap Christmas in time.',
- 'Rozpakuj 6 paczek':'Unwrap 6 parcels',
+ 'Rozpakuj 8 paczek':'Unwrap 8 parcels',
  'Uwolnij 4 elfy z paczek':'Free 4 elves from parcels',
  'Pchnij kulę śniegową w 8 rzeczy':'Roll snowballs into 8 things',
  'Rozpakuj 3 domki elfów':'Unwrap 3 elf cottages',

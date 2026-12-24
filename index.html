@@ -13518,7 +13518,7 @@ const KRA_OBJ=[
 ['Magazyn zabawek',5,5,.3,0,[26,20,22],[38,7],kraDepot],
 ['Ośnieżony komin',4,5,.35,0,[6,10,6],[0,46.5],
  (i,j,k)=>wigEdge(i,k,6,6)?paint(j>7?0xe8f1fb:(i+k+j*2)%5===0?0x8a4638:0xa85a48,j>7?SNOW:BRICK):null],
-['Maszyna do pakowania',6,5,.3,.55,[28,70,20],[6,-32],kraMachine]];
+['Maszyna do pakowania',6,5,.3,.5,[28,70,20],[6,-32],kraMachine]];
 function buildKraina(){
  for(const [name,lvl,val,at,topple,[w,h,d],spots,f,kinds] of KRA_OBJ)for(let n=0;n<spots.length;n+=2){
   const x=spots[n],z=spots[n+1],x0=Math.round((x-w*S/2)*2)/2,z0=Math.round((z-d*S/2)*2)/2;
@@ -13728,8 +13728,8 @@ function kraRideCamera(dt){ // najpierw Mikołaj wskakuje do sań, potem lot w z
 function kraTarget(){ // undefined = zwykły wybór po nazwie
  if(kra.ride||kra.film&&kraSolo())return null;
  const name=MISSIONS[mi]?.name;let best=null,bd=1e9;
- if(name==='Domek elfa'||name==='Maszyna do pakowania'||name==='Taśmociąg'){ // duże i puste w środku: strzałka na najbliższy stojący kawałek ściany
-  let near=null;for(const o of objs){if(o.name!==name||o.done||o.collapsed)continue;const d=Math.hypot(Math.max(o.x0-P.x,0,P.x-o.x1),Math.max(o.z0-P.z,0,P.z-o.z1))+(o===kra.aim?-3:0);if(d<bd){bd=d;near=o;}}
+ if(name==='Domek elfa'||name==='Maszyna do pakowania'||name==='Taśmociąg'){ // duże i puste w środku: strzałka na najbliższy stojący kawałek ściany; z taśm najpierw ta na otwartym placu, nie za Maszyną
+  let near=null;for(const o of objs){if(o.name!==name||o.done||o.collapsed)continue;const d=Math.hypot(Math.max(o.x0-P.x,0,P.x-o.x1),Math.max(o.z0-P.z,0,P.z-o.z1))+(o===kra.aim?-3:0)-(name==='Taśmociąg'&&o.z1-o.z0>9?14:0);if(d<bd){bd=d;near=o;}}
   kra.aim=near;if(!near)return;bd=1e9;for(const i of near.ids)if(alive[i]&&ciy[i]<3){const d=Math.hypot(vx[i]-P.x,vz[i]-P.z);if(d<bd){bd=d;best=[vx[i],2,vz[i]];}}
   return best||undefined;}
  if(name!=='Kula śniegowa')return;
@@ -17880,7 +17880,7 @@ const MISSIONS_WIG=[
  {t:'FINAŁ: zdejmij gwiazdkę, powal choinkę',name:'Wielka choinka',need:1,lvl:6}
 ];
 const MISSIONS_KRA=[
- {t:'Rozpakuj 6 paczek',name:'Paczka',need:6,lvl:1},
+ {t:'Rozpakuj 8 paczek',name:'Paczka',need:8,lvl:1},
  {t:'Uwolnij 4 elfy z paczek',name:'Zapakowany elf',need:4,lvl:1,xp:150},
  {t:'Pchnij kulę śniegową w 8 rzeczy',name:'Kula śniegowa',need:8,lvl:2,xp:200},
  {t:'Rozpakuj 3 domki elfów',name:'Domek elfa',need:3,lvl:3},
@@ -18547,7 +18547,7 @@ function topple(o,comp,cx,cy,cz,sx,sz,ground,noSplit){
    tipWarsaw10(o,comp,pivot,axis,cy);
   else makeChunk(o,comp,'tip',{pivot,axis,omega:.12});
  }
- if(o.finale&&!o.collapsed&&!(o.liberty&&reducedMotion.matches)){const l=Math.hypot(cx-sx,cz-sz)||1;cineDX=(cx-sx)/l;cineDZ=(cz-sz)/l;if(l<0.15){const h=Math.hypot(o.hx,o.hz)||1;cineDX=o.hx/h;cineDZ=o.hz/h;}
+ if(o.finale&&!o.collapsed&&!(o.liberty&&reducedMotion.matches)&&!(mapId==='kraina'&&comp.length<=600)){ // w Krainie odłamek Maszyny nie uruchamia filmu, tylko jej główna częśćconst l=Math.hypot(cx-sx,cz-sz)||1;cineDX=(cx-sx)/l;cineDZ=(cz-sz)/l;if(l<0.15){const h=Math.hypot(o.hx,o.hz)||1;cineDX=o.hx/h;cineDZ=o.hz/h;}
   if(isDemo()){toast(o.name.toUpperCase()+' SIĘ WALI!');}else{cineSide=((P.x-cx)*-cineDZ+(P.z-cz)*cineDX)>=0?1:-1;cine=7.5;cineX=cx;cineZ=cz;slowMotion=3.2;$('film').classList.remove('hide');toast(o.name.toUpperCase()+' SIĘ PRZECHYLA!');}}
  if(comp.length>120){creak(comp.length>400);if(!o.collapsed){o.collapsed=true;hitStop=0.06;collapseEffects(o,cx,cz);popup('WALI SIĘ!',cx,cy*2+1,cz,'red');}}
 }
@@ -27581,7 +27581,7 @@ function renderMaps(){
 function pickMap(id){mapId=id;renderMaps();}
 // Progi trzeciej gwiazdki: [dzik, tornado]. Trzecia gwiazdka wymaga wszystkich misji i tego wyniku.
 // Dzik: mniej więcej wynik bota, który robi wszystkie misje. Tornado: 80% progu dzika.
-const STAR3={kraina:[600000,480000],wigilia:[530000,430000],zakopane:[400000,320000],morze:[350000,280000],port:[450000,360000],poznan:[700000,560000],
+const STAR3={kraina:[620000,700000],wigilia:[530000,430000],zakopane:[400000,320000],morze:[350000,280000],port:[450000,360000],poznan:[700000,560000],
  krakow:[450000,360000],warszawa:[400000,320000],egipt:[400000,320000],francja:[400000,320000],
  japonia:[450000,360000],chiny:[1400000,1120000],nowyjork:[1500000,1200000],nevada:[400000,320000],
  rzym:[1000000,800000],dino:[450000,360000],rok2050:Y50_STAR3,rejs:[700000,560000],grunwald:[650000,520000]};
