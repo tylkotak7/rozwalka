@@ -15392,6 +15392,339 @@ function streetPart(pool,x,y,z,w,h,d,yaw=0,color=0,roll=0){
  pool.setMatrixAt(i,streetPose.matrix);if(color)pool.setColorAt(i,streetTint.setHex(color));pool.count++;
 }
 const litterColors=[0xd78b31,0xb35426,0xe5ae42,0x899632,0xf3ecd1];
+// ===== Wigilia: animacje =====
+// wigUpdateAnim(dt) co klatkę (po ustawieniu pociągu), wigEvent(nazwa,dane) na zdarzenia, wigAnimReset() po genWorld i przy wyjściu z mapy.
+// Wszystko w jednym domknięciu, więc nazwy nie zderzą się z blokami Grafika i Programisty. Stan do testów: wigAnim.
+// Dwie własne pule (bryły i poświaty) + kurz, gruz i dźwięki gry. Siatki siedzą w wigRoom, więc na innych mapach znikają razem z nim.
+const wigAnim=(()=>{
+const WF_N=440,wfK=new Uint8Array(WF_N),wfX=new Float32Array(WF_N),wfY=new Float32Array(WF_N),wfZ=new Float32Array(WF_N),wfU=new Float32Array(WF_N),wfV=new Float32Array(WF_N),wfW=new Float32Array(WF_N),
+ wfL=new Float32Array(WF_N),wfM=new Float32Array(WF_N),wfS=new Float32Array(WF_N),wfR=new Float32Array(WF_N),wfG=new Float32Array(WF_N),wfB=new Float32Array(WF_N),wfA=new Float32Array(WF_N);
+const WF_SHARD=1,WF_FLUT=2,WF_SPARK=3,WF_FLAKE=4,WF_ORBIT=5,WF_FLASH=6;
+const wigFx={t:0,head:0,treeId:-1,tree:null,gram:null,table:null,nl:0,nc:0,li:new Int32Array(64),lx:new Float32Array(64),ly:new Float32Array(64),lz:new Float32Array(64),lp:new Float32Array(64),
+ ci:new Int32Array(8),cy:new Float32Array(8),sway:0,swayT:9,sx:0,sz:1,bent:false,fall:-1,shed:0,star:-1,starX:12,starY:42.5,starZ:-32,fromX:0,fromY:0,fromZ:0,starIn:false,
+ derail:-1,hid:false,vx:0,vz:1,side:1,respawn:-1,smoke:0,speed:0,px:0,pz:0,open:-1,enter:-1,snow:0,ember:0,boost:1,boostTo:1,stain:-1,hits:0,disc:4,blink:0,flash:0};
+const wigWatch=[]; // [obiekt, zdarzenie, etap]: bombki, pierniki i prezenty zgłaszają się same przy pierwszym pęknięciu
+const WIG_AUTO={Bombka:'bauble',Piernik:'gingerbread','Mały prezent':'gift','Wielki prezent':'gift'};
+const wigPose=new THREE.Object3D(),wigTint=new THREE.Color(),wigV=new THREE.Vector3(),wigM=new THREE.Matrix4(),wigBox3=new THREE.Box3(),wigShear=new THREE.Matrix4();
+// Poza mapą uniform zawsze oddaje zero, nawet gdy gracz wyszedł w połowie kiwania.
+const wigSway=new THREE.Vector4(12,-32,0,0),wigCalmV=new THREE.Vector4(),wigSwayU={get value(){return wigOn()?wigSway:wigCalmV;}};
+const wigQ=()=>reducedMotion.matches?.3:[.35,.65,.9,1][quality]??1; // mnożnik liczby cząsteczek
+function wigPool(geo,mat,n){const m=new THREE.InstancedMesh(geo,mat,n);m.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(n*3),3);
+ for(const a of [m.instanceMatrix,m.instanceColor])a.setUsage(THREE.DynamicDrawUsage);
+ m.userData.rm={start:0,count:0};m.userData.rc={start:0,count:0};m.count=0;m.frustumCulled=false;m.visible=false;wigRoom.add(m);return m;}
+const wigSolid=wigPool(new THREE.BoxGeometry(),new THREE.MeshBasicMaterial({toneMapped:false}),520),
+ wigGlow=wigPool(new THREE.PlaneGeometry(),new THREE.MeshBasicMaterial({map:bfxTex.soft,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false,fog:false}),580);
+// Krąg przejścia, zorza za ogniem i plama barszczu: rysowane tylko wtedy, gdy są potrzebne.
+const wigRing=new THREE.Mesh(new THREE.RingGeometry(.84,1,48).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x8fe8ff,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false,fog:false}));
+const wigAurora=new THREE.Mesh(new THREE.PlaneGeometry(10.4,9),new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{t:{value:0},open:{value:0},solid:{value:1}},
+ vertexShader:'varying vec2 p;void main(){p=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:`varying vec2 p;uniform float t,open,solid;
+  float h(vec2 v){return fract(sin(dot(v,vec2(41.3,289.1)))*43758.5);}
+  void main(){
+   float edge=.5*open-abs(p.x-.5)+.018*sin(p.y*17.+t*5.);if(edge<0.)discard;
+   vec3 c=mix(vec3(.05,.14,.36),vec3(.012,.03,.13),p.y);
+   for(int k=0;k<3;k++){float f=float(k),y=.52+.13*f+.07*sin(p.x*(6.+f*2.)+t*(.5+.2*f)+f*2.);
+    float band=smoothstep(y-.03,y,p.y)*exp(-(p.y-y)*(9.-f*2.));c+=band*mix(vec3(.1,.95,.55),vec3(.55,.3,.95),f*.5)*(.55+.25*sin(p.x*38.+t*1.7+f));}
+   float hill=.2+.06*sin(p.x*7.+1.)+.03*sin(p.x*19.);if(p.y<hill)c=mix(vec3(.5,.68,.93),vec3(.86,.94,1.),smoothstep(hill-.12,hill,p.y));
+   else c+=step(.993,h(floor(p*vec2(64.,56.))))*.8;
+   for(int k=0;k<3;k++){float f=float(k),s=9.+f*6.;vec2 q=p*vec2(s*1.15,s)+vec2(sin(t*.6+f)*.5,t*(1.3+.5*f));vec2 g=fract(q)-.5;
+    c+=(1.-smoothstep(.05,.13,length(g-(h(floor(q)+f)-.5)*.6)))*step(.55,h(floor(q)*1.7+f))*.75;}
+   c+=vec3(1.,.55,.15)*(1.-smoothstep(0.,.05,edge));
+   gl_FragColor=vec4(c,mix(.6*smoothstep(.2,.5,p.y)+.15,1.,solid));
+   #include <colorspace_fragment>
+  }`}));
+const wigStain=new THREE.Mesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,map:wigTexture(256,256,g=>{
+ // Barszcz: buraczany róż z jaśniejszym brzegiem, uszka, listek laurowy, majeranek i ziele angielskie.
+ const blob=(r,c)=>{g.fillStyle=c;g.beginPath();for(let a=0;a<=48;a++){const u=a/48*Math.PI*2,q=r*(1+.1*Math.sin(u*3+1)+.07*Math.sin(u*7));g.lineTo(128+Math.cos(u)*q,128+Math.sin(u)*q);}g.fill();};
+ blob(94,'#cc5f9c');blob(88,'#8f1a5c');blob(66,'#a52a70');
+ for(const [x,y,r] of [[18,70,9],[238,92,8],[214,222,11],[40,226,7],[120,12,7]]){g.fillStyle='#a52a70';g.beginPath();g.arc(x,y,r,0,7);g.fill();}
+ for(const [x,y,a] of [[92,96,.4],[160,86,2],[172,158,-.6],[88,164,1.2],[128,128,.1]]){g.save();g.translate(x,y);g.rotate(a);g.fillStyle='#c99a5a';g.beginPath();g.arc(0,2,21,Math.PI,0);g.quadraticCurveTo(0,17,-21,2);g.fill();
+  g.fillStyle='#f6dfae';g.beginPath();g.arc(0,0,19,Math.PI,0);g.quadraticCurveTo(0,13,-19,0);g.fill();g.strokeStyle='#d8b070';g.lineWidth=3;g.beginPath();g.arc(0,0,11,Math.PI,0);g.stroke();g.restore();}
+ g.save();g.translate(130,186);g.rotate(-.35);g.fillStyle='#5f8a3c';g.beginPath();g.ellipse(0,0,31,11,0,0,7);g.fill();g.strokeStyle='#b9cf86';g.lineWidth=3;g.beginPath();g.moveTo(-38,0);g.lineTo(28,0);g.stroke();g.restore();
+ for(let n=0;n<22;n++){const a=n*2.4,r=20+n*2.9;g.fillStyle=n%4?'#7ea24a':'#4a2a1c';g.beginPath();g.arc(128+Math.cos(a)*r,128+Math.sin(a)*r,n%4?2.6:4.5,0,7);g.fill();}})}));
+wigRing.position.set(WIG_GATE.x,.37,WIG_GATE.z);wigAurora.position.set(WIG_GATE.x,4.75,-49.06);wigStain.position.y=.03;
+for(const m of [wigRing,wigAurora,wigStain]){m.visible=false;m.renderOrder=2;wigRoom.add(m);}
+// Kiwanie choinki: klocki przechyla shader (jeden uniform), modele na klockach przechylają się macierzą.
+{const old=vMat.onBeforeCompile;vMat.onBeforeCompile=(shader,r)=>{old(shader,r);shader.uniforms.wigSway=wigSwayU;
+ shader.vertexShader='uniform vec4 wigSway;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+  #ifdef USE_INSTANCING
+  if(wigSway.z!=0.||wigSway.w!=0.){vec2 wigD=instanceMatrix[3].xz-wigSway.xy;
+   if(dot(wigD,wigD)<72.&&instanceMatrix[1].y>.99)transformed.xz+=wigSway.zw*(instanceMatrix[3].y+transformed.y);}
+  #endif
+  #include <project_vertex>`);};}
+function wigAdd(k,x,y,z,u,v,w,life,size,color){
+ const i=wigFx.head;wigFx.head=(i+1)%WF_N;wigTint.setHex(color);
+ wfK[i]=k;wfX[i]=x;wfY[i]=y;wfZ[i]=z;wfU[i]=u;wfV[i]=v;wfW[i]=w;wfL[i]=wfM[i]=life;wfS[i]=size;wfR[i]=wigTint.r;wfG[i]=wigTint.g;wfB[i]=wigTint.b;wfA[i]=fxRandom()*6.283;}
+function wigSpray(k,n,x,y,z,r,speed,up,life,size,colors,u=0,w=0){ // rozprysk: n sztuk z promienia r
+ n=Math.max(1,Math.round(n*wigQ()));
+ for(let i=0;i<n;i++){const a=fxRandom()*6.283,s=speed*(.35+fxRandom()*.8),c=Math.cos(a),b=Math.sin(a);
+  wigAdd(k,x+c*r*fxRandom(),y+fxRandom()*r*.5,z+b*r*fxRandom(),c*s+u,up*(.45+fxRandom()*.75),b*s+w,life*(.65+fxRandom()*.6),size*(.7+fxRandom()*.6),colors[i%colors.length]);}}
+function wigBit(x,y,z,w,h,d,rx,ry,rz,r,g,b){const i=wigSolid.count;if(i>=520)return;wigSolid.count++;
+ wigPose.position.set(x,y,z);wigPose.rotation.set(rx,ry,rz);wigPose.scale.set(w,h,d);wigPose.updateMatrix();wigPose.matrix.toArray(wigSolid.instanceMatrix.array,i*16);
+ const c=wigSolid.instanceColor.array;c[i*3]=r;c[i*3+1]=g;c[i*3+2]=b;}
+function wigHalo(x,y,z,s,r,g,b,k,pull=0){const i=wigGlow.count;if(i>=580||k<=.004)return;wigGlow.count++;
+ const a=wigGlow.instanceMatrix.array,e=camera.matrixWorld.elements,j=i*16; // płaszczyzna zawsze przodem do kamery
+ a[j]=e[0]*s;a[j+1]=e[1]*s;a[j+2]=e[2]*s;a[j+3]=0;a[j+4]=e[4]*s;a[j+5]=e[5]*s;a[j+6]=e[6]*s;a[j+7]=0;a[j+8]=e[8];a[j+9]=e[9];a[j+10]=e[10];a[j+11]=0;
+ a[j+12]=x+e[8]*pull;a[j+13]=y+e[9]*pull;a[j+14]=z+e[10]*pull;a[j+15]=1;
+ const c=wigGlow.instanceColor.array;c[i*3]=r*k;c[i*3+1]=g*k;c[i*3+2]=b*k;}
+function wigFlush(m){m.visible=m.count>0;if(!m.count)return;
+ // Three czyści zakresy po wysłaniu, więc wkładamy z powrotem ten sam obiekt. Wysyłamy tylko użyty początek puli.
+ const a=m.instanceMatrix,c=m.instanceColor,u=m.userData;u.rm.count=m.count*16;u.rc.count=m.count*3;
+ if(!a.updateRanges.length)a.updateRanges.push(u.rm);if(!c.updateRanges.length)c.updateRanges.push(u.rc);a.needsUpdate=c.needsUpdate=true;}
+// Ozdobny gruz: pula gry, ale bez zderzeń, żeby bombki z choinki niczego nie psuły (online liczyłoby się inaczej u każdego).
+function wigDrop(x,y,z,color,mat,u,v,w){spawnRaw(x,y,z,color,mat,u,v,w);dkick[(dHead-1+DN)%DN]=clock+30;}
+// Poza wyjściowa części ruchomej, zapamiętana przy pierwszym spotkaniu. Geometria może mieć środek w (0,0,0), więc miejsce bierzemy z obrysu.
+function wigHome(o){let h=o.userData.wigHome;if(h)return h;
+ o.updateWorldMatrix(true,true);wigBox3.setFromObject(o);const c=new THREE.Vector3();
+ if(wigBox3.isEmpty())o.getWorldPosition(c);else{wigBox3.getCenter(c);c.y=wigBox3.min.y;}
+ h=o.userData.wigHome={p:o.position.clone(),q:o.quaternion.clone(),s:o.scale.clone(),c,r:wigBox3.isEmpty()?1:(wigBox3.max.y-wigBox3.min.y)/2,x:NaN,z:NaN,yaw:NaN,ax:0,az:0,ayaw:0};
+ return h;}
+function wigScan(){ // raz na rundę: skąd świecą lampki i świece
+ const F=wigFx;F.nl=F.nc=F.hits=wigWatch.length=0;F.tree=F.table=F.gram=null;F.treeId=-1;
+ for(const o of objs){if(o.name==='Wielka choinka'){F.tree=o;F.treeId=objs.indexOf(o);}else if(o.name==='Stół wigilijny')F.table=o;else if(o.name==='Gramofon')F.gram=o;
+  if(WIG_AUTO[o.name]){const c=[];for(const i of o.ids)if(!c.includes(vcol[i])&&c.length<2)c.push(vcol[i]);
+   wigWatch.push({o,name:WIG_AUTO[o.name],stage:0,data:{x:o.cx,z:o.cz,big:false,color:c[0],colors:[c[0],c[0],c[1]??0xfff3df,0xfff3df]}});}}
+ if(F.tree){const l=F.tree.ids.filter(i=>vmat[i]===LIGHT&&vy[i]<41.8&&vz[i]>F.tree.cz-3),n=Math.min(64,l.length);let top=0,sx=0,sz=0,m=0;
+  for(;F.nl<n;F.nl++){const i=l[Math.floor(F.nl*l.length/n)],k=F.nl;F.li[k]=i;F.lx[k]=vx[i];F.ly[k]=vy[i];F.lz[k]=vz[i];F.lp[k]=(k*2.399)%6.283;}
+  for(const i of F.tree.ids)top=Math.max(top,vy[i]);for(const i of F.tree.ids)if(vy[i]>top-1){sx+=vx[i];sz+=vz[i];m++;}
+  F.starX=sx/m;F.starY=top;F.starZ=sz/m;wigSway.x=F.tree.cx;wigSway.y=F.tree.cz;}
+ if(F.table){let top=0;for(const i of F.table.ids)if(vmat[i]===LIGHT)top=Math.max(top,vy[i]);
+  for(const i of F.table.ids)if(vmat[i]===LIGHT&&vy[i]===top&&F.nc<8){F.ci[F.nc]=i;F.cy[F.nc++]=vy[i];}}}
+function wigAuto(){ // bez dodatkowych wywołań w mechanice: patrzymy na liczniki zniszczeń
+ const F=wigFx,T=F.tree;
+ for(let n=0;n<wigWatch.length;n++){const w=wigWatch[n],o=w.o;if(w.stage>1||!o.broken)continue;
+  if(!w.stage){w.stage=o.name==='Wielki prezent'?1:2;wigEvent(w.name,w.data);}
+  else if(o.done||o.collapsed){w.stage=2;w.data.big=true;wigEvent(w.name,w.data);}}
+ if(T&&!T.collapsed&&T.broken>F.hits&&F.swayT>.35){wigSwayHit.power=Math.min(1,.4+(T.broken-F.hits)/80);F.hits=T.broken;wigEvent('treeSway',wigSwayHit);}}
+const wigSwayHit={power:1};
+function wigTreeChunk(){let best=null;for(let n=0;n<chunks.length;n++){const c=chunks[n];if(c.o===wigFx.tree&&(!best||c.ids.length>best.ids.length))best=c;}return best;}
+// Dokąd trafił punkt choinki: stoi (z kiwaniem) albo leci z bryłą.
+function wigOnTree(c,x,y,z){if(c)return wigV.set(x,y,z).sub(c.com0).applyQuaternion(c.q).add(c.pos);return wigV.set(x+wigSway.z*y,y,z+wigSway.w*y);}
+const WIG_PAPER=[0xe0483e,0x2f9a66,0x3f7fd0,0xf2cf63,0xfff3df,0x9a5ac0],WIG_FIRE=[0xfff0a0,0xffb63a,0xff7a1e],WIG_NEEDLE=[0x3a9a55,0x2a7a45,0x63b85e,0x9ab85a],WIG_ICE=[0xffffff,0xcdeaff,0x9fd6ff],WIG_GLITTER=[0xffffff,0xfff0b0,0xffd24a];
+const wigBall=[0,0,0xffffff];
+function wigEvent(name,d={}){
+ if(name==='reset'){wigAnimReset();return;}
+ if(!wigOn())return;
+ const F=wigFx,x=d.x??P.x,z=d.z??P.z,u=d.vx??d.cars?.[0].vx??0,w=d.vz??d.cars?.[0].vz??0,still=reducedMotion.matches,l=Math.hypot(u,w)||1;
+ if(name==='derail'){
+  if(F.derail>=0)return;
+  F.derail=0;F.hid=false;F.vx=l>.01?u/l:0;F.vz=l>.01?w/l:1;F.side=d.side||(fxRandom()<.5?-1:1);
+  wigSpray(WF_SPARK,26,x,.5,z,.8,7,7,.55,.5,WIG_FIRE,u*.45,w*.45);wigSpray(WF_SHARD,8,x,.8,z,.6,4,6,1.1,.24,[0xc94136,0xe5b645,0x5b4030],u*.3,w*.3);
+  wigAdd(WF_FLASH,x,1,z,0,0,0,.14,7,0xffd890);dustBurst(x,.4,z,SNOW,Math.round(12*wigQ()),1.4,6);
+  if(!still){shake=Math.max(shake,.45);hitStop=Math.max(hitStop,.05);}
+ }else if(name==='respawn'){
+  F.derail=-1;F.respawn=0;F.hid=false;F.px=NaN;
+  dustBurst(x,.8,z,SNOW,Math.round(22*wigQ()),1.8,true);wigSpray(WF_SPARK,10,x,1,z,1,3,4,.6,.4,WIG_GLITTER);
+  if(d.sound&&typeof wigSound==='function')wigSound('gwizdek',x,z); // zwykle gwiżdże wigUpdate, sekundę wcześniej
+ }else if(name==='treeSway'){
+  // Od gracza na zewnątrz. Kolejne trafienia dodają się do 12% wychylenia; pojedyncze trafienie to ok. 2 j. na czubku.
+  if(F.fall>=0||F.swayT<.2)return;const t=F.tree,ax=(t?.cx??12)-x,az=(t?.cz??-32)-z,q=u||w?l:Math.hypot(ax,az)||1;
+  F.sx=(u||w?u:ax)/q;F.sz=(u||w?w:az)/q;F.sway=still?.012:Math.min(.12,F.sway*Math.exp(-1.6*F.swayT)+.085*(d.power??1));F.swayT=0;
+  wigTreeRain(Math.round(44*wigQ()),true);
+  for(let n=0;n<(still?1:3);n++){const a=1.57+(fxRandom()-.5)*2.4,r=4+fxRandom()*2.5;wigDrop(12+Math.cos(a)*r,9+fxRandom()*6,-32+Math.sin(a)*r,WIG_BALLS[Math.floor(fxRandom()*5)],GLASS,Math.cos(a)*3,1,Math.sin(a)*3);}
+ }else if(name==='treeFall'){
+  if(F.fall>=0)return;F.fall=0;F.shed=0;F.star=-1;F.starIn=false;F.sway=0;
+  wigTreeRain(Math.round(40*wigQ()),true);
+ }else if(name==='portalOpen'){
+  if(F.open>=0)return;F.open=still?1.4:0;F.snow=0;
+  if(!still)shake=Math.max(shake,.3);wigSpray(WF_SPARK,18,WIG_GATE.x,2,WIG_GATE.z,2.5,4,7,.9,.5,WIG_FIRE);
+ }else if(name==='portalEnter'){
+  if(F.enter>=0)return;F.enter=0;
+  const n=Math.round(46*wigQ());for(let i=0;i<n;i++)wigAdd(WF_ORBIT,P.x,.3+i/n*3.4*P.scale**.6,P.z,i*2.399,1.4+2.2*(i%7)/7,0,1.6,.42+.3*(i%3)/2,WIG_ICE[i%3]);
+ }else if(name==='lampOff'){
+  F.boostTo=1.75;if(!still)environment7.trip(x,z,9);
+  const y=d.y??10;wigAdd(WF_FLASH,x,y,z,0,0,0,.18,9,0xffe2a0);wigSpray(WF_SPARK,20,x,y,z,1.2,6,4,.7,.42,WIG_FIRE);dustBurst(x,y,z,SNOW,Math.round(5*wigQ()),.8,6);
+ }else if(name==='tableFall'){
+  const n=Math.round(22*wigQ());
+  for(let i=0;i<n;i++){const a=i*2.399,r=2+i%5*1.6,c=Math.cos(a),b=Math.sin(a);
+   if(i%3)wigAdd(WF_SHARD,x+c*r*1.3,7,z+b*r*.7,c*4,10+fxRandom()*5,b*4+4,2.2,.95,i%2?0xf6dfae:0xe9c98a);
+   else wigDrop(x+c*r*1.3,8,z+b*r*.7,i%2?0xf7f4ee:0x3f6fb0,GLASS,c*4,9+fxRandom()*4,b*4+4);}
+  for(let i=0;i<n;i++){const a=i*2.399;if(i%2)wigAdd(WF_SHARD,x+Math.cos(a)*2,7.4,z+3,Math.cos(a)*3,8+fxRandom()*4,3+Math.sin(a)*3,1.1,.3,0xa52a70);}
+  dustBurst(x,1,z+3,PLASTER,Math.round(16*wigQ()),5,true);
+  F.stain=still?1:-.42;wigStain.position.set(d.sx??x+1.5,.03,d.sz??z+9.5);
+  if(!still)shake=Math.max(shake,.6);
+ }else if(name==='gift'){
+  const y=d.y??(d.big?4:2.2),c=d.colors||WIG_PAPER,k=d.big?1.7:1;
+  wigAdd(WF_FLASH,x,y*.7,z,0,0,0,.12,3.4*k,0xfff0c0);wigSpray(WF_FLUT,26*k,x,y*.6,z,1.1*k,3.4*k,9,1.7,.34*(d.big?1.25:1),c,u*.3,w*.3);
+  wigSpray(WF_SHARD,6*k,x,y*.5,z,.8*k,4,6,.9,.5,c,u*.3,w*.3);wigSpray(WF_SPARK,5*k,x,y*.6,z,.6,3,6,.5,.36,WIG_GLITTER);
+ }else if(name==='gingerbread'){
+  wigSpray(WF_SHARD,13,x,1.4,z,.7,3.4,6,1,.26,[0xb8733a,0xa9652f,0xc98a4a],u*.3,w*.3);wigSpray(WF_SHARD,6,x,1.8,z,.6,3,7,1.1,.17,[0xfff6ea,0xff9ab0,0x9fe0b0],u*.3,w*.3);dustBurst(x,1,z,WOOD,3,.5);
+ }else if(name==='bauble'){
+  wigBall[0]=wigBall[1]=d.color??WIG_BALLS[Math.floor(fxRandom()*5)];const y=d.y??1.1;
+  wigAdd(WF_FLASH,x,y,z,0,0,0,.09,2.6,0xffffff);wigSpray(WF_SHARD,11,x,y,z,.6,5,6,.8,.24,wigBall,u*.3,w*.3);wigSpray(WF_SPARK,7,x,y,z,.5,4,6,.55,.34,WIG_GLITTER,u*.2,w*.2);
+ }
+}
+function wigTreeRain(n,front){const c=wigTreeChunk();
+ for(let i=0;i<n;i++){const y=8+fxRandom()*30,r=(1-(y-8)/38)*6.5+.6,a=front?1.57+(fxRandom()-.5)*3:fxRandom()*6.283,p=wigOnTree(c,wigSway.x+Math.cos(a)*r,y,wigSway.y+Math.sin(a)*r);
+  if(p.y>.4)wigAdd(WF_FLUT,p.x,p.y,p.z,Math.cos(a)*2,-1,Math.sin(a)*2,2.4,.5,WIG_NEEDLE[i%4]);}}
+function wigAnimReset(){
+ const F=wigFx,w=wigParts;wfL.fill(0);
+ F.fall=F.star=F.derail=F.respawn=F.open=F.enter=F.stain=-1;F.sway=F.shed=F.smoke=F.speed=F.snow=F.ember=F.head=0;F.swayT=9;F.boost=F.boostTo=1;F.disc=4;F.hid=F.starIn=false;F.px=NaN;
+ for(const o of [...(w.train||[]),w.fire,w.curtainL,w.curtainR,w.passage,w.star,w.windowSnow,w.clock,w.disc]){const h=o?.userData.wigHome;if(!h)continue;
+  o.position.copy(h.p);o.quaternion.copy(h.q);o.scale.copy(h.s);h.x=h.z=h.yaw=NaN;h.ax=h.az=h.ayaw=0;}
+ if(w.star)w.star.visible=false;if(w.passage)w.passage.visible=false;if(w.disc)w.disc.visible=true;
+ wigTilt(0,0);F.bent=false;suckK=1;suckSpin=suckLift=0;
+ wigRing.visible=wigAurora.visible=wigStain.visible=wigSolid.visible=wigGlow.visible=false;wigSolid.count=wigGlow.count=0;
+ F.tree=null;F.treeId=-1;if(wigOn())wigScan();
+}
+function wigTilt(kx,kz){const F=wigFx;wigSway.z=kx;wigSway.w=kz;const skins=F.tree?.skins;if(!skins)return;
+ wigShear.set(1,kx,0,0, 0,1,0,0, 0,kz,1,0, 0,0,0,1);
+ for(let n=0;n<skins.length;n++){const s=skins[n];if(!s.pool||!s.visible||s.moving)continue;s.pool.setMatrixAt(s.index,kx||kz?wigM.multiplyMatrices(wigShear,s.matrix):s.matrix);s.pool.instanceMatrix.needsUpdate=true;}}
+const wigEase=(t,a,b)=>THREE.MathUtils.smoothstep(t,a,b),wigBump=(t,d)=>t>0&&t<d?Math.sin(t/d*Math.PI):0;
+function wigAnimTrain(dt,still){
+ const F=wigFx,T=wigParts.train;if(!T||!T.length)return;
+ const lok=T[0];if(F.respawn>=0){F.respawn+=dt;if(F.respawn>.6)F.respawn=-1;}
+ if(lok){const h=wigHome(lok),x=lok.position.x-h.ax*(lok.position.x===h.x),z=lok.position.z-h.az*(lok.position.z===h.z),v=F.px===F.px&&dt>0?Math.hypot(x-F.px,z-F.pz)/dt:0;
+  F.speed+=((v>40?0:v)-F.speed)*Math.min(1,dt*8);F.px=x;F.pz=z;}
+ if(F.derail>=0){F.derail+=dt;if(F.derail>6&&F.speed>3){F.derail=-1;F.hid=false;F.respawn=0;}} // zapas, gdyby nikt nie zgłosił 'respawn'
+ const run=Math.min(1,F.speed/7.5);
+ for(let n=0;n<T.length;n++){const g=T[n];if(!g)continue;const h=wigHome(g);
+  // Programista ustawia x, z i obrót. Dokładamy przesunięcie; jeśli wartość jest wciąż nasza, najpierw je zdejmujemy.
+  let x=g.position.x,z=g.position.z,yaw=g.rotation.y;if(x===h.x)x-=h.ax;if(z===h.z)z-=h.az;if(yaw===h.yaw)yaw-=h.ayaw;
+  let y=h.p.y,rx=0,rz=0,k=1;h.ax=h.az=h.ayaw=0;
+  if(F.derail>=0){const t=F.derail-.06*n,s=F.side*(n%2?-1:1),fall=still?wigEase(t,0,.2):wigEase(t,.05,.62),air=still?0:wigBump(t,.55)*(2.1-.25*n)+wigBump(t-.55,.32)*.7+wigBump(t-.87,.2)*.22;
+   rz=s*(1.5*fall+(still?0:.22*Math.sin(Math.max(0,t-.5)*16)*Math.exp(-5*Math.max(0,t-.5))*(t>.5)));rx=still?0:-.45*wigBump(t,.5);
+   h.ayaw=s*(.75+.2*n)*wigEase(t,0,1.1);const out=s*1.5*wigEase(t,0,.9);h.ax=-F.vz*out;h.az=F.vx*out;y+=air+.72*fall;
+   k=1+.12*wigBump(t-.5,.16);
+   if(!still&&t>0&&t<1.15&&fxRandom()<dt*26*wigQ())wigAdd(WF_SPARK,x+h.ax,.35,z+h.az,(fxRandom()-.5)*5+F.vx*3,2+fxRandom()*4,(fxRandom()-.5)*5+F.vz*3,.45,.42,WIG_FIRE[n%3]);
+   if(t>.3&&t<3.6&&fxRandom()<dt*(n?1.2:7)*wigQ())dustBurst(x+h.ax,1,z+h.az,SNOW,1,.4,6);
+   if(t>4.6){k=1-wigEase(t,4.6,4.95);if(!F.hid&&n===T.length-1&&t>4.8)F.hid=true;if(t-dt<=4.6&&g.visible)dustBurst(x+h.ax,.7,z+h.az,SNOW,Math.round(7*wigQ()),1,true);}
+  }else{
+   if(F.respawn>=0){const t=F.respawn-.07*n;k=t<=0?.01:still?1:wigEase(t,0,.22)*(1+.22*wigBump(t-.12,.26));}
+   if(!still){const a=F.t*11-n*1.15;rz=run*(.045*Math.sin(a*.5)+.02*Math.sin(a));rx=run*.018*Math.sin(a+.6);y+=run*.055*Math.abs(Math.sin(a));}}
+  if(g.rotation.order!=='YXZ')g.rotation.order='YXZ';
+  g.position.set(x+h.ax,y,z+h.az);g.rotation.set(rx,yaw+h.ayaw,rz);h.x=g.position.x;h.z=g.position.z;h.yaw=g.rotation.y;
+  k=Math.max(.001,k);g.scale.set(h.s.x*k,h.s.y*k,h.s.z*k);
+ }
+ if(lok?.visible&&F.derail<0&&quality>0&&!still){F.smoke-=dt*(F.respawn>=0?5:.35+run);if(F.smoke<=0){F.smoke=.13;const c=lok.userData.chimney,f=c?c.z:.7,y=c?c.y:2,s=Math.sin(lok.rotation.y),q=Math.cos(lok.rotation.y);
+  dustBurst(lok.position.x+s*f,y,lok.position.z+q*f,SNOW,1,.12,6);}}
+}
+function wigAnimFire(dt,still){
+ const F=wigFx,w=wigParts,t=F.t,o=F.open<0?-1:F.open+=dt,part=o<0?0:wigEase(o,.32,1.4),power=o<0?1:o<.32?1-.6*wigEase(o,0,.28):.4+1.1*wigEase(o,.32,.5)-.5*wigEase(o,.9,1.9);
+ let fx=WIG_GATE.x,fy=.35,fz=WIG_GATE.z-1.6;
+ if(w.passage?.userData.stub)w.passage.visible=false;if(w.fire?.userData.stub)w.fire.visible=false;
+ if(w.fire){const c=wigHome(w.fire).c;fx=c.x;fz=c.z;fy=Math.max(.25,c.y);
+  for(let s=-1;s<2;s+=2){const g=s<0?w.curtainL:w.curtainR;if(!g)continue;const h=wigHome(g),fl=still?0:.09*Math.sin(t*9+s)+.06*Math.sin(t*15.7+s*2);
+   g.position.x=h.p.x+s*part*3.1;g.scale.set(h.s.x*(1-.45*part),h.s.y*Math.max(.1,power)*(1+fl),h.s.z);}
+  const n=w.fire.userData.wlasnyOgien?0:still?8:[8,16,26,34][quality];
+  for(let i=0;i<n;i++){const s=i%2?1:-1,ph=i*.618%1,q=still?.25+.4*ph:(t*(1.05+.5*ph)+ph*7)%1,a=t*(still?0:3)+i*2.4;
+   const x0=s*(.25+(i>>1)/(n>>1)*3.7),x=x0*(1-part)+s*(4.35+.4*Math.sin(i))*part,m=(1-q)*(.62+.45*ph)*Math.min(1,q*7+.35)*(1+.35*part);
+   const hot=q<.2?0:q<.55?1:2;wigTint.setHex(hot===0?0xffd45c:hot===1?0xff8a1c:0xe8451a);
+   wigBit(fx+x+Math.sin(a)*.22,fy+.15+q*3.7*power*(1+.35*part)*(1-Math.abs(x0)*.09*(1-part)),fz+Math.cos(a*.8+i)*.8,m,m*1.9*Math.max(.35,power),m,.1*Math.cos(a),a*.4,.13*Math.sin(a),wigTint.r,wigTint.g,wigTint.b);}
+  const fl=still?.85:.85+.1*Math.sin(t*8.3)+.06*Math.sin(t*13.1);
+  wigHalo(fx-4*part,fy+1.8,fz+1.2,9*(1-.35*part),1,.42,.1,.34*fl*power,1.5);if(part>0)wigHalo(fx+4*part,fy+1.8,fz+1.2,5.8,1,.42,.1,.34*fl*power,1.5);else wigHalo(fx,.5,fz+4.5,8,1,.4,.1,.13*fl,.6);
+  if(!still&&quality>0){F.ember-=dt*(o>=0&&o<2?3:1);if(F.ember<=0){F.ember=.1+fxRandom()*.3;const pop=fxRandom()<.16; // co kilka iskier strzela do pokoju
+   for(let n=pop?5:1;n--;)wigAdd(WF_SPARK,fx+(fxRandom()-.5)*6,fy+1+fxRandom()*2,fz+.8,(fxRandom()-.5)*2,4+fxRandom()*4,pop?3+fxRandom()*5:fxRandom()*1.5,.8+fxRandom()*.6,.24,WIG_FIRE[n%3]);}}}
+ if(o<0)return;
+ // Przejście: zorza rośnie razem z kurtyną, śnieg wlatuje do pokoju, krąg na podłodze woła gracza.
+ wigAurora.visible=part>0;wigAurora.material.uniforms.open.value=part;wigAurora.material.uniforms.t.value=still?2:t;wigAurora.material.uniforms.solid.value=w.passage&&!w.passage.userData.stub?0:1;
+ if(w.passage&&!w.passage.userData.stub)w.passage.visible=part>0;
+ const k=wigEase(o,1.1,1.7),p=still?.5:.5+.5*Math.sin(o*3.8),q=still?1:(o*.55)%1;
+ wigRing.visible=k>0;wigRing.material.opacity=k*(.55+.4*p);wigRing.scale.setScalar(3.5*(.92+.1*p)*(k<1?.6+.4*k:1));
+ if(k>0){const m=Math.round(still||!quality?8:18);for(let i=0;i<m;i++){const a=i/m*6.283+(still?0:o*.9),r=still?3.3:3.6*(1-q)+.4;wigHalo(WIG_GATE.x+Math.cos(a)*r,.7+(still?0:q*1.6),WIG_GATE.z+Math.sin(a)*r,.75,.55,.88,1,k*Math.min(1,q*5)*(1-q*.6)*.9,.3);}
+  wigHalo(WIG_GATE.x,3.6,WIG_GATE.z-2,10,.25,.7,.85,.24*k*(.8+.2*p),1);}
+ F.snow+=dt*(o<.4?0:o<2.2?55:16)*wigQ();
+ while(F.snow>=1){F.snow--;const s=o<2.2?1.5:1;wigAdd(WF_FLAKE,WIG_GATE.x+(fxRandom()-.5)*8*Math.max(.2,part),1+fxRandom()*6,WIG_GATE.z-3,(fxRandom()-.5)*6*s,1.2*fxRandom(),(5+fxRandom()*8)*s,2.6+fxRandom()*1.6,.4+fxRandom()*.3,WIG_ICE[F.head%3]);}
+}
+function wigAnimTree(dt,still){
+ const F=wigFx,T=F.tree,t=F.t;if(!T)return;
+ const c=T.collapsed||F.fall>=0?wigTreeChunk():null;
+ F.swayT+=dt;const k=F.fall<0&&!T.collapsed?F.sway*Math.exp(-1.6*F.swayT)*Math.sin(F.swayT*4.6):0;
+ if(Math.abs(k)>.0004){wigTilt(F.sx*k,F.sz*k);F.bent=true;}else if(F.bent){wigTilt(0,0);F.bent=false;}
+ if(F.fall>=0){const f=F.fall+=dt;
+  if(f<2.6){F.shed+=dt*(f<1.4?70:28)*wigQ();const n=Math.floor(F.shed);F.shed-=n;if(n)wigTreeRain(n,false);
+   if(Math.floor(f*7)!==Math.floor((f-dt)*7)){const g=Math.floor(f*7),a=g*2.4,y=30-g%5*5,r=(1-(y-8)/38)*6,p=wigOnTree(c,T.cx+Math.cos(a)*r,y,T.cz+Math.abs(Math.sin(a))*r);
+    // Na zmianę bombki i złote dzwoneczki. Spadają przez pulę gruzu gry.
+    if(p.y>.5&&(quality||g%2)){const bell=g%3===0;wigDrop(p.x,p.y,p.z,bell?0xf2c23e:WIG_BALLS[g%5],bell?METAL:GLASS,Math.cos(a)*3,2,Math.sin(a)*3+2);wigAdd(WF_SPARK,p.x,p.y,p.z,0,1,0,.4,bell?1.1:.7,bell?0xffe28a:0xffffff);
+     if(bell&&typeof canHear==='function'&&canHear())ring(1700+g*60,.03,.35);}}}
+  if(F.star<0&&!F.starIn){const p=wigOnTree(c,F.starX,F.starY,F.starZ);
+   if(f>3.4||f>.25&&(!c||p.y<F.starY*.66)){F.star=0;F.fromX=c?p.x:T.cx;F.fromY=c?Math.max(3,p.y):3;F.fromZ=c?p.z:T.cz+9;
+    // Klocki gwiazdy chowają się w koronie, bo dalej toczy się już osobna gwiazda.
+    if(c)for(let n=0;n<c.ids.length;n++){const i=c.ids[n];if(vy[i]>=F.starY-.6&&vmat[i]===LIGHT)c.lx[n]=c.ly[n]=c.lz[n]=0;}
+    wigAdd(WF_FLASH,F.fromX,F.fromY,F.fromZ,0,0,0,.22,11,0xfff0b0);wigSpray(WF_SPARK,16,F.fromX,F.fromY,F.fromZ,1,6,6,.8,.5,WIG_GLITTER);}}}
+ F.boost+=(F.boostTo-F.boost)*Math.min(1,dt*2.2);
+ const n=Math.min(F.nl,still?20:[18,32,48,64][quality]);
+ for(let q=0;q<n;q++){const i=F.li[q];if(!alive[i]&&!(c&&vx[i]===F.lx[q]&&vy[i]===F.ly[q]))continue;
+  let a=still?.75:.62+.38*Math.sin(t*(1.6+q%4*.35)+F.lp[q]);
+  if(F.fall>=0){const off=F.ly[q]/42*1.5+.15;if(F.fall>off)continue;if(F.fall>off-.25)a*=Math.floor(F.fall*24)%2?1.5:.1;} // gasną falą od dołu, tuż przed końcem migają
+  const p=wigOnTree(c,F.lx[q],F.ly[q],F.lz[q]),cool=q%5===2;wigHalo(p.x,p.y,p.z,1.5+.35*a*F.boost,1,cool?.42:.72,cool?.3:.32,a*a*.75*F.boost,1.4);}
+ if(F.fall<0&&alive[F.li[0]])wigHalo(F.starX+wigSway.z*F.starY,F.starY,F.starZ+wigSway.w*F.starY,6.5*(still?1:1+.08*Math.sin(t*2.3)),1,.8,.35,.5*F.boost,1.6);
+}
+function wigAnimStar(dt,still){
+ const F=wigFx;if(F.star<0)return;
+ const s=wigParts.star,D=2.2,t=F.star=Math.min(D,F.star+dt),u=t/D,e=u*u*(2.4-1.4*u),gx=WIG_GATE.x,gz=WIG_GATE.z-1.2,r=s?Math.min(2.4,Math.max(.5,wigHome(s).r)):1.6;
+ // Łuk: punkt kontrolny na południe i zachód od choinki, żeby toczenie było widać z kamery.
+ const cx=(F.fromX+gx)/2-4,cz=Math.max(F.fromZ,gz+14)+7,a=(1-e)*(1-e),b=2*e*(1-e),c=e*e,x=a*F.fromX+b*cx+c*gx,z=a*F.fromZ+b*cz+c*gz;
+ let y=0;if(t<.5)y=F.fromY*(1-t*t*4);else y=wigBump(t-.5,.42)*3+wigBump(t-.92,.3)*1.4+wigBump(t-1.22,.2)*.5+wigBump(t-1.9,.3)*1.6;
+ y=Math.max(0,y-r*(t<.5?t*2:0))+r;const roll=-(t*4+e*16),yaw=Math.atan2(gx-x,gz-z)+Math.PI/2,k=1-.6*wigEase(t,2.02,D);
+ if(s){const h=wigHome(s);s.visible=true;s.position.set(x,y,z);s.rotation.set(0,yaw,roll,'YXZ');s.scale.copy(h.s).multiplyScalar(k);}
+ else for(let n=0;n<3;n++){wigTint.setHex(n?0xffc93a:0xfff0a0);wigBit(x,y,z,(n?.62:1.05)*k*r,(n?2.1:1.05)*k*r,(n?.5:.62)*k*r,0,yaw,roll+n*1.047,wigTint.r,wigTint.g,wigTint.b);wigBit(x,y,z,.6*k*r,2.1*k*r,.5*k*r,0,yaw,roll+n*1.047,wigTint.r,wigTint.g,wigTint.b);}
+ wigHalo(x,y,z,7*k,1,.8,.35,.7,1);
+ if(!still&&fxRandom()<dt*60*wigQ())wigAdd(WF_SPARK,x,y,z,(fxRandom()-.5)*3,1+fxRandom()*3,(fxRandom()-.5)*3,.7,.5,WIG_GLITTER[F.head%3]);
+ if(t>=D){F.star=-1;F.starIn=true;if(s)s.visible=false;wigAdd(WF_FLASH,gx,2.5,gz,0,0,0,.35,13,0xffd88a);wigSpray(WF_SPARK,34,gx,1.5,gz,2,6,11,1.1,.5,WIG_FIRE,0,4);dustBurst(gx,1,gz+1,SNOW,Math.round(8*wigQ()),2,6);if(!still)shake=Math.max(shake,.3);}
+}
+function wigAnimRoom(dt,still){
+ const F=wigFx,w=wigParts,t=F.t;
+ if(w.clock){const h=wigHome(w.clock);w.clock.rotation.z=still?0:.2*Math.sin(t*3.14);w.clock.position.copy(h.p);}
+ if(w.disc){const g=F.gram,on=!g||!g.collapsed&&g.broken<g.total*.25;F.disc+=((on?4:0)-F.disc)*Math.min(1,dt*2.5);if(!still)w.disc.rotation.y-=F.disc*dt;w.disc.visible=on;}
+ const L=w.lights;if(L?.isInstancedMesh&&L.instanceColor){ // girlandy pokoju: kolor instancji 8 razy na sekundę
+  const b=L.userData.wigBase||(L.userData.wigBase=L.instanceColor.array.slice());F.blink-=dt;
+  if(F.blink<=0&&!still&&quality){F.blink=.125;const a=L.instanceColor.array;for(let i=0;i<L.count;i++){const k=(.68+.42*Math.sin(t*2.1+i*2.4))*(.9+.1*F.boost);a[i*3]=b[i*3]*k;a[i*3+1]=b[i*3+1]*k;a[i*3+2]=b[i*3+2]*k;}L.instanceColor.needsUpdate=true;}}
+ // Świece na stole: płomyk z dwóch klocków, dopóki blat stoi.
+ if(F.table&&!F.table.collapsed)for(let n=0;n<F.nc;n++){const i=F.ci[n];if(!alive[i])continue;const f=still?1:1+.16*Math.sin(t*11+n*2)+.1*Math.sin(t*17+n),x=vx[i]+(still?0:.05*Math.sin(t*5+n)),y=vy[i]+.25,z=vz[i];
+  wigBit(x,y+.32*f,z,.24,.62*f,.24,0,.78,0,1,.45,.08);wigBit(x,y+.24*f,z,.15,.36*f,.27,0,.78,0,1,.88,.4);wigHalo(x,y+.35,z,1.9*f,1,.5,.15,.2,.5);}
+ // Śnieg za oknem i kurz w świetle okna. Poza kadrem nie liczymy.
+ const north=camLook.z<8;
+ if(north){const S=w.windowSnow,own=S&&(S.isPoints||S.isInstancedMesh||S.material?.map);
+  if(own){if(!still){if(S.isPoints){const p=S.geometry.attributes.position,a=p.array,h=S.userData.wigFall||(S.geometry.computeBoundingBox(),S.userData.wigFall=S.geometry.boundingBox.clone());
+     for(let i=0;i<a.length;i+=3){a[i+1]-=dt*(1.2+(i%7)*.2);a[i]+=Math.sin(t+i)*dt*.25;if(a[i+1]<h.min.y)a[i+1]=h.max.y;}p.needsUpdate=true;}
+    else if(S.material.map){S.material.map.offset.y=(t*.05)%1;S.material.map.offset.x=.02*Math.sin(t*.4);}}}
+  else{const c=S?wigHome(S).c:null,x0=c?c.x:12,y0=c?Math.max(14,c.y):14,n=[8,18,28,34][quality];
+   for(let i=0;i<n;i++){const v=still?0:t*(1.1+i%5*.25),y=((i*3.77-v)%21+21)%21;wigHalo(x0+((i*5.31)%15.4)-7.7+(still?0:.35*Math.sin(t*.9+i)),y0+y,-49.15,.42+.2*(i%3),.75,.87,1,.75*Math.min(1,y*.6,(21-y)*.6));}}}
+ if(quality&&!still){const n=[0,10,18,26][quality],X=camLook.x,Z=camLook.z;
+  for(let i=0;i<n;i++){const x=X+(((i*7.13+t*.35-X)%30+30)%30)-15,z=Z+(((i*11.7+t*.22-Z)%26+26)%26)-13,y=1.5+((i*2.91+t*(.1+i%3*.05))%9),b=Math.max(.35,1-Math.hypot(x-12,z+26)/22);
+   const near=Math.min(1,(15-Math.abs(x-X))*.5,(13-Math.abs(z-Z))*.5);wigHalo(x+.4*Math.sin(t*.6+i),y,z+.3*Math.cos(t*.5+i),.19,1,.93,.78,.42*b*near*(.6+.4*Math.sin(t*.8+i*1.7)));}}
+ if(F.stain>-1){if(F.stain<1)F.stain=Math.min(1,F.stain+dt*2.4);const u=Math.max(0,F.stain),k=1-(1-u)**3;wigStain.visible=k>0;wigStain.scale.setScalar(Math.max(.01,7.2*k));
+  if(u>0&&u-dt*2.4<=0){wigSpray(WF_SHARD,16,wigStain.position.x,.3,wigStain.position.z,1.6,4,6,.7,.26,[0xa52a70,0xcc5f9c]);dustBurst(wigStain.position.x,.3,wigStain.position.z,SNOW,3,1,6);}}
+}
+function wigAnimEnter(dt){
+ const F=wigFx;if(F.enter<0)return;const prev=F.enter,t=F.enter=Math.min(1.7,F.enter+dt),still=reducedMotion.matches,u=Math.min(1,t/1.6),e=u*u*(3-2*u);
+ // Lekkie rozdęcie na zapowiedź, potem wciąganie. Pozycję P.x/P.z prowadzi wigUpdate.
+ suckK=Math.max(.02,(1+(still?0:.14*wigBump(t,.3)))*(1-wigEase(t,.22,1.55)*.98));suckSpin=still?0:4*t+9*t*t;suckLift=e*2.4;
+ wigRing.scale.setScalar(3.5*(1+.35*Math.sin(u*Math.PI)-.75*wigEase(t,1.2,1.6)));
+ wigHalo(P.x,1.4+suckLift,P.z,2+5*e,.45,.8,1,.4*e,1);
+ if(prev<1.42&&t>=1.42){wigAdd(WF_FLASH,WIG_GATE.x,3.2,WIG_GATE.z,0,0,0,.4,still?7:13,0xa8dcff);wigSpray(WF_FLAKE,44,WIG_GATE.x,3,WIG_GATE.z,1,10,6,1.8,.6,WIG_ICE,0,3);dustBurst(WIG_GATE.x,1.5,WIG_GATE.z,SNOW,Math.round(14*wigQ()),2,true);if(!still)shake=Math.max(shake,.35);}
+}
+function wigAnimBits(dt){
+ const e=wigFx.enter;
+ for(let i=0;i<WF_N;i++){if(wfL[i]<=0||(wfL[i]-=dt)<=0)continue;
+  const k=wfK[i],q=wfL[i]/wfM[i],s=wfS[i];
+  if(k===WF_ORBIT){const g=Math.min(1,Math.max(0,e)/1.5),r=wfV[i]*(1+P.scale*.35)*(1-g*g),a=wfU[i]+Math.max(0,e)*(5+9*g);
+   wigHalo(P.x+Math.cos(a)*r,wfY[i]*(1-g)+3*g,P.z+Math.sin(a)*r,s*1.1,wfR[i],wfG[i],wfB[i],Math.min(1,(1-q)*8)*(1.1-g*.4),.4);continue;}
+  if(k===WF_FLASH){wigHalo(wfX[i],wfY[i],wfZ[i],s*(1.15-.35*q),wfR[i],wfG[i],wfB[i],q*q*1.3,1.5);continue;}
+  const f=k===WF_SHARD?Math.exp(-.7*dt):k===WF_SPARK?Math.exp(-1.6*dt):Math.exp(-(k===WF_FLUT?2.4:.9)*dt);
+  wfU[i]*=f;wfW[i]*=f;if(k!==WF_SHARD)wfV[i]*=f;wfV[i]-=dt*(k===WF_SHARD?22:k===WF_FLUT?9:k===WF_SPARK?9:1.6);
+  const b=wfA[i]+=dt*(k===WF_FLUT?6:k===WF_SHARD?9:2.5),drift=k===WF_FLUT?1.5:k===WF_FLAKE?.9:0;
+  wfX[i]+=(wfU[i]+drift*Math.sin(b))*dt;wfY[i]+=wfV[i]*dt;wfZ[i]+=(wfW[i]+drift*Math.cos(b*.8))*dt;
+  if(wfY[i]<.09){wfY[i]=.09;if(k===WF_SHARD&&wfV[i]<-3)wfV[i]*=-.32;else wfV[i]=0;wfU[i]*=.6;wfW[i]*=.6;if(k!==WF_FLAKE)wfA[i]-=dt*(k===WF_FLUT?6:9);}
+  if(k===WF_SPARK){wigHalo(wfX[i],wfY[i],wfZ[i],s,wfR[i],wfG[i],wfB[i],Math.min(1,q*2.2)*1.25);wigBit(wfX[i],wfY[i],wfZ[i],s*.26*q,s*.26*q,s*.26*q,b,b,0,1,Math.min(1,wfG[i]+.25),wfB[i]);}
+  else if(k===WF_FLAKE){wigHalo(wfX[i],wfY[i],wfZ[i],s*.95,wfR[i],wfG[i],wfB[i],Math.min(1,q*2,(1-q)*8)*.4);const m=s*.42*Math.min(1,q*3);wigBit(wfX[i],wfY[i],wfZ[i],m,m*.35,m,b,b*.7,0,.9,.97,1);}
+  else{const m=s*Math.min(1,q*4),flat=wfY[i]<=.09,l=k===WF_FLUT?.82+.18*Math.sin(b*2):.86+.14*Math.cos(b*3);
+   wigBit(wfX[i],wfY[i],wfZ[i],m,m*(k===WF_FLUT?.14:.55),m*(k===WF_FLUT?.62:.8),flat?0:b,b*.6,flat?0:b*1.3,wfR[i]*l,wfG[i]*l,wfB[i]*l);}
+ }
+}
+function wigUpdateAnim(dt){
+ if(!wigOn()||!wigRoom.visible)return;
+ const F=wigFx,still=reducedMotion.matches;F.t+=dt;
+ if(F.treeId<0||objs[F.treeId]!==F.tree)wigScan();
+ wigSolid.count=wigGlow.count=0;wigAuto();
+ wigAnimTrain(dt,still);wigAnimFire(dt,still);wigAnimTree(dt,still);wigAnimStar(dt,still);wigAnimRoom(dt,still);wigAnimEnter(dt);wigAnimBits(dt);
+ wigFlush(wigSolid);wigFlush(wigGlow);
+}
+return {update:wigUpdateAnim,event:wigEvent,reset:wigAnimReset,fx:wigFx,solid:wigSolid,glow:wigGlow,stain:wigStain,ring:wigRing,aurora:wigAurora,sway:wigSway};
+})();
+const wigUpdateAnim=wigAnim.update,wigEvent=wigAnim.event,wigAnimReset=wigAnim.reset;
+// ===== Koniec: animacje Wigilii =====
 function updateStreet(dt){
  zakLights.update(dt);
  contacts.count=beams.count=bulbs.count=accents.count=0;
