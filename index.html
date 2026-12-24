@@ -3260,6 +3260,32 @@ plane(8,44,0,25,0xbdb3a3,0.008,'stone','sidewalk');plane(1,44,-4.5,25,0xe4e7ec,0
 plane(100,8,0,0,0xc9cdd3,0.008,'stone');plane(100,6,0,0,0x6e6e6a,0.012,'asphalt');
 for(let i=-48;i<48;i+=4)plane(1.8,0.25,i+1,0,0xf1efe8,0.017);
 plane(17,9,-32,-22,0xa07850,0.007,null,'soil');
+// Zeskok Wielkiej Krokwi: linie odległości, gałązki, niskie bandy i fundamenty. Sama dekoracja, w jednej siatce z torem.
+function zakLanding(add){
+ const snow=0xf5fbff,shade=0xb9cdea,blue=0x2f6fb4,red=0xc8202f,wood=0x8c4f2b,greens=[0x1d5a3c,0x2a7048,0x174735],X=31,W=3.35;
+ const digits={0:[7,5,5,5,7],1:[2,6,2,2,7],2:[7,1,7,4,7],4:[5,5,7,1,1]};
+ // Pas zeskoku: ubity śnieg z delikatnym sztruksem po ratraku.
+ for(let i=0;i<9;i++)add(X+(i-4)*.74,.012,-14.2,.36,.012,11,i%2?0xe3eefb:0xeaf3fd);
+ for(const [z,c,text] of [[-18.4,blue,'100'],[-15.6,red,'120'],[-12.8,blue,'140']]){
+  add(X,.024,z,W*2,.014,.2,c);
+  // Gałązki świerkowe kładzione wzdłuż linii, z przerwami i pod różnym kątem.
+  for(let i=0;i<17;i++)if(i%6!==4){const x=X+(i-8)*.4;
+   add(x,.045,z+.24,.42,.05,.09,greens[i%3],.35*Math.sin(i*5));add(x+.06,.05,z+.24,.2,.05,.08,greens[(i+1)%3],1.1+Math.sin(i*3)*.4);}
+  // Odległość wymalowana przy lewej krawędzi.
+  [...text].forEach((d,n)=>digits[d].forEach((bits,r)=>{for(let k=0;k<3;k++)if(bits&(4>>k)){let e=k;while(e<2&&bits&(4>>(e+1)))e++;
+   add(X-2.5+n*.62+(k+e)/2*.15,.026,z+.62+r*.15,(e-k+1)*.15,.014,.15,c);k=e;}}));
+ }
+ // Niskie bandy: deska, śnieżna czapa, czerwona końcówka przy mecie.
+ for(const s of [-1,1])for(let i=0;i<7;i++){
+  const z=-18.6+i*1.5,x=X+s*(W+.13);
+  add(x,.13,z,.1,.26,1.44,i===6?red:i%2?wood:0x7a4326);add(x,.28,z,.17,.07,1.48,snow);add(x+s*.16,.07,z,.34,.14,1.5,i%3?0xe6f0fb:shade);
+ }
+ // Linia mety w szachownicę.
+ for(let i=0;i<14;i++)for(let k=0;k<2;k++)add(X+(i-6.5)*.48,.026,-9.3+k*.28,.48,.016,.28,(i+k)%2?0x183955:snow);
+ // Betonowe stopy pod podporami i cokół wieży.
+ for(let n=0;n<5;n++)for(const s of [-1,1]){add(X+s*1.5,.09,-38.5+n*4,1.5,.18,1.5,0x9fadb9);add(X+s*1.5,.05,-38.5+n*4,2.1,.1,2,snow,.2*s);}
+ add(X,.08,-44,6.9,.16,4.9,0x9fadb9);add(X-.2,.05,-44,7.9,.1,5.7,snow,.02);
+}
 function zakTrack(){
  const parts=[],steel=0x748391;
  const add=(...args)=>parts.push(args);
@@ -3285,6 +3311,7 @@ function zakTrack(){
   for(let i=-2;i<=2;i++)add(x+side*2.58,.59,z+i,.085,.86,.085,steel);
   for(const y of [.57,1])add(x+side*2.58,y,z,.09,.08,4,steel);
  }
+ zakLanding(add);
  const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshLambertMaterial(),parts.length);
  const d=new THREE.Object3D(),color=new THREE.Color();
  parts.forEach(([x,y,z,w,h,l,c,angle=0],i)=>{
@@ -3298,13 +3325,11 @@ function zakTrack(){
   shader.fragmentShader='varying vec2 roadCell;uniform sampler2D pitMask;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',
    'if(texture2D(pitMask,(floor(roadCell*2.)+256.5)/512.).r>.002)discard;\n#include <opaque_fragment>');
  };
- groundZak.add(mesh);
+ mesh.receiveShadow=true;groundZak.add(mesh);
 }
 zakTrack();
 
 plane(11,12,31,-14,0xffffff,0.009,'snow');
-for(const z of[-18,-15,-12])plane(11,0.18,31,z,0x3c78d6,0.011);
-plane(0.25,12,25.6,-14,0xd63c3c,0.011);plane(0.25,12,36.4,-14,0xd63c3c,0.011);
 const jumpPad=new THREE.Mesh(new THREE.RingGeometry(1.1,1.8,24),new THREE.MeshBasicMaterial({color:0xffd35a,transparent:true,opacity:0.85}));
 jumpPad.rotation.x=-Math.PI/2;jumpPad.position.set(37.5,0.03,-40);groundZak.add(jumpPad);
 // ===== Kołobrzeg (mapa nad morzem): plaża, morze, deptak =====
@@ -4179,11 +4204,11 @@ function wiezaSedziow(x0,z0){const o=obj('Wieża sędziowska',5,5,0.35);box(o,x0
 // Wielka Krokiew: wieża startowa, rozbieg na podporach, próg na wysokości ok. 6 m.
 const KR={x0:28,zTop:-42,zTake:-20,yTop:44,yTake:12};
 function krokiew(){const o=obj('Wielka Krokiew',6,5,0.3);o.toppleAt=0.55;o.finale=true;o.split=true;const x0=KR.x0,zt=-46;
- box(o,x0,zt,12,KR.yTop,8,(i,j,k)=>{if(j===KR.yTop-1)return paint(0x6b7480,METAL);const e=(i===0||i===11)?k:i;if(j>KR.yTop-6&&e%2===1)return paint(0x9fd0ea,GLASS);return paint(j%8<1?0xc8102e:0xe3e1dc,BRICK);},true);
+ box(o,x0,zt,12,KR.yTop,8,(i,j,k)=>{if(j===KR.yTop-1)return paint(0x45596b,METAL);const e=(i===0||i===11)?k:i;if(j>KR.yTop-6&&e%2===1)return paint(0xffcf8a,GLASS);return paint(j===38?0xc8202f:e%2?0xb7c3cf:0xd6dee6,BRICK);},true);
  const L=(KR.zTake-KR.zTop)/S,drop=KR.yTop-KR.yTake,deck=[];
  for(let k=0;k<=L;k++){const jj=Math.round(KR.yTop-1-k*drop/L);deck.push(jj);
-  for(let i=2;i<10;i++){const side=i===2||i===9;put(o,x0,KR.zTop,i,jj,k,side?paint(0xc8102e,METAL):paint(0xffffff,SNOW));put(o,x0,KR.zTop,i,jj-1,k,paint(0x9aa1a8,METAL));if(side)put(o,x0,KR.zTop,i,jj+1,k,paint(0x3c78d6,METAL));}}
- for(let k=6;k<=L;k+=8)for(const pi of[2,8])for(let j=0;j<Math.min(deck[k],deck[k+1]||deck[k])-1;j++)for(let a=0;a<2;a++)for(let b=0;b<2;b++)put(o,x0,KR.zTop,pi+a,j,k+b,paint(0x6b7480,METAL));}
+  for(let i=2;i<10;i++){const side=i===2||i===9;put(o,x0,KR.zTop,i,jj,k,side?paint(0xc8202f,METAL):paint(0xf5fbff,SNOW));put(o,x0,KR.zTop,i,jj-1,k,paint(0x5f7688,METAL));if(side)put(o,x0,KR.zTop,i,jj+1,k,paint(0x8c4f2b,METAL));}}
+ for(let k=6;k<=L;k+=8)for(const pi of[2,8])for(let j=0;j<Math.min(deck[k],deck[k+1]||deck[k])-1;j++)for(let a=0;a<2;a++)for(let b=0;b<2;b++)put(o,x0,KR.zTop,pi+a,j,k+b,paint(0x5f7688,METAL));}
 function buildZakopane(){
  for(const z of[10,19,28,37]){chata(-11,z);chata(6,z);}
  pensjonat(-28,24);pensjonat(-28,36);pensjonat(18,34);chata(16,22);chata(-22,8);
@@ -9128,33 +9153,277 @@ function zakWagon(p,wheel,j){
   }
  }
 }
-function zakStand(p){
- const steel=0x45596b,snow=0xf5fbff,red=0xe02138;
- for(let r=0;r<4;r++){
-  const z=r-1.5,y=.11+r*.35;
-  p(0,y-.055,z,6.96,.11,.99,steel);
-  for(const s of [-1,1]){
-   p(s*1.98,y,z-.43,2.96,.055,.11,snow);
-   for(let i=0;i<5;i++){
-    const x=s*(.8+i*.56),c=(r+i)%4===0?snow:r%2?red:0x2075af;
-    p(x,y+.075,z,.46,.12,.43,c);
-    p(x,y+.2,z+.19,.46,.3,.085,c);
-   }
-   for(const x of [s*.52,s*3.36]){
-    p(x,(y+.35)/2,z,.074,y+.35,.074,steel);
-    p(x,y+.34,z,.07,.07,.98,0x9aaab0);
-   }
-   if(r>0)for(const t of [-1,1])p(s*1.94,y*.45,z+t*.06,2.93,.06,.06,steel,0,0,undefined,s*t*Math.atan((y-.14)/2.84));
+// Napisy z poziomych odcinków: wiersze bitów glifu o szerokości W, wynik wyśrodkowany w pikselach.
+const ZAK_GLYPH={K:[17,18,20,24,20,18,17],R:[30,17,17,30,20,18,17],O:[14,17,17,17,17,17,14],I:[14,4,4,4,4,4,14],E:[31,16,16,30,16,16,31],
+ W:[17,17,17,21,21,27,17],M:[17,27,21,21,17,17,17],T:[31,4,4,4,4,4,4],A:[14,17,17,31,17,17,17],
+ 0:[7,5,5,5,7],1:[2,6,2,2,7],2:[7,1,7,4,7],5:[7,4,7,1,7],8:[7,5,7,5,7],9:[7,5,7,1,7],'.':[0,0,0,0,2]};
+function zakText(text,W,put){
+ const rows=ZAK_GLYPH[text[0]].length,all=(W+1)*text.length-1;
+ [...text].forEach((ch,n)=>ZAK_GLYPH[ch].forEach((bits,r)=>{
+  for(let k=0;k<W;k++)if(bits&(1<<(W-1-k))){
+   const a=k;while(k<W-1&&bits&(1<<(W-2-k)))k++;
+   put((W+1)*n+(a+k+1)/2-all/2,(rows-1)/2-r,k-a+1);
   }
-  p(0,y+.06,z+.25,.89,.12,.5,0xb7c4c9);
+ }));
+}
+// Kibic stoi na swoim klocku siedziska i znika razem z nim.
+function zakFan(p,x,y,z,n,a){
+ const coat=[0x183955,0x7d2430,0xd9dfe6,0x2f6f73,0x5b4a78,0x39557a,0xb98a3a,0x54606c][n%8],scarf=[0xc8202f,0xf5fbff,0xc8202f,0xffc46b,0x2f6fb4][n%5];
+ const skin=[0xf0c39a,0xd9a077,0xf0c39a,0x9a6545][(n>>2)%4],hat=[0xc8202f,0xf5fbff,0x183955,0xd9a441,0x2f6f73][(n>>1)%5],h=.52+(n%5)*.035;
+ const q=(dx,dy,dz,w,b,d,c,roll=0)=>p(x+dx,y+dy,z+dz,w,b,d,c,0,0,undefined,roll,a);
+ q(0,h/2,0,.36,h,.27,coat);
+ q(0,h+.03,0,.4,.11,.31,scarf);
+ q(0,h+.2,0,.25,.25,.24,skin);q(0,h+.36,0,.29,.14,.28,hat);q(0,h+.25,.11,.27,.16,.07,n%2?0x4a3324:hat);
+ if(n%3===0){ // szalik nad głową
+  for(const s of [-1,1])q(s*.23,h+.16,0,.1,.5,.12,coat,-s*.12);
+  for(let i=0;i<3;i++)q((i-1)*.2,h+.5,0,.2,.13,.07,i===1?0xf5fbff:0xc8202f);
+ }else if(n%7===2){ // chorągiewka
+  const c=[[0xf5fbff,0xc8202f],[0xffc46b,0x183955],[0xf5fbff,0x2f6fb4]][(n>>1)%3];
+  q(.21,h+.38,0,.045,1.05,.045,0x5c3022);
+  q(.5,h+.79,0,.54,.19,.035,c[0]);q(.5,h+.6,0,.54,.19,.035,c[1]);
+ }else q(.21,h*.62,-.1,.1,h*.6,.14,coat,.2);
+}
+function zakStand(p,meta){
+ const steel=0x5f7688,dark=0x45596b,snow=0xf5fbff,red=0xc8202f,navy=0x183955;
+ for(let r=0;r<4;r++){
+  const z=r-1.5,y=.11+r*.35,row=r*.5+.25,q=(x,y,z,w,h,d,c)=>p(x,y,z,w,h,d,c,0,0,undefined,0,[undefined,row]);
+  q(0,y-.055,z,6.96,.11,.99,dark);
+  q(0,y/2-.1,z-.46,6.9,y,.06,0x27455f); // podstopnica zakrywa szkielet
+  for(const s of [-1,1]){
+   q(s*1.98,y+.02,z-.43,2.96,.09,.13,snow);
+   q(s*2.03,y+.05,z+.1,2.8,.1,.4,r%2?red:0x2f6fb4);
+   q(s*3.44,y/2+.24,z,.09,y+.48,.99,r%2?0x1d425f:navy);q(s*3.44,y+.51,z,.15,.09,1,snow);
+  }
+  q(0,y+.06,z+.25,.89,.12,.5,0xb7c4c9);
+  for(let c=0;c<14;c++){
+   const n=r*29+c*17+(r*c)%7+(meta?5:0);
+   if(c===6||c===7||n%11===4)continue;
+   const x=(c-6.5)*.5,k=c%2?-.12:.1;
+   zakFan(p,x+.05*Math.sin(n),y+.1,z+k,n,[x,row,z+(k<0?-.25:.25)]);
+  }
  }
+ // Tył trybuny, czyli front od strony gracza: cokół, wielki szalik i ośnieżona banda.
+ for(let i=0;i<7;i++)p(i-3,.42,1.95,.98,.84,.12,i%2?0xb97544:0xa8653a);
+ p(0,.05,2.04,7,.13,.3,snow);
+ for(const [y,c] of [[.98,snow],[1.24,red]])p(0,y,1.98,6.98,.26,.13,c);
+ for(let i=0;i<9;i++)p((i-4)*.78,1.11,2.06,.13,.52,.03,i%2?navy:0xffc46b,0,0,undefined,-.42);
+ p(0,1.62,1.95,7,.5,.14,navy);p(0,1.92,1.95,7.1,.14,.26,snow);
  for(const s of [-1,1]){
-  p(s*1.65,1.61,1.87,3.3,.51,.09,0x183955);
-  p(s*1.65,1.88,1.87,3.3,.07,.15,snow);
-  for(let n=0;n<5;n++)p(s*(.55+n*.55),1.6,1.8,.17,.4,.04,snow,0,0,undefined,-.5);
-  p(s*3.41,1.55,1.36,.07,.9,.07,steel);
-  for(let i=0;i<2;i++)p(s*3.05,1.89-i*.19,1.36,.7,.19,.045,i?red:snow);
+  // Narożne maszty z dwubarwną flagą, lewy wyższy.
+  const h=s<0?4.1:3.5,a=[s*3.25,1.75,1.75];
+  p(s*3.4,h/2,1.9,.09,h,.09,steel,0,0,undefined,0,a);p(s*3.4,h+.05,1.9,.17,.13,.17,0xffc46b,0,0,undefined,0,a);
+  p(s*3.4-.62,h-.2,1.9,1.16,.32,.05,snow,0,0,undefined,0,a);p(s*3.4-.62,h-.52,1.9,1.16,.32,.05,red,0,0,undefined,0,a);
  }
+ if(!meta)return;
+ // Brama mety stoi na narożnikach dolnego rzędu, więc znika razem z trybuną.
+ for(const s of [-1,1]){
+  const a=[s*3.25,.25,-1.75];
+  p(s*3.38,1.55,-1.95,.22,3.1,.22,red,0,0,undefined,0,a);
+  for(let i=0;i<3;i++)p(s*3.38,.5+i*.95,-1.95,.24,.34,.24,snow,0,0,undefined,0,a);
+  p(s*1.72,3.02,-1.95,3.45,.74,.2,navy,0,0,undefined,0,a);p(s*1.72,3.44,-1.95,3.55,.13,.34,snow,0,0,undefined,0,a);
+  p(s*1.72,2.6,-1.95,3.45,.1,.24,red,0,0,undefined,0,a);
+  for(let i=0;i<4;i++)for(let k=0;k<2;k++)p(s*(1.9+i*.3),2.88+k*.3,-1.84,.3,.3,.04,(i+k)%2?snow:0x0f2438,0,0,undefined,0,a);
+  zakText('META',5,(u,v,w)=>p(s*u*.085,3.02+v*.085,-1.95+s*.12,w*.085,.085,.05,0xffe6ae,0,0,undefined,0,[s*u<0?-3.25:3.25,.25,-1.75]));
+ }
+}
+// Wieża sędziowska: pięć tablic z notami na trzonie, balkon i ciepła kabina.
+function zakJudges(gfx,j){
+ const old=cityCutBox,edge=j===3?1.49:.99;cityCutBox=[-edge,edge,-edge,edge];
+ const mesh=gfx.model('zak:sedziowie'+j,(p,ball,cyl)=>{
+  const wall=0xb4c0cc,rib=0xdfe6ec,navy=0x183955,snow=0xf5fbff,red=0xc8202f,steel=0x5f7688,warm=0xffc46b;
+  const P=(x,y,z,w,h,d,c,{tile=0,glow=0,ay,ax=null,az=null,geo,roll=0,turn=0}={})=>p(x,y,z,w,h,d,c,tile,turn,geo,roll,[ax,ay,az,glow]);
+  if(j<3){
+   P(0,1.5,0,1.94,3,1.94,wall);
+   for(const s of [-1,1])for(const t of [-1,1])P(s*.93,1.5,t*.93,.2,3,.2,rib);
+   for(const s of [-.33,.33]){P(s,1.5,-1,.14,3,.1,rib);P(1,1.5,s,.1,3,.14,rib);}
+   if(!j){P(0,.2,0,2.5,.4,2.5,0x8796a4);P(0,.43,0,2.4,.09,2.4,snow);P(0,.95,1,.72,1.1,.1,0x8c4f2b,{tile:CITY_TILE.wood});}
+   // Noty sędziów, po dwie na kondygnację.
+   ['19.5','18.5','20.0','19.0','18.5'].forEach((text,n)=>{
+    const y=8.25-n*1.5-3*j;
+    if(y<0||y>3)return;
+    for(const f of [0,1]){
+     const S=(u,h,b,w,t,d,c,g=0)=>f?P(-1-b,h,u,d,t,w,c,{glow:g}):P(u,h,1+b,w,t,d,c,{glow:g});
+     S(0,y,.05,2,1.12,.12,navy);S(0,y+.6,.09,2.06,.1,.24,snow);
+     zakText(text,3,(u,v,w)=>S(u*.12,y-.02+v*.14,.125,w*.12,.14,.05,n===2?0xffe08a:0xfff6df,.75));
+    }
+   });
+   return;
+  }
+  P(0,.12,0,4.3,.24,4.3,steel,{ay:.25});P(0,.27,0,4.1,.08,4.1,snow,{ay:.25});
+  P(0,-.18,0,2.7,.36,2.7,navy,{ay:.25});
+  for(const s of [-1,1]){
+   for(const f of [0,1]){
+    const B=(u,y,b,w,h,d,c,o={})=>f?P(s*b,y,u,d,h,w,c,o):P(u,y,s*b,w,h,d,c,o);
+    for(let i=0;i<6;i++)B((i-2.5)*.8,.68,2.05,.07,.8,.07,steel,{ay:.25});
+    B(0,.62,2.07,4.15,.42,.05,s>0?red:navy,{ay:.25});B(0,1.12,2.05,4.25,.1,.12,snow,{ay:.25});
+    B(0,.5,1.38,2.8,.5,.1,0x8c4f2b,{tile:CITY_TILE.wood,ay:.75});
+    B(0,1.2,1.36,2.7,1,.08,warm,{glow:.5});B(0,.86,1.4,2.7,.22,.05,0xf0a850,{glow:.35});
+    for(const u of [-.68,0,.68])B(u,1.2,1.42,.09,1,.08,navy);
+    B(0,1.74,1.42,2.95,.16,.14,navy,{ay:1.75});
+   }
+   for(const t of [-1,1])P(s*1.38,1.05,t*1.38,.2,1.6,.2,0x5c3022);
+  }
+  P(0,1.95,0,3.9,.26,3.9,navy,{ay:1.75});P(0,2.17,0,3.75,.2,3.75,snow,{ay:1.75});P(-.2,2.34,.1,2.9,.18,2.8,snow,{ay:1.75});
+  // Maszt z chorągwią tylko z jednej strony dachu.
+  P(1.1,3.4,-.9,.09,2.4,.09,steel,{ay:1.75});P(1.1,4.62,-.9,.1,.1,.1,red,{ay:1.75,geo:ball,glow:.8});
+  P(.55,4.3,-.9,1,.28,.05,snow,{ay:1.75,ax:1});P(.55,4.02,-.9,1,.28,.05,red,{ay:1.75,ax:1});
+ });
+ cityCutBox=old;return mesh;
+}
+// ===== Wielka Krokiew: model w kawałkach zgodnych z toppleSplit =====
+// Wieża (z < KR.zTop) i odcinki rozbiegu co 4 j. mają osobne modele, więc każda bryła zabiera dokładnie swoje.
+// Rozbieg opada na odcinku o 2,909 j., dlatego ten sam model pasuje do odcinków 0-4.
+const KR_DROP=(KR.yTop-KR.yTake)/((KR.zTake-KR.zTop)/S),KR_BASE=17.9,KR_LEG=[36,30,24,18,12];
+// Maska ma 6 wierszy: wyższe wiersze zawijają się modulo 6 (w jednej kolumnie są najwyżej 4 klocki rozbiegu).
+const krAnchor=row=>row%6*.5+.25;
+function krDeck(gfx,end){
+ const old=cityCutBox;cityCutBox=end?[-1.99,1.99,-1.99,.49]:[-1.99,1.99,-1.99,1.99];
+ const mesh=gfx.model('zak:rozbieg'+(end?'prog':''),(p,ball,cyl)=>{
+  const snow=0xf5fbff,ice=0x9cc6ea,steel=0x5f7688,dark=0x45596b,wood=0x8c4f2b,red=0xc8202f,navy=0x183955,greens=[0x1d5a3c,0x2a7048,0x174735];
+  const slope=Math.atan(KR_DROP),L=.505/Math.cos(slope),rows=[7,6,5,5,4,3,2,2],n=end?5:8,top=z=>4.1-KR_DROP*(z+1.75);
+  for(let k=0;k<n;k++){
+   const z=k*.5-1.75,y=top(z),ay=krAnchor(rows[k]);
+   // len wzdłuż spadku, h w poprzek, w na szerokość rozbiegu
+   const at=(x,dy,h,w,c,tile=0,ax=null,len=L)=>p(x,y+dy,z,len,h,w,c,tile,-Math.PI/2,undefined,-slope,[ax,ay,z]);
+   const up=(x,dy,w,h,d,c,ax,geo,roll=0)=>p(x,y+dy,z,w,h,d,c,0,0,geo,roll,[ax,ay,z]);
+   at(0,-.3,.3,4.1,dark);at(0,-.04,.14,3.6,snow);
+   for(const s of [-1,1]){
+    // Tor najazdowy: dwie lodowe rynny z jasną krawędzią.
+    at(s*.36,.05,.03,.2,ice);at(s*.55,.07,.07,.1,snow);at(s*.17,.07,.05,.07,snow);
+    at(s*1.95,.32,.62,.12,k%2?0xb97544:0xa8653a,0,s*1.75);
+    at(s*1.97,.79,.12,.24,snow,0,s*1.75);
+    at(s*2.04,-.12,.2,.1,red,0,s*1.75);
+    up(s*1.72,.34,.17,.42,.17,greens[(k+(s>0?1:0))%3],s*1.75,zakBough);
+    // Kratownica pod rozbiegiem.
+    at(s*1.6,-1.28,.16,.16,steel,0,s*1.75);
+    up(s*1.6,-.8,.1,.95,.1,steel,s*1.75);
+    if(k%2===0&&k<n-1)p(s*1.6,top(z+.25)-.8,z+.25,1.02,.1,.1,steel,0,-Math.PI/2,undefined,-slope+(k%4?.95:-.95),[s*1.75,ay,z]);
+   }
+   if(k%2===0)p(0,y-1.28,z,3.2,.1,.1,steel,0,0,undefined,0,[null,ay,z]);
+  }
+  if(!end){
+   // Proporce wzdłuż bandy, po jednym na stronę odcinka.
+   for(const s of [-1,1]){
+    const z=s*1-.25,k=Math.round((z+1.75)*2),a=[s*1.75,krAnchor(rows[k]),z],y=top(z);
+    p(s*2.1,y+1,z,.06,1.7,.06,steel,0,0,undefined,0,a);
+    p(s*2.1+s*.3,y+1.68,z,.56,.29,.04,snow,0,0,undefined,0,a);p(s*2.1+s*.3,y+1.4,z,.56,.29,.04,red,0,0,undefined,0,a);
+   }
+   return;
+  }
+  // Próg: ostra, ciemna krawędź z czerwonym pasem, pod nią tablica z nazwą skoczni.
+  const y=top(.5),a=(x,row=4)=>[x,krAnchor(row),.25];
+  p(0,y-.12,.5,4.5,.34,.2,navy,0,0,undefined,0,a(null));p(0,y+.09,.5,4.3,.1,.24,snow,0,0,undefined,0,a(null));
+  p(0,y-.13,.62,4.5,.12,.04,red,0,0,undefined,0,a(null));
+  p(0,y-.92,.5,5.1,1.1,.16,navy,0,0,undefined,0,a(null));p(0,y-1.5,.5,5.1,.09,.22,red,0,0,undefined,0,a(null));
+  zakText('KROKIEW',5,(u,v,w)=>p(u*.113,y-.92+v*.113,.6,w*.113,.113,.06,0xffe6ae,0,0,undefined,0,[u*.113,krAnchor(4),.25,.85]));
+  for(const s of [-1,1]){p(s*2.35,y+.42,.42,.14,1.5,.14,red,0,0,undefined,0,a(s*1.75));p(s*2.35,y+1.2,.42,.2,.12,.2,snow,0,0,undefined,0,a(s*1.75));}
+ });
+ cityCutBox=old;return mesh;
+}
+// Trzy jednostki podpory: dwie kratowe nogi i stężenie między nimi.
+function krLeg(gfx){
+ const old=cityCutBox;cityCutBox=[-1.99,1.99,-.49,.49];
+ const mesh=gfx.model('zak:podpora',p=>{
+  const steel=0x5f7688,dark=0x45596b,light=0x8fa3b3;
+  for(const s of [-1,1]){
+   for(const a of [-1,1])for(const b of [-1,1])p(s*1.5+a*.38,1.5,b*.38,.17,3,.17,a*s>0?steel:dark);
+   for(const b of [-1,1])for(const t of [-1,1]){
+    p(s*1.5,1.5,b*.38,.075,3.02,.075,light,0,0,undefined,t*.245,[null,null,b*.25]);
+    if(b===s)p(s*1.5+b*.38,1.5,0,.08,3.02,.08,light,0,Math.PI/2,undefined,t*.245);
+   }
+   p(s*1.5,.06,0,.9,.12,.9,dark);
+   // Połowa stężenia trzyma się swojej nogi.
+   p(s*.56,.06,0,1.15,.12,.14,steel,0,0,undefined,0,[s*1.25,.25,.25]);
+   p(s*.56,s>0?2.2:.85,0,.08,1.82,.08,light,0,0,undefined,-.72,[s*1.25,s>0?2.25:.75,.25]);
+   p(s*.56,s>0?.85:2.2,0,.08,1.82,.08,light,0,0,undefined,.72,[s*1.25,s>0?.75:2.25,-.25]);
+  }
+ });
+ cityCutBox=old;return mesh;
+}
+// Trzon wieży: żłobiony beton i przeszklony szyb windy tylko po zachodniej stronie.
+function krShaft(gfx){
+ const old=cityCutBox;cityCutBox=[-2.99,2.99,-1.99,1.99];
+ const mesh=gfx.model('zak:trzon',p=>{
+  const wall=0xa3b2c1,rib=0xe2e9ef,joint=0x7f91a2;
+  p(0,1.5,0,5.8,3,3.8,wall);
+  for(const s of [-1,1]){
+   for(let i=0;i<10;i++)p((i-4.5)*.63,1.5,s*1.95,.3,3,.2,rib);
+   for(let i=0;i<7;i++)if(s>0||i<2||i>4)p(s*2.95,1.5,(i-3)*.62,.2,3,.3,rib);
+  }
+  p(0,.05,0,6,.1,4,joint);
+  p(-3.06,1.5,.04,.5,3,1.5,0x183955);p(-3.33,1.55,.04,.05,2.6,1.16,0xffb45a,0,0,undefined,0,[null,null,null,.35]);
+  p(-3.37,1.5,.04,.06,3,.09,0x183955);p(-3.36,.1,.04,.12,.16,1.6,0xc8202f);
+ });
+ cityCutBox=old;return mesh;
+}
+// Głowica: galeria widokowa, domek startowy nad rozbiegiem, belka, szyld, flagi i antena. Podstawa na y=18.
+function krHead(gfx){
+ const old=cityCutBox;cityCutBox=[-2.99,2.99,-1.99,1.99];
+ const mesh=gfx.model('zak:glowica',(p,ball,cyl)=>{
+  const rib=0xe2e9ef,navy=0x183955,snow=0xf5fbff,red=0xc8202f,wood=0x8c4f2b,beam=0x5c3022,warm=0xffb45a,steel=0x5f7688;
+  // roof: klocki dachu (wiersz 43 zawija się na 1), pozostałe wiersze galerii 2-5
+  const P=(x,y,z,w,h,d,c,{tile=0,glow=0,ay=null,ax=null,az=null,geo,roll=0,turn=0}={})=>p(x,y,z,w,h,d,c,tile,turn,geo,roll,[ax,ay,az,glow]);
+  const roof=.75,R=(x,y,z,w,h,d,c,o={})=>P(x,y,z,w,h,d,c,{ay:roof,...o});
+  P(0,.45,0,5.8,.9,3.8,0xa3b2c1,{ay:.25});
+  for(const s of [-1,1]){for(let i=0;i<10;i++)P((i-4.5)*.63,.45,s*1.95,.3,.9,.2,rib,{ay:.25});for(let i=0;i<7;i++)P(s*2.95,.45,(i-3)*.62,.2,.9,.3,rib,{ay:.25});}
+  P(-3.06,.35,.04,.6,.7,1.6,navy,{ay:.25});
+  R(0,.82,0,6.3,.24,4.3,steel);R(0,1.05,0,6.7,.26,4.7,red);
+  P(0,2.3,0,6.35,2.3,4.35,warm,{glow:.4});P(0,1.45,0,6.39,.5,4.39,0xf0a850,{glow:.3});
+  for(const s of [-1,1]){
+   for(let i=0;i<8;i++)P((i-3.5)*.92,2.3,s*2.2,.13,2.3,.1,navy);
+   for(let i=0;i<5;i++)P(s*3.2,2.3,(i-2)*1.07,.1,2.3,.13,navy);
+   P(0,1.95,s*2.21,6.5,.09,.1,navy);P(s*3.21,1.95,0,.1,.09,4.5,navy);
+  }
+  R(0,3.62,0,7.1,.42,5,navy);R(0,3.93,0,7,.22,4.9,snow);
+  // Barierki tarasu.
+  for(const s of [-1,1]){
+   R(s*3.35,4.85,0,.08,.09,4.7,rib);R(s*3.35,4.5,0,.05,.07,4.7,rib);for(let i=0;i<4;i++)R(s*3.35,4.45,(i-1.5)*1.5,.08,.85,.08,rib);
+   R(s*2.75,4.85,2.35,1.2,.09,.08,rib);R(s*2.75,4.45,2.35,1.2,.4,.05,s<0?red:navy);
+  }
+  R(0,4.85,-2.35,6.7,.09,.08,rib);
+  // Domek startowy z drewna, otwarty ciepłym frontem na rozbieg.
+  R(0,5.2,-.75,4.9,2.4,2.3,wood,{tile:CITY_TILE.wood});
+  R(0,5.25,.44,4.4,1.9,.1,warm,{glow:.55});R(0,4.6,.47,4.4,.5,.1,0xf0a850,{glow:.3});
+  for(const x of [-2.4,-1.2,0,1.2,2.4])R(x,5.2,.5,.17,2.4,.17,beam,{tile:CITY_TILE.wood});
+  R(0,5.05,.52,4.9,.12,.12,beam);
+  for(const s of [-1,1]){R(s*2.47,5.4,-.7,.06,.9,1.1,warm,{glow:.5});R(s*2.4,5.3,1.55,.16,2.6,.16,beam);}
+  R(0,6.55,.05,5.7,.26,4,beam,{tile:CITY_TILE.wood});R(0,6.82,.05,5.9,.32,4.15,snow);R(.3,7.02,-.4,4.4,.2,2.8,snow);
+  // Szyld na krawędzi dachu.
+  R(0,7.68,1.95,7,1.5,.2,navy);R(0,8.5,1.95,7.15,.18,.42,snow);R(0,6.9,1.98,7,.12,.26,red);
+  zakText('KROKIEW',5,(u,v,w)=>R(u*.157,7.7+v*.157,2.08,w*.157,.157,.08,0xffe6ae,{ax:u*.147,glow:.9}));
+  // Belka startowa w poprzek toru.
+  R(0,4.62,2.55,3.3,.13,.26,red,{az:1.75});R(0,4.7,2.55,.8,.06,.3,snow,{az:1.75});for(const s of [-1,1])R(s*1.62,4.42,2.55,.12,.5,.2,steel,{az:1.75});
+  // Maszt z anteną z jednej strony, dwie flagi różnej wysokości z tyłu.
+  R(2,9,-1.4,.15,4.6,.15,steel);for(const [y,w] of [[9.2,1.3],[9.9,.95],[10.5,.6]])R(2,y,-1.4,w,.08,.08,steel,{ax:2});
+  R(2,11.4,-1.4,.15,.15,.15,0xff4a3a,{geo:ball,glow:1});R(1.45,8.2,-1.1,.42,.12,.42,snow,{geo:cyl,turn:.6,roll:1.2});
+  for(const [x,h] of [[-2.9,9.9],[-1.3,9.2]]){
+   R(x,(h+4)/2,-1.95,.1,h-4,.1,rib);R(x,h+.05,-1.95,.18,.14,.18,0xffc46b);
+   R(x-.72,h-.27,-1.95,1.35,.42,.05,snow,{ax:x});R(x-.72,h-.69,-1.95,1.35,.42,.05,red,{ax:x});
+  }
+ });
+ cityCutBox=old;return mesh;
+}
+function zakKrokiew(o,api,gfx){
+ // Klucz: 0-6 wieża od dołu, 10+n rozbieg, 100*(n+1)+j podpora n na kondygnacji j.
+ const parts=new Map();
+ for(const i of o.ids){
+  let key;
+  if(vz[i]<KR.zTop)key=Math.min(6,Math.floor(vy[i]/3));
+  else{
+   const n=Math.floor((vz[i]-KR.zTop)/4),k=Math.floor((vz[i]-KR.zTop)/S)%8,row=Math.floor(vy[i]/S);
+   key=n<5&&k>5&&row<KR_LEG[n]?100*(n+1)+Math.floor(row/6):10+n;
+  }
+  if(!parts.has(key))parts.set(key,[]);parts.get(key).push(i);
+ }
+ o.sectorSkins=new Map();let index=0;
+ o.skins=[...parts].map(([key,ids])=>{
+  const n=key>99?Math.floor(key/100)-1:key-10,x=KR.x0+3;
+  const [mesh,y,z]=key<6?[krShaft(gfx),key*3,KR.zTop-2]:key===6?[krHead(gfx),18,KR.zTop-2]:
+   key<100?[krDeck(gfx,n===5),KR_BASE-8*S*KR_DROP*n,KR.zTop+4*n+2]:[krLeg(gfx),key%100*3,KR.zTop+4*n+3.5];
+  const skin=api.stand(mesh,x,y,z,ids,index++);
+  for(const i of ids)o.sectorSkins.set(i,skin);
+  return skin;
+ });
 }
 function zakStation(p,j){
  const wood=CITY_TILE.timber,beam=0x512d23,snow=0xf5fbff,cream=0xffeaaf;
@@ -9220,6 +9489,7 @@ function zakBuilding(o,api,gfx){
  o.facade={x,z,floors};
  o.raw=new Set(hut?o.snowRoof:o.ids.filter(i=>vy[i]>=h));
  api.floors(o,{x:x-(hut ? .25 : 0),z,floors,make:j=>{
+  if(tower)return {mesh:zakJudges(gfx,j),width:j===3?3:2,face:0};
   const base=j*3,H=Math.min(3,h-base),W=tower&&j===3?3:w,D=tower&&j===3?3:d;
   const mesh=gfx.model('zak:'+o.name+j,p=>{
    if(station)return zakStation(p,j);
@@ -9319,12 +9589,14 @@ function zakChristmas(o,api,gfx){
 function zakStreet(o,api,gfx){
  const wagon=o.name==='Wagonik kolejki';
  if(wagon||o.name==='Trybuna'){
+  cityCutBox=wagon?null:[-3.49,3.49,-1.99,1.99]; // front, flagi i banda pękają razem ze skrajnym klockiem
   api.floors(o,{x:(o.x0+o.x1)/2,z:(o.z0+o.z1)/2,floors:wagon?2:1,make:j=>({
-   mesh:gfx.model('zak:'+o.name+j,(p,ball,wheel)=>wagon?zakWagon(p,wheel,j):zakStand(p)),
+   mesh:gfx.model('zak:'+o.name+j+(!wagon&&o.z0>-9?'meta':''),(p,ball,wheel)=>wagon?zakWagon(p,wheel,j):zakStand(p,o.z0>-9)),
    width:wagon?6:7,face:0
   })});
-  return true;
+  cityCutBox=null;return true;
  }
+ if(o.name==='Wielka Krokiew'){zakKrokiew(o,api,gfx);return true;}
  if(o.name==='Choinka'){zakChristmas(o,api,gfx);return true;}
  if(zakWalls[o.name]){zakBuilding(o,api,gfx);return true;}
  const pine=o.name==='Świerk',stall=o.name==='Stragan z oscypkami',snowman=o.name==='Bałwan';
