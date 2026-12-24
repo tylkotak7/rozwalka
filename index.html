@@ -14593,7 +14593,7 @@ const POZ_OBJ=[
 ['Karuzela wenecka',3,7,.35,0,[16,16,16],[-33.5,13],pozCarousel],
 ['Fontanna Wolności',4,6,.3,.5,[16,17,10],[0,13.5],pozSail],
 ['Choinka miejska',4,6,.3,.5,[18,42,18],[-19,-25],pozTree],
-['Domki budnicze',4,5,.3,0,[24,17,10],[19,-33.5],pozBudy],
+['Domki budnicze',4,5,.3,.55,[24,17,10],[19,-33.5],pozBudy],
 ['Kamienica',4,4,.32,0,[14,22,10],[-43,-44.5,-35.5,-44.5,-28,-44.5,-20.5,-44.5,-13,-44.5,16.5,-44.5,24,-44.5,31.5,-44.5,39,-44.5],pozHouse,POZ_WALLS],
 ['Kamienica',4,4,.32,0,[10,22,14],[44.5,-34,44.5,-25.5,44.5,-16],(i,j,k,c)=>pozHouse(k,j,9-i,c),POZ_WALLS],
 ['Kamienica',4,4,.32,0,[10,22,14],[-44.5,-35],(i,j,k,c)=>pozHouse(k,j,i,c),POZ_WALLS],
@@ -15493,14 +15493,15 @@ function pozFinale(dt,roundDt){
   if(g<o.ground0*.8){poz.warned=true;toast(careerT('Wskazówka drgnęła! Jeszcze raz!','The hand twitched! Hit it again!'));}}
  filmGuard(poz,o,roundDt);}
 // Kamera toczącego się młyna i zbliżenie zegara przed upadkiem Ratusza. Resztę filmu prowadzi zwykłe ujęcie finału.
-const pozCam=new THREE.Vector3(),pozAim=new THREE.Vector3();
+const pozCam=new THREE.Vector3(),pozAim=new THREE.Vector3(),pozEye=new THREE.Vector3(),pozLook=new THREE.Vector3();
 function pozCamera(dt){
  const w=poz.wheel,tall=innerWidth<innerHeight?1.35:1;
- if((pozRolling()||w.hold>0)&&!NET.on){pozCam.set(w.x*.72+1,15,POZ_WHEEL.z+27*tall);pozAim.set(w.x-2,5.5,POZ_WHEEL.z);}
+ if((pozRolling()||w.hold>0)&&!NET.on){const u=w.mode==='kladzie'?THREE.MathUtils.smoothstep(w.t,.1,.9):w.mode==='brak'?1:0; // na końcu patrzy na leżące koło
+  pozCam.set(w.x*.72+1-4*u,15+7*u,POZ_WHEEL.z+27*tall+9*u);pozAim.set(w.x-2+2*u,5.5-4*u,POZ_WHEEL.z+7*u);}
  else if(poz.strike&&cine>0){const u=THREE.MathUtils.smoothstep(poz.strike.t,3.9,5.4); // zegar i koziołki, a gdy wieża leci: rynek, na którym wylądują
   pozCam.set(4+18*u,26-9*u,-32+24*tall+(48-8*tall)*u);pozAim.set(2-2*u,23-16*u,-32+12*u);}
- else return;
- const k=1-Math.exp(-dt*7);camPos.lerp(pozCam,k);camLook.lerp(pozAim,k);camera.position.copy(camPos);camera.lookAt(camLook);}
+ else{pozEye.copy(camPos);pozLook.copy(camLook);return;}
+ const k=1-Math.exp(-dt*7);pozEye.lerp(pozCam,k);pozLook.lerp(pozAim,k);camPos.copy(pozEye);camLook.copy(pozLook);camera.position.copy(camPos);camera.lookAt(camLook);}
 // ===== Światła, cel strzałki, rysowanie, pętla =====
 function pozLights(){ // co klatkę kilka lamp: zgasła = zdarzenie i iskry
  const L=poz.lamps;for(let q=Math.min(6,L.length);q--;){poz.li=((poz.li||0)+1)%L.length;const s=L[poz.li],o=s.o;if(o.broken<o.total*.45&&!o.collapsed)continue;
@@ -16274,7 +16275,7 @@ function inLab(x,z){
 }
 let rubbleCursor=0;
 // Słabsze telefony (niższa jakość) zostają przy mniejszym rumowisku.
-const rubbleLimit=()=>quality===0?14000:quality===1?20000:mapId==='kraina'?Math.min(RB,23000):mapId==='poznan'?Math.min(RB,18000):RB; // w Krainie i Poznaniu bogate modele zabierają część trójkątów
+const rubbleLimit=()=>quality===0?14000:quality===1?20000:mapId==='kraina'?Math.min(RB,23000):mapId==='poznan'?Math.min(RB,11000):RB; // w Krainie i Poznaniu bogate modele zabierają część trójkątów
 function lowerPile(r){
  const hk=hkey(rbx[r],rbz[r]);
  const height=(hmap.get(hk)||0)-rbs[r]*S*((rbm[r]===BRICK||rbm[r]===PLASTER)?1.05:.8);
