@@ -9,7 +9,7 @@ D={
  'Rozpakuj 8 paczek':'Unwrap 8 parcels',
  'Uwolnij 4 elfy z paczek':'Free 4 elves from parcels',
  'Pchnij kulę śniegową w 8 rzeczy':'Roll snowballs into 8 things',
- 'Rozpakuj 3 domki elfów':'Unwrap 3 elf cottages',
+ 'Rozpakuj 4 domki elfów':'Unwrap 4 elf cottages',
  'Uwolnij 4 renifery':'Free 4 reindeer',
  'Zatrzymaj 2 taśmociągi':'Stop 2 conveyors',
  'Zerwij dźwig ze wstążką':'Tear down the ribbon crane',
