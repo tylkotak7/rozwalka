@@ -732,6 +732,7 @@ body #toast{top:auto!important;bottom:calc(max(18px,env(safe-area-inset-bottom))
 .arriving :is(#hud,#cameraTools,#mission,#toast,#act,#arrow,#coach,#film){visibility:hidden!important}
 #arrivalMode{font:800 13px Rubik,sans-serif;letter-spacing:2px;text-transform:uppercase;color:#ffd444}
 #arrivalTitle{font:clamp(23px,6.6vw,48px)/1.2 Bungee,Rubik,sans-serif;margin:7px 0 16px}
+#arrivalStory{margin:-6px 22px 16px;max-width:430px;font:700 16px/1.4 Rubik,sans-serif;color:#fff2d6;text-align:center;text-shadow:0 2px 6px #000,0 0 14px #000}#arrivalStory[hidden],#arrival.counting #arrivalStory{display:none}
 #arrival small{font:700 12px Rubik,sans-serif;border:1px solid #fff6;background:#13111b99;border-radius:20px;padding:7px 14px}
 /* Odliczanie w intrze Aurory. */
 #arrival.counting #arrivalTitle{font-size:clamp(84px,27vw,150px);line-height:1;color:#ffd05c;text-shadow:0 4px 0 #3a1508,0 0 22px #000b}
@@ -1367,7 +1368,7 @@ html #act.dzik,html[lang=en] #act.dzik{
   </div>
 </div>
 
-<div id="arrival"><span id="arrivalMode"></span><strong id="arrivalTitle"></strong><small>Dotknij lub naciśnij spację, aby pominąć</small></div>
+<div id="arrival"><span id="arrivalMode"></span><strong id="arrivalTitle"></strong><p id="arrivalStory" hidden></p><small>Dotknij lub naciśnij spację, aby pominąć</small></div>
 <div id="hud" class="hide">
   <div><div class="lab" id="scoreLab">Szkody</div><div id="gain" hidden></div><div class="big" id="score">0 zł</div></div>
   <div id="comboAura" aria-hidden="true"></div>
@@ -18051,6 +18052,7 @@ const input={x:0,z:0};const keys={};const collapseQ=[];
 
 let nextCry=0;
 function popup(text,x,y,z,cls=''){
+ if(cine>0&&(mapId==='poznan'||mapId==='wigilia'||mapId==='kraina'))return; // w filmie bez napisów nad obrazem
  // Okrzyki przechodniów mają niższy priorytet niż komunikaty o zniszczeniach.
  if(/^(Aaa!|Dzik!!?|Auć!|Ratunku!|Uciekać!|Mój kręgosłup!)$/.test(text)){
   if(clock<nextCry||combo>=6)return;
@@ -28889,6 +28891,7 @@ function beginFlyover(){
  }
  $('arrivalTitle').style.transform='';$('arrival').classList.remove('counting');
  $('arrivalTitle').textContent=MAPS[mapId].name;
+ $('arrivalStory').hidden=mapId!=='poznan'||!!NET.on||roundFree;$('arrivalStory').textContent=careerT('Zegar na Ratuszu stanął na 11:59. Koziołki zeszły z wieży i trykają, co popadnie!','The Town Hall clock stopped at 11:59. Its goats climbed down and butt everything in sight!');
  $('arrivalMode').textContent=(roundFree?'Tryb swobodny':isDemo()?'Demolka':mapId==='wigilia'||mapId==='kraina'?'Mapa świąteczna':'Kampania')+' · '+(mode==='dzik'?'Dzik':'Tornado');
  flyover.intro=coach.aurora;
  if(flyover.intro){
@@ -29342,7 +29345,7 @@ const egg=(()=>{
   reveal(){if(!pending)return false;open();return true;}
  };
 })();
-const BUILD='1224130648';
+const BUILD='1224164233';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -29772,8 +29775,7 @@ function endGame(){coachHide();if(coach.on&&coach.step>=3)coach.on=false;
    hint.classList.toggle('close',near);hint.hidden=false;
   }
   if(!isDemo()&&goal&&got<3){
-   const [,all]=missionStars();
-   const left=goal-roundScore,near=all&&left<=goal*.15;
+   const left=Math.max(0,goal-roundScore),all=missionStars()[1]&&left>0,near=all&&left<=goal*.15;
    hint.textContent=(xmasSum()?careerT('Kraina: ','Santa’s land: '):'')+(near?careerT('🔥 Do ★★★ zabrakło tylko '+fmt(left)+' zł!','🔥 Only '+fmt(left)+' zł short of ★★★!')
     :all?careerT('Do ★★★ brakuje '+fmt(left)+' zł',fmt(left)+' zł to go for ★★★')
     :careerT('Ukończ wszystkie misje i zrób '+fmt(goal)+' zł, żeby zdobyć ★★★','Finish every mission and score '+fmt(goal)+' zł for ★★★'));
