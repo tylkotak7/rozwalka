@@ -1861,7 +1861,7 @@ sun.shadow.bias=-0.0006;sun.shadow.normalBias=0.035;scene.add(sun,sun.target);
 // Klimat każdej mapy: pora dnia, kierunek i barwa słońca, chłodne cienie od nieba.
 const skyColors={
  rok2050:{horizon:0x5a2f86,zenith:0x0a0b26,sun:0xff8ad8,hemi:0xc3c8ff,ground:0x7a5a9a,light:0xc4c6ff,hemiI:1.5,sunI:1.75,dir:[-.55,.72,.42],exp:1.14,night:1},
- wigilia:{night:.7,horizon:0x4a2c1e,zenith:0x20131a,sun:0xffc98a,hemi:0xffdcb6,ground:0x9a6844,light:0xffcb92,hemiI:1.5,sunI:1.95,dir:[-.4,.8,.46],exp:1.1},
+ wigilia:{night:.7,horizon:0x2a2d42,zenith:0x151626,sun:0xffd9a8,hemi:0xc9d4f4,ground:0x9a7a5c,light:0xffd6a2,hemiI:1.25,sunI:2.35,dir:[-.62,.68,.4],exp:1.08},
  grunwald:{night:.16,horizon:0xffae6a,zenith:0x575276,sun:0xffd49b,hemi:0xffebd8,ground:0x876441,light:0xffc585,hemiI:1.55,sunI:2.55,dir:[-.56,.44,.47],exp:1.08},
  rejs:{horizon:0xffe6c1,zenith:0x358dda,sun:0xffedb5,hemi:0xd9f4ff,ground:0x80b9cd,light:0xffe2b9,hemiI:1.55,sunI:2.55,dir:[-.46,.81,.37],exp:1},
  magia:{night:1,horizon:0x5274ac,zenith:0x060b28,sun:0xc2dcff,hemi:0x8caaf5,ground:0x544d87,light:0xaccaff,hemiI:1.04,sunI:1.16,dir:[-.25,.76,-1],exp:1.08},
@@ -2368,6 +2368,7 @@ function render(){
  fitVoxelShadows();
  updateRoofFixtures();renderPoznanNeons();updatePozPools();
  if(grLand.visible&&grBattle&&state==='play')grBattle.frame();
+ if(wigOn())wigArt();else wigSight.value.w=0;
  animateNYSigns();nyBroadcast();animateTokyoNeons();
  renderNightLights();actionLights();
  if(quality>=2&&!meadowReady&&roundSurfaces.length)buildMeadow();
@@ -2576,8 +2577,8 @@ function paintField(){
 // Jednostki świata. Promień zależy od masy i prędkości normalnej do ziemi.
 const settled=new THREE.Matrix4();
 const strata={
- floor:[0xb27a48,0x8a5a34,0x4a3222,.9],
- rug:[0x9a2b34,0x8a5a34,0x4a3222,.9],
+ floor:[0xcdb999,0x8a5a34,0x2a1c15,.9],
+ rug:[0x486a68,0x8a5a34,0x2a1c15,.9],
  snow:[0xe2f3ff,0x93afc6,0x657481,1.22],
  sand:[0xe6b574,0xb97840,0x865331,1.15],
  grass:[0x657733,0x865531,0x573b29,1.07],
@@ -5110,7 +5111,7 @@ function renderNightLights(){
    light.intensity=quality>0?25*source.energy:0;
   }else{
    light.color.setHex(source.color);
-   light.distance=poznan?(source.fire?9:15):16;light.decay=1.6;
+   light.distance=poznan?(source.fire?9:15):wigOn()?22:16;light.decay=1.6;
    const flicker=source.fire&&!reducedMotion.matches?Math.sin(source.ph)*4+Math.sin(source.ph*2.7)*3:0;
    light.intensity=mapId==='krakow'?8:poznan?(source.fire?20+flicker:18):source.fire?15+flicker:16;
   }
@@ -8183,17 +8184,46 @@ function cutShader(shader){
   if(mod(floor(bits/exp2(level)),2.)>.5)discard;`);
 }
 // Pozycja otworu pochodzi z klocka pod detalem. Ramy, szkło i gzyms pękają razem.
+// Wspólne fragmenty shadera Wigilii: 3-4 = migająca lampka (faza w ułamku), 5-9 = lakier z odbiciem okna, wigSight = prześwit nad graczem.
+const wigSight={value:new THREE.Vector4()};
+const WIG_BLINK=`
+  if(nyGlow>=3.&&nyGlow<4.)nyGlow=.4+1.1*smoothstep(-.35,.45,sin(nyRoomTime*1.9+(nyGlow-3.)*6.283));`;
+const WIG_POINT=`#include <project_vertex>
+  vec4 wigWorld=vec4(transformed,1.);
+  #ifdef USE_INSTANCING
+   wigWorld=instanceMatrix*wigWorld;
+  #endif
+  wigPoint=(modelMatrix*wigWorld).xyz;`;
+const WIG_SHINE=`
+  if(wigSight.w>0.){
+   vec3 sight=wigSight.xyz-cameraPosition,ray=wigPoint-cameraPosition;
+   float along=dot(ray,sight)/dot(sight,sight),away=length(ray-sight*along)/wigSight.w;
+   float hide=(1.-smoothstep(.75,1.15,away))*(1.-smoothstep(.93,.985,along))*step(0.,along);
+   vec2 cell=mod(floor(gl_FragCoord.xy),4.),low=mod(cell,2.),high=floor(cell*.5);
+   float dither=(4.*(2.*abs(low.x-low.y)+low.y)+2.*abs(high.x-high.y)+high.y+.5)/16.;
+   if(dither<hide*.86)discard;
+  }
+  if(nyGlow>=5.&&nyGlow<9.){
+   vec3 eye=normalize(vViewPosition),ray=reflect(-eye,normal)*mat3(viewMatrix);
+   // Okno z krzyżem szprosów odbite z lewej i ciepła łuna od kominka przy krawędzi.
+   vec3 at=normalize(vec3(-.5,.74,.45)),ax=normalize(cross(vec3(0.,1.,0.),at)),ay=cross(at,ax);
+   vec2 pane=vec2(dot(ray,ax),dot(ray,ay));
+   float win=step(0.,dot(ray,at))*(1.-smoothstep(.2,.24,abs(pane.x)))*(1.-smoothstep(.26,.3,abs(pane.y)))*smoothstep(.02,.045,min(abs(pane.x),abs(pane.y)));
+   float rim=pow(1.-clamp(dot(eye,normal),0.,1.),2.4);
+   totalEmissiveRadiance+=diffuseColor.rgb*(nyGlow-5.)+vec3(1.,.96,.88)*win*.95+vec3(1.,.62,.34)*rim*.34;
+  }else`;
 function nyCutShader(shader){
  cutShader(shader);
- shader.uniforms.nyRoomTime=nyRoomTime;
- shader.vertexShader='attribute vec4 nyAnchor; uniform float nyRoomTime; varying float nyGlow;\n'+shader.vertexShader.replace('localPane=position;',`
+ shader.uniforms.nyRoomTime=nyRoomTime;shader.uniforms.wigSight=wigSight;
+ shader.vertexShader='attribute vec4 nyAnchor; uniform float nyRoomTime; varying float nyGlow; varying vec3 wigPoint;\n'+shader.vertexShader.replace('localPane=position;',`
   localPane=nyAnchor.xyz;nyGlow=nyAnchor.w;
   if(nyGlow<0.){
    float room=dot(floorTile.xy,vec2(13.,7.))-nyGlow;
    nyGlow=mod(nyRoomTime+room,13.+mod(room,11.))<4.?-1.:.09;
-  }`);
- shader.fragmentShader='varying float nyGlow;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>',`
+  }${WIG_BLINK}`).replace('#include <project_vertex>',WIG_POINT);
+ shader.fragmentShader='varying float nyGlow; varying vec3 wigPoint; uniform vec4 wigSight;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>',`
   #include <emissivemap_fragment>
+  ${WIG_SHINE}
   if(nyGlow>9.){
    vec3 ray=reflect(-normalize(vViewPosition),normal)*mat3(viewMatrix);
    float band=smoothstep(.16,.76,ray.y);
@@ -8665,7 +8695,7 @@ function fitSkins(){
  }
  const metro=isNY();
  // Bambus ma do 18 warstw, po 6 bitów na piksel maski.
- const tiers=mapId==='chiny'||mapId==='port'?3:2;
+ const tiers=mapId==='chiny'||mapId==='port'||wigOn()?3:2;
  paneCuts=tiers===3?(chinaCuts??=paneAtlas(768,384)):metro?(metroCuts??=paneAtlas(512,640)):compactCuts;
  cutMap.value=paneCuts;cutSize.value.set(paneCuts.image.width,paneCuts.image.height);
  paneCuts.image.data.fill(0);paneCuts.needsUpdate=true;
@@ -12260,10 +12290,10 @@ const wigTable=(i,j,k)=>{const leg=(i<4||i>=36)&&(k<4||k>=20);
   if(j===16&&r<3.3)return paint(r>2.6?0xc9a24a:0xf7f4ee,GLASS);
   if(j===17&&r<2.2)return paint([0xf1dcae,0xb2402f,0xc98a45,0x6e8f45][n%4],PLASTER);}
  return null;};
-const wigArm=(i,j,k)=>{const cloth=paint((i+k+j)%7===0?0xb2553f:0x9c4433,PLASTER),foot=(i<4||i>=18)&&(k<4||k>=18);
- if(i>=4&&i<18&&k>=4&&k<21&&(j===8||j===9))return paint(j===9?0xc96a50:0xa84c39,PLASTER);
+const wigArm=(i,j,k)=>{const cloth=paint((i+k+j)%7===0?0x468886:0x35716f,PLASTER),foot=(i<4||i>=18)&&(k<4||k>=18);
+ if(i>=4&&i<18&&k>=4&&k<21&&(j===8||j===9))return paint(j===9?0x4f9290:0x24504f,PLASTER);
  if(j>=8&&k<4)return wigIn(i,1,21)&&j<23&&k>0&&k<3?null:cloth;
- if(j>=8&&j<13&&(i<4||i>=18)){const u=i<4?i:i-18;return u>0&&u<3&&j<12&&k>0&&k<21?null:j===12?paint(0xb85c45,PLASTER):cloth;}
+ if(j>=8&&j<13&&(i<4||i>=18)){const u=i<4?i:i-18;return u>0&&u<3&&j<12&&k>0&&k<21?null:j===12?paint(0x468886,PLASTER):cloth;}
  if(j<2&&foot)return paint(0x5d3820,WOOD);
  if(j===0||j>=8)return null;
  return wigEdge(i,k,22,22)||j===7?cloth:null;};
@@ -12301,7 +12331,7 @@ const WIG_OBJ=[
   if(!mid)return null;if(j<17)return paint(k===4?j===13?0xf6f1e6:j===14?(i===2||i===3?0x3a2320:0xf6f1e6):j===16&&(i===1||i===4)?0x20242e:0xf0c49a:j<15?0xf6f1e6:0xf0c49a,WOOD);
   return paint(j===19?0xe0b23f:0x23262f,j===19?METAL:WOOD);}],
 ['Krzesło',3,5,.35,.5,[8,20,8],[-41.5,13,-32.5,13,-41.5,-9,-32.5,-9],
- (i,j,k)=>{const c=paint((i+j)%4?0x8a5630:0x7a4a28,WOOD);if(j<8)return (i<2||i>5)&&(k<2||k>5)?c:null;if(j<10)return paint(j===9&&!wigEdge(i,k,8,8)?0xb8453a:0x8a5630,WOOD);
+ (i,j,k)=>{const c=paint((i+j)%4?0x8a5630:0x7a4a28,WOOD);if(j<8)return (i<2||i>5)&&(k<2||k>5)?c:null;if(j<10)return paint(j===9&&!wigEdge(i,k,8,8)?0x3f6f68:0x8a5630,WOOD);
   return k===0&&!(wigIn(i,2,6)&&j>=12&&j<18&&j%2===0)?c:null;}],
 ['Wielki prezent',3,5,.35,0,[12,13,12],[-2,-30,20.5,-35,-2.5,-40,21,-24,-17,-20.5,-29,-28,-39,-29,29,-31,-43,-39],wigGift(12,11),WIG_GIFTS],
 ['Stolik z makowcem',3,6,.35,.55,[18,10,12],[-41.5,27],
@@ -12323,7 +12353,7 @@ const WIG_OBJ=[
 ['Wielka choinka',6,5,.3,.55,[28,86,28],[5,-39],wigTree]];
 function buildWigilia(){
  for(const [name,lvl,val,at,topple,[w,h,d],spots,f,kinds] of WIG_OBJ)for(let n=0;n<spots.length;n+=2){
-  const o=obj(name,lvl,val,at),c=kinds&&pick(kinds);if(topple)o.toppleAt=topple;o.finale=name==='Wielka choinka';
+  const o=obj(name,lvl,val,at),c=kinds&&pick(kinds);o.wigC=c;if(topple)o.toppleAt=topple;o.finale=name==='Wielka choinka';
   for(let i=0;i<w;i++)for(let j=0;j<h;j++)for(let k=0;k<d;k++)put(o,spots[n],spots[n+1],i,j,k,f(i,j,k,c));
   const x=spots[n]+w*S/2,z=spots[n+1]+d*S/2;
   if(name==='Lampa stojąca')nightLight(o,x,14,z+1,0xffc070,false);
@@ -12334,69 +12364,862 @@ function buildWigilia(){
  wig.fireLight={o:{broken:0,total:1},x:WIG_GATE.x,y:3.5,z:WIG_GATE.z+2,color:0xff8a3a,fire:true,ph:0};nightSrc.push(wig.fireLight);
  if(typeof AC!=='undefined'&&prefs.sound)setTimeout(wigAudioReady,400); // efekty i muzyka liczą się w tle
 }
+// ===== Wigilia: modele =====
+// Modele na klockach (STYLE3_KITS.wigilia). Drobnica = api.prop, duże meble = sektory po 6 wierszy klocków przez api.stand.
+// Każdy detal ma kotwicę (nyAnchor) w swoim klocku, więc znika razem z nim.
+const WIG_C={cream:0xf6ead2,white:0xfdf8ee,red:0xb5302f,wine:0x8a2433,green:0x2e6b4c,teal:0x2f6f74,blue:0x34619c,gold:0xe0ae45,brass:0xc8923a,wood:0xa9713f,dark:0x5b3823,ink:0x252a38,crust:0xc98744};
+const wigGeos=new Map(),WIG_ID=new THREE.Matrix4();
+function wigGeo(key,make){if(!wigGeos.has(key))wigGeos.set(key,make());return wigGeos.get(key);}
+// Bryła z zarysu: wytłoczona, sfazowana, wyśrodkowana w Z; dir: F przód, T góra, R/L boki, B tył.
+function wigExt(key,shape,d,b=.04,dir='F',seg=5){return wigGeo('x'+key+[d,b,dir],()=>{
+ const g=new THREE.ExtrudeGeometry(shape(),{depth:Math.max(.001,d-2*b),bevelEnabled:b>0,bevelSize:0,bevelOffset:0,bevelThickness:b,bevelSegments:1,curveSegments:seg,steps:1});
+ if(b>0){ // faza do środka: węższe skrajne ścianki
+  const p=g.attributes.position,lo=-b,hi=Math.max(.001,d-2*b)+b;g.computeBoundingBox();
+  const w=(g.boundingBox.max.x-g.boundingBox.min.x)/2,h=(g.boundingBox.max.y-g.boundingBox.min.y)/2,cx=(g.boundingBox.max.x+g.boundingBox.min.x)/2,cy=(g.boundingBox.max.y+g.boundingBox.min.y)/2;
+  for(let i=0;i<p.count;i++)if(Math.abs(p.getZ(i)-lo)<1e-4||Math.abs(p.getZ(i)-hi)<1e-4)p.setXY(i,cx+(p.getX(i)-cx)*(1-b/w),cy+(p.getY(i)-cy)*(1-b/h));}
+ g.translate(0,0,-Math.max(.001,d-2*b)/2);
+ const u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,.5,.5);
+ return wigTurn(g,dir);});}
+function wigTurn(g,dir){if(dir==='T')g.rotateX(-Math.PI/2);if(dir==='R')g.rotateY(Math.PI/2);if(dir==='L')g.rotateY(-Math.PI/2);if(dir==='B')g.rotateY(Math.PI);return g;}
+const wigPath=(fn,holes)=>()=>{const s=new THREE.Shape();fn(s);if(holes)holes(s);return s;};
+// Sfazowany klocek z teksturą liczoną z położenia (słoje drewna).
+const wigBev=(w,h,d,b=.06)=>wigGeo('bev'+[w,h,d,b],()=>{
+ const X=w/2,Y=h/2,Z=d/2,pos=[],uv=[],v=(s,t,x,y,z)=>[s?0:0,x,y,z];
+ const quad=(a,b,c,e)=>{for(const q of [a,b,c,a,c,e]){pos.push(...q);}};
+ const f=(ax,sg)=>{ // ścianka główna
+  const U=(ax+1)%3,V=(ax+2)%3,H=[X,Y,Z],q=[];
+  for(const [m,n] of [[-1,-1],[1,-1],[1,1],[-1,1]]){const p=[0,0,0];p[ax]=sg*H[ax];p[U]=m*(H[U]-b);p[V]=n*(H[V]-b);q.push(p);}
+  if(sg<0)q.reverse();quad(...q);};
+ for(const ax of [0,1,2])for(const sg of [-1,1])f(ax,sg);
+ const H=[X,Y,Z];
+ for(const ax of [0,1,2]){const U=(ax+1)%3,V=(ax+2)%3;
+  for(const s of [-1,1])for(const t of [-1,1]){const P=(m,k)=>{const p=[0,0,0];p[ax]=m*(H[ax]-b);p[U]=s*(H[U]-(k?b:0));p[V]=t*(H[V]-(k?0:b));return p;};
+   const q=[P(-1,0),P(1,0),P(1,1),P(-1,1)];if(s*t<0)q.reverse();quad(...q);}}
+ for(const s of [-1,1])for(const t of [-1,1])for(const r of [-1,1]){const q=[[s*X,t*(Y-b),r*(Z-b)],[s*(X-b),t*Y,r*(Z-b)],[s*(X-b),t*(Y-b),r*Z]];if(s*t*r<0)q.reverse();for(const p of q)pos.push(...p);}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.computeVertexNormals();
+ const n=g.attributes.normal,p=g.attributes.position;
+ for(let i=0;i<p.count;i++){const a=Math.abs(n.getX(i)),c=Math.abs(n.getY(i)),e=Math.abs(n.getZ(i)),x=p.getX(i)/w+.5,y=p.getY(i)/h+.5,z=p.getZ(i)/d+.5;
+  if(c>=a&&c>=e)uv.push(...(w>d?[x,z]:[z,x]));else if(a>=e)uv.push(...(h>d?[y,z]:[z,y]));else uv.push(...(h>w?[y,x]:[x,y]));}
+ g.setAttribute('uv',new THREE.Float32BufferAttribute(uv.map(q=>Math.min(.999,Math.max(0,q))),2));return g;});
+const wigLathe=(key,pts,n=20)=>wigGeo('l'+key,()=>new THREE.LatheGeometry(pts.map(([x,y])=>new THREE.Vector2(x,y)),n));
+const wigTorus=(r,t,dir='F',arc=Math.PI*2,a=24,b=8)=>wigGeo('t'+[r,t,dir,arc,a,b],()=>wigTurn(new THREE.TorusGeometry(r,t,b,a,arc),dir));
+const wigBall=(a=18,b=12)=>wigGeo('b'+[a,b],()=>new THREE.SphereGeometry(1,a,b));
+const wigTube=(key,pts,r,n=24,m=8,closed=false)=>wigGeo('tu'+key,()=>new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)),closed),n,r,m,closed));
+const wigStar=(n,R,r,rot=0)=>wigPath(s=>{for(let i=0;i<n*2;i++){const a=Math.PI/2+rot+i*Math.PI/n,q=i%2?r:R;i?s.lineTo(q*Math.cos(a),q*Math.sin(a)):s.moveTo(q*Math.cos(a),q*Math.sin(a));}s.closePath();});
+const wigHeart=k=>wigPath(s=>{s.moveTo(0,-.95*k);s.bezierCurveTo(-.35*k,-.6*k,-1.05*k,-.15*k,-1*k,.4*k);s.bezierCurveTo(-.95*k,.95*k,-.25*k,1.05*k,0,.5*k);s.bezierCurveTo(.25*k,1.05*k,.95*k,.95*k,1*k,.4*k);s.bezierCurveTo(1.05*k,-.15*k,.35*k,-.6*k,0,-.95*k);});
+const wigDisc=r=>wigPath(s=>{s.absarc(0,0,r,0,Math.PI*2);});
+const wigFir=k=>wigPath(s=>{const p=[[-.22,-1],[.22,-1],[.22,-.72],[.95,-.72],[.5,-.2],[.74,-.2],[.32,.3],[.5,.3],[0,1.05],[-.5,.3],[-.32,.3],[-.74,-.2],[-.5,-.2],[-.95,-.72],[-.22,-.72]];p.forEach(([x,y],i)=>i?s.lineTo(x*k,y*k):s.moveTo(x*k,y*k));s.closePath();});
+// Płaski znak z samego lica (wzory papieru).
+const wigFlat=(key,shape,dir='F',seg=3)=>wigGeo('f'+key+dir,()=>{const g=new THREE.ShapeGeometry(shape(),seg),u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,.5,.5);return wigTurn(g,dir);});
+const wigIco=()=>wigGeo('ico0',()=>new THREE.IcosahedronGeometry(1,0));
+// Kontur zarysu jako rurka lukru.
+const wigRim=(key,shape,k,r,dir='F')=>wigGeo('r'+key+[k,r,dir],()=>{const p=shape().getSpacedPoints(56);p.pop();return wigTurn(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p.map(q=>new THREE.Vector3(q.x*k,q.y*k,0)),true,'catmullrom',.1),44,r,4,true),dir);});
+// Skręcone paski: dzieli rurkę na dwie geometrie.
+const wigStripe=(key,geo,seg,rad,turn,part)=>wigGeo('s'+key+part,()=>{const src=geo(),g=src.toNonIndexed?src.clone():src,ix=[],o=src.index.array;
+ for(let t=0;t<o.length;t+=6){const q=t/6,i=Math.floor(q/rad),j=q%rad;if((Math.floor(((i*turn/seg+j/rad)%1)*2)%2)===part)ix.push(...o.slice(t,t+6));}
+ g.setIndex(ix);return g;});
+// Wspólny rysownik: opis z nazwami zamiast długiej listy argumentów. g: świecenie (3-4 miga, 5-9 lakier), a: kotwica [x,y,z].
+function wigDraw(part,dx=0,dz=0,dy=0){return (x,y,z,w,h,d,c,{tile=0,turn=0,geo,roll=0,g=0,a}={})=>part(x+dx,y-dy,z+dz,w,h,d,c,tile,turn,geo,roll,a?[a[0]==null?undefined:a[0]+dx,a[1]==null?undefined:a[1]-dy,a[2]==null?undefined:a[2]+dz,g]:[undefined,undefined,undefined,g]);}
+// Model rysowany raz; post poprawia gotową geometrię (gładkie kule, przechył).
+function wigModel(key,box,draw,post){
+ key='detail:wig:'+key;const fresh=!cityModels.has(key),old=cityCutBox;cityCutBox=box;
+ const mesh=cityModel(key,draw);cityCutBox=old;if(fresh&&post)post(cityModels.get(key));return mesh;}
+// Gładkie normalne na kuli o środku c (na przekór łączeniu pasów).
+function wigRound(geo,cx,cy,cz,r){const p=geo.attributes.position,n=geo.attributes.normal;
+ for(let i=0;i<p.count;i++){const x=p.getX(i)-cx,y=p.getY(i)-cy,z=p.getZ(i)-cz,q=Math.hypot(x,y,z);if(Math.abs(q-r)<.012)n.setXYZ(i,x/q,y/q,z/q);}}
+function wigTilt(geo,rx,rz,cy=0){const m=new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx,0,rz));m.premultiply(WIG_ID.clone().makeTranslation(0,cy,0)).multiply(WIG_ID.clone().makeTranslation(0,-cy,0));geo.applyMatrix4(m);}
+function wigProp(o,api,key,draw,{post,turn=0,tint}={}){
+ const f=seaFrame(o),e=.01;
+ const mesh=wigModel(o.name+':'+key,[f.dx-f.W/2+e,f.dx+f.W/2-e,f.dz-f.D/2+e,f.dz+f.D/2-e],(part,ball,cyl)=>draw(wigDraw(part,f.dx,f.dz),ball,cyl),post&&(g=>post(g,f)));
+ mesh.rotation.y=turn;api.prop(o,mesh,f.x,f.z,false,i=>tint?.[vcol[i]]??vcol[i]);return true;}
+// Obrazki klocków: 5×5 punktów.
+const WIG_GLYPH={A:'01110110111111111011',B:'',W:'1000110001101011101110001',D:'1111010001100011000111110',Z:'1111100010001000100011111',E:'1111110000111101000011111',G:'0111110000100111000101111'};
+function wigGlyph(p,ch,face,x,y,z,k,c,off){ // litera z poziomych beleczek na wskazanej ściance
+ const s=ch==='A'?'0111010001111111000110001':WIG_GLYPH[ch];
+ for(let r=0;r<5;r++)for(let i=0;i<5;){if(s[r*5+i]!=='1'){i++;continue;}let n=1;while(i+n<5&&s[r*5+i+n]==='1')n++;
+  const u=(i+n/2-2.5)*k,v=(2-r)*k,w=n*k,h=k*.98,t=.07;
+  if(face==='F')p(x+u,y+v,z+off,w,h,t,c);else if(face==='T')p(x+u,y+off,z-v,w,t,h,c);else if(face==='R')p(x+off,y+v,z-u,t,h,w,c);else p(x-off,y+v,z+u,t,h,w,c);
+  i+=n;}}
+const WIG_SIGN={star:[wigStar(5,.62,.27),.62],heart:[wigHeart(.52),.5],fir:[wigFir(.6),.6],moon:[wigPath(s=>{s.absarc(0,0,.55,.7,5.6,false);s.absarc(.24,0,.42,5.1,1.2,true);}),.5]};
+// Klocek z literą lub obrazkiem na czterech widocznych ściankach.
+function wigCube(p,y,size,col,sign,ink,x=0,z=0){
+ const h=size/2,k=size/2;
+ p(x,y,z,1,1,1,0xe6bf83,{tile:5,geo:wigBev(size,size,size,.1*k)});
+ for(const [f,X,Y,Z,w,H,d] of [['F',0,0,h,1.5,1.5,.05],['T',0,h,0,1.5,.05,1.5],['R',h,0,0,.05,1.5,1.5],['L',-h,0,0,.05,1.5,1.5],['B',0,0,-h,1.5,1.5,.05]]){
+  p(x+X,y+Y,z+Z,w===.05?w:w*k,H===.05?H:H*k,d===.05?d:d*k,col);
+  if(f==='B')continue;
+  if(WIG_SIGN[sign])p(x+X*1.03,y+Y*1.03,z+Z*1.03,f==='R'||f==='L'?1:k,f==='T'?1:k,f==='F'?1:k,ink,{geo:wigExt(sign,WIG_SIGN[sign][0],.09,.02,f)});
+  else wigGlyph(p,sign,f,x,y,z,.23*k,ink,h+.03);}}
+const wigBand=(t0,t1)=>wigGeo('band'+[t0,t1],()=>new THREE.SphereGeometry(1,24,Math.max(1,Math.ceil((t1-t0)*15)),0,Math.PI*2,t0*Math.PI,(t1-t0)*Math.PI));
+const WIG_BAUBLE=[ // pasy: [koniec w ułamku od góry, kolor, 0 lakier 1 mat]
+ [[.34,0],[.4,1],[.6,2],[.66,1],[1,0]],[[.42,0],[.46,1],[.54,0],[.58,1],[1,0]],[[.22,1],[.3,0],[.44,2],[.56,1],[.7,2],[.78,0],[1,1]],[[.46,0],[.54,1],[1,0]],[[.3,0],[.36,1],[.42,0],[.48,1],[.54,0],[.6,1],[1,0]]];
+function wigBauble(o,api){
+ const c=Math.max(0,WIG_BALLS.indexOf(o.wigC)),tones=[[0xc4252c,0xf2cf74,0xf7ead2],[0xe5a62c,0xfdf1cf,0xb5302f],[0x2773bd,0xf4f7fb,0x173f73],[0x2a8a58,0xf2cf74,0xf3ead6],[0xb8428c,0xfbe6ef,0x7a2560]][c],bands=WIG_BAUBLE[c];
+ return wigProp(o,api,c,(p,ball,cyl)=>{
+  let t=0;for(const [e,k] of bands){p(0,1,0,1,1,1,tones[k],{geo:wigBand(t,e),g:5.16+(k===0?.08:0)});t=e;}
+  // własny wzór na równiku: gwiazdki, kropki, romby
+  for(let n=0;n<8;n++){const a=n*Math.PI/4,x=Math.sin(a)*.99,z=Math.cos(a)*.99;
+   if(c===0)p(x,1,z,.4,.4,.5,tones[0],{geo:wigExt('bs',wigStar(6,.5,.2),.1,.02),turn:a});
+   else if(c===1||c===4)p(x*.86,1.5,z*.86,.1,.1,.1,tones[2],{geo:ball});
+   else if(c===2)p(x,1,z,.17,.17,.06,tones[0],{turn:a,roll:Math.PI/4});
+   else p(x*.8,n%2?1.6:.42,z*.8,.36,.36,.5,tones[1],{geo:wigExt('bs',wigStar(6,.5,.2),.16,.02),turn:a});}
+  p(0,2.02,0,.34,.2,.34,WIG_C.brass,{geo:cyl,g:5.2,a:[0,2.25,0]});
+  for(let n=0;n<8;n++){const a=n*Math.PI/4;p(.33*Math.sin(a),1.98,.33*Math.cos(a),.09,.16,.05,WIG_C.gold,{turn:a,a:[0,2.25,0]});}
+  p(0,2.14,0,.27,.07,.27,WIG_C.gold,{geo:cyl,g:5.3,a:[0,2.25,0]});p(0,2.3,0,1,1,1,WIG_C.gold,{geo:wigTorus(.15,.035),a:[0,2.25,0]});
+ },{turn:o.id*1.9,post:g=>{wigRound(g,0,1,0,1);wigTilt(g,.12,(c-2)*.2,1);}});}
+const WIG_MAN=wigPath(s=>{ // ludzik: głowa, rozłożone ręce, nogi
+ s.moveTo(-.2,.62);s.bezierCurveTo(-.95,.8,-.75,1.75,0,1.75);s.bezierCurveTo(.75,1.75,.95,.8,.2,.62);
+ s.bezierCurveTo(.5,.56,.85,.72,1.05,.66);s.bezierCurveTo(1.38,.55,1.3,.08,.98,.1);s.bezierCurveTo(.8,.12,.68,.1,.55,.06);
+ s.bezierCurveTo(.5,-.35,.72,-.8,.9,-1.2);s.bezierCurveTo(1.02,-1.6,.5,-1.8,.3,-1.5);s.bezierCurveTo(.2,-1.3,.1,-1.02,0,-1.02);
+ s.bezierCurveTo(-.1,-1.02,-.2,-1.3,-.3,-1.5);s.bezierCurveTo(-.5,-1.8,-1.02,-1.6,-.9,-1.2);s.bezierCurveTo(-.72,-.8,-.5,-.35,-.55,.06);
+ s.bezierCurveTo(-.68,.1,-.8,.12,-.98,.1);s.bezierCurveTo(-1.3,.08,-1.38,.55,-1.05,.66);s.bezierCurveTo(-.85,.72,-.5,.56,-.2,.62);});
+function wigCookie(o,api){
+ const n=o.id%4,shape=[WIG_MAN,wigHeart(1.36),wigStar(6,1.62,1.02),wigFir(1.55)][n],y=[1.75,1.35,1.55,1.6][n],nm='ck'+n;
+ return wigProp(o,api,n,(p,ball)=>{
+  p(0,y,-.05,1,1,1,0x8d5328,{geo:wigExt(nm,shape,.62,.12),tile:0});p(0,y,.02,.95,.95,1,0xcb8a48,{geo:wigExt(nm,shape,.62,.1)});
+  p(0,y,.34,1,1,1,WIG_C.white,{geo:wigRim(nm,shape,.86,.055)});
+  const dot=(x,Y,c,r=.1)=>p(x,Y,.35,r,r,r*.7,c,{geo:ball});
+  if(!n){
+   for(const s of [-1,1]){dot(s*.24,3.02,WIG_C.ink,.085);dot(s*.42,2.76,0xe08a78,.1);}
+   p(0,2.86,.36,1,1,1,WIG_C.white,{geo:wigGeo('smile',()=>new THREE.TorusGeometry(.26,.04,5,10,2.2).rotateZ(Math.PI+.47))});
+   dot(0,2.0,WIG_C.red,.13);dot(0,1.58,WIG_C.green,.13);
+   p(0,2.32,.36,1,1,1,WIG_C.red,{geo:wigExt('bow',wigPath(s=>{s.moveTo(0,.08);s.lineTo(.34,.24);s.lineTo(.34,-.24);s.lineTo(0,-.08);s.lineTo(-.34,-.24);s.lineTo(-.34,.24);s.closePath();}),.12,.03)});
+   for(const s of [-1,1])for(const k of [0,1])p(s*(.62+.0*k),.55-k*.18,.36,.42,.06,.06,WIG_C.white,{roll:s*.3});
+  }else if(n===1){p(0,1.42,.34,1,1,1,WIG_C.red,{geo:wigExt('h2',wigHeart(.62),.1,.03)});p(0,1.42,.4,1,1,1,WIG_C.white,{geo:wigRim('h2',wigHeart(.62),.9,.035)});for(let i=0;i<9;i++){const a=i/9*6.283;dot(.98*Math.cos(a),1.55+.8*Math.sin(a)*(.9),i%2?WIG_C.gold:WIG_C.white,.075);}}
+  else if(n===2){for(let i=0;i<6;i++){const a=i*Math.PI/3+Math.PI/2;p(.5*Math.cos(a),y+.5*Math.sin(a),.35,.86,.06,.06,WIG_C.white,{roll:a});dot(1.12*Math.cos(a),y+1.12*Math.sin(a),i%2?WIG_C.red:WIG_C.gold,.1);}dot(0,y,WIG_C.red,.17);}
+  else{for(const [Y,w] of [[.98,.72],[1.72,.5],[2.4,.3]])p(0,Y,.36,1,1,1,WIG_C.white,{geo:wigTube('gar'+Y,[[-w,.1,0],[-w/2,-.08,0],[0,.04,0],[w/2,-.08,0],[w,.1,0]],.05,14,5)});for(const [x,Y,c] of [[-.5,.72,0],[.45,.75,1],[0,1.32,2],[-.25,2.02,1],[.28,2.05,0]])dot(x,Y,[WIG_C.red,WIG_C.gold,WIG_C.blue][c],.1);p(0,2.95,.36,.6,.6,1,WIG_C.gold,{geo:wigExt('bs',wigStar(6,.5,.2),.16,.02)});}
+ },{post:(g,f)=>{const m=new THREE.Matrix4().makeRotationX(-.16);g.translate(0,0,-f.dz);g.applyMatrix4(m);g.translate(0,0,f.dz);}});}
+function wigBlock(o,api){
+ const n=[0xcf4a3a,0x3f7fc0,0xe2ae3c,0x4d9a5a].indexOf(o.wigC),sign=['star','W','A','fir'][Math.max(0,n)],col=[0xbf4336,0x2f6ea8,0xd99a2c,0x3f8a54][Math.max(0,n)];
+ return wigProp(o,api,n+sign,p=>wigCube(p,1,1.98,col,sign,WIG_C.white));}
+
+function wigCane(o,api){return wigProp(o,api,'',p=>{
+ const pts=[[-.55,.05,0],[-.55,1.5,0],[-.55,3.2,0],[-.42,3.95,0],[.05,4.28,0],[.52,4.02,0],[.68,3.5,0],[.7,3.05,0]],t=()=>wigTube('cane',pts,.3,40,10);
+ for(const k of [0,1])p(0,0,0,1,1,1,k?WIG_C.white:0xc4262e,{geo:wigStripe('cane',t,40,10,8,k),g:5.1});
+ for(const [x,y] of [[-.55,.05],[.7,3.05]])p(x,y,0,.3,.12,.3,WIG_C.white,{geo:wigBall(12,6),g:5.1});
+ // zielona wstążka z kokardą
+ p(-.55,1.72,0,.36,.2,.36,WIG_C.green,{geo:wigG0()});wigBow(p,-.55,1.8,.34,.42,WIG_C.green,[-.55,1.75,.25]);
+},{post:g=>{const m=g.attributes.position,n=g.attributes.normal;for(let i=0;i<m.count;i++)if(m.getY(i)<3&&Math.abs(Math.hypot(m.getX(i)+.55,m.getZ(i))-.3)<.02)n.setXYZ(i,(m.getX(i)+.55)/.3,0,m.getZ(i)/.3);}});}
+const wigG0=()=>wigGeo('cyl12',()=>new THREE.CylinderGeometry(1,1,1,12));
+const wigCone=(a,b,n=14)=>wigGeo('cone'+[a,b,n],()=>new THREE.CylinderGeometry(a,b,1,n));
+// Kokarda: pętle z grubej taśmy i dwa końce.
+const WIG_LOOP=wigPath(s=>{s.moveTo(0,0);s.bezierCurveTo(.35,.62,1.25,.72,1.22,.16);s.bezierCurveTo(1.2,-.12,.5,-.1,0,0);},s=>{const h=new THREE.Path();h.moveTo(.2,.09);h.bezierCurveTo(.5,.46,1.08,.52,1.07,.17);h.bezierCurveTo(1.05,.02,.5,.02,.2,.09);s.holes.push(h);});
+function wigBow(p,x,y,z,k,c,a,loops=2){
+ const loop=wigExt('loop',WIG_LOOP,.52,.05);
+ for(let n=0;n<loops;n++)p(x,y,z,k,k,k,c,{geo:loop,turn:n*2*Math.PI/loops+(loops>2?.4:0),a});
+ for(const s of [-1,1])p(x+s*.5*k,y-.06*k,z+.42*k,.9*k,.07*k,.36*k,c,{turn:-s*.75,roll:-s*.16,a});
+ p(x,y+.16*k,z,.26*k,.22*k,.28*k,c,{geo:wigBall(10,8),a});}
+function wigSoldier(o,api){const coat=[WIG_C.blue,WIG_C.red][o.id%2];return wigProp(o,api,o.id%2,(p,ball,cyl)=>{
+ const sph=wigBall(12,8),c=wigG0(),g=5.12;
+ p(0,.14,0,.72,.28,.72,0x3a6a45,{geo:c});p(0,.3,0,.66,.06,.66,0x4f8558,{geo:c});
+ for(const s of [-1,1]){p(s*.2,.95,0,.17,1.2,.18,WIG_C.white,{geo:c});p(s*.2,.45,.05,.19,.34,.23,WIG_C.ink,{geo:c,g});p(s*.47,2.0,.02,.12,.86,.13,coat,{geo:c,g,roll:s*.12});p(s*.52,1.56,.04,.12,.14,.13,0xf0c49a,{geo:sph});p(s*.36,2.43,0,.2,.08,.2,WIG_C.gold,{geo:c,g});}
+ p(0,2.02,0,1,1,1,coat,{geo:wigLathe('sold',[[.3,-.5],[.37,-.3],[.32,0],[.4,.35],[.2,.48]],14),g});
+ p(0,1.62,0,.36,.1,.36,WIG_C.white,{geo:c});for(const s of [-1,1])p(0,2.05,.33,.09,.95,.05,WIG_C.white,{roll:s*.62});p(0,2.05,.38,.11,.11,.04,WIG_C.gold,{g});
+ p(0,2.72,0,.27,.29,.27,0xf0c49a,{geo:sph});for(const s of [-1,1]){p(s*.1,2.76,.24,.035,.05,.03,WIG_C.ink,{geo:sph});p(s*.17,2.65,.21,.05,.04,.04,0xe08a78,{geo:sph});}p(0,2.65,.26,.2,.04,.03,0x4a2c1c);
+ p(0,3.2,0,1,1,1,WIG_C.ink,{geo:wigLathe('czako',[[.3,-.35],[.27,-.1],[.32,.42],[0,.44]],14),g});p(0,2.92,.12,.33,.05,.3,WIG_C.ink,{geo:c,g});p(0,3.24,.3,.14,.18,.05,WIG_C.gold,{g});p(0,3.78,.12,.1,.24,.1,WIG_C.red,{geo:sph});
+ p(.5,2.3,.12,.07,2.1,.09,WIG_C.dark);p(.5,3.45,.12,.03,.4,.03,0xc9d2da,{g});
+ },{turn:0});}
+function wigSlipper(o,api){const tipped=o.cx>0;return wigProp(o,api,tipped?1:0,(p,ball)=>{
+ // nosek na południe, do wyjścia
+ const s=wigBall(16,9),plaid=0x8f3d3b;
+ p(0,.16,0,1.16,.16,2.4,0x57392c,{geo:s});p(0,.3,0,1.08,.13,2.3,0xd9c6a4,{geo:s});
+ p(0,.62,1.05,1.1,.86,1.32,plaid,{geo:s});
+ for(const x of [-.55,0,.55])p(x,.62,1.05,.07,.875-Math.abs(x)*.16,1.33-Math.abs(x)*.22,0x3d5a52,{geo:s});
+ for(const z of [.75,1.35])p(0,.62,z,1.1-Math.abs(z-1.05)*.18,.87-Math.abs(z-1.05)*.14,.06,0xe6cf9c,{geo:s});
+ for(let i=0;i<13;i++){const a=i/12*Math.PI;p(1.04*Math.cos(a),.42+.92*Math.sin(a),.2,.2,.2,.22,i%2?0xfaf1e0:0xeadcc4,{geo:ball});}
+ for(let i=0;i<9;i++){const a=Math.PI+i/8*Math.PI;p(1.02*Math.cos(a),.42,.15+2.2*Math.sin(a),.15,.2,.16,i%2?0xfaf1e0:0xeadcc4,{geo:ball});}
+ for(let i=0;i<9;i++)p(.17*Math.cos(i*2.4),1.42+.14*Math.sin(i*1.7),1.3+.17*Math.sin(i*2.4),.18,.18,.18,i%2?0xfffaf0:0xe8dac0,{geo:ball});
+ },{post:(g,f)=>{if(!tipped)return;const m=new THREE.Matrix4().makeRotationZ(1.5);g.translate(-f.dx,0,-f.dz);g.applyMatrix4(m);g.applyMatrix4(new THREE.Matrix4().makeRotationY(.35));g.translate(f.dx+.8,1.12,f.dz);}});}
+function wigTower(o,api){return wigProp(o,api,'',p=>{
+ const signs=['heart','D','moon'];
+ for(const [j,col] of [0xbf4336,0x2f6ea8,0xd99a2c].entries())wigCube(p,1.5+3*j,2.92,col,signs[j],WIG_C.white);},
+ {post:(g,f)=>{ // każdy klocek lekko obrócony i przesunięty
+  const p=g.attributes.position,n=g.attributes.normal;for(let i=0;i<p.count;i++){const j=Math.min(2,Math.floor(p.getY(i)/3.0)),a=[.05,-.13,.16][j],c=Math.cos(a),s=Math.sin(a),x=p.getX(i),z=p.getZ(i);p.setX(i,c*x+s*z+[0,.1,-.06][j]);p.setZ(i,c*z-s*x);const u=n.getX(i),v=n.getZ(i);n.setX(i,c*u+s*v);n.setZ(i,c*v-s*u);}},turn:o.id%3*Math.PI/2});}
+// Papiery: każdy ma własny wzór, żeby sterta prezentów nie była kopią.
+const WIG_PAPER=[[0xb23a32,0xf3dfae,0xe6b54c],[0x2c6d50,0xf1e6cc,0xb8372f],[0x2d5a94,0xe9f1f6,0xe6b54c],[0xecdcbc,0xb5402f,0xb0342c],[0x6b4384,0xf0dca6,0xe9d6a2]];
+function wigWrap(p,v,w,y0,y1,top,cols=[-1,1]){ // ścianki pudełka z wzorem; w: bok, top: rysuj też wieko
+ const [paper,ink]=WIG_PAPER[v],H=y1-y0,h=w/2,st=wigBall(8,6);
+ p(0,(y0+y1)/2,0,w,H,w,paper,{cut:1});
+ const k=w/(cols.length+1),rows=Math.max(1,Math.round(H/k)),dh=H/rows;
+ const mark=(f,u,y,s)=>{const o=h+.02,F=f==='T'?[u,y1+.02,-y]:f==='F'?[u,y,o]:f==='B'?[-u,y,-o]:f==='R'?[o,y,-u]:[-o,y,u];
+  if(v===0)p(...F,1,1,1,ink,{geo:wigFlat('ps'+k,wigStar(5,.34*k,.15*k),f)});
+  else if(v===1){const flat=f==='T'?[k*.34,.05,k*1.02]:f==='F'||f==='B'?[k*.34,dh,.05]:[.05,dh,k*.34];p(...F,...flat,ink,{cut:f!=='T'});}
+  else if(v===2)p(...F,1,1,1,ink,{geo:wigFlat('pf'+k,wigStar(6,.4*k,.09*k),f)});
+  else if(v===3)p(...F,1,1,1,ink,{geo:wigFlat('ph'+k,wigHeart(.27*k),f)});
+  else p(...F,1,1,1,ink,{geo:wigFlat('pd'+k,wigDisc(.2*k),f,5)});};
+ for(const f of ['F','R','L','B'])for(let r=0;r<rows;r++)for(const u of cols)mark(f,u*k*.95+(v===1?0:(r%2?.12:-.12)*k),y0+(r+.5)*dh);
+ if(top)for(const u of cols)for(const t of cols)mark('T',u*k*.95,t*k*.95);}
+function wigRibbon(p,v,w,y0,y1,top){const c=WIG_PAPER[v][2],b=w*.17,h=w/2+.03;
+ for(const s of [-1,1]){p(0,(y0+y1)/2,s*h,b,y1-y0,.07,c,{cut:1});p(s*h,(y0+y1)/2,0,.07,y1-y0,b,c,{cut:1});}
+ if(top){p(0,y1+.03,0,b,.07,w+.1,c);p(0,y1+.035,0,w+.1,.07,b,c);}}
+const wigTone=o=>Math.max(0,WIG_GIFTS.findIndex(q=>q[0]===o.wigC?.[0]));
+function wigSmall(o,api){const v=wigTone(o);return wigProp(o,api,v,p=>{
+ wigWrap(p,v,2.9,0,2.45,false);wigRibbon(p,v,2.9,0,2.45,false);
+ wigWrap(p,v,3.06,2.42,3,true);wigRibbon(p,v,3.06,2.42,3,true);
+ wigBow(p,0,3.06,0,.95,WIG_PAPER[v][2],undefined,4);
+ // karteczka
+ p(.75,3.1,.95,.62,.04,.4,WIG_C.white,{turn:.5,a:[.75,2.75,.95]});
+ });}
+function wigToyHouse(o,api){const wall=[0xe9c98f,0xd98f6a,0x9fc4b0,0xd9d2c0].indexOf(o.wigC),v=Math.max(0,wall);return wigProp(o,api,v,(p,ball,cyl)=>{
+ const W=[0xe7c78c,0xc97d58,0x8fb9a6,0xdccfb6][v],R=[0x9c3b34,0x355f72,0xa3483a,0x4c6a4c][v],T=WIG_C.white,L=0xffc45e;
+ p(0,.16,0,1,1,1,0x6d6a72,{geo:wigBev(4,.34,4,.07)});p(0,.42,0,1,1,1,T,{geo:wigBev(3.9,.2,3.9,.08)});
+ p(0,1.95,0,3.5,2.9,3.5,W,{tile:5});
+ for(const s of [-1,1])for(const t of [-1,1])p(s*1.75,1.9,t*1.75,.26,2.95,.26,T);
+ for(const t of [-1,1])p(0,3.32,t*1.77,3.7,.2,.16,T);
+ // szczyty
+ for(const t of [-1,1])for(let j=0;j<4;j++)p(0,3.55+j*.5,t*1.7,3.5-j*.96,.5,.12,W,{tile:5});
+ for(const t of [-1,1]){p(0,4.05,t*1.8,.34,.34,.1,T,{geo:wigExt('okr',wigDisc(1.35),1,.1)});p(0,4.05,t*1.86,.34,.34,.1,L,{geo:wigExt('okr2',wigDisc(1),1,.1),g:1.05});}
+ // drzwi i okna z okiennicami
+ p(0,1.08,1.8,.96,1.62,.12,T);p(0,1.02,1.86,.74,1.44,.1,[0x2f6f74,0x7b4a30,0x9c3b34,0x34619c][v],{tile:5});p(.24,1.02,1.93,.07,.07,.06,WIG_C.gold,{geo:ball});p(0,1.5,1.94,1,1,1,0x3b7a4c,{geo:wigTorus(.2,.07,'F',6.283,14,6)});p(0,1.33,1.98,.16,.1,.06,WIG_C.red);
+ p(0,.56,2.0,1.1,.14,.3,0x8b8790);
+ const win=(x,z,side)=>{const q=(a,y,b,w,h,d,c,o)=>side?p(z*(1.76+b),y,a+x,d,h,w,c,o):p(a+x,y,z*(1.76+b),w,h,d,c,o);
+  q(0,2.1,.03,.92,1.12,.08,T);q(0,2.1,.07,.7,.9,.06,L,{g:1.15});q(0,2.1,.11,.06,.9,.04,T);q(0,2.1,.11,.7,.06,.04,T);q(0,1.5,.14,1.05,.12,.26,T);for(const s of [-1,1])q(s*.6,2.1,.06,.28,1.1,.07,R,{tile:5});};
+ for(const s of [-1,1]){win(s*1.12,1,false);win(s*.82,1,true);win(s*.82,-1,true);win(s*.95,-1,false);}
+ // połacie z gontem i czapą śniegu
+ const roll=.72;for(const s of [-1,1])for(let i=0;i<5;i++){const u=.3+i*.5,x=s*u*Math.cos(roll)*1.16,y=5.32-u*Math.sin(roll)*1.12,a=[x,Math.max(3.75,y-.35),0];
+  for(let k=0;k<5;k++)p(x,y,(k-2)*.86,.62,.13,.84,i%2===k%2?R:WIG_DARK(R),{roll:-s*(roll-.08)});
+  if(i<3)p(x,y+.13,0,.64,.16,4.2-.2*i,0xf6fafd,{roll:-s*(roll-.06),geo:wigBev(1,1,1,.2)});}
+ for(const s of [-1,1])for(let k=0;k<7;k++)p(s*(1.2+.07*(k%2)),3.98-.03*(k%3),(k-3)*.6,.3,.17,.3,0xf6fafd,{geo:ball});
+ p(0,5.42,0,.34,.2,4.3,0xffffff,{geo:wigBev(1,1,1,.2)});
+ for(const s of [-1,1])for(let k=0;k<6;k++)p(s*2.03,3.42-.1*(k%2),(k-2.5)*.72,.05,.3+.16*(k%3),.05,0xdff0fb,{geo:wigCone(1,.1,5),g:.25});
+ // komin
+ p(-1.05,4.95,-.95,.56,1.25,.56,0x9a5a44,{tile:2,a:[-1.05,4.25,-.95]});p(-1.05,5.6,-.95,.7,.16,.7,T,{a:[-1.05,4.25,-.95]});
+ for(let i=0;i<8;i++)p((i-3.5)*.48,3.2-.07*(i%2),1.93,.1,.12,.1,[0xffd27a,0xff8a6a,0x8fe0c0,0xffd27a][i%4],{geo:ball,g:3+(i*.37%1)});
+ },{tint:{0xa8443a:[0x9c3b34,0x355f72,0xa3483a,0x4c6a4c][v]}});}
+const WIG_DARK=c=>new THREE.Color(c).multiplyScalar(.8).getHex();
+function wigPierogi(p,x,y,z,k,turn,a){ // półksiężyc z falbanką
+ const s=wigBall(10,6),t0=wigIco();p(x,y,z,.62*k,.3*k,.42*k,0xf3dcaa,{geo:s,turn,a});
+ for(let i=0;i<7;i++){const t=(i/6-.5)*2.4,u=.62*k*Math.sin(t),v=.4*k*Math.cos(t)+.03,c=Math.cos(turn),q=Math.sin(turn);p(x+c*u+q*v,y-.05*k,z+c*v-q*u,.13*k,.07*k,.12*k,i%2?0xe7c88c:0xf7e6bf,{geo:t0,a});}
+ p(x+.1*k,y+.27*k,z,.16*k,.05*k,.1*k,0xd8a45c,{geo:t0,a});}
+function wigPlateP(p,x,y,z,r,rim=0x2f5f9e,a){
+ p(x,y,z,r,r,r,0xf6f3ec,{geo:wigLathe('talerz',[[0,.02],[.55,.02],[.62,.06],[.98,.17],[1,.2],[.97,.21],[.62,.12],[.55,.07],[0,.07]],22),g:5.02,a});
+ for(let i=0;i<14;i++){const t=i*Math.PI/7;p(x+r*.82*Math.cos(t),y+r*.165,z+r*.82*Math.sin(t),r*(i%2?.075:.05),r*.03,r*(i%2?.075:.05),i%2?rim:0xc23b34,{geo:wigIco(),a});}}
+function wigDumplings(o,api){return wigProp(o,api,'',(p,ball)=>{
+ wigPlateP(p,0,.12,0,2.5,0x2f5f9e);
+ for(let i=0;i<6;i++){const t=i*Math.PI/3;wigPierogi(p,1.28*Math.sin(t),.72,1.28*Math.cos(t),1.12,t);}
+ for(let i=0;i<3;i++){const t=i*2.1+.5;wigPierogi(p,.52*Math.sin(t),1.22,.52*Math.cos(t),1.08,t);}wigPierogi(p,0,1.66,.05,1,.4);
+ for(let i=0;i<16;i++){const t=i*2.4,r=.3+i*.11;p(r*Math.cos(t),i<7?1.72-.07*i:1.08-.02*i,r*Math.sin(t),.1,.06,.08,i%3?0xc98232:0x5e8a3e,{geo:ball});}
+ p(1.7,.75,1.3,.1,.07,1.5,0xcfd6dc,{turn:.9,g:5.05});for(let i=-1;i<=1;i++)p(1.06+i*.07,.8,.82-i*.1,.05,.05,.5,0xcfd6dc,{turn:.9,g:5.05});
+ },{turn:o.id*Math.PI/2});}
+function wigTureen(o,api){return wigProp(o,api,'',(p,ball,cyl)=>{
+ const body=wigLathe('waza',[[.9,0],[1.02,.12],[.8,.35],[.95,.6],[1.6,1],[1.98,1.65],[2,2.35],[1.86,2.7],[2.04,2.86],[2.02,2.98],[1.8,2.95],[1.74,2.62]],30);
+ p(0,0,0,1,1,1,0xf6f3ec,{geo:body,g:5.03});p(0,2.68,0,1.78,.08,1.78,0x8f1a30,{geo:wigGeo('zupa',()=>new THREE.CylinderGeometry(1,1,1,28)),g:5.1});
+ for(let i=0;i<7;i++){const t=i*2.4,r=.45+.13*i;p(r*Math.cos(t),2.76,r*Math.sin(t),.24,.14,.18,0xf0d6a4,{geo:ball,turn:t});}
+ for(let i=0;i<5;i++){const t=i*1.3+.4;p(1.2*Math.cos(t),2.74,1.2*Math.sin(t),.13,.03,.05,0x4e8a45,{turn:t});}
+ for(const s of [-1,1])p(s*1.98,2.05,0,1,1.1,1,0xf6f3ec,{geo:wigTorus(.36,.1,'F',6.283,14,7),g:5.03});
+ for(let i=0;i<8;i++){const t=i*Math.PI/4,x=1.95*Math.sin(t),z=1.95*Math.cos(t);p(x,1.9,z,.17,.17,.17,0xc02d34,{geo:ball});for(const s of [-1,1])p(x*1.0+s*.26*Math.cos(t),1.84,z-s*.26*Math.sin(t),.2,.1,.08,0x2e6b4c,{geo:ball,turn:t,roll:s*.5});}
+ p(0,2.32,0,2.03,.09,2.03,0x2f5f9e,{geo:cyl});p(0,.95,0,1.62,.07,1.62,WIG_C.gold,{geo:cyl});
+ p(.95,3.45,-.55,.11,1.9,.11,0xd5dbe0,{roll:-.5,geo:cyl,g:5.06,a:[.6,3.75,-.4]});p(1.42,4.25,-.55,.2,.2,.2,WIG_C.gold,{geo:ball,a:[.6,3.75,-.4]});
+ });}
+// Dziadek do orzechów: własny projekt. Kwadratowa szczęka, białe zęby, broda, epolety i wysoka czapa z gwiazdą.
+function wigNutcracker(o,api){const v=o.id%3;return wigProp(o,api,v,(p,ball,cyl)=>{
+ const coat=[0xb2322e,0x2b6a63,0x35568f][v],trim=[0x2a3350,0x7a2f2c,0x7a2f2c][v],gold=WIG_C.gold,skin=0xeebd90,white=0xfaf6ec,sph=wigBall(9,6),c=wigG0(),g=5.05;
+ p(0,.24,0,1,1,1,[0x3c6b46,0x8a5a34,0x3c6b46][v],{geo:wigBev(3,.48,3,.12)});p(0,.44,0,2.7,.1,2.7,gold,{});
+ for(const s of [-1,1]){p(s*.56,1.2,.02,.44,1.6,.46,0x20242f,{geo:wigCone(1,.86),g});p(s*.56,.72,.32,.44,.3,.62,0x20242f,{geo:sph,g});p(s*.56,2.0,0,.5,.18,.5,gold,{geo:c,g});p(s*.54,2.85,0,.43,1.6,.45,white,{geo:c});p(s*.98,2.85,0,.06,1.5,.16,coat);}
+ p(0,3.7,0,1.12,.42,.86,trim,{geo:c});
+ p(0,4.95,0,1,1,1,coat,{geo:wigBev(2.25,2.5,1.62,.24),g:5.01});
+ p(0,3.92,0,2.34,.32,1.72,0x20242f);p(0,3.92,.88,.5,.42,.1,gold,{g:5.1});
+ for(const s of [-1,1])p(0,5.0,.84,.17,2.3,.07,white,{roll:s*.66});
+ for(let i=0;i<3;i++)for(const s of [-1,1])p(s*.42,4.5+i*.55,.87,.12,.12,.09,gold,{geo:sph,g:5.1});
+ for(const s of [-1,1]){ // ręce i epolety
+  p(s*1.3,4.85,.08,.29,1.9,.3,coat,{geo:c,g:5.01,roll:s*.05});p(s*1.36,3.92,.1,.33,.3,.34,trim,{geo:c});p(s*1.36,3.62,.12,.27,.26,.27,white,{geo:sph});
+  p(s*1.24,6.12,0,.52,.2,.56,gold,{geo:c,g:5.1});for(let i=0;i<7;i++){const t=i/6*Math.PI;p(s*(1.24+.46*Math.sin(t)),5.9,.5*Math.cos(t),.06,.32,.06,0xf0cd72,{});}}
+ // głowa: szczęka z zębami na wierzchu brody
+ p(0,6.95,0,1,1,1,skin,{geo:wigBev(1.72,1.7,1.5,.22)});
+ p(0,6.62,.78,1.14,.52,.14,0x3a1d1c);for(let i=0;i<5;i++){p((i-2)*.21,6.72,.88,.19,.26,.08,0xffffff,{g:5.04});p((i-2)*.21,6.48,.88,.19,.17,.08,0xf4efe2,{});}
+ for(const s of [-1,1]){p(s*.42,6.98,.86,.46,.2,.18,white,{geo:sph,roll:-s*.3});p(s*.86,7.04,.8,.2,.13,.12,white,{geo:sph,roll:s*.7});
+  p(s*.38,7.36,.76,.21,.23,.09,0xffffff,{geo:sph});p(s*.35,7.36,.84,.11,.13,.06,0x2b5f86,{geo:sph});p(s*.33,7.4,.89,.05,.06,.04,0x14161c,{geo:sph});p(s*.38,7.66,.8,.44,.11,.12,0x4a3427,{roll:-s*.24});p(s*.66,7.04,.74,.18,.13,.08,0xe28a76,{geo:sph});
+  for(let i=0;i<4;i++)p(s*.9,6.35+i*.42,-.1,.2,.28,.62,white,{geo:sph});}
+ p(0,7.16,.9,.17,.2,.2,0xe5a47c,{geo:sph});
+ for(let i=0;i<9;i++){const x=(i-4)*.21,l=.95-Math.abs(i-4)*.13;p(x,6.2-l*.38,.8,.15,l*.62,.17,i%2?white:0xe9e2d2,{geo:sph});}
+ for(let i=0;i<5;i++)p((i-2)*.32,6.4+.0*i,-.72,.22,.6,.2,i%2?white:0xe9e2d2,{geo:sph});
+ // czapa
+ p(0,7.96,0,1.06,.24,.98,gold,{geo:c,g:5.1});p(0,8.88,0,1,1,1,trim,{geo:wigLathe('czapa'+v,[[.95,-.9],[.9,-.3],[1.02,.7],[1.0,.86],[.55,1.02],[0,1.06]],18),g:5.06});
+ p(0,7.9,.72,.92,.09,.62,0x20242f,{geo:c,g:5.1});p(0,8.85,1.0,1,1,1,gold,{geo:wigExt('gw5',wigStar(5,.46,.2),.16,.04),g:5.2});
+ p(0,9.6,0,1.04,.15,1.04,gold,{geo:c,g:5.1});p(0,9.98,.4,.26,.5,.26,[0xf7ead2,0xf0bf4a,0xc23b34][v],{geo:sph});p(0,9.75,.4,.17,.17,.17,gold,{geo:sph});
+ // dźwignia do orzechów
+ p(0,5.6,-.98,.26,2.6,.2,WIG_C.dark,{roll:0});p(0,4.35,-1.2,.34,.5,.24,gold,{geo:sph});
+ },{tint:{0xc2352f:[0xb2322e,0x2b6a63,0x35568f][v],0x9c2a2c:[0x8f2826,0x22544f,0x2a4470][v]}});}
+function wigChair(o,api){return wigProp(o,api,'',(p,ball,cyl)=>{
+ const w=0x9a6538,d=0x7a4c2a,c=wigG0(),leg=wigLathe('nozka',[[.2,0],[.24,.2],[.16,.35],[.26,.9],[.3,1.9],[.2,2.1],[.33,2.3],[.36,3.9],[0,3.9]],12);
+ for(const s of [-1,1]){p(s*1.6,0,1.6,1,1,1,w,{geo:leg});p(s*1.6,2,-1.62,1,1,1,w,{geo:wigBev(.44,4.1,.44,.07),tile:5});p(s*1.6,6.95,-1.7,1,1,1,w,{geo:wigBev(.42,5.9,.4,.07),tile:5});p(s*1.6,9.96,-1.7,.27,.27,.27,WIG_C.brass,{geo:ball,g:5.1});p(s*1.6,1.6,0,.2,.24,3,d,{tile:5});p(0,1.3,s*1.5,3,.22,.2,d,{tile:5});}
+ p(0,4.1,0,1,1,1,w,{geo:wigBev(4,.5,4,.12),tile:5});
+ p(0,4.56,.12,1,1,1,0x3f6f68,{geo:wigBev(3.4,.6,3.3,.24)});for(const x of [-1,0,1])for(const z of [-1,0,1])p(x*.95,4.88,.12+z*.9,.13,.07,.13,0xf0dfb6,{geo:ball});
+ for(const s of [-1,1])wigBow(p,s*1.5,4.7,-1.35,.42,WIG_C.red,[s*1.5,4.75,-1.35]);
+ p(0,9.35,-1.72,1,1,1,w,{geo:wigBev(3.4,.95,.36,.1),tile:5});p(0,9.35,-1.5,1,1,1,0xf0dfb6,{geo:wigExt('hs',wigHeart(.34),.1,.03)});p(0,5.9,-1.72,3.2,.4,.3,d,{tile:5});
+ for(let i=0;i<4;i++)p(-1.05+i*.7,7.45,-1.72,.16,2.9,.16,i%2?w:0xb07a45,{geo:c});
+ p(0,9.35,-1.93,1,1,1,0xf0dfb6,{geo:wigExt('hs',wigHeart(.34),.06,.02,'B')});
+ });}
+// Miejsce w atlasie masek: 2r×2r pikseli na sektor (768×256), licznik zerowany przy każdej budowie.
+const wigCut={x:0,y:0,h:0};
+function wigSector(api,mesh,x,y,z,r,ids){
+ const n=2*r+1;if(wigCut.x+n>768){wigCut.x=0;wigCut.y+=wigCut.h;wigCut.h=0;}
+ if(wigCut.y+n>255)return null;
+ const s=api.stand(mesh,x,y,z,ids,0);s.tile=[wigCut.x+r,wigCut.y+r,r,0];wigCut.x+=n;wigCut.h=Math.max(wigCut.h,n);return s;}
+// Mebel dzielony na sektory. groups: [{key,rows:[od,do],y,draw}] albo automatycznie co 6 wierszy (draw rysuje całość, detale trafiają do sektora swojej kotwicy).
+function wigTall(o,api,key,draw,{post,same,floors}={}){
+ const f=seaFrame(o),r=Math.round(Math.max(f.W,f.D)),n=floors||Math.ceil(f.top/3-.01),e=.01,rows=Array.from({length:n},()=>[]);
+ for(const i of o.ids)rows[Math.min(n-1,Math.floor(vy[i]/3))].push(i);
+ o.sectorSkins=new Map();o.skins=[];
+ for(let j=0;j<n;j++){if(!rows[j].length)continue;
+  const J=same?same(j):j,box=[f.dx-f.W/2+e,f.dx+f.W/2-e,f.dz-f.D/2+e,f.dz+f.D/2-e];
+  const mesh=wigModel(o.name+':'+key+':'+J,box,(part,ball,cyl)=>{
+   const raw=wigDraw(part,f.dx,f.dz,3*J);
+   const add=(x,y,z,w,h,d,c,q={})=>{ // detal z kotwicą albo mały należy do jednego sektora, pudełko z q.cut jest krojone
+    if(q.cut){const lo=Math.max(y-h/2,3*J),hi=Math.min(y+h/2,3*J+3);if(hi-lo>.001)raw(x,(lo+hi)/2,z,w,hi-lo,d,c,q);return;}
+    const at=q.a?q.a[1]:y;if(Math.min(n-1,Math.max(0,Math.floor(at/3)))!==J)return;
+    const yy=Math.min(3*J+2.75,Math.max(3*J+.25,at));raw(x,y,z,w,h,d,c,{...q,a:[q.a?.[0],yy,q.a?.[2]]});};
+   // Toczona bryła cięta na granicach sektorów.
+   add.lathe=(name,pts,x,y,z,c,q={},seg=16)=>{const lo=3*J-y,hi=lo+3,out=[];
+    for(let i=0;i<pts.length;i++){const [r1,y1]=pts[i];if(i){const [r0,y0]=pts[i-1];for(const m of y1>=y0?[lo,hi]:[hi,lo])if((y0<m&&y1>m)||(y0>m&&y1<m))out.push([r0+(r1-r0)*(m-y0)/(y1-y0),m]);}if(y1>=lo-1e-6&&y1<=hi+1e-6)out.push([r1,y1]);}
+    if(out.length>1)raw(x,y,z,1,1,1,c,{...q,geo:wigLathe(name+':'+J+':'+y,out,seg)});};
+   add.J=J;draw(add,ball,cyl,J);part(f.dx,.02,f.dz,.01,.01,.01,WIG_C.dark);},post&&(g=>post(g,f,J)));
+  const s=wigSector(api,mesh,f.x,3*j,f.z,r,rows[j]);if(!s)continue;
+  o.skins.push(s);for(const i of rows[j])o.sectorSkins.set(i,s);}
+ return true;}
+function wigBigGift(o,api){const v=wigTone(o);return wigTall(o,api,v,p=>{
+ const C=[-1.5,-.62,.62,1.5];
+ wigWrap(p,v,5.8,0,4.5,false,C);wigRibbon(p,v,5.8,0,4.5,false);
+ wigWrap(p,v,6.06,4.42,5.5,true,C);wigRibbon(p,v,6.06,4.42,5.5,true);
+ wigBow(p,0,5.55,0,1.75,WIG_PAPER[v][2],[undefined,5.25,undefined],4);
+ // gałązka z jagodami pod kokardą i bilecik
+ for(const s of [-1,1])for(let i=0;i<3;i++)p(s*(.7+i*.45),5.66,-.55-i*.12,.42,.09,.16,0x2f7050,{geo:wigBall(8,5),turn:s*.5,a:[undefined,5.25,undefined]});
+ for(let i=0;i<3;i++)p(.75+i*.2,5.76,-.72+.16*(i%2),.13,.13,.13,0xc4252c,{geo:wigBall(8,6),a:[undefined,5.25,undefined]});
+ p(1.75,5.6,1.7,1.15,.07,.75,WIG_C.white,{turn:.5,a:[undefined,5.25,undefined]});p(1.7,5.65,1.66,1,1,1,0xb5302f,{geo:wigExt('h3',wigHeart(.2),.05,.01,'T'),turn:.5,a:[undefined,5.25,undefined]});
+ },{floors:2});}
+function wigCoffee(o,api){return wigTall(o,api,'',(p,ball,cyl)=>{
+ const w=0x8f5c33,t=0xa9713f,leg=[[.18,0],[.34,.12],[.3,.4],[.2,.7],[.36,1.4],[.42,2.1],[.3,2.3],[.45,2.5],[.48,3]];
+ for(const s of [-1,1])for(const q of [-1,1])p.lathe('st',leg,s*3.75,0,q*2.25,w);
+ for(const q of [-1,1]){p(0,2.62,q*2.35,7.2,.6,.18,w,{tile:5});p(q*3.85,2.62,0,.18,.6,4.2,w,{tile:5});}
+ p(0,3.26,0,1,1,1,t,{geo:wigBev(9,.5,6,.12),tile:5});
+ // szydełkowa serweta
+ p(0,3.54,0,1,.05,.62,0xf7efdc,{geo:wigGeo('serw',()=>new THREE.CylinderGeometry(3.7,3.7,1,32))});for(let i=0;i<28;i++){const a=i*Math.PI/14;p(3.72*Math.cos(a),3.54,2.3*Math.sin(a),.3,.05,.3,i%2?0xf7efdc:0xb5302f,{geo:cyl});}
+ // makowiec na desce, z nadkrojoną kromką
+ p(-.1,3.72,0,1,1,1,0xc99b62,{geo:wigBev(7.3,.26,2.5,.08),tile:5});
+ const loaf=wigGeo('mak',()=>new THREE.CylinderGeometry(1,1,1,20).rotateZ(Math.PI/2));
+ p(.35,4.4,0,5.7,.74,1.02,0xb06f35,{geo:loaf});
+ for(let i=0;i<12;i++)p(-2.2+i*.46,5.02-.03*(i%3),.1*Math.sin(i*2),.36,.16,.72+.12*(i%2),0xfffaf0,{geo:ball});
+ for(let i=0;i<9;i++)for(const s of [-1,1])p(-2+i*.55,4.78-.1*(i%3),s*(.72+.03*(i%2)),.15,.3+.09*((i+s+3)%3),.12,0xfffaf0,{geo:ball});
+ for(let i=0;i<18;i++)p(-2.1+i*.3,5.17,.42*Math.sin(i*1.9),.13,.06,.07,[0xe58a2e,0x6f9a48,0xb5302f][i%3],{turn:i});
+ const slice=(x,z,lean,yy)=>{p(x,yy,z,.36,.72,1,0xc98744,{geo:loaf,roll:lean});for(let k=0;k<3;k++)for(const s of [-1,1])p(x+s*.2,yy,z,.03,.56-.2*k,.8-.27*k,k%2?0xe9c48c:0x2b2027,{geo:loaf,roll:lean});};
+ slice(-2.62,0,0,4.4);slice(-3.3,.1,.5,4.2);
+ // filiżanka i świecznik
+ p(3.0,3.75,1.75,1,1,1,0xf6f3ec,{geo:wigLathe('filiz',[[.2,-.18],[.3,-.1],[.42,.24],[.38,.24],[.3,0]],14),g:5.05,a:[3,3.25,1.75]});p(3.0,3.6,1.75,.62,.06,.62,0x34619c,{geo:cyl});p(3,3.88,1.75,.37,.03,.37,0x7a3b22,{geo:cyl});
+ });}
+const WIG_DISH=[ // potrawy na ośmiu talerzach stołu
+ (p,b,x,z,a)=>{for(let i=0;i<5;i++){const t=i*1.257;wigPierogi(p,x+.75*Math.sin(t),8.42,z+.75*Math.cos(t),.72,t,a);}wigPierogi(p,x,8.72,z,.72,.4,a);},
+ (p,b,x,z,a)=>{p(x,8.42,z,1.25,.3,.52,0xc9873f,{geo:b,turn:.35,a});for(let i=0;i<5;i++)p(x-.6+i*.28,8.66,z+.2-i*.1,.05,.1,.7,0x7e4b20,{turn:.35,a});p(x+1.12,8.42,z-.42,.42,.09,.6,0xb0702f,{turn:-.4,a});for(let i=0;i<4;i++)p(x-.9+i*.55,8.5,z+.95-.1*i,.24,.08,.24,0xf0d33c,{geo:b,a});},
+ (p,b,x,z,a)=>{for(let i=0;i<16;i++)p(x+.9*Math.sin(i*2.4)*Math.sqrt(i/16),8.4+.3*(1-i/16),z+.9*Math.cos(i*2.4)*Math.sqrt(i/16),.26,.17,.24,i%3?0xd9c27a:0x9ab05e,{geo:b,a});for(let i=0;i<6;i++)p(x+.6*Math.sin(i*1.9),8.68,z+.6*Math.cos(i*1.9),.11,.11,.11,0x6d9445,{geo:b,a});},
+ (p,b,x,z,a)=>{for(let i=0;i<5;i++)p(x+(i%3-1)*.75,8.44+(i>2?.35:0),z+(i>2?0:i%2?.4:-.35),.62,.3,.33,0x9fb668,{geo:b,turn:.3*i,a});for(let i=0;i<3;i++)p(x+(i-1)*.6,8.8,z+.12,.32,.09,.26,0xb8392c,{geo:b,a});},
+ (p,b,x,z,a)=>{for(let i=0;i<7;i++){const t=i*.9;p(x+.8*Math.sin(t),8.4,z+.8*Math.cos(t),.44,.13,.2,i%2?0x8fa3b3:0x718898,{geo:b,turn:t,g:5.05,a});}for(let i=0;i<6;i++)p(x+.45*Math.sin(i),8.52,z+.45*Math.cos(i),1,1,1,0xefe4ee,{geo:wigTorus(.2,.04,'T',6.283,10,5),a});},
+ (p,b,x,z,a)=>{p(x,8.45,z,1.15,.34,1.15,0x5b3a2a,{geo:b,a});for(let i=0;i<18;i++)p(x+.9*Math.sin(i*2.4)*Math.sqrt(i/18),8.74-.012*i,z+.9*Math.cos(i*2.4)*Math.sqrt(i/18),.12,.09,.12,[0xeed9a2,0xc98232,0x241b20][i%3],{geo:b,a});},
+ (p,b,x,z,a)=>{for(let i=0;i<7;i++){const t=i*.9,q=i?.78:0;p(x+q*Math.sin(t),8.42+(i?0:.22),z+q*Math.cos(t),.42,.36,.42,[0xc8372f,0xe0a23a,0x7fa045][i%3],{geo:b,g:5.06,a});}},
+ (p,b,x,z,a)=>{for(let i=0;i<8;i++){const t=i*.785;p(x+.82*Math.sin(t),8.38,z+.82*Math.cos(t),1,1,1,0xc98744,{geo:wigExt('ps1',wigStar(6,.36,.22),.16,.03,'T'),turn:t,a});p(x+.82*Math.sin(t),8.49,z+.82*Math.cos(t),.13,.05,.13,0xfffaf0,{geo:b,a});}p(x,8.55,z,1,1,1,0xc98744,{geo:wigExt('ph1',wigHeart(.46),.2,.03,'T'),a});p(x,8.68,z,1,1,1,0xb5302f,{geo:wigExt('ph2',wigHeart(.26),.05,.01,'T'),a});}];
+function wigFeast(o,api){return wigTall(o,api,'',(p,ball,cyl)=>{
+ const w=0x9a6538,cloth=0xf4ecd9,red=0xb5302f,green=0x2e6b4c,T=8,a0=7.75,at=[undefined,a0,undefined],sm=wigBall(8,6);
+ const leg=[[.55,0],[.95,.15],[1,.5],[.7,.85],[.62,1.3],[.95,2.1],[1.05,3.1],[.85,4.2],[.62,4.7],[.85,4.95],[.85,5.25],[.7,5.4],[1,5.7],[1,7]];
+ for(const s of [-1,1])for(const q of [-1,1])p.lathe('stol',leg,s*9,0,q*5,w,{},14);
+ for(const q of [-1,1])p(0,6.6,q*5,17,.6,.4,w,{tile:5});for(const s of [-1,1])p(s*9,6.6,0,.4,.6,9,w,{tile:5});
+ p(0,7.3,0,19.7,.6,11.7,w,{tile:5});p(0,7.8,0,20.1,.4,12.1,cloth);
+ // zwis obrusa: z trzech stron długi, od gracza tylko rąbek; koronka i haft
+ p(0,7.1,-6.04,20.1,1.3,.1,cloth);for(const s of [-1,1])p(s*10.04,7.1,-.0,.1,1.3,12.1,cloth);p(0,7.55,6.05,20.1,.75,.1,cloth);
+ for(let i=0;i<40;i++){const x=-9.75+i*.5;p(x,6.5,-6.04,.25,.28,.05,i%2?cloth:0xffffff,{geo:wigIco()});p(x,7.2,6.06,.25,.24,.05,i%2?cloth:0xffffff,{geo:wigIco()});}
+ for(let i=0;i<24;i++)for(const s of [-1,1])p(s*10.04,6.5,-5.75+i*.5,.05,.28,.25,i%2?cloth:0xffffff,{geo:wigIco()});
+ for(let i=0;i<20;i++){const x=-9.5+i;p(x,7.58,6.12,.34,.34,.05,i%2?red:green,{roll:Math.PI/4});}
+ for(let i=0;i<12;i++)for(const s of [-1,1])p(s*10.1,7.2,-5.5+i,.05,.36,.36,i%2?red:green,{});
+ // haft na blacie: ramka, gwiazdki i gałązki
+ for(const q of [-1,1])p(0,T+.012,q*5.45,19.2,.03,.13,red,{a:at});for(const s of [-1,1])p(s*9.5,T+.012,0,.13,.03,10.9,red,{a:at});
+ for(let i=0;i<13;i++)for(const q of [-1,1])p(-9+i*1.5,T+.02,q*4.95,1,1,1,i%2?green:red,{geo:wigExt('hf',wigStar(8,.32,.14),.05,.01,'T'),a:at});
+ p(0,T+.015,0,19.2,.03,3.3,0xb5302f,{a:at});for(const q of [-1,1])p(0,T+.02,q*1.5,19.2,.04,.14,WIG_C.gold,{a:at});
+ for(let i=0;i<17;i++)if(Math.abs(i-8)>1)p(-9.2+i*1.15,T+.04,0,1,1,1,i%2?0xf4ecd9:WIG_C.gold,{geo:wigExt('hg',i%2?wigStar(8,.5,.2):wigStar(4,.42,.2),.05,.01,'T'),a:at});
+ // sianko i opłatek na talerzyku
+ for(let i=0;i<34;i++){const t=i*2.4,q=.4+i*.034;p(-5.1+q*Math.cos(t),T+.1+.02*(i%5),.1+q*.8*Math.sin(t),1.1,.05,.06,[0xd9c06a,0xb9a24e,0xe8d58c][i%3],{turn:i*1.7,a:at});}
+ p(-5.1,T+.24,.1,1,1,1,0xfffdf6,{geo:wigBev(1.5,.07,1,.03),turn:.3,a:at});p(-5.1,T+.3,.1,1,1,1,0xe9dfc4,{geo:wigExt('hf',wigStar(8,.32,.14),.05,.01,'T'),a:at});
+ // osiem talerzy, przy nich sztućce i serwetki
+ WIG_PLATES.forEach(([i,k],n)=>{const x=(i+.5)*.5-10,z=(k+.5)*.5-6,a=[undefined,8.25,undefined];wigPlateP(p,x,T+.02,z,1.62,n%2?0x2f5f9e:green,a);WIG_DISH[n](p,sm,x,z,a);
+  p(x+2.0,T+.06,z,.14,.06,1.7,0xd5dbe0,{g:5.05,a:at});p(x-2.0,T+.06,z,.14,.06,1.6,0xd5dbe0,{g:5.05,a:at});p(x-2.0,T+.08,z-.7,.32,.07,.5,0xd5dbe0,{g:5.05,a:at});});
+ // środek: waza barszczu, świece w stroikach, chleb, dzban kompotu
+ p.lathe('wazas',[[.7,0],[.8,.1],[.6,.25],[1.1,.55],[1.45,1.05],[1.42,1.5],[1.52,1.6],[1.4,1.62],[1.3,1.4]],0,8,0,0xf6f3ec,{g:5.03},22);p(0,9.44,0,1.32,.06,1.32,0x8f1a30,{geo:cyl,g:5.1});
+ for(let i=0;i<6;i++){const t=i*1.05;p(1.4*Math.sin(t),8.98,1.4*Math.cos(t),.13,.13,.13,red,{geo:sm,a:[undefined,8.75,undefined]});if(i<4)p(.7*Math.sin(t*1.5),9.5,.7*Math.cos(t*1.5),.18,.1,.13,0xf0d6a4,{geo:sm});}
+ for(const s of [-1,1]){const x=s*2.7,a=[s*1.25,8.75,undefined];
+  for(let i=0;i<10;i++){const t=i*.628;p(x+.5*Math.sin(t),8.16,.5*Math.cos(t),.38,.12,.13,i%2?0x2f7050:0x3d8a5e,{geo:sm,turn:t+1.2,a:[s*1.25,8.25,undefined]});if(i%3===0)p(x+.55*Math.sin(t),8.3,.55*Math.cos(t),.12,.12,.12,red,{geo:sm,a:[s*1.25,8.25,undefined]});}
+  p(x,8.55,0,.2,.9,.2,0xfbf3e0,{geo:cyl,a});p(x,9.02,0,.24,.09,.24,0xfff6e2,{geo:cyl,a});p(x,9.3,0,.13,.3,.13,0xffc35c,{geo:sm,g:1.6,a});p(x,9.25,0,.06,.16,.06,0xfff4d0,{geo:sm,g:2,a});}
+ const jug=[[.5,0],[.62,.2],[.72,.7],[.5,1.25],[.42,1.5],[.52,1.75]];p.lathe('dzban',jug,7.1,8,.1,0x9c2f3f,{g:5.08},16);p(7.75,8.85,.1,1,1,1,0xc05a64,{geo:wigTorus(.36,.08,'F',6.283,12,6),g:5.05,a:[7.5,8.75,.1]});
+ for(let i=0;i<3;i++)p(4.7+i*.62,8.36,.15,.4,.36,.62,0xb06f35,{geo:sm,a:at});for(let i=0;i<4;i++)p(4.5+i*.55,8.7,.15,.05,.05,.6,0xe8c48c,{turn:.4,a:at});
+ });}
+function wigGramophone(o,api){return wigTall(o,api,'',(p,ball,cyl)=>{
+ const w=0x9a6034,d=0x6b4024,brass=0xd9a441;
+ p(0,.25,0,1,1,1,d,{geo:wigBev(7,.5,7,.14),tile:5});p(0,1.55,0,6.5,2.2,6.5,w,{tile:5});p(0,2.78,0,1,1,1,d,{geo:wigBev(6.9,.42,6.9,.12),tile:5});
+ for(const s of [-1,1])for(const q of [-1,1]){p(s*3.15,1.55,q*3.15,.36,2.2,.36,d,{geo:cyl});p(s*3.1,.05,q*3.1,.4,.2,.4,brass,{geo:ball});}
+ for(const s of [-1,1]){p(0,1.55,s*3.27,1,1,1,d,{geo:wigBev(4.7,1.5,.14,.05)});p(0,1.55,s*3.36,1,1,1,0xb87d48,{geo:wigBev(4.3,1.1,.1,.04)});p(0,1.55,s*3.42,1,1,1,brass,{geo:wigExt('gs',wigStar(8,.5,.22),.08,.02,s>0?'F':'B')});p(s*3.27,1.55,0,1,1,1,d,{geo:wigBev(.14,1.5,4.7,.05)});}
+ p(0,3.02,0,2.75,.09,2.75,0x4a6d5c,{geo:wigGeo('pl',()=>new THREE.CylinderGeometry(1,1,1,30))});
+ p(3.75,1.7,.6,1.1,.16,.16,brass,{g:5.05,a:[3.2,1.75,.6]});p(4.2,2.1,.6,.13,.9,.13,brass,{a:[3.2,1.75,.6]});p(4.35,2.5,.6,.4,.2,.2,d,{geo:ball,a:[3.2,2.25,.6]});
+ // ramię tuby: łuk z tyłu, dalej tuba otwarta do góry i lekko ku graczowi
+ const arm=wigTube('ramie',[[0,3,-2.35],[0,4.2,-2.5],[0,5.1,-1.9],[0,5.35,-.7],[0,5.6,0]],.26,20,9);
+ if(p.J===1)p(0,0,0,1,1,1,brass,{geo:arm,g:5.1,a:[0,4.75,-2.1]});p(0,3.14,-2.35,.5,.3,.5,brass,{geo:cyl,g:5.1});
+ const horn=[[.3,5.4],[.42,5.9],[.62,6.5],[.95,7.2],[1.5,7.95],[2.2,8.6],[2.95,9.15],[3.55,9.5]];
+ p.lathe('tuba',horn,0,0,0,brass,{g:5.13},24);p.lathe('tuba2',horn.map(([r,y])=>[r*.96,y+.1]),0,0,0,0x8f3f2c,{g:5.03},24);
+ for(let i=0;i<12;i++){const t=i*Math.PI/6;p(3.45*Math.sin(t),9.5,3.45*Math.cos(t),.92,.16,.3,brass,{geo:ball,turn:t,g:5.15,a:[undefined,9.75,undefined]});
+  for(const [r,y,l] of [[1.3,7.75,.9],[2.3,8.72,1.2]])p(r*Math.sin(t),y+.14,r*Math.cos(t),.07,.06,l,0xf0c96a,{turn:t,a:[undefined,y,undefined]});}
+ p(0,5.55,0,.42,.16,.42,0xf0c96a,{geo:cyl,g:5.1});
+ // igła na płycie
+ p(1.7,3.32,1.1,.12,.12,2.4,brass,{turn:.5,g:5.05,a:[undefined,2.75,undefined]});p(1.15,3.24,.15,.3,.22,.3,brass,{geo:ball,g:5.1,a:[undefined,2.75,undefined]});
+ });}
+function wigLamp(o,api){return wigTall(o,api,'',(p,ball,cyl,J)=>{
+ const brass=0xc08f42;
+ p.lathe('lst',[[2.45,0],[2.5,.2],[2.2,.45],[1.5,.6],[1.2,.95],[.5,1.15],[.35,1.6],[.5,1.8],[.3,2.05]],0,0,0,brass,{g:5.07},24);
+ p.lathe('lsl',[[.28,2],[.28,21.8]],0,0,0,brass,{g:5.06},10);
+ for(const y of [4.2,7.5,10.5,13.5]){p(0,y,0,.42,.36,.42,0xd9a855,{geo:ball,g:5.1});for(const s of [-1,1])p(0,y+s*.36,0,.36,.1,.36,brass,{geo:cyl});}
+ // abażur: ciepłe światło, listwy, falbana i frędzle z koralikami
+ const q=y=>(5.2-(y*2-32)*.17)/2;
+ if(J>=5)for(let y=Math.max(16,3*J);y<Math.min(21.5,3*J+3)-.01;y+=.5)p(0,y+.25,0,1,1,1,y<16.5?0xd98c4a:0xffd592,{geo:wigGeo('ab'+y,()=>new THREE.CylinderGeometry(q(y+.5),q(y),.5,20,1,true)),g:.62+.05*(21-y)});
+ for(let i=0;i<10;i++){const t=i*Math.PI/5;for(let y=16.25;y<21.5;y+=.5)p((q(y)+.02)*Math.sin(t),y,(q(y)+.02)*Math.cos(t),.1,.52,.06,0xb5603a,{turn:t});}
+ for(const [y,r] of [[16,2.66],[21.5,1.72]])p(0,y,0,1,1,1,0xb5603a,{geo:wigTorus(r,.11,'T',6.283,26,6),a:[undefined,y<17?16.25:21.25,undefined]});
+ for(let i=0;i<30;i++){const t=i*Math.PI/15;p(2.62*Math.sin(t),15.62,2.62*Math.cos(t),.05,.62,.05,i%2?0xe8b45e:0xc8693f,{a:[undefined,16.25,undefined]});p(2.62*Math.sin(t),15.26,2.62*Math.cos(t),.1,.12,.1,i%2?0xffe0a0:0xe8b45e,{geo:ball,g:.4,a:[undefined,16.25,undefined]});}
+ p(0,21.6,0,1.62,.06,1.62,0xffe9b8,{geo:cyl,g:1.2,a:[undefined,21.75,undefined]});p(0,22,0,.24,.4,.24,brass,{geo:ball,g:5.1,a:[undefined,21.75,undefined]});
+ p(1.1,14.6,1.1,.04,2.2,.04,brass,{a:[.4,14.6,.4]});p(1.1,13.4,1.1,.15,.2,.15,0xc8693f,{geo:ball,a:[.4,13.4,.4]});
+ });}
+function wigGrandpa(o,api){return wigTall(o,api,'',(p,ball,cyl)=>{
+ const c=0x35716f,l=0x468886,d=0x24504f,wood=0x6b4024,b=wigBall(12,8);
+ for(const s of [-1,1])for(const q of [-1,1])p.lathe('fn',[[.3,0],[.42,.25],[.6,.8],[.75,1]],s*4.6,0,q*4.6,wood,{g:5.03},10);
+ // korpus
+ p(0,2.45,.4,10.6,2.9,10,c,{cut:1});p(0,1.1,5.45,10.2,.22,.12,WIG_C.brass);
+ for(let i=0;i<20;i++)p(-4.85+i*.51,1.35,5.46,.1,.1,.06,WIG_C.brass,{geo:ball});
+ // siedzisko z poduchą
+ p(0,4.35,.9,7,.5,8.6,d,{});for(let i=0;i<4;i++)for(let k=0;k<4;k++)p(-2.6+i*1.74,4.72,-1.8+k*1.8,1.06,.52,1.08,(i+k)%2?l:0x4f9290,{geo:b,a:[undefined,4.75,undefined]});
+ p(0,4.5,5.05,1,1,1,l,{geo:wigBev(7,.95,.6,.24)});
+ // boki z wałkami
+ for(const s of [-1,1]){p(s*4.5,5.0,.6,1.9,2.2,9.7,c,{cut:1});
+  for(let k=0;k<7;k++)p(s*4.5,6.2,-3.4+k*1.35,1.22,.78,.82,k%2?l:c,{geo:b,a:[undefined,6.25,undefined]});
+  p(s*4.5,6.2,5.35,1.02,.86,.34,l,{geo:b,a:[undefined,6.25,undefined]});p(s*4.5,6.2,5.66,.3,.3,.12,WIG_C.brass,{geo:ball,a:[undefined,6.25,undefined]});p(s*4.5,3.6,5.5,.16,3.6,.1,WIG_C.brass,{cut:1});}
+ // pikowane oparcie z uszami i zwieńczeniem
+ p(0,7.9,-4.5,9.8,6.8,1.7,c,{cut:1});
+ for(let r=0;r<5;r++)for(let i=0;i<(r%2?5:6);i++){const x=(i-(r%2?2:2.5))*1.52,y=5.6+r*1.15;p(x,y,-3.52,.88,.72,.42,r%2?l:0x4f9290,{geo:b});if(i<(r%2?5:5))p(x+.76,y+.58,-3.2,.12,.12,.1,WIG_C.gold,{geo:ball,g:5.1});}
+ for(let i=0;i<9;i++)p(-4.2+i*1.05,11.35-.09*Math.abs(i-4),-4.45,.72,.62,1,i%2?l:c,{geo:b,a:[undefined,11.25,undefined]});
+ for(const s of [-1,1])for(let j=0;j<5;j++)p(s*4.75,7.2+j*.95,-3.5+.1*j,.5,.66,1.25-.12*j,j%2?l:c,{geo:b});
+ for(let r=0;r<4;r++)p(0,5.5+r*1.6,-5.38,8.6,.08,.06,d);
+ // pled w kratę przerzucony przez bok i siedzisko
+ const kr=(x,y,z,w,h,e,q)=>{p(x,y,z,w,h,e,0xb5402f,q);const top=h<.3;
+  for(let i=0;i<3;i++)p(x,y+(top?h/2+.01:0),z-e/2+e*(i+.5)/3,w+(top?-.02:.03),top?.03:h,.3,i%2?0xf0dfb6:0x2b3f4c,q);
+  if(top)for(const t of [-.28,.28])p(x+t*w,y+h/2+.02,z,.22,.03,e,t<0?0xf0dfb6:0x2b3f4c,q);};
+ kr(4.45,6.98,1.6,2.9,.18,4.2,{a:[undefined,6.25,undefined]});kr(5.86,5.5,1.6,.16,2.8,4.2,{cut:1});kr(2.75,5.32,1.6,2.1,.16,4.2,{a:[undefined,4.75,undefined]});kr(3.2,6.0,1.6,.16,1.5,4.2,{a:[3.6,5.75,undefined]});
+ for(let i=0;i<14;i++)p(5.9,3.88,-.35+i*.3,.07,.5,.1,i%2?0xf0dfb6:0xb5402f,{a:[undefined,4.25,undefined]});
+ // poduszka z gwiazdą
+ p(-1.9,6.1,-2.35,1.45,1.3,.55,0xeadfc4,{geo:b,roll:.2,a:[undefined,5.75,-3.4]});p(-1.9,6.1,-1.82,1,1,1,0xb5302f,{geo:wigExt('pg',wigStar(8,.7,.3),.1,.03),a:[undefined,5.75,-3.4]});
+ });}
+function wigBookcase(o,api){return wigTall(o,api,'',(p,ball,cyl)=>{
+ const w=0x8a5a34,l=0xa06d40,d=0x5d3a22,X=2.25,f=(z,y,h,wz,c)=>p(X,y,z,.5,h,wz,c,{cut:1,tile:5});
+ f(0,10,20,14.9,d);for(const z of [-7.25,7.25])p(0,10,z,4.9,20,.5,l,{cut:1,tile:5});p(.2,10,0,4.5,20,.9,l,{cut:1,tile:5});
+ for(const y of [.5,5,10,15,19.5]){p(0,y,0,5,y===.5||y===19.5?1:.8,15,w,{cut:1,tile:5});p(-2.5,y+.28,0,.1,.12,15,WIG_C.brass,{});p(-2.52,y-.2,0,.06,.1,15,d,{});}
+ // gzyms i cokół
+ p(-.05,19.9,0,1,1,1,l,{geo:wigBev(5.4,.4,15.4,.12),tile:5});p(-.05,.2,0,1,1,1,d,{geo:wigBev(5.3,.4,15.3,.12),tile:5});
+ for(let i=0;i<9;i++)p(-2.62,19.35,-6.4+i*1.6,1,1,1,WIG_C.brass,{geo:wigExt('rg',wigStar(4,.3,.12),.08,.02,'L')});
+ const cols=[0xa83a35,0x2f6a54,0x33578c,0xc98f3a,0x6b4a86,0xd8cbb0,0x8a3f2c];
+ for(let s=0;s<4;s++)for(let k=1;k<29;k++){if(k===14||k===15)continue;
+  const n=s*26+k-1-(k>15?2:0),h=+WIG_BOOKS[n]*.5-.06-.12*(n%3),y0=[1,5.4,10.4,15.4][s],z=k*.5+.25-7.5,c=cols[(n*5+s)%7],dep=1.75-.12*(n%4),q=.45+.04*(n%2);
+  p(-.72+(n%4)*.05,y0+h/2,z,dep,h,q,c,{cut:1});p(-.7+(n%4)*.05,y0+h-.02,z,dep-.16,.06,q-.1,0xf3ead2,{});
+  const x=-.75-dep/2+(n%4)*.05-.015;for(const [t,hh] of n%3?[[.2,.09],[.82,.09]]:[[.5,.42]])p(x,y0+h*t,z,.05,hh,q*.9,n%7===5?0xb5402f:0xe8c878,{});}
+ // drobiazgi na górze: globus śnieżny, walizka, bluszcz, zegar
+ const T=20.1,a=[undefined,19.75,undefined];
+ p(0,T+.3,-4.6,1,.6,1,d,{geo:cyl,a});p(0,T+1.4,-4.6,1.05,1.05,1.05,0xb9dbe8,{geo:wigBall(16,12),g:5.25,a});p(0,T+.95,-4.6,.9,.28,.9,0xffffff,{geo:ball,a});
+ p(.1,T+.85,1.2,1,1,1,0x9a5a34,{geo:wigBev(2.6,1.7,4.4,.2),a});for(const z of [-.2,2.6])p(.1,T+.85,z,2.7,1.78,.26,0xd2a35c,{a});p(.1,T+1.8,1.2,.2,.25,1.2,d,{a});p(-1.24,T+.9,1.2,.08,.6,.9,0xe6d3a4,{a});
+ p(-.2,T+.5,5.6,.75,1,.75,0xb5603a,{geo:wigCone(1,.72),a});for(let i=0;i<16;i++){const t=i*2.4;p(-.3+(.35+.05*i)*Math.cos(t)-(i>9?1.0:0),T+1.2-.04*i-(i>9?.5:0),5.6+(.35+.05*i)*Math.sin(t),.42,.2,.34,i%2?0x3d7f52:0x2c6644,{geo:ball,turn:t,a});}
+ });}
+const wigBough=()=>wigGeo('bough',()=>new THREE.ConeGeometry(1,1,5,1,true));
+function wigSpruce(o,api){return wigTall(o,api,quality===0?'low':'',(p,ball,cyl,J)=>{
+ const mini=wigGeo('ico0',()=>new THREE.IcosahedronGeometry(1,0)),sph=wigBall(12,8),greens=[0x1f5a3a,0x276a45,0x317a50,0x3b8a58],bough=wigBough();
+ // stojak z haftowaną narzutą, pień z korą
+ p.lathe('stj',[[4.5,0],[4.55,.35],[4.2,.75],[3.1,1.0],[2.3,1.5],[2,1.55]],0,0,0,0x8f3a34,{},32);p(0,.1,0,1,1,1,WIG_C.cream,{geo:wigTorus(4.5,.17,'T',6.283,36,6)});
+ for(let i=0;i<14;i++){const t=i*Math.PI/7;p(3.7*Math.sin(t),.92,3.7*Math.cos(t),1,1,1,i%2?WIG_C.cream:WIG_C.gold,{geo:wigExt('ss',i%2?wigStar(6,.5,.2):wigDisc(.24),.06,.01,'T'),turn:t,a:[undefined,.25,undefined]});}
+ p.lathe('pien',[[2.1,1.4],[1.9,3],[1.75,6],[1.7,9]],0,0,0,0x7a5232,{tile:5},9);p.lathe('pien2',[[1.05,9],[.7,30],[.35,42]],0,0,0,0x6b4629,{},6);
+ for(let i=0;i<14;i++){const t=i*2.4;p(1.85*Math.sin(t),2.2+(i%7)*.9,1.85*Math.cos(t),.34,.8,.16,i%2?0x5f3d26:0x8b6240,{turn:t});}
+ const S0=[];
+ for(const [n,[lo,hi,R]] of WIG_TIERS.entries()){
+  const y0=lo/2,y1=hi/2,rad=y=>R*(1-(y-y0)/(y1-y0)*.72)/2;
+  // ciemne wnętrze, żeby korona nie prześwitywała
+  p.lathe('kor'+n,[[.4,y0+.55],[rad(y0)*.74,y0+.35],[rad(y1)*.8,y1-.2],[.2,y1+.1]],0,0,0,0x123b28,{},14);
+  const rings=quality===0?3:5;
+  for(let k=0;k<rings;k++){const u=k/rings,y=y0+.35+u*(y1-y0),r=rad(y),m=Math.round((quality===0?5:9)+r*2.6);
+   for(let i=0;i<m;i++){const t=(i+(k%2)*.5)*2*Math.PI/m+n*.4,v=.92+.12*Math.sin(i*7.3+k*3+n),len=(1.55+r*.52)*v*(k?1:1.12),b=r*(k?1.08:1.2)*v-len*.42,ca=Math.cos(t),sa=Math.sin(t),q=Math.max(.3,r-.45),a=[q*ca,Math.min(y1-.3,Math.max(y0+.25,y)),-q*sa],c=(i*3+k+n)%4;
+    p(ca*b,y-.12,-sa*b,.62,len*1.15,.6,greens[Math.max(0,c-1)],{geo:bough,turn:t,roll:-2.02,a});
+    p(ca*b,y+.18,-sa*b,.4,len*1.02,.42,greens[c],{geo:bough,turn:t,roll:-1.94,a});
+    if((i+k)%2===0)p(ca*(b+len*.36),y-.02,-sa*(b+len*.36),.2,len*.42,.24,k<1?0xcfe6d8:0x5ba878,{geo:bough,turn:t,roll:-1.98,a});}}
+  // łańcuch, bombki, lampki
+  const bead=Math.round(rad(y0)*7);for(let i=0;i<bead;i++){const t=i*2*Math.PI/bead+n,y=y0+.9+.32*Math.sin(t*6),r=rad(y)*1.02;p(r*Math.cos(t),y,-r*Math.sin(t),.15,.15,.15,i%3?WIG_C.gold:0xf7ead2,{geo:mini,g:.25,a:[(r-.6)*Math.cos(t),y,-(r-.6)*Math.sin(t)]});}
+  const balls=Math.round(5+R*.75);for(let i=0;i<balls;i++){const t=i*2.4+n,y=y0+.6+((i*.618)%1)*(y1-y0)*.72,r=rad(y)*1.05,s=.36+.12*((i*7)%3)*(1-n*.12),a=[(r-.7)*Math.cos(t),y,-(r-.7)*Math.sin(t)];
+   p(r*Math.cos(t),y-.25,-r*Math.sin(t),s,s,s,[0xc4252c,0xe5a62c,0x2f6fb5,0xb8428c,0xf2ead8][i%5],{geo:sph,g:5.16,a});p(r*Math.cos(t),y-.25+s*1.02,-r*Math.sin(t),s*.3,s*.26,s*.3,WIG_C.gold,{geo:cyl,a});}
+  for(let i=0;i<2+3*(4-n)/2;i++){const t=i*1.9+n*1.3+.9,y=y0+1.6+((i*.37)%1)*(y1-y0)*.5,r=rad(y)*1.06,a=[(r-.7)*Math.cos(t),y,-(r-.7)*Math.sin(t)];p(r*Math.cos(t),y,-r*Math.sin(t),1,1,1,i%2?0xc98744:0xfdf8ee,{geo:i%2?wigExt('ck1s',wigHeart(.42),.16,.03):wigExt('bs2',wigStar(6,.55,.2),.12,.02),turn:t+Math.PI/2,a});}
+  const lit=Math.round(12+R*2);for(let i=0;i<lit;i++){const t=i*2.4+n*.7+1.1,y=y0+.35+(i/lit)*(y1-y0)*.86,r=rad(y)*1.1;p(r*Math.cos(t),y,-r*Math.sin(t),.15,.2,.15,[0xffd27a,0xffe7b0,0xff9d6a,0xffd27a,0xa8dcff][i%5],{geo:mini,g:3+((i*.31+n*.2)%1),a:[(r-.7)*Math.cos(t),y,-(r-.7)*Math.sin(t)]});}
+ }
+ // gwiazda na czubku z poświatą
+ const A=[undefined,42.25,0];
+ p(0,42.5,0,1,1,1,0xffd45e,{geo:wigExt('top',wigStar(8,2.1,.8),.7,.24),g:1.05,a:A});p(0,42.5,0,1,1,1,0xfff0b8,{geo:wigExt('top2',wigStar(8,1.1,.5,.39),.95,.2),g:1.3,a:A});p(0,41.3,0,.4,.8,.4,WIG_C.gold,{geo:cyl,a:[0,41.25,0]});
+ });}
+function wigObject(o,api,gfx){
+ if(o===objs[0])wigCut.x=wigCut.y=wigCut.h=0;
+ const f=WIG_MAKE[o.name];return f?f(o,api,gfx):false;}
+const WIG_MAKE={'Bombka':wigBauble,'Piernik':wigCookie,'Drewniany klocek':wigBlock,'Cukrowa laska':wigCane,'Ołowiany żołnierzyk':wigSoldier,'Kapeć':wigSlipper,'Wieża z klocków':wigTower,'Mały prezent':wigSmall,'Domek-zabawka':wigToyHouse,
+ 'Talerz pierogów':wigDumplings,'Waza z barszczem':wigTureen,'Dziadek do orzechów':wigNutcracker,'Krzesło':wigChair,
+ 'Wielki prezent':wigBigGift,'Stolik z makowcem':wigCoffee,'Stół wigilijny':wigFeast,'Gramofon':wigGramophone,'Lampa stojąca':wigLamp,'Fotel dziadka':wigGrandpa,'Regał z książkami':wigBookcase,'Wielka choinka':wigSpruce};
+STYLE3_KITS.wigilia=cityKit({object:wigObject,clouds:false});
 // ===== Wigilia: pokój =====
-// Podłoga, dywan, trzy ściany i kominek. Bez kolizji. Ściany są jednostronne, więc z zewnątrz ich nie widać.
+// Podłoga, dywan, trzy ściany i kominek. Bez kolizji. Elementy przy ścianach chowają się, gdy kamera wyjdzie za ścianę.
 const wigRoom=new THREE.Group();wigRoom.visible=false;scene.add(wigRoom);
 // Części ruchome (Grafik wypełnia, reszta kodu znosi null): lokomotywa i wagony, ogień, kurtyna ognia, widok krainy, gwiazda, śnieg za oknem, wahadło, płyta, robot.
 const wigParts={train:null,fire:null,curtainL:null,curtainR:null,passage:null,star:null,windowSnow:null,clock:null,disc:null,robot:null};
 const WIG_CUT=[[-1.1,0x1d1512],[-.52,0x4c3121],[-.17,0x9a6a3e]]; // przekrój krateru: ciemny strop, belki, deski
-function wigTexture(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;}
-function wigBoxes(list,parent=wigRoom,mat=new THREE.MeshLambertMaterial()){
- const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(),mat,list.length),pose=new THREE.Object3D(),c=new THREE.Color();
- list.forEach(([x,y,z,w,h,d,col],i)=>{pose.position.set(x,y,z);pose.scale.set(w,h,d);pose.updateMatrix();mesh.setMatrixAt(i,pose.matrix);mesh.setColorAt(i,c.setHex(col));});
- mesh.frustumCulled=false;mesh.receiveShadow=true;parent.add(mesh);return mesh;}
+function wigTexture(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;}
+const wigRand=seed=>()=>(seed=seed*16807%2147483647)/2147483647;
+// Deski: jasny, chłodny dąb. 20×20 j., 8 rzędów po 2,5 j. wzdłuż osi Z.
+const wigBoards=()=>wigTexture(1024,1024,g=>{const rnd=wigRand(41),W=128;
+ for(let r=0;r<8;r++){const off=[0,470,210,690,330,840,120,580][r];
+  for(let n=0;n<3;n++){const len=[430,300,294][n],y0=off+[0,430,730][n],L=54+rnd()*11,H=31+rnd()*8,St=15+rnd()*8;
+   for(const y of [y0,y0-1024]){if(y>1024||y+len<0)continue;const x=r*W;const q=wigRand(97+r*31+n*7);
+    g.save();g.beginPath();g.rect(x,y,W,len);g.clip();g.fillStyle=`hsl(${H},${St}%,${L}%)`;g.fillRect(x,y,W,len);
+    for(let i=0;i<46;i++){const X=x+q()*W,a=.04+q()*.13,b=3+q()*9;g.strokeStyle=q()<.7?`rgba(92,66,44,${a})`:`rgba(255,246,226,${a})`;g.lineWidth=.8+q()*2.4;g.beginPath();g.moveTo(X,y);g.bezierCurveTo(X+b,y+len*.3,X-b,y+len*.7,X+b*.4,y+len);g.stroke();}
+    if(q()<.7){const X=x+30+q()*68,Y=y+50+q()*(len-100);for(let i=5;i;i--){g.strokeStyle=`rgba(84,54,34,${.12+.05*(5-i)})`;g.lineWidth=2;g.beginPath();g.ellipse(X,Y,i*3.1,i*6.4,.1,0,7);g.stroke();}g.fillStyle='rgba(74,46,28,.6)';g.beginPath();g.ellipse(X,Y,3,5.4,.1,0,7);g.fill();}
+    g.fillStyle='rgba(255,248,232,.34)';g.fillRect(x+3,y,2.5,len);g.fillRect(x,y+3,W,2);
+    g.fillStyle='rgba(58,38,26,.62)';g.fillRect(x,y,2.6,len);g.fillRect(x+W-1.6,y,1.6,len);g.fillRect(x,y,W,3);
+    for(const X of [x+16,x+W-16])for(const Y of [y+13,y+len-11]){g.fillStyle='rgba(66,48,38,.75)';g.beginPath();g.arc(X,Y,3,0,7);g.fill();g.fillStyle='rgba(255,250,238,.5)';g.fillRect(X-1,Y-2.4,2,1.4);}
+    g.restore();}}}});
+// Dywan: leśna zieleń z kremowym wzorem (gwiazdy, jelenie, romby). 1 j. = 32 piksele.
+const wigCarpet=()=>wigTexture(1216,1088,(g,W,H)=>{const rnd=wigRand(7),k=32,cream='#dccfae',brick='#8f4a3c',deep='#2c4a4b',mid='#47696a';
+ g.fillStyle=mid;g.fillRect(0,0,W,H);
+ const star=(x,y,R,c,n=8,q=.42)=>{g.fillStyle=c;g.beginPath();for(let i=0;i<n*2;i++){const a=i*Math.PI/n-Math.PI/2,r=i%2?R*q:R;g.lineTo(x+r*Math.cos(a),y+r*Math.sin(a));}g.fill();};
+ const lozenge=(x,y,a,b,c)=>{g.fillStyle=c;g.beginPath();g.moveTo(x,y-b);g.lineTo(x+a,y);g.lineTo(x,y+b);g.lineTo(x-a,y);g.fill();};
+ // jeleń z kwadratów, jak haft krzyżykowy
+ const DEER=['..#...#....','.##.#.##...','..#####....','....##.....','....###....','.....######','.....#####.','.....#####.','.....#...#.','.....#...#.','.....#...#.'];
+ const deer=(x,y,s,c,flip)=>{g.fillStyle=c;DEER.forEach((row,j)=>[...row].forEach((ch,i)=>{if(ch==='#')g.fillRect(x+(flip?10-i:i)*s-5.5*s,y+j*s-5.5*s,s+.5,s+.5);}));};
+ const ring=(m,w,c)=>{g.strokeStyle=c;g.lineWidth=w*k;g.strokeRect((m+w/2)*k,(m+w/2)*k,W-2*(m+w/2)*k,H-2*(m+w/2)*k);};
+ ring(0,.5,deep);ring(.5,.14,cream);ring(.64,2.1,deep);ring(2.74,.14,cream);ring(2.88,.35,brick);ring(3.23,.12,cream);
+ // szlak z rombów i gwiazd na obrzeżu
+ const rim=(n,f)=>{for(let i=0;i<n;i++)f(i);};
+ for(const y of [1.69,H/k-1.69])rim(17,i=>{const x=(1.69+i*(W/k-3.38)/16)*k;if(i%2)star(x,y*k,.62*k,cream);else{lozenge(x,y*k,.62*k,.82*k,brick);lozenge(x,y*k,.34*k,.46*k,cream);}});
+ for(const x of [1.69,W/k-1.69])rim(13,i=>{const y=(1.69+(i+1)*(H/k-3.38)/14)*k;if(i%2===0)star(x*k,y,.62*k,cream);else{lozenge(x*k,y,.62*k,.82*k,brick);lozenge(x*k,y,.34*k,.46*k,cream);}});
+ // środek: wielka gwiazda, pierścienie toru, jelenie w narożnikach
+ const cx=W/2,cy=H/2;
+ g.fillStyle='#3a5a5c';g.beginPath();g.arc(cx,cy,13.35*k,0,7);g.fill();
+ g.fillStyle=mid;g.beginPath();g.arc(cx,cy,10.6*k,0,7);g.fill();
+ for(const [r,c,w] of [[13.35,cream,.1],[10.6,cream,.1],[10.25,brick,.22]]){g.strokeStyle=c;g.lineWidth=w*k;g.beginPath();g.arc(cx,cy,r*k,0,7);g.stroke();}
+ for(let n=0;n<16;n++){const a=n*Math.PI/8;lozenge(cx+9.1*k*Math.cos(a),cy+9.1*k*Math.sin(a),.4*k,.62*k,n%2?cream:brick);}
+ star(cx,cy,7.2*k,deep,8,.62);star(cx,cy,6.5*k,cream,8,.5);star(cx,cy,5.6*k,brick,8,.46);star(cx,cy,3.6*k,cream,8,.5);star(cx,cy,2.5*k,deep,8,.5);star(cx,cy,1.2*k,cream,8,.45);
+ for(const s of [-1,1])for(const t of [-1,1]){deer(cx+s*14.2*k,cy+t*(t<0?11.2:10.6)*k,.29*k,cream,s<0);star(cx+s*10.9*k,cy+t*12.1*k,.7*k,brick);star(cx+s*14.6*k,cy+t*6.4*k,.75*k,cream);star(cx+s*7.4*k,cy+t*12.4*k,.45*k,cream);}
+ for(const t of [-1,1]){lozenge(cx+t*14.6*k,cy,1*k,1.4*k,brick);lozenge(cx+t*14.6*k,cy,.55*k,.8*k,cream);}
+ // splot
+ for(let y=0;y<H;y+=4){g.fillStyle='rgba(16,24,26,.13)';g.fillRect(0,y,W,1.4);}
+ for(let q=0;q<21000;q++){g.fillStyle=rnd()<.5?'rgba(255,244,220,.09)':'rgba(10,16,20,.12)';g.fillRect(rnd()*W,rnd()*H,1.6,4);}});
+// Wypieczone światło podłogi: szary = bez zmian, jaśniej/ciemniej mnoży podłogę i dywan. 120×120 j.
+const wigGlowMap=()=>{const c=document.createElement('canvas');c.width=c.height=768;const g=c.getContext('2d'),k=768/120,X=v=>(v+60)*k;
+ g.fillStyle='rgb(128,128,128)';g.fillRect(0,0,768,768);
+ const pool=(x,z,rx,rz,col,a)=>{g.save();g.translate(X(x),X(z));g.scale(rx*k,rz*k);const f=g.createRadialGradient(0,0,0,0,0,1);f.addColorStop(0,`rgba(${col},${a})`);f.addColorStop(.55,`rgba(${col},${a*.45})`);f.addColorStop(1,`rgba(${col},0)`);g.fillStyle=f;g.fillRect(-1,-1,2,2);g.restore();};
+ // ciemniejsze kąty, jasny trakt od progu na dywan
+ for(const [x,z,rx,rz] of [[-50,46,26,34],[50,46,26,34],[-50,-50,20,24],[50,-50,22,24],[-50,0,16,60],[50,20,14,40]])pool(x,z,rx,rz,'46,50,82',.62);
+ pool(0,38,15,22,'190,182,170',.6);pool(0,18,22,24,'168,166,162',.4);
+ // łuna kominka, lampy i choinki
+ pool(-18,-40,21,22,'255,178,96',.85);pool(-18,-43,11,9,'255,206,130',.8);pool(42,3,15,15,'255,205,136',.75);pool(12,-26,23,17,'248,206,132',.6);pool(-35,5,15,12,'238,196,140',.4);
+ // chłodny blask okna z cieniem szprosów
+ g.save();g.translate(X(27),X(-30));g.transform(1,0,-.34,1,0,0);g.filter='blur(4px)';
+ for(const a of [-1,1])for(const b of [0,1]){g.fillStyle='rgba(150,186,246,.62)';g.fillRect(a*3.6*k-3.2*k,(-9+b*8.4)*k,6.4*k,7.6*k);}g.restore();
+ const t=new THREE.CanvasTexture(c);return t;};
+let wigMat=null;
+// Materiał dekoracji pokoju: świecenie z kotwicy, lakier i prześwit jak w modelach, bez maski zniszczeń.
+function wigSurface(){if(wigMat)return wigMat;
+ wigMat=cityMaterial().clone();wigMat.side=THREE.DoubleSide;
+ wigMat.onBeforeCompile=shader=>{cityReflections(shader);shader.uniforms.nyRoomTime=nyRoomTime;shader.uniforms.wigSight=wigSight;
+  shader.vertexShader='attribute vec4 nyAnchor; uniform float nyRoomTime; varying float nyGlow; varying vec3 wigPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n nyGlow=nyAnchor.w;'+WIG_BLINK).replace('#include <project_vertex>',WIG_POINT);
+  shader.fragmentShader='varying float nyGlow; varying vec3 wigPoint; uniform vec4 wigSight;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n'+WIG_SHINE+' totalEmissiveRadiance+=diffuseColor.rgb*nyGlow;');};
+ wigMat.customProgramCacheKey=()=>'wigilia';return wigMat;}
+function wigDecor(key,draw,parent=wigRoom,post){const m=wigModel('dom:'+key,null,(part,ball,cyl)=>draw(wigDraw(part),ball,cyl),post);m.material=wigSurface();parent.add(m);return m;}
+const wigWalls={};
+// Tapeta: zmierzchowy błękit z gwiazdami, gałązkami i ptaszkami. 8×8 j.
+const wigPaper=()=>wigTexture(256,256,g=>{
+ g.fillStyle='#41556b';g.fillRect(0,0,256,256);for(let i=0;i<4;i++){g.fillStyle='#4a6077';g.fillRect(i*64,0,32,256);}
+ const star=(x,y,R)=>{g.fillStyle='#c9b27c';g.beginPath();for(let i=0;i<16;i++){const a=i*Math.PI/8,q=i%2?R*.38:R;g.lineTo(x+q*Math.cos(a),y+q*Math.sin(a));}g.fill();};
+ const twig=(x,y,s)=>{g.strokeStyle='#7f97a0';g.lineWidth=2.4;g.beginPath();g.moveTo(x,y+24);g.lineTo(x,y-22);g.stroke();for(let i=0;i<4;i++)for(const q of [-1,1]){g.fillStyle='#7f97a0';g.beginPath();g.ellipse(x+q*8,y+14-i*11,8,3.4,-q*.6,0,7);g.fill();}g.fillStyle='#b8604f';g.beginPath();g.arc(x,y-26,4,0,7);g.fill();};
+ for(const [x,y] of [[16,40],[144,40],[80,168],[208,168]])twig(x,y);for(const [x,y] of [[80,40],[208,40],[16,168],[144,168]])star(x,y,11);for(const [x,y] of [[48,104],[112,104],[176,104],[240,104],[48,232],[112,232],[176,232],[240,232]])star(x,y,4);});
+// Trzy obrazy na jednej kanwie: zimowy domek, dzik w szaliku, martwa natura z bombką.
+const wigArtwork=()=>wigTexture(768,256,g=>{
+ const at=(i,f)=>{g.save();g.beginPath();g.rect(i*256,0,256,256);g.clip();g.translate(i*256,0);f();g.restore();},sky=(a,b)=>{const q=g.createLinearGradient(0,0,0,256);q.addColorStop(0,a);q.addColorStop(1,b);g.fillStyle=q;g.fillRect(0,0,256,256);};
+ const hill=(y,c,h=26,k=.02,o=0)=>{g.fillStyle=c;g.beginPath();g.moveTo(0,256);for(let x=0;x<=256;x+=8)g.lineTo(x,y-h*Math.sin(x*k+o));g.lineTo(256,256);g.fill();};
+ at(0,()=>{sky('#23365c','#d98f6a');hill(170,'#7a86a8',30,.03);hill(196,'#c9d6e6',18,.025,2);hill(222,'#f0f4f8',10,.02,1);g.fillStyle='#5b3a2a';g.fillRect(96,160,66,44);g.fillStyle='#f6f8fb';g.beginPath();g.moveTo(84,164);g.lineTo(129,124);g.lineTo(174,164);g.fill();g.fillStyle='#ffca6a';g.fillRect(106,174,16,16);g.fillRect(136,174,16,16);for(const x of [40,60,200,222]){g.fillStyle='#25483f';g.beginPath();g.moveTo(x-16,214);g.lineTo(x,150);g.lineTo(x+16,214);g.fill();}g.fillStyle='#ffe9a8';g.beginPath();g.arc(200,54,7,0,7);g.fill();});
+ at(1,()=>{sky('#6a4a3a','#3a2a26');g.fillStyle='#7d4a34';g.beginPath();g.ellipse(128,150,76,66,0,0,7);g.fill();for(const q of [-1,1]){g.beginPath();g.moveTo(128+q*30,96);g.lineTo(128+q*66,58);g.lineTo(128+q*70,112);g.fill();}g.fillStyle='#a86a4c';g.beginPath();g.ellipse(128,172,38,28,0,0,7);g.fill();g.fillStyle='#2a1a18';for(const q of [-1,1]){g.beginPath();g.ellipse(128+q*14,172,7,10,0,0,7);g.fill();g.beginPath();g.arc(128+q*32,130,8,0,7);g.fill();}g.fillStyle='#f6ecd6';for(const q of [-1,1]){g.beginPath();g.moveTo(128+q*40,186);g.lineTo(128+q*56,146);g.lineTo(128+q*30,176);g.fill();g.beginPath();g.arc(128+q*30,127,3,0,7);g.fill();}g.fillStyle='#b5302f';g.fillRect(58,206,140,26);g.fillStyle='#f0dfb6';for(let i=0;i<5;i++)g.fillRect(70+i*28,206,10,26);});
+ at(2,()=>{sky('#2c4a48','#1d2f33');g.fillStyle='#8a5a38';g.fillRect(0,190,256,66);g.fillStyle='#c4353a';g.beginPath();g.arc(96,158,42,0,7);g.fill();g.fillStyle='rgba(255,255,255,.6)';g.beginPath();g.ellipse(80,140,9,14,.5,0,7);g.fill();g.fillStyle='#e0ae45';g.fillRect(86,106,20,14);g.fillStyle='#f3e8cf';g.fillRect(168,110,26,86);g.fillStyle='#ffd27a';g.beginPath();g.ellipse(181,92,8,17,0,0,7);g.fill();g.strokeStyle='#3d7f52';g.lineWidth=5;for(let i=0;i<9;i++){g.beginPath();g.moveTo(30+i*24,206);g.lineTo(44+i*24,188);g.stroke();}});});
+function wigQuads(list){const pos=[],uv=[],nor=[],ix=[];list.forEach(([x,y,z,w,h,u,v,s=1,t=1,face='F'],n)=>{for(const [a,b] of [[0,0],[1,0],[1,1],[0,1]]){const q=(a-.5)*w;pos.push(...(face==='F'?[x+q,y+(b-.5)*h,z]:face==='R'?[x,y+(b-.5)*h,z-q]:[x,y+(b-.5)*h,z+q]));uv.push(u+a*s,v+b*t);nor.push(...(face==='F'?[0,0,1]:face==='R'?[1,0,0]:[-1,0,0]));}ix.push(n*4,n*4+1,n*4+2,n*4,n*4+2,n*4+3);});
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setIndex(ix);return g;}
+// Noc za szybą: księżyc, śnieżyca nad wioską, światła w oknach.
+const wigNight=()=>wigTexture(384,512,(g,W,H)=>{const r=wigRand(19),q=g.createLinearGradient(0,0,0,H);q.addColorStop(0,'#101c3e');q.addColorStop(.6,'#2c4a80');q.addColorStop(1,'#5b7fb4');g.fillStyle=q;g.fillRect(0,0,W,H);
+ const m=g.createRadialGradient(110,110,0,110,110,130);m.addColorStop(0,'rgba(236,244,255,.95)');m.addColorStop(.2,'rgba(220,234,255,.9)');m.addColorStop(.24,'rgba(170,200,250,.35)');m.addColorStop(1,'rgba(150,190,250,0)');g.fillStyle=m;g.fillRect(0,0,W,260);
+ for(const [y,c,h] of [[330,'#2b4470',34],[380,'#5f80ae',22],[430,'#a9c2e0',16],[470,'#dbe7f5',9]]){g.fillStyle=c;g.beginPath();g.moveTo(0,H);for(let x=0;x<=W;x+=8)g.lineTo(x,y-h*Math.sin(x*.017+y));g.lineTo(W,H);g.fill();
+  if(y<440)for(let i=0;i<9;i++){const x=r()*W,Y=y+8+r()*10,k=14+r()*20;g.fillStyle='#1c3357';g.beginPath();g.moveTo(x-k*.42,Y);g.lineTo(x,Y-k*1.7);g.lineTo(x+k*.42,Y);g.fill();}}
+ for(const [x,y,k] of [[70,418,1],[250,432,1.25],[330,404,.8]]){g.fillStyle='#24304f';g.fillRect(x,y-22*k,40*k,24*k);g.fillStyle='#eef4fb';g.beginPath();g.moveTo(x-6*k,y-20*k);g.lineTo(x+20*k,y-42*k);g.lineTo(x+46*k,y-20*k);g.fill();g.fillStyle='#ffc65e';g.fillRect(x+7*k,y-15*k,9*k,9*k);g.fillRect(x+24*k,y-15*k,9*k,9*k);}});
+// Szron: paprocie od krawędzi i przetarte kółko, przez które ktoś wypatrywał gwiazdki.
+const wigFrost=()=>wigTexture(384,512,(g,W,H)=>{const r=wigRand(23);
+ for(const [x,y] of [[0,0],[W/2,0],[W,0],[0,H/2],[W/2,H/2],[W,H/2],[0,H],[W/2,H],[W,H]]){const f=g.createRadialGradient(x,y,0,x,y,150);f.addColorStop(0,'rgba(226,240,255,.85)');f.addColorStop(.5,'rgba(214,232,252,.4)');f.addColorStop(1,'rgba(214,232,252,0)');g.fillStyle=f;g.fillRect(0,0,W,H);}
+ g.strokeStyle='rgba(248,252,255,.75)';g.lineCap='round';
+ const fern=(x,y,a,l,d)=>{if(d>3||l<5)return;const X=x+l*Math.cos(a),Y=y+l*Math.sin(a);g.lineWidth=2.6-d*.6;g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.stroke();for(let i=1;i<=4;i++)for(const s of [-1,1])fern(x+(X-x)*i/4,y+(Y-y)*i/4,a+s*.85,l*.34*(1.15-i*.18),d+1);};
+ for(let i=0;i<30;i++){const e=i%4,x=e===0?0:e===1?W:r()*W,y=e===2?0:e===3?H:r()*H,a=Math.atan2(H/2-y,W/2-x)+(r()-.5)*1.3;fern(x,y,a,46+r()*52,0);}
+ g.globalCompositeOperation='destination-out';const c=g.createRadialGradient(286,356,34,286,356,50);c.addColorStop(0,'rgba(0,0,0,1)');c.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=c;g.fillRect(230,300,112,112);g.globalCompositeOperation='source-over';
+ g.strokeStyle='rgba(240,248,255,.8)';g.lineWidth=2;g.beginPath();g.arc(286,356,48,.4,5.2);g.stroke();for(const x of [262,300,314]){g.beginPath();g.moveTo(x,400);g.lineTo(x+1,424+(x%7)*3);g.stroke();}});
+// Mąka i ślady mysich łapek od fotela do regału. 26×20 j.
+const wigFlour=()=>wigTexture(832,640,(g,W,H)=>{const r=wigRand(31),k=32;
+ for(let i=0;i<1500;i++){const a=r()*6.28,q=r()**1.6*3.1;g.fillStyle=`rgba(255,253,246,${.1+r()*.5})`;g.beginPath();g.ellipse((4+q*Math.cos(a)*1.25)*k,(14+q*Math.sin(a))*k,2+r()*9,1.6+r()*5,r()*3,0,7);g.fill();}
+ const P=[[4.5,13.2],[7,10.4],[6.6,7],[9,3.4],[14,2.2],[19,3.6],[24.6,4.6]],C=new THREE.CatmullRomCurve3(P.map(([x,z])=>new THREE.Vector3(x,0,z)));
+ for(let i=0;i<64;i++){const u=i/64,p=C.getPoint(u),t=C.getTangent(u),a=Math.atan2(t.z,t.x),s=i%2?1:-1;g.save();g.translate(p.x*k,p.z*k);g.rotate(a);g.translate(0,s*9);g.fillStyle=`rgba(255,253,246,${.95-.5*u})`;g.beginPath();g.ellipse(0,0,4.6,3.8,0,0,7);g.fill();for(let n=-1;n<=1;n++){g.beginPath();g.arc(6.5,n*3.8,1.9,0,7);g.fill();}g.restore();if(i%2){g.strokeStyle=`rgba(255,253,246,${.4-.2*u})`;g.lineWidth=1.4;g.beginPath();g.moveTo(p.x*k,p.z*k);const w=C.getPoint(Math.min(1,u+.03));g.lineTo(w.x*k,w.z*k);g.stroke();}}});
+// Płomienie i śnieg liczone w shaderze (czas z nyRoomTime), addytywnie.
+const wigFireMat=()=>new THREE.ShaderMaterial({uniforms:{time:nyRoomTime},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,
+ vertexShader:'varying vec2 q;varying float s;void main(){q=uv;s=position.z*3.7;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:`uniform float time;varying vec2 q;varying float s;
+  float h(vec2 p){return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5);}
+  float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+1.),f.x),f.y);}
+  void main(){
+   float t=time*1.35+s;vec2 p=vec2(q.x*5.+s*3.,q.y*3.2-t*1.9);
+   float w=n(p)*.62+n(p*2.1+4.)*.38;
+   float side=smoothstep(0.,.16,q.x)*smoothstep(0.,.16,1.-q.x);
+   float tongue=.38+.62*n(vec2(q.x*4.2+s*5.,t*.55));
+   float heat=(w*1.15+.5)*side-q.y/tongue*.98;
+   heat=smoothstep(.02,.72,heat);
+   if(heat<.01)discard;
+   vec3 c=mix(vec3(.62,.07,.01),vec3(.95,.3,.03),smoothstep(.1,.55,heat));c=mix(c,vec3(1.25,.72,.2),smoothstep(.6,1.,heat));
+   gl_FragColor=vec4(c*heat*.62,1.);
+   #include <tonemapping_fragment>
+   #include <colorspace_fragment>
+  }`});
+const wigSnowMat=()=>new THREE.ShaderMaterial({uniforms:{time:nyRoomTime},transparent:true,depthWrite:false,
+ vertexShader:'varying vec2 q;void main(){q=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:`uniform float time;varying vec2 q;
+  float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
+  void main(){float a=0.;for(int i=0;i<4;i++){float k=9.+float(i)*5.;vec2 p=q*vec2(k,k*1.3);p.x+=time*(.55+.2*float(i))+sin(time*.7+q.y*6.+float(i))*.35;p.y+=time*(1.5+.35*float(i));vec2 c=floor(p),f=fract(p)-.5;float r=h(c+float(i)*17.);vec2 o=vec2(r-.5,fract(r*7.3)-.5)*.6;a+=step(.42,r)*smoothstep(.17-.02*float(i),.03,length(f-o))*(1.-.17*float(i));}
+   gl_FragColor=vec4(vec3(.94,.97,1.),min(1.,a)*.9);
+   #include <colorspace_fragment>
+  }`});
+const wigMat3=(map,o={})=>new THREE.MeshBasicMaterial({map,fog:false,...o});
+// Girlanda z gałązek między punktami: zwis, igły, bombki i lampki.
+function wigGarland(p,x0,y0,z0,x1,y1,z1,sag,n,fat=1){const b=wigBough(),s=wigBall(8,6),ico=wigIco();
+ for(let i=0;i<=n;i++){const u=i/n,x=x0+(x1-x0)*u,z=z0+(z1-z0)*u,y=y0+(y1-y0)*u-sag*4*u*(1-u),side=Math.abs(z1-z0)>Math.abs(x1-x0);
+  for(let k=0;k<4;k++){const t=k*1.57+i*.8;p(x+(side?.22*Math.cos(t):0)*fat,y+.22*Math.sin(t)*fat,z+(side?0:.22*Math.cos(t))*fat,.26*fat,1.1*fat,.26*fat,[0x276a45,0x317a50,0x1f5a3a,0x3b8a58][(i+k)%4],{geo:b,turn:(side?Math.PI/2:0)+(k%2?.5:-.5),roll:(k%2?1:-1)*1.25+Math.sin(t)*.5});}
+  if(i%4===1)p(x+(side?.45*(x<0?1:-1):0),y-.25,z+(side?0:.45),.3*fat,.3*fat,.3*fat,[0xc4252c,0xe5a62c,0xf2ead8,0x2f6fb5][(i>>2)%4],{geo:s,g:5.16});
+  if(i%2===0)p(x+(side?.45*(x<0?1:-1):0),y+.12,z+(side?0:.45),.13,.17,.13,[0xffd27a,0xffe7b0,0xff9d6a][i%3],{geo:ico,g:3+(i*.31%1)});}}
+function wigWallShell(name,x,z,ry,deco){ // ściana: tapeta + boazeria, gzyms i listwy w jednym modelu
+ const G=wigWalls[name]=new THREE.Group();wigRoom.add(G);const map=wigWallShell.map??=wigPaper();
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(100,38),new THREE.MeshLambertMaterial({map}));{const uv=m.geometry.attributes.uv,q=m.geometry.attributes.position;for(let i=0;i<uv.count;i++)uv.setXY(i,(q.getX(i)+50)/8,(q.getY(i)+19)/8);}
+ map.wrapS=map.wrapT=THREE.RepeatWrapping;m.position.set(x,29,z);m.rotation.y=ry;G.add(m);
+ const run=(p,u,y,out,w,h,d,c,q)=>name==='N'?p(u,y,-50+out,w,h,d,c,q):name==='W'?p(-50+out,y,-u,d,h,w,c,q):p(50-out,y,u,d,h,w,c,q);
+ const M=wigDecor('sciana'+name,(p,ball,cyl)=>{const R=(...a)=>run(p,...a),paint=0xdcd3bf,dark=0xb9ad97,wood=0x8a5a34;
+  R(0,5,.12,100,10,.24,paint);R(0,.8,.4,100,1.6,.6,wood,{tile:5});R(0,1.7,.36,100,.24,.5,WIG_C.brass);R(0,10,.42,100,.5,.8,wood,{tile:5});R(0,9.5,.3,100,.4,.4,paint);
+  for(let i=0;i<16;i++){const u=-46.9+i*6.25;R(u,5.6,.28,5.1,6,.1,dark);R(u,5.6,.34,4.5,5.4,.12,0xe8e0ce);R(u+3.12,5.6,.36,.5,7.4,.26,paint);}
+  R(0,46.6,.7,100,2.2,1.4,0xe8e0ce);R(0,45.2,.4,100,.6,.8,dark);R(0,47.8,1,100,.3,2,wood);
+  deco&&deco(p,ball,cyl,R);},G);
+ M.castShadow=false;return G;}
+
 let wigReady=false;
 function wigBuildRoom(){ // dopiero przy pierwszym wejściu na mapę
  if(wigReady)return;wigReady=true;
- const prev=groundTarget;groundTarget=wigRoom;let seed=41;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+ const prev=groundTarget;groundTarget=wigRoom;
+ // sień za progiem: chłodne płytki
+ const hall=plane(150,34,0,67,0xffffff,-.02);hall.material.map=wigTexture(256,256,g=>{const r=wigRand(5);for(let i=0;i<4;i++)for(let j=0;j<4;j++){g.fillStyle=`hsl(222,16%,${(i+j)%2?25+r()*4:33+r()*5}%)`;g.fillRect(i*64,j*64,64,64);g.fillStyle='rgba(210,224,255,.1)';g.fillRect(i*64+3,j*64+3,58,3);g.fillStyle='rgba(10,12,24,.6)';g.fillRect(i*64,j*64,64,2);g.fillRect(i*64,j*64,2,64);}});
+ hall.material.map.wrapS=hall.material.map.wrapT=THREE.RepeatWrapping;{const uv=hall.geometry.attributes.uv,q=hall.geometry.attributes.position;for(let i=0;i<uv.count;i++)uv.setXY(i,q.getX(i)/12,q.getY(i)/12);}
  const floor=plane(100,100,0,0,0xffffff,0,'floor','floor');
- floor.material.map=wigTexture(512,512,g=>{for(let r=0;r<8;r++)for(let n=-1;n<3;n++){
-  const x=n*256+(r%2)*128,y=r*64,l=30+rnd()*9;g.fillStyle='hsl('+(24+rnd()*5)+',46%,'+l+'%)';g.fillRect(x,y,256,64);
-  for(let q=0;q<9;q++){g.fillStyle='rgba(40,18,8,'+(.05+rnd()*.09)+')';g.fillRect(x,y+rnd()*62,256,1+rnd()*2);}
-  g.fillStyle='rgba(20,8,4,.65)';g.fillRect(x,y,256,2);g.fillRect(x,y,2,64);}});
- floor.material.map.wrapS=floor.material.map.wrapT=THREE.RepeatWrapping;floor.material.map.repeat.set(8,8);
+ floor.material.map=wigBoards();floor.material.map.wrapS=floor.material.map.wrapT=THREE.RepeatWrapping;
+ {const uv=floor.geometry.attributes.uv,q=floor.geometry.attributes.position;for(let i=0;i<uv.count;i++)uv.setXY(i,q.getX(i)/20,q.getY(i)/20);}
  const rug=plane(38,34,0,8,0xffffff,.006,'rug','rug');
  {const uv=rug.geometry.attributes.uv,q=rug.geometry.attributes.position;for(let i=0;i<uv.count;i++)uv.setXY(i,q.getX(i)/38+.5,q.getY(i)/34+.5);}
- rug.material.map=wigTexture(1140,1020,g=>{const k=30;g.fillStyle='#7c1f2a';g.fillRect(0,0,1140,1020);
-  for(const [m,c,w] of [[.6,'#e3c27a',.35],[1.3,'#24483d',1.1],[2.7,'#e3c27a',.25]]){g.strokeStyle=c;g.lineWidth=w*k;g.strokeRect(m*k,m*k,1140-2*m*k,1020-2*m*k);}
-  g.fillStyle='#9a2b34';g.beginPath();g.arc(570,510,9.6*k,0,7);g.fill();g.strokeStyle='#e3c27a';g.lineWidth=5;g.stroke();
-  for(let n=0;n<8;n++){g.save();g.translate(570,510);g.rotate(n*Math.PI/4);g.strokeStyle='#f0ddb0';g.lineWidth=9;g.beginPath();g.moveTo(0,0);g.lineTo(0,-150);g.moveTo(-34,-118);g.lineTo(0,-84);g.lineTo(34,-118);g.moveTo(-22,-76);g.lineTo(0,-54);g.lineTo(22,-76);g.stroke();g.restore();}
-  for(let q=0;q<5200;q++){g.fillStyle=rnd()<.5?'rgba(255,220,180,.07)':'rgba(20,0,10,.09)';g.fillRect(rnd()*1140,rnd()*1020,2,5);}
-  // tor kolejki: podkłady i dwie szyny
-  for(let n=0;n<72;n++){g.save();g.translate(570,510);g.rotate(n*Math.PI/36);g.fillStyle='#4a2f1e';g.fillRect(12*k-30,-5,60,10);g.restore();}
-  for(const r of [11.55,12.45]){g.strokeStyle='#d8d3c8';g.lineWidth=6;g.beginPath();g.arc(570,510,r*k,0,7);g.stroke();}});
- const wall=(w,x,z,ry)=>{const t=wigTexture(256,256,g=>{g.fillStyle='#5a3b34';g.fillRect(0,0,256,256);g.fillStyle='#664439';for(let n=0;n<4;n++)g.fillRect(n*64,0,32,256);
-   g.fillStyle='#8a6a48';for(let n=0;n<4;n++)for(let q=0;q<4;q++){g.save();g.translate(n*64+48,q*64+32);g.rotate(Math.PI/4);g.fillRect(-5,-5,10,10);g.restore();}});
-  t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(w/16,4);
-  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,64),new THREE.MeshLambertMaterial({map:t}));m.position.set(x,32,z);m.rotation.y=ry;wigRoom.add(m);};
- wall(100,0,-50,0);wall(100,-50,0,Math.PI/2);wall(100,50,0,-Math.PI/2);
- const oak=0x6d4128,stone=0x9a7c66,list=[];
- for(const [x,z,w,d] of [[0,-49.6,100,.8],[-49.6,0,.8,100],[49.6,0,.8,100],[0,50.3,100,.8]])list.push([x,.7,z,w,1.4,d,oak]);
- // kominek: słupy, gzyms, okap i czarne wnętrze
- for(const s of [-1,1]){for(let j=0;j<6;j++)list.push([-18+s*6.6,.8+j*1.5,-47.4,2.9,1.44,4.6,j%2?stone:0x8b6d59]);list.push([-18+s*6.6,9.4,-47.2,3.3,.7,5.2,0xb99a80]);}
- list.push([-18,10.3,-47.2,17.6,1.1,5.8,oak],[-18,22,-48.4,12.6,22.4,3,0x7d5f50],[-18,4.6,-49.4,10.4,9.2,.5,0x140d0b],[-18,.12,-46.6,10.4,.25,6,0x2c2320],[-18,.16,-42.6,14,.3,2.6,0x7f6a5c]);
- // okno z nocą
- list.push([12,25,-49.7,17,23,.3,0x162447],[12,25,-49.5,17.6,.6,.5,0xe9dfcf],[12,25,-49.5,.6,23,.5,0xe9dfcf],[12,13.2,-49.3,19,.9,1.2,0xe9dfcf],[12,36.8,-49.4,19,.9,.7,0xe9dfcf],[3.2,25,-49.4,.9,24,.7,0xe9dfcf],[20.8,25,-49.4,.9,24,.7,0xe9dfcf]);
- wigBoxes(list);wigStubParts();
+ rug.material.map=wigCarpet();
+ const glow=new THREE.Mesh(new THREE.PlaneGeometry(120,120),new THREE.MeshBasicMaterial({map:wigGlowMap(),transparent:true,depthWrite:false,fog:false,toneMapped:false,blending:THREE.CustomBlending,blendSrc:THREE.DstColorFactor,blendDst:THREE.SrcColorFactor}));
+ glow.rotation.x=-Math.PI/2;glow.position.y=.03;glow.renderOrder=-1;const soft={value:1};glow.onBeforeRender=()=>{soft.value=focusTarget?1:.5;}; // bez bufora HDR mieszamy w sRGB, więc słabiej
+ glow.material.onBeforeCompile=s=>{s.uniforms.soft=soft;s.fragmentShader='uniform float soft;\n'+s.fragmentShader.replace('#include <colorspace_fragment>','gl_FragColor.rgb=mix(vec3(.5),gl_FragColor.rgb,soft);');};wigRoom.add(glow);
+ // próg z mosiężną listwą
+ wigDecor('prog',(p,ball,cyl)=>{
+  for(let i=0;i<10;i++)p(-45+i*10,.13,50.6,1,1,1,[0x7d5638,0x8a6042,0x74502f][i%3],{tile:5,geo:wigBev(9.96,.34,1.7,.08)});
+  p(0,.33,50.05,100,.05,.36,WIG_C.brass,{g:.12});for(let i=0;i<25;i++)p(-48+i*4,.36,50.05,.09,.03,.09,0x7a5a22,{geo:cyl});
+ });
+ const cast=(m,v=false)=>{m.castShadow=v;return m;};
+ // tor kolejki: podkłady i dwie szyny 3D
+ cast(wigDecor('tor',p=>{
+  for(let n=0;n<52;n++){const t=n*Math.PI/26;p(12*Math.sin(t),.08,8+12*Math.cos(t),1.9,.12,.42,n%2?0x7a5233:0x68452b,{turn:t+Math.PI/2,tile:5});}
+  for(const q of [11.5,12.5])p(0,0,8,1,1,1,0x8e979f,{geo:wigGeo('szyna'+q,()=>new THREE.LatheGeometry([[q-.05,.12],[q-.05,.28],[q+.05,.28],[q+.05,.12]].map(([x,y])=>new THREE.Vector2(x,y)),84)),g:.12});
+ }));
+ // drobiazgi z fabuły na podłodze: szalik za progiem, nadgryziony pieróg, łupiny w kręgu dziadka
+ cast(wigDecor('slady',(p,ball)=>{
+  const S0=[[8.6,44.8],[9.6,46],[11.2,46.4],[12.2,47.6],[11.6,49],[12.2,50.6],[13.8,52.2]],C=new THREE.CatmullRomCurve3(S0.map(([x,z])=>new THREE.Vector3(x,0,z)));
+  for(let i=0;i<75;i++){const u=(i+.5)/75,q=C.getPoint(u),t=C.getTangent(u),hop=Math.max(0,.34-.3*Math.abs(q.z-50.6));p(q.x,.09+hop+.004*(i%5),q.z,1.5,.13,.3,[0xb5402f,0xb5402f,0xf0dfb6,0x2f6f74,0x2f6f74,0xf0dfb6][Math.floor(i/3)%6],{turn:Math.atan2(t.x,t.z)});}
+  for(const [u,s] of [[0,-1],[1,1]]){const q=C.getPoint(u),t=C.getTangent(u);for(let i=-3;i<=3;i++)p(q.x+t.x*.35*s+t.z*i*.18,.08,q.z+t.z*.35*s-t.x*i*.18,.07,.07,.7,0xf0dfb6,{turn:Math.atan2(t.x,t.z)});}
+  wigPierogi(p,20.6,.3,5.6,.95,.5);p(20.2,.42,6.05,.34,.22,.3,0xa35a42,{geo:ball});for(let i=0;i<9;i++)p(20.4+Math.cos(i*2.4)*(1+.12*i),.07,5.8+Math.sin(i*2.4)*(.9+.1*i),.09,.07,.09,0xe9cf97,{geo:wigIco()});
+  for(let i=0;i<11;i++){const t=i*.571+.3,q=2.7+.35*(i%3);p(22+q*Math.cos(t),.14,-6+q*Math.sin(t),.34,.2,.28,i%2?0xb07a45:0x8f5d33,{geo:ball,turn:t});p(22+q*Math.cos(t),.25,-6+q*Math.sin(t),.24,.12,.19,0xe5bd86,{geo:ball,turn:t});}
+ }));
+ const flour=new THREE.Mesh(new THREE.PlaneGeometry(26,20),new THREE.MeshLambertMaterial({map:wigFlour(),transparent:true,depthWrite:false}));flour.rotation.x=-Math.PI/2;flour.position.set(29.5,.035,-7.5);flour.receiveShadow=true;wigRoom.add(flour);
+ // ===== ściana północna: kominek, okno, zegar, obrazy =====
+ const FX=-18,WX=31,WY=22;
+ const N=wigWallShell('N',0,-50,0,(p,ball,cyl,R)=>{
+  const oak=0x7d5231,rnd=wigRand(11),stone=[0xa08a78,0x927b69,0xb09a86,0x86705f],b=wigBall(10,7);
+  // ciemne wnętrze, żar i osmalone cegły
+  p(FX,4.7,-49.3,10.6,9.4,.3,0x2a1712,{tile:2,g:.25});for(const s of [-1,1])p(FX+s*5.15,4.7,-47.4,.3,9.4,4,0x55301f,{tile:2,g:.3});p(FX,9.35,-47.4,10.6,.3,4,0x20120e);
+  p(FX,.14,-45.4,10.4,.28,8.4,0x4a4346,{});for(let i=0;i<7;i++)p(FX-6+i*2,.2,-42,1,1,1,[0x77706f,0x8a8280,0x6b6468][i%3],{geo:wigBev(1.94,.4,2.4,.08)});
+  // kamienne słupy
+  for(const s of [-1,1])for(let j=0;j<8;j++)for(let q=0;q<2;q++){const w=j%2?(q?1.9:1.1):(q?1.1:1.9),x=FX+s*6.65+(j%2?(q?.52:-1):(q?1:-.52))*1.02;p(x,.62+j*1.16,-47.35,1,1,1,stone[Math.floor(rnd()*4)],{geo:wigBev(w*.97,1.12,4.5+.12*(j%2),.1)});}
+  // łuk z klińców
+  for(let i=0;i<9;i++){const u=(i-4)*1.16;p(FX+u,9.85-.028*u*u,-45.25,1,1,1,i===4?0xc3ad95:stone[(i*3)%4],{geo:wigBev(1.12,i===4?1.7:1.35,.7,.1),roll:-u*.05});}
+  p(FX,9.9,-47.6,11,1.3,4,0x86705f);p(FX,9.86,-44.86,1,1,1,WIG_C.gold,{geo:wigExt('zw',wigStar(8,.6,.25),.16,.04),g:5.1});
+  // gzyms i okap
+  p(FX,10.95,-47,1,1,1,oak,{geo:wigBev(18.4,.7,6.4,.14),tile:5});p(FX,10.45,-47.1,1,1,1,0x65401f,{geo:wigBev(17.2,.45,5.6,.1),tile:5});
+  for(let j=0;j<9;j++)for(let q=0;q<5;q++){const w=12.6-j*.28,x=FX+(q-2+(j%2?.25:-.25))*w/5;p(x,12.4+j*2.3,-48.2,1,1,1,stone[Math.floor(rnd()*4)],{geo:wigBev(+(w/5*.97).toFixed(2),2.24,3.2,.12)});}
+  p(FX,33.6,-48,1,1,1,oak,{geo:wigBev(13.6,.9,3.9,.14),tile:5});
+  // gałązki, świece, skarpety
+  wigGarland(p,FX-9,11.1,-43.7,FX,11.1,-43.7,1.15,24,1.25);wigGarland(p,FX,11.1,-43.7,FX+9,11.1,-43.7,1.15,24,1.25);
+  for(const s of [-1,0,1])wigBow(p,FX+s*9,11.1,-43.4,.75,WIG_C.red,undefined,2);
+  for(const [x,h] of [[-7.4,2.4],[-6.4,1.6],[6.6,2.1],[7.6,1.4]]){p(FX+x,11.3+h/2,-46.6,.34,h,.34,0xfbf3e0,{geo:cyl});p(FX+x,11.3+h+.35,-46.6,.16,.36,.16,0xffc35c,{geo:b,g:1.8});p(FX+x,11.36,-46.6,.6,.12,.6,WIG_C.brass,{geo:cyl,g:5.1});}
+  [[-7.7,0xb5402f,0xf6ead2],[-5.7,0x2f6f74,0xf6ead2],[5.7,0x3f7a55,0xf0dfb6],[7.7,0x8a3f5a,0xf6ead2]].forEach(([x,c,t],i)=>{const X=FX+x,z=-44.55;p(X,9.3,z,1.15,.7,.6,t,{geo:wigBev(1,1,1,.16)});p(X,8.1,z,.98,1.9,.5,c);p(X+.32,6.95,z,1.5,.95,.52,c,{geo:wigBev(1,1,1,.24)});p(X+.95,6.9,z+.02,.46,.8,.5,t,{geo:wigBev(1,1,1,.2)});p(X-.1,7.0,z+.05,.5,.7,.47,t,{geo:wigBev(1,1,1,.2)});p(X,8.2,z+.27,1,1,1,t,{geo:wigExt('sk'+i%2,i%2?wigStar(6,.32,.12):wigHeart(.26),.06,.02)});p(X-.3,10,z,.08,.9,.08,t);});
+  // cztery maleńkie kapcie w rządku
+  for(let i=0;i<4;i++){const x=-7.3+i*1.35,c=[0xb5402f,0xb5402f,0x2f6f74,0x2f6f74][i];p(x,.14,-46.6,.42,.14,.72,0x57392c,{geo:b});p(x,.34,-46.25,.42,.32,.42,c,{geo:b});p(x,.38,-46.7,.44,.12,.14,0xfaf1e0,{geo:b});p(x,.62,-46.1,.14,.14,.14,0xfffaf0,{geo:wigIco()});}
+  // puste nakrycie na podeście: talerzyk z piernikowym dzikiem i wiatraczek w szklance
+  {const x=-31.5,z=-45.6;p(x,.45,z,1,1,1,oak,{geo:wigBev(5.6,.9,4.2,.14),tile:5});p(x,.95,z,1,1,1,0xf4ecd9,{geo:wigBev(4.9,.1,3.6,.04)});for(const s of [-1,1])p(x,1.01,z+s*1.55,4.6,.03,.14,WIG_C.red);
+   wigPlateP(p,x-.6,1,z+.1,1.25,0x2f5f9e);const boar=wigPath(s=>{s.moveTo(-.85,-.1);s.bezierCurveTo(-.95,.55,-.2,.62,.3,.5);s.lineTo(.42,.72);s.lineTo(.6,.42);s.bezierCurveTo(.8,.3,1.08,.18,1.05,-.02);s.lineTo(.62,-.16);s.lineTo(.55,-.55);s.lineTo(.3,-.55);s.lineTo(.26,-.28);s.lineTo(-.42,-.28);s.lineTo(-.46,-.55);s.lineTo(-.72,-.55);s.closePath();});
+   p(x-.65,1.42,z+.2,1,1,1,0xc98744,{geo:wigExt('pdzik',boar,.24,.05,'T')});p(x-.65,1.55,z+.2,1,1,1,0xfffaf0,{geo:wigRim('pdzik',boar,.86,.03,'T')});p(x-.05,1.58,z+.02,.07,.05,.07,0x252a38,{geo:b});
+   p(x+1.5,1.45,z-.3,.36,.9,.36,0xb9dbe8,{geo:cyl,g:5.2});p(x+1.5,2.3,z-.3,.06,2.4,.06,0xe6d3a4);for(let i=0;i<8;i++){const t=i*Math.PI/4;p(x+1.5+.42*Math.cos(t),3.4+.42*Math.sin(t),z-.1,.74,.4,.06,i%2?0xb5302f:0xf0dfb6,{roll:t+.4});}p(x+1.5,3.4,z-.02,.15,.15,.12,WIG_C.gold,{geo:b});}
+  // okno: rama, szprosy, parapet ze śniegiem, zasłony
+  const cream=0xe9e1cf;for(const s of [-1,1])p(WX+s*8.7,WY,-49.2,1.1,24.6,1.2,cream);p(WX,WY+12.3,-49.2,18.5,1.1,1.2,cream);p(WX,WY-12.2,-48.9,1,1,1,cream,{geo:wigBev(20,.7,2.3,.12)});
+  p(WX,WY,-49.3,.6,24,.7,cream);for(const y of [-4,4])p(WX,WY+y,-49.3,17,.45,.6,cream);
+  for(let i=0;i<9;i++)p(WX-7.6+i*1.9,WY-11.7,-49,1.1,.28+.12*(i%3),.5,0xf4f9ff,{geo:b,g:.1});
+  p(WX,WY+14,-48.2,25,.32,.32,WIG_C.brass,{g:5.1});for(const s of [-1,1]){p(WX+s*12.7,WY+14,-48.2,.55,.55,.55,WIG_C.gold,{geo:b,g:5.1});
+   for(let i=0;i<6;i++){const q=8.6+i*.72,x=WX+s*q;for(let j=0;j<8;j++){const u=j/7,pull=Math.sin(Math.min(1,u*1.5)*Math.PI)*.0;p(x+s*(j>3?.35*(5-i)*.32:0),WY+12.4-j*3.45,-48.2+.16*(i%2),.92,3.5,.62,i%2?0x7e3342:0x96404f,{geo:wigG0()});}p(x,WY+13.7,-48.2,.17,.4,.17,WIG_C.brass);}
+   p(WX+s*10.4,13.3,-47.7,4.6,.6,.5,WIG_C.gold,{geo:wigBev(1,1,1,.2)});}
+  for(let i=0;i<9;i++)p(WX-9.6+i*2.4,WY+13,-47.7,1.5,1.2,.5,i%2?0x7e3342:0x96404f,{geo:b});
+  // stołek z lornetką
+  {const x=WX-1,z=-46.6;for(const s of [-1,1])for(const t of [-1,1])p(x+s*.95,1.35,z+t*.75,.26,2.7,.26,0x6b4327,{roll:-s*.08});p(x,2.8,z,1,1,1,0xa06d40,{geo:wigBev(3,.4,2.5,.12),tile:5});for(const s of [-1,1]){p(x+s*.4,3.3,z,.3,.55,1.4,0x2a3140,{geo:wigBev(1,1,1,.2),turn:.3,g:5.06});p(x+s*.4+.22,3.3,z+.75,.3,.3,.14,0x8fb8d0,{geo:b,g:5.25});}p(x,3.35,z,.5,.2,.4,0x2a3140);}
+  // zegar ścienny ze strzelistym daszkiem
+  {const x=-2,y=24;p(x,y-1,-49,1,1,1,0x6b4024,{geo:wigBev(5,11,1.7,.2),tile:5});for(const s of [-1,1])p(x+s*1.6,y+5.2,-49,4.2,.5,2.2,0x8a5a34,{roll:-s*.62,tile:5});p(x,y+6.9,-48.9,.5,.5,.5,WIG_C.gold,{geo:b,g:5.1});
+   p(x,y+1.6,-48.1,1,1,1,WIG_C.brass,{geo:wigExt('tarcza',wigDisc(2),.3,.08),g:5.08});p(x,y+1.6,-47.93,1,1,1,0xfbf4e2,{geo:wigExt('tarcza2',wigDisc(1.72),.1,.02),g:.15});for(let i=0;i<12;i++){const t=i*Math.PI/6;p(x+1.42*Math.sin(t),y+1.6+1.42*Math.cos(t),-47.85,i%3?.08:.14,i%3?.22:.4,.05,0x252a38,{roll:-t});}
+   p(x-.32,y+1.4,-47.8,.14,.95,.05,0x252a38,{roll:-4.2});p(x+.3,y+2.15,-47.78,.1,1.3,.05,0x252a38,{roll:-.5});p(x,y+1.6,-47.76,.16,.16,.08,WIG_C.gold,{geo:b});
+   p(x,y-3.2,-48.12,1,1,1,0x2a1c18,{geo:wigBev(3.2,5,.1,.03)});for(const s of [-1,1]){p(x+s*1.4,y-8.4-s*.7,-48.4,.04,4,.04,WIG_C.brass);for(let j=0;j<4;j++)p(x+s*1.4,y-10.6-s*.7+j*.4,-48.4,.34-.03*j,.44,.34-.03*j,0x6b4a2c,{geo:b});}}
+  // ramy obrazów
+  for(const [x,y,w,h] of [[-37,24,11,9],[FX,22,8.6,8.6],[7.5,20,7,7]]){p(x,y,x===FX?-46.5:-49.6,1,1,1,WIG_C.gold,{geo:wigBev(w+1.6,h+1.6,.5,.2),g:5.05});p(x,y,x===FX?-46.3:-49.4,1,1,1,0x8a5a22,{geo:wigBev(w+.5,h+.5,.4,.1)});}
+  for(let i=0;i<4;i++){wigGarland(p,[-49,-26,-9,5][i]+0,40,-49,[-26,-9,5,18][i],40,-49,3,16,1.3);}
+ });
+ const pics=new THREE.Mesh(wigQuads([[-37,24,-49.15,11,9,0,0,1/3,1],[FX,22,-46.05,8.6,8.6,1/3,0,1/3,1],[7.5,20,-49.15,7,7,2/3,0,1/3,1]]),new THREE.MeshLambertMaterial({map:wigArtwork(),emissive:0xffffff,emissiveIntensity:.12}));pics.material.emissiveMap=pics.material.map;N.add(pics);const picW=new THREE.Mesh(wigQuads([[-49.05,24,-1,11.6,8.8,0,0,1/3,1,'R']]),pics.material);
+ const pane=(map,z,o)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(17,24),map.isMaterial?map:wigMat3(map,o));m.position.set(WX,WY,z);N.add(m);return m;};
+ pane(wigNight(),-49.8,{color:0xc8d4ea});wigParts.windowSnow=pane(wigSnowMat(),-49.74);pane(wigFrost(),-49.68,{transparent:true,depthWrite:false});
+ // łuna na ścianie północnej
+ {const c=document.createElement('canvas');c.width=512;c.height=256;const g=c.getContext('2d');g.fillStyle='rgb(112,112,122)';g.fillRect(0,0,512,256);
+  const blob=(x,y,rx,ry,col,a)=>{g.save();g.translate((x+50)*5.12,256-y*5.33);g.scale(rx*5.12,ry*5.33);const f=g.createRadialGradient(0,0,0,0,0,1);f.addColorStop(0,`rgba(${col},${a})`);f.addColorStop(1,`rgba(${col},0)`);g.fillStyle=f;g.fillRect(-1,-1,2,2);g.restore();};
+  blob(-50,24,16,40,'44,46,70',.6);blob(50,24,16,40,'44,46,70',.5);blob(-18,6,26,20,'255,176,96',.75);blob(12,18,17,26,'238,196,132',.55);blob(31,22,17,18,'150,180,236',.45);blob(0,48,70,12,'60,62,90',.5);
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(100,48),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,fog:false,toneMapped:false,blending:THREE.CustomBlending,blendSrc:THREE.DstColorFactor,blendDst:THREE.SrcColorFactor}));
+  m.material.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <colorspace_fragment>','');};m.position.set(0,24,-49.05);m.renderOrder=1;N.add(m);}
+ // wahadło: grupa obraca się wokół punktu zawieszenia
+ {const k=new THREE.Group();k.position.set(-2,23.2,-47.95);wigDecor('wahadlo',(p,ball,cyl)=>{p(0,-2,0,.12,4,.08,WIG_C.brass);p(0,-4,0,1,1,1,WIG_C.gold,{geo:wigExt('soczewka',wigDisc(.85),.25,.1),g:5.15});p(0,-4,.16,1,1,1,WIG_C.brass,{geo:wigExt('hf',wigStar(8,.32,.14),.05,.01)});},k).castShadow=false;N.add(k);wigParts.clock=k;}
+ // ogień: dwie połówki kurtyny z polanami; za nimi kraina Mikołaja
+ {const F=new THREE.Group();F.position.set(FX,0,-46.2);const mat=wigFireMat();
+  for(const [k,s] of [['curtainL',-1],['curtainR',1]]){const h=new THREE.Group();h.position.x=s*2.5;
+   const flames=new THREE.Mesh(wigQuads([[0,3.7,-.9,5.8,7,0,0],[s*.3,3.1,0,5.2,5.8,0,0],[-s*.2,2.4,.8,4.6,4.4,0,0]]),mat);flames.name='flames';flames.renderOrder=3;h.add(flames);
+   wigDecor('polana'+s,(p,ball,cyl)=>{for(let i=0;i<12;i++)p(-s*1.2+(i-5.5)*.32,.42+.12*(i%3),.5*Math.sin(i*2.1)-.3,.32,.22,.3,i%3?0xff6a24:0x3a2420,{geo:wigIco(),g:i%3?3+(i*.27%1):0});const lg=wigGeo('polano',()=>new THREE.CylinderGeometry(1,1,1,9).rotateZ(Math.PI/2));for(const [x,y,z,l,t,rr] of [[0,.62,.35,4.4,.2*s,.42],[-.2*s,.66,-.55,4.2,-.16*s,.46],[.2*s,1.3,-.1,3.8,-.4*s,.38]]){p(x,y,z,l,rr,rr,0x5a3a26,{geo:lg,turn:t,tile:5});for(const e of [-1,1])p(x+e*l*.5*Math.cos(t),y,z-e*l*.5*Math.sin(t),.05,rr*.85,rr*.85,0xffa04a,{geo:lg,turn:t,g:.5});p(x,y-rr*.7,z+.1,l*.8,.12,.3,0xff7a2a,{turn:t,g:3.2});}},h).castShadow=false;
+   F.add(h);wigParts[k]=h;}
+  N.add(F);wigParts.fire=F;}
+ {const Q=new THREE.Group();Q.position.set(FX,0,-49);Q.visible=false;
+  const sky=wigTexture(512,456,(g,W,H)=>{const r=wigRand(77),q=g.createLinearGradient(0,0,0,H);q.addColorStop(0,'#0c1838');q.addColorStop(.55,'#23508a');q.addColorStop(1,'#8fc0e6');g.fillStyle=q;g.fillRect(0,0,W,H);
+   for(let i=0;i<90;i++){g.fillStyle=`rgba(255,255,255,${.3+r()*.7})`;g.fillRect(r()*W,r()*250,1.6,1.6);}
+   for(const [c,y,a] of [['90,255,190',120,.5],['120,220,255',90,.35],['200,130,255',66,.3]])for(let x=0;x<W;x+=3){const Y=y+34*Math.sin(x*.013+y)+12*Math.sin(x*.041),h=70+36*Math.sin(x*.05+y),f=g.createLinearGradient(0,Y-h,0,Y+16);f.addColorStop(0,`rgba(${c},0)`);f.addColorStop(.8,`rgba(${c},${a})`);f.addColorStop(1,`rgba(${c},0)`);g.fillStyle=f;g.fillRect(x,Y-h,3,h+16);}
+   for(const [y,c,h,k] of [[270,'#3f6ba0',46,.021],[312,'#86aed6',26,.017],[350,'#cfe2f4',18,.012]]){g.fillStyle=c;g.beginPath();g.moveTo(0,H);for(let x=0;x<=W;x+=6)g.lineTo(x,y-h*Math.abs(Math.sin(x*k+y)));g.lineTo(W,H);g.fill();}
+   for(let i=0;i<16;i++){const x=r()*W,y=345+r()*30,k=22+r()*30;for(let j=0;j<3;j++){g.fillStyle=j%2?'#2c5a56':'#234b4b';g.beginPath();g.moveTo(x-k*(.5-.1*j),y-j*k*.4);g.lineTo(x,y-k*(.9+.4*j));g.lineTo(x+k*(.5-.1*j),y-j*k*.4);g.fill();}g.fillStyle='#f4faff';g.beginPath();g.moveTo(x-6,y-k*1.4);g.lineTo(x,y-k*1.75);g.lineTo(x+6,y-k*1.4);g.fill();}
+   // chatka ze światłem i ścieżka
+   g.fillStyle='#f1f7fd';g.beginPath();g.moveTo(0,H);g.lineTo(0,392);g.quadraticCurveTo(W/2,352,W,396);g.lineTo(W,H);g.fill();
+   const glow=g.createRadialGradient(330,344,4,330,344,120);glow.addColorStop(0,'rgba(255,200,110,.75)');glow.addColorStop(1,'rgba(255,200,110,0)');g.fillStyle=glow;g.fillRect(200,220,260,240);
+   g.fillStyle='#7d4a2f';g.fillRect(284,322,94,58);for(let j=0;j<5;j++){g.fillStyle='#633822';g.fillRect(284,332+j*11,94,2);}g.fillStyle='#fbfdff';g.beginPath();g.moveTo(268,328);g.lineTo(331,268);g.lineTo(394,328);g.quadraticCurveTo(331,310,268,328);g.fill();g.fillRect(352,272,14,26);g.fillStyle='#ffd070';g.fillRect(296,336,20,20);g.fillRect(346,336,20,20);g.fillStyle='#b5302f';g.fillRect(322,340,18,40);
+   g.fillStyle='rgba(255,206,120,.55)';g.beginPath();g.moveTo(322,380);g.quadraticCurveTo(300,420,190,H);g.lineTo(330,H);g.quadraticCurveTo(340,410,340,380);g.fill();});
+  const back=new THREE.Mesh(new THREE.PlaneGeometry(10.4,9.3),wigMat3(sky));back.position.set(0,4.65,0);Q.add(back);
+  const snow=new THREE.Mesh(new THREE.PlaneGeometry(10.4,9.3),wigSnowMat());snow.position.set(0,4.65,1.1);Q.add(snow);
+  wigDecor('kraina',(p,ball)=>{const b=wigBall(12,8);for(let i=0;i<9;i++)p(-4.6+i*1.15,.15,1+.9*(i%3),1.15,.55+.3*(Math.abs(i-4)/4),1.1,i%2?0xf4f9ff:0xdfeefb,{geo:b,g:.35});
+   for(const [x,z,k] of [[-4.2,1.2,1],[4.3,.8,1.2],[-3.1,.6,.7]])for(let j=0;j<4;j++){p(x,.8+j*.75*k,z,(1-.2*j)*k,1.15*k,(1-.2*j)*k,0x2c5f58,{geo:wigCone(0,1,8),g:.2});p(x,1.05+j*.75*k,z,(.8-.17*j)*k,.75*k,(.8-.17*j)*k,0xf2f8ff,{geo:wigCone(0,1,8),g:.3});}
+   for(let i=0;i<6;i++)p(-4.9+i*1.96,8.95-.1*(i%2),2.6,.09,.7+.35*(i%3),.09,0xd8efff,{geo:wigCone(1,.05,6),g:.5});},Q).castShadow=false;
+  N.add(Q);wigParts.passage=Q;}
+ // ===== ściany boczne =====
+ wigWallShell('W',-50,0,Math.PI/2,(p,ball,cyl,R)=>{
+  // drzwi na ganek z wieńcem, wieszak i kinkiety
+  const u=-30;R(u,11,.35,13,22,.7,0x6b4024,{tile:5});R(u,10.6,.6,11,20.8,.5,0x3f6a5c);for(const s of [-1,1])for(const y of [5.6,15])R(u+s*2.6,y,.9,4.1,7.2,.16,0x4c7d6d);R(u+4.7,10,1.2,.5,.9,.6,WIG_C.gold,{geo:ball,g:5.1});
+  for(let i=0;i<20;i++){const t=i*.314;for(let k=0;k<2;k++)R(u+(2.1+k*.35)*Math.sin(t),16+(2.1+k*.35)*Math.cos(t),1.4,.75,.75,.6,k?0x317a50:0x276a45,{geo:wigIco()});if(i%4===0)R(u+2.3*Math.sin(t),16+2.3*Math.cos(t),2,.3,.3,.3,0xc4252c,{geo:ball,g:5.15});}
+  for(const v of [-12,14,38]){R(v,20,.7,1.4,3,.6,WIG_C.brass,{g:5.05});R(v,22.4,1.6,1.5,2,1.5,0xffd592,{geo:wigCone(.7,1,12),g:.95});}
+  R(1,24,.4,14,11,.6,WIG_C.gold,{g:5.04});R(1,24,.6,12.6,9.6,.5,0x8a5a22);
+  for(let i=0;i<4;i++)wigGarland(p,-48.7,38,48-i*24,-48.7,38,24-i*24,3,18,1.3);}).add(picW);
+ wigWallShell('E',50,0,-Math.PI/2,(p,ball,cyl,R)=>{
+  for(const v of [-38,18,40]){R(v,20,.7,1.4,3,.6,WIG_C.brass,{g:5.05});R(v,22.4,1.6,1.5,2,1.5,0xffd592,{geo:wigCone(.7,1,12),g:.95});}
+  R(28,21,.4,10,13,.6,WIG_C.gold,{g:5.04});R(28,21,.6,8.8,11.8,.5,0x3b4d63);R(28,20,.95,3.4,5,.3,0x9c6a4c,{geo:ball});R(28,24,.95,1.9,2.1,.3,0xe5b48c,{geo:ball});
+  for(let i=0;i<4;i++)wigGarland(p,48.7,38,-48+i*24,48.7,38,-24+i*24,3,18,1.3);});
+ // ===== części ruchome =====
+ // kolejka: przód w stronę +Z, środek w osi toru, koła na szynach
+ const wheels=(p,zs,r=.34)=>{const w=wigGeo('kolo',()=>new THREE.CylinderGeometry(1,1,1,14).rotateZ(Math.PI/2));for(const s of [-1,1])for(const z of zs){p(s*.56,.3+r,z,.16,r,r,0xb5302f,{geo:w});p(s*.66,.3+r,z,.06,r*.45,r*.45,WIG_C.gold,{geo:w,g:5.1});}p(0,.3+r,0,.12,.12,Math.abs(zs[0]-zs.at(-1)),0x2a2f3a);};
+ const car=(key,draw)=>{const g=new THREE.Group();wigDecor('kol'+key,(p,ball,cyl)=>draw(p,ball,cyl),g);wigRoom.add(g);return g;};
+ const zc=(r1,r2,n=16)=>wigGeo('zc'+[r1,r2,n],()=>new THREE.CylinderGeometry(r1,r2,1,n).rotateX(Math.PI/2));
+ wigParts.train=[car('L',(p,ball,cyl)=>{const G=0x2f6b4f,g=5.08,k=wigBall(12,8);
+   wheels(p,[-.75,.05],.42);wheels(p,[.75],.28);p(0,.78,0,1,1,1,0x7a2f2c,{geo:wigBev(1.2,.22,2.5,.06)});
+   p(0,1.18,.35,.46,.46,1.5,G,{geo:zc(1,1),g});for(const z of [-.2,.35,.9])p(0,1.18,z,.485,.485,.08,WIG_C.gold,{geo:zc(1,1),g:5.1});p(0,1.18,1.12,.4,.4,.1,0x252a38,{geo:zc(1,1),g});p(0,1.18,1.2,.2,.2,.1,0xffe2a0,{geo:zc(1,1),g:1.6});
+   p(0,1.72,.8,.15,.5,.15,0x252a38,{geo:cyl});p(0,2.0,.8,1,1,1,0x252a38,{geo:wigLathe('komL',[[.15,-.1],[.3,.12],[.26,.18],[.2,.1]],12)});p(0,1.7,.2,.18,.22,.18,WIG_C.gold,{geo:k,g:5.12});
+   p(0,1.4,-.75,1,1,1,0xb5302f,{geo:wigBev(1.1,1.05,.86,.06),g:5.04});for(const s of [-1,1])p(s*.56,1.52,-.75,.04,.44,.46,0xffd592,{g:.8});p(0,1.55,-.3,.7,.36,.04,0xffd592,{g:.8});p(0,1.98,-.75,1,1,1,0x252a38,{geo:wigBev(1.34,.14,1.14,.05),g});
+   for(let i=-2;i<=2;i++)p(i*.2,.55,1.35-.08*Math.abs(i),.07,.4,.3,WIG_C.gold,{});p(0,.95,1.24,1,1,1,0x317a50,{geo:wigTorus(.24,.08,'F',6.283,12,6)});p(0,.72,1.3,.2,.12,.1,0xc4252c);}),
+  car('1',(p,ball)=>{wheels(p,[-.65,.65]);p(0,.8,0,1,1,1,0x34619c,{geo:wigBev(1.25,.3,2.1,.06),g:5.04});for(const s of [-1,1]){p(s*.6,1.12,0,.08,.4,2.05,0x34619c);p(0,1.12,s*1.0,1.2,.4,.08,0x34619c);p(s*.65,1.12,0,.03,.12,1.7,WIG_C.gold);}
+   for(const [x,z,c,r,h] of [[-.25,.5,0xb23a32,0xf2cf74,.7],[.25,.1,0xecdcbc,0xb0342c,.55],[-.2,-.5,0x2c6d50,0xe6b54c,.8]]){p(x,.95+h/2,z,.58,h,.58,c);p(x,.95+h/2,z,.6,h+.02,.12,r);p(x,.95+h/2,z,.12,h+.02,.6,r);wigBow(p,x,.96+h,z,.24,r,undefined,2);}}),
+  car('2',(p,ball)=>{wheels(p,[-.65,.65]);p(0,.8,0,1,1,1,0xd99a2c,{geo:wigBev(1.25,.3,2.1,.06),g:5.04});for(const s of [-1,1]){p(s*.6,1.05,0,.08,.3,2.05,0xd99a2c);p(0,1.05,s*1.0,1.2,.3,.08,0xd99a2c);}for(const [x,z,t] of [[-.1,.55,.3],[.1,-.05,1.9],[-.05,-.6,.1]])wigPierogi(p,x,1.22,z,.6,t);}),
+  car('3',(p,ball,cyl)=>{wheels(p,[-.65,.65]);p(0,.8,0,1,1,1,0x8a3f5a,{geo:wigBev(1.25,.3,2.1,.06),g:5.04});p(0,1.3,-.1,1,1,1,0xecdcbc,{geo:wigBev(1.05,.8,1.5,.08)});for(const s of [-1,1])for(const z of [-.45,.2])p(s*.54,1.35,z,.04,.36,.4,0xffd592,{g:.9});p(0,1.76,-.1,1,1,1,0xb5302f,{geo:wigBev(1.3,.16,1.8,.06),g:5.05});for(let i=0;i<8;i++)p((i%2?.6:-.6),1.66,-.85+Math.floor(i/2)*.5,.06,.08,.06,[0xffd27a,0xff9d6a][i%2],{geo:wigIco(),g:3+i*.12});p(0,1.0,-1.1,.12,.12,.14,0xff5a3a,{geo:ball,g:1.4});})];
+ // ustawienie startowe na torze (Programista nadpisuje co klatkę)
+ wigParts.train.forEach((g,n)=>{const a=.5-n*2.6/12;g.position.set(12*Math.sin(a),0,8+12*Math.cos(a));g.rotation.y=a+Math.PI/2;});
+ // gwiazda z czubka: toczy się wokół lokalnej osi Z
+ {const g=new THREE.Group();g.visible=false;wigDecor('gwiazda',p=>{p(0,0,0,1,1,1,0xffd45e,{geo:wigExt('top',wigStar(8,2.1,.8),.7,.24),g:1.05});p(0,0,0,1,1,1,0xfff0b8,{geo:wigExt('top2',wigStar(8,1.1,.5,.39),.95,.2),g:1.3});},g);wigRoom.add(g);wigParts.star=g;}
+ // płyta gramofonu na talerzu
+ {const g=new THREE.Group();g.position.set(35,3.12,9);wigDecor('plyta',(p,ball,cyl)=>{const d=wigGeo('pl',()=>new THREE.CylinderGeometry(1,1,1,30));p(0,0,0,2.6,.07,2.6,0x1c1c24,{geo:d,g:5.1});for(const r of [2.3,1.9,1.5])p(0,.03,0,1,1,1,0x3a3a48,{geo:wigTorus(r,.025,'T',6.283,30,4)});p(0,.03,0,.95,.05,.95,0xb5302f,{geo:cyl});p(0,.06,0,1,1,1,0xf0dfb6,{geo:wigExt('hf',wigStar(8,.32,.14),.05,.01,'T')});p(.6,.06,0,.5,.03,.1,0xf0dfb6);p(1.7,.045,.6,1.3,.02,.05,0x8a8aa0,{turn:.4});},g).castShadow=false;wigRoom.add(g);wigParts.disc=g;}
+ // robot sprzątający: okrągły, wytrzeszczone diody, wąsy z miotełek i kurz na czapce
+ {const g=new THREE.Group();g.visible=false;wigDecor('robot',(p,ball,cyl)=>{const b=wigBall(16,10),c=wigGeo('rc',()=>new THREE.CylinderGeometry(1,1,1,26));
+   p(0,.45,0,1,1,1,0xe9edf0,{geo:wigLathe('robot',[[1.2,-.28],[1.36,-.15],[1.38,.2],[1.22,.38],[.7,.48],[0,.5]],28),g:5.08});p(0,.4,0,1.42,.16,1.42,0x38b0a8,{geo:c,g:5.1});p(0,.16,0,1.15,.14,1.15,0x2a2f3a,{geo:c});
+   for(const s of [-1,1]){p(s*.42,1.12,.55,.32,.36,.3,0xffffff,{geo:b,g:5.12});p(s*.38,1.14,.82,.15,.18,.08,0x20242e,{geo:b});p(s*.34,1.2,.89,.05,.06,.03,0xffffff,{geo:b,g:1});p(s*.42,1.52,.62,.42,.08,.12,0x2a2f3a,{roll:s*.35});}
+   for(let i=0;i<9;i++)p((i-4)*.17,.66-.03*Math.abs(i-4),1.36,.13,.34,.1,i%2?0xc98f3a:0xe5b45c,{roll:(i-4)*.12});
+   for(let i=0;i<7;i++)p(Math.sin((i-3)*.3)*1.4,.42,Math.cos((i-3)*.3)*1.4,.08,.08,.08,[0xff5a3a,0xffd27a,0x7dffb0][i%3],{geo:wigIco(),g:3+i*.14});
+   // czapka z kłębka kurzu i zgubiona skarpetka na ogonie
+   p(-.2,1.02,-.5,.7,.26,.62,0xb5302f,{geo:b});p(-.35,1.3,-.6,.42,.4,.4,0xb5302f,{geo:b});p(-.75,1.2,-.72,.2,.2,.2,0xfffaf0,{geo:b});for(let i=0;i<9;i++)p(-.2+.62*Math.sin(i*.7),.95,-.45+.58*Math.cos(i*.7),.16,.13,.16,0xfaf1e0,{geo:wigIco()});
+   p(.5,.3,-1.55,.3,.18,.7,0x34619c,{geo:b,turn:.4});p(.62,.3,-1.9,.2,.16,.24,0xf0dfb6,{geo:b,turn:.4});},g);
+  g.userData.brushes=[-1,1].map(s=>{const q=new THREE.Group();q.position.set(s*1.05,.12,.95);wigDecor('miotla',(p,ball,cyl)=>{p(0,.08,0,.16,.14,.16,0x2a2f3a,{geo:cyl});for(let i=0;i<8;i++){const t=i*Math.PI/4;p(.36*Math.cos(t),0,-.36*Math.sin(t),.56,.07,.1,i%2?0xe5b45c:0x38b0a8,{turn:t});}},q).castShadow=false;g.add(q);return q;});
+  wigRoom.add(g);wigParts.robot=g;}
  groundTarget=prev;
+}
+// Pomija modele poza kadrem: sprawdza każdą sztukę osobno, bo wspólna kula całej puli obejmuje pół pokoju.
+const wigView=new THREE.Frustum(),wigPV=new THREE.Matrix4(),wigBall3=new THREE.Sphere(),wigBox3=new THREE.Box3();
+function wigCull(){
+ camera.updateMatrixWorld();wigView.setFromProjectionMatrix(wigPV.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+ for(const pool of cityView.children){
+  if(!pool.isInstancedMesh)continue;
+  if(!pool.frustumCulled){pool.visible=pool.castShadow=true;continue;} // przewracający się model
+  const a=pool.instanceMatrix.array,g=pool.geometry;if(!g.boundingSphere)g.computeBoundingSphere();const c=g.boundingSphere.center,q=g.boundingSphere.radius;
+  let seen=false,shade=false;wigBox3.makeEmpty();
+  for(let i=0;i<a.length;i+=16){if(!a[i+5])continue;
+   const x=a[i]*c.x+a[i+8]*c.z+a[i+12],y=c.y+a[i+13],z=a[i+2]*c.x+a[i+10]*c.z+a[i+14];
+   wigBall3.center.set(x,y,z);wigBall3.radius=q;const inside=wigView.intersectsSphere(wigBall3);if(inside)seen=true;
+   if(!inside){wigBall3.radius=q+1+(y+q)*.75;if(!wigView.intersectsSphere(wigBall3))continue;}
+   shade=true;wigBox3.expandByPoint(vT.set(x-q,y-q,z-q));wigBox3.expandByPoint(vT.set(x+q,y+q,z+q));}
+  pool.visible=seen||shade;pool.castShadow=shade;
+  if(pool.visible)wigBox3.getBoundingSphere(pool.boundingSphere??=new THREE.Sphere());}
+}
+// Co klatkę przy rysowaniu: czas migotania, prześwit nad graczem i chowanie ścian widzianych od zewnątrz.
+function wigArt(){
+ wigCull();
+ nyRoomTime.value=reducedMotion.matches?0:clock;
+ const tall=Math.max(1,P.scale||1);wigSight.value.set(P.x,(P.y||0)+.75*tall,P.z,state==='play'&&!flyover&&cine<=0?(.55+.6*tall):0);
+ const c=camera.position,gr=wigArt.gram?.name==='Gramofon'&&objs[wigArt.gram.id]===wigArt.gram?wigArt.gram:wigArt.gram=objs.find(o=>o.name==='Gramofon');
+ if(wigParts.disc)wigParts.disc.visible=!!gr&&!gr.collapsed&&!gr.cracking&&gr.broken<gr.total*.12;
+ // Kafelki klocków w całości schowane pod modelami nie trafiają na kartę.
+ for(const k of statChunks)if(k.hi>=k.lo||k.wig===undefined){k.wig=1;const a=k.mesh.instanceMatrix.array;let on=false;for(let i=0;i<a.length;i+=16)if(a[i]||a[i+5]){on=true;break;}k.mesh.visible=on;}
+ if(wigWalls.N)wigWalls.N.visible=c.z>-48.5;if(wigWalls.W)wigWalls.W.visible=c.x>-48.5;if(wigWalls.E)wigWalls.E.visible=c.x<48.5;
 }
 // ===== Wigilia: prześwit mebli =====
 // Gdy duży mebel zasłania gracza, piksele między kamerą a graczem znikają w szachownicę. Moc 0 (inne mapy) niczego nie zmienia.
-var wigSight;
-function wigSightU(){return wigSight??={value:new THREE.Vector4()};}
+var wigHole;
+function wigHoleU(){return wigHole??={value:new THREE.Vector4()};}
 function wigSee(shader){
- shader.uniforms.wigSight=wigSightU();
- shader.vertexShader='varying vec3 wigPoint;\n'+shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
-  vec4 wigLocal=vec4(transformed,1.);
+ shader.uniforms.wigHole=wigHoleU();
+ shader.vertexShader='varying vec3 wigPoint8;\n'+shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+  vec4 wigLocal8=vec4(transformed,1.);
   #ifdef USE_INSTANCING
-   wigLocal=instanceMatrix*wigLocal;
+   wigLocal8=instanceMatrix*wigLocal8;
   #endif
-  wigPoint=(modelMatrix*wigLocal).xyz;`);
- shader.fragmentShader='varying vec3 wigPoint;uniform vec4 wigSight;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
-  if(wigSight.w>.01){
-   vec3 sight7=wigSight.xyz-cameraPosition,ray7=wigPoint-cameraPosition;
+  wigPoint8=(modelMatrix*wigLocal8).xyz;`);
+ shader.fragmentShader='varying vec3 wigPoint8;uniform vec4 wigHole;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
+  if(wigHole.w>.01){
+   vec3 sight7=wigHole.xyz-cameraPosition,ray7=wigPoint8-cameraPosition;
    float along7=dot(ray7,sight7)/dot(sight7,sight7);
-   float away7=length(ray7-sight7*along7)/max(.01,along7*wigSight.w);
+   float away7=length(ray7-sight7*along7)/max(.01,along7*wigHole.w);
    float hide7=(1.-smoothstep(.72,1.,away7))*(1.-smoothstep(.9,.96,along7))*step(0.,along7);
    vec2 cell7=mod(floor(gl_FragCoord.xy),4.),low7=mod(cell7,2.),high7=floor(cell7*.5);
    if((4.*(2.*abs(low7.x-low7.y)+low7.y)+2.*abs(high7.x-high7.y)+high7.y+.5)/16.<hide7*.88)discard;
@@ -12421,7 +13244,7 @@ function wigObj(name){return objs.find(o=>o.name===name);}
 function wigCarPose(n,x,z,ry){const c=wigParts.train?.[n];if(c){c.position.set(x,0,z);c.rotation.set(0,ry,0);c.visible=true;}}
 function wigRail(a,n){const b=a-n*WIG_STEP/WIG_TRACK.r;return [WIG_TRACK.x+Math.cos(b)*WIG_TRACK.r,WIG_TRACK.z+Math.sin(b)*WIG_TRACK.r,b];}
 function wigReset(){
- wigSightU().value.w=0;
+ wigHoleU().value.w=0;
  Object.assign(wig,{phase:'salon',portal:null,entered:false,suck:null,guard:12,warned:false,said:0,quiet:0,hidden:0,check:0,snd:{},watch:[]});
  wig.train={a:-Math.PI/2,mode:'jazda',t:0,x:0,z:-4,vx:0,vz:0,left:0,tick:0,bump:0,hint:0,count:0,cars:[]};
  if(!wigOn())return;
@@ -12510,7 +13333,7 @@ function wigMissionText(){
  $('mText').textContent=wig.suck?careerT('Wskakujesz do kominka!','Into the fireplace!'):wig.portal?careerT('Kominek otwarty! Wskakuj!','The fireplace is open! Jump in!'):careerT('Wszystkie misje zaliczone!','All missions complete!');
  $('mProg').textContent=wig.portal&&!wig.suck&&finishT<=5?careerT('Zamyka się za ','Closing in ')+Math.max(1,Math.ceil(finishT))+' s':wig.portal?'+5000 zł':'';}
 function wigUpdate(dt,roundDt){
- const see=wigSightU().value;wigMusicUpdate();
+ const see=wigHoleU().value;wigMusicUpdate();
  if(state!=='play'){see.w=0;if(typeof wigUpdateAnim==='function')wigUpdateAnim(dt);return;}
  wigTrainStep(roundDt);
  // Prześwit: sprawdzenie co 0,1 s, płynne wejście i zejście.
@@ -19526,7 +20349,7 @@ mH=48;mk=MS/96;
 // ===== Wigilia: minimapa =====
 const wigMini=document.createElement('canvas');wigMini.width=wigMini.height=MS;
 {const g=wigMini.getContext('2d'),k=MS/96,r=(x,z,w,d,c)=>{g.fillStyle=c;g.fillRect((x+48)*k,(z+48)*k,w*k,d*k);};
- r(-48,-48,96,96,'#7a4a2c');for(let z=-48;z<48;z+=4)r(-48,z,96,.35,'#64391f');r(-19,-9,38,34,'#7c1f2a');r(-17.5,-7.5,35,31,'#8f2a33');
+ r(-48,-48,96,96,'#7a4a2c');for(let z=-48;z<48;z+=4)r(-48,z,96,.35,'#64391f');r(-19,-9,38,34,'#24504f');r(-17.5,-7.5,35,31,'#35716f');
  g.strokeStyle='#e3c27a';g.lineWidth=1.6;g.beginPath();g.arc(48*k,56*k,12*k,0,7);g.stroke();r(-25,-48,14,4,'#ff9a45');}
 const miniBgZak=document.createElement('canvas');miniBgZak.width=miniBgZak.height=MS;
 {const g=miniBgZak.getContext('2d');g.fillStyle='#e9eef4';g.fillRect(0,0,MS,MS);
