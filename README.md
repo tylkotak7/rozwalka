@@ -690,5 +690,5 @@ Wejście w kominek zapisuje odkrycie (`rozwalka_odkryta_kraina`, wspólne dla ob
 ## Nagrane efekty (audio/, ElevenLabs, plan Starter)
 - `BREAK_FILES` podmienia syntezę dla szkła, drewna, metalu, cegły, tynku, liści, śniegu i lamp. Piasek i woda dalej są z syntezy. Lekkie trafienie gra skrót 0,55 s, ciężkie całość. Suwak „Rozwałka”.
 - `playFx(plik,x,z,głośność,przerwa,tempo,zasięg)` gra zdarzenie w świecie (auta, wybuchy, zawalenia, pociągi, syrena), najwyżej 9 naraz. Suwak „Efekty”.
-- `cryOut()` to krzyki przechodniów: co 11–17 s ze słowami, co 6–12 s same okrzyki, nigdy podczas opowieści bacy. Słowa tylko po polsku i na polskich mapach.
+- `cryOut()` to krzyki przechodniów: co 11–17 s ze słowami, co 6–12 s same okrzyki, nigdy podczas opowieści bacy. Polskie słowa (`krzyk-*`) na polskich mapach, angielskie (`cry-*`) w całej angielskiej wersji i czasem na mapach świata w polskiej.
 - Pliki wczytują się po starcie pierwszej rundy. Bez pliku gra wraca do syntezy.

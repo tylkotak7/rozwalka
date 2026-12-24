@@ -18089,10 +18089,11 @@ const BREAK_FILES={[GLASS]:[['szklo1','szklo2']],[WOOD]:[['drewno2','drewno1']],
  [PLASTER]:[['tynk'],['mur1','tynk']],[LEAVES]:[['galaz']],[SNOW]:[['snieg']],[LIGHT]:[['lampa']]};
 const FX_FILES=['auto','klakson','opony','alarm','wybuch','zawal','zawal-drewno','wykolejenie','pociag','syrena-pociagu','syrena','aaa1','aaa2'];
 const CRY_FILES=['uciekaj','miasto','nogi','matko','wieje','tornado','czapki','porwie','wali','sprzata','auto','splata'].map(n=>'krzyk-'+n);
+const CRY_FILES_EN=['boar','run','huge','tornado','hats','lookout','car','paid'].map(n=>'cry-'+n);
 let fxLoading=false;
 async function loadFx(){
  if(fxLoading||!AC)return;fxLoading=true;
- const cries=window.GAME_LANG==='en'?[]:CRY_FILES;
+ const cries=window.GAME_LANG==='en'?CRY_FILES_EN:[...CRY_FILES,...CRY_FILES_EN];
  const all=[...new Set([...Object.values(BREAK_FILES).flat(2),...FX_FILES,...cries])];
  await Promise.all([0,1,2,3].map(async()=>{while(all.length)await clip(all.shift());}));
 }
@@ -18119,16 +18120,23 @@ function playFx(name,x,z,vol=1,gap=.4,rate=1,far=34){
  if(AC.createStereoPanner){const e=camera.matrixWorld.elements;out=AC.createStereoPanner();out.pan.value=Math.max(-.7,Math.min(.7,(dx*e[0]+dz*e[2])/16));g.connect(out);}
  s.connect(g);out.connect(sfxBus||audioOut);fxLive++;s.onended=()=>{fxLive--;out.disconnect();};s.start();return true;
 }
-// Przechodnie krzyczą rzadko i nigdy, gdy mówi baca. Słowa tylko po polsku i na polskich mapach.
+// Przechodnie krzyczą rzadko i nigdy, gdy mówi baca. Polskie słowa padają na polskich mapach, a na mapach świata czasem angielskie. W angielskiej wersji zawsze angielskie.
 const CRY_POOL={dzik:['uciekaj','miasto','nogi'],duzy:['matko','uciekaj','nogi'],tornado:['wieje','czapki','tornado'],wir:['porwie','tornado','nogi'],wali:['wali','sprzata'],auto:['auto','splata']};
+const CRY_POOL_EN={dzik:['boar','run'],duzy:['huge','run','boar'],tornado:['tornado','hats'],wir:['tornado','hats','run'],wali:['lookout'],auto:['car','paid']};
 let cryNext=0,cryLast='';
+function cryWords(){
+ if(eater)return '';
+ const land=mapId==='city3'||mapId==='miasto'||mapId==='mega'?'polska':regionForMap(mapId);
+ if(window.GAME_LANG==='en')return (land!=='czas'||mapId==='rok2050')&&soundRand()<.72?'en':'';
+ return land==='polska'&&soundRand()<.72?'pl':land==='swiat'&&soundRand()<.4?'en':'';
+}
 function cryOut(kind,x,z){
  if(!AC||baca.src||AC.currentTime<cryNext||mapId==='wigilia'||mapId==='kraina'||mapId==='dino')return;
- const words=window.GAME_LANG!=='en'&&!eater&&(mapId==='city3'||mapId==='miasto'||mapId==='mega'||regionForMap(mapId)==='polska')&&soundRand()<.72;
+ const words=cryWords();
  let pool;
- if(words){if(kind==='strach')kind=mode==='tornado'?(P.level>3?'wir':'tornado'):P.level>3?'duzy':'dzik';pool=CRY_POOL[kind].map(n=>'krzyk-'+n);}
+ if(words){if(kind==='strach')kind=mode==='tornado'?(P.level>3?'wir':'tornado'):P.level>3?'duzy':'dzik';pool=words==='en'?CRY_POOL_EN[kind].map(n=>'cry-'+n):CRY_POOL[kind].map(n=>'krzyk-'+n);}
  else{if(kind!=='strach')return;pool=['aaa1','aaa2'];}
- pool=pool.filter(n=>n!==cryLast);const name=pool[Math.floor(soundRand()*pool.length)];
+ if(pool.length>1)pool=pool.filter(n=>n!==cryLast);const name=pool[Math.floor(soundRand()*pool.length)];
  if(playFx(name,x,z,1.5,1,1,26)){cryLast=name;cryNext=AC.currentTime+(words?11:6)+soundRand()*6;}
 }
 function impactClip(id,heavy){
