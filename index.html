@@ -8186,6 +8186,8 @@ function nyCutShader(shader){
   }else totalEmissiveRadiance+=nyGlow<0.?vec3(.95,.61,.27):diffuseColor.rgb*nyGlow;`);
 }
 function setupPanes(pool,skins){
+ // Geometria zostaje między rundami. Bez zwolnienia karta graficzna trzymałaby stare maski i zniszczone ściany wyglądałyby na całe.
+ pool.geometry.dispose();
  if(!floorSurface){
   floorSurface=cityMaterial().clone();floorSurface.side=THREE.DoubleSide;
   floorDepth=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});
@@ -9128,7 +9130,7 @@ STYLE3_KITS.nowyjork=cityKit({
 
 STYLE3_KITS.nydemo=STYLE3_KITS.nowyjork;
 // Wysokość zbocza Gubałówki za północną granicą planszy.
-const gubalowka=(x,z)=>21*THREE.MathUtils.smoothstep(-z,53,96)*Math.exp(-(((x+30)/33)**2));
+const gubalowka=(x,z)=>21*THREE.MathUtils.smoothstep(-z,53,96)*Math.exp(-(((x+30)/33)**2))*(1-THREE.MathUtils.smoothstep(x,-16,4)); // na wschód płasko: tam pada cień Krokwi
 // Drzewa i chaty stoją na zboczu; trasa kolejki, stok i wyciąg pozostają puste.
 function zakLift(x,z,tree){
  if(z>-52.5)return 0;
@@ -9612,7 +9614,7 @@ function zakStation(p,j){
     for(const z of [-2,-1,0,1,2]){
      const a=[x,.75,z+.1];
      p(x,y,z,.51,.19,1,beam,wood,0,undefined,-s*.182,a);
-     p(x,y+.12,z,.51,.12,1,snow,0,0,undefined,-s*.182,a);
+     p(x,y+.12,z,.51,.12,1.05,snow,0,0,undefined,-s*.182,a);
     }
     p(x,y*.45,2.22,.49,y*.9,.22,0x984f2b,wood);
    }
@@ -18808,8 +18810,9 @@ const miniBgZak=document.createElement('canvas');miniBgZak.width=miniBgZak.heigh
 {const g=miniBgZak.getContext('2d');g.fillStyle='#e9eef4';g.fillRect(0,0,MS,MS);
  g.fillStyle='#bdb3a3';g.fillRect(mpx(-4),mpx(4),8*mk,42*mk);
  g.fillStyle='#5d5d59';g.fillRect(0,mpx(-3),MS,6*mk);
- g.fillStyle='#b48a60';g.fillRect(mpx(-40.5),mpx(-26.5),17*mk,9*mk);
- g.fillStyle='#4a4440';g.fillRect(mpx(-23),mpx(-30),1.3*mk,24*mk);
+ g.fillStyle='#d3d6da';g.beginPath();g.ellipse(mpx(-32.5),mpx(-22),9*mk,4.6*mk,0,0,7);g.fill();
+ g.fillStyle='#8fc0d8';g.beginPath();g.ellipse(mpx(ZPOND[0]),mpx(ZPOND[1]),ZPOND[2]*mk,ZPOND[3]*mk,0,0,7);g.fill();
+ g.strokeStyle='#4a4440';g.lineWidth=1.3*mk;g.beginPath();g.moveTo(mpx(-22.5),mpx(-6));g.lineTo(mpx(-22.5),mpx(-27));g.quadraticCurveTo(mpx(-23.5),mpx(-31),mpx(-26.5),mpx(-31.5));g.quadraticCurveTo(mpx(-30),mpx(-32),mpx(-30),mpx(-35));g.lineTo(mpx(-30),0);g.stroke();
  g.fillStyle='#ffffff';g.fillRect(mpx(25.5),mpx(-20),11*mk,12*mk);
  g.fillStyle='#9fb2c6';g.font='bold 11px Rubik,sans-serif';g.fillText('Krupówki',mpx(5),mpx(44));g.fillText('Gubałówka',mpx(-46),mpx(-28));g.fillText('Krokiew',mpx(16),mpx(-46)+10);}
 const miniBgPort=document.createElement('canvas');miniBgPort.width=miniBgPort.height=MS;
