@@ -1298,10 +1298,10 @@ body{--hud-edge:max(10px,env(safe-area-inset-right));--hud-left:max(10px,env(saf
 #mainMenu #playKra:active{transform:scale(.97)}
 #mainMenu #kraLock{display:none;width:.85em;height:.95em;filter:drop-shadow(0 1px 1px #0c1838)}#mainMenu #playKra.locked #kraLock{display:block}#mainMenu #playKra.locked::after{filter:saturate(.45) brightness(.62)}
 #mainMenu #playKra.nudge{animation:kraNudge .4s}@keyframes kraNudge{25%{translate:-6px}50%{translate:5px}75%{translate:-3px}}@media(prefers-reduced-motion:reduce){#mainMenu #playKra.nudge{animation:none}}
-@media(min-height:481px) and (max-height:700px){#mainMenu :is(#playWig,#playKra){min-height:37px}}
+@media(min-height:481px) and (max-height:820px){#mainMenu :is(#playWig,#playKra){min-height:clamp(37px,5.1dvh,42px)}#mainMenu .menu-actions{gap:5px;padding-block:6px 40px;align-content:end}}
 #mapReward[data-map="kraina"] .postcard-view,#mapKra .postcard-view{background:#1b2a52 var(--kra-post) center/cover no-repeat}
 #end #nextMap.santa{color:#fff4d8;text-shadow:0 2px 0 #3a0d10,0 0 8px #3a0d10}#end #nextMap.santa::before{filter:sepia(1) saturate(4.2) hue-rotate(312deg) brightness(.85)}#end .round-again.to-santa #nextMap{order:-1;grid-column:1/-1;font-size:clamp(18px,5.4vw,24px)}#end .round-again.to-santa #again{grid-column:1/-1}
-@media(max-height:480px){#mainMenu .menu-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#mainMenu .menu-actions>*{grid-column:1/-1}
+@media(max-height:480px){#demolkaLogo{z-index:1!important}#mainMenu .menu-actions{display:grid;gap:2px;padding-block:3px 34px;align-content:end;grid-template-columns:repeat(2,minmax(0,1fr))}#mainMenu .menu-actions>*{grid-column:1/-1}
  #mainMenu .menu-actions>#auroraRow,#mainMenu .menu-actions>:is(#playWig,#playKra){grid-column:auto}#mainMenu :is(#playWig,#playKra),#mainMenu #demoCity3{font-size:12px;padding-inline:8px}#mainMenu :is(#playWig,#playKra) .aurora-name{flex-direction:column;gap:1px}#mainMenu :is(#playWig,#playKra) .aurora-sub{display:none}}
 #mapReward[data-map="wigilia"] .postcard-view,#mapWig .postcard-view{background:#4a2b2a var(--wig-post) center/cover no-repeat}
 #mainMenu #demoCity3 .aurora-sub{font:800 clamp(11px,min(3.2vw,1.8dvh),14px)/1.1 Rubik,sans-serif;letter-spacing:0;text-shadow:0 1px 0 #121422,0 0 5px #10121e,0 0 5px #10121e}
@@ -13738,8 +13738,6 @@ function kraArt(){
  const tall=Math.max(1,P.scale||1);wigSight.value.set(P.x,(P.y||0)+.75*tall,P.z,state==='play'&&!flyover&&cine<=0?(.55+.6*tall):0);
  for(const k of statChunks)if(k.hi>=k.lo||k.wig===undefined){k.wig=1;const a=k.mesh.instanceMatrix.array;let on=false;for(let i=0;i<a.length;i+=16)if(a[i]||a[i+5]){on=true;break;}k.mesh.visible=on;}
  kraCull();kraGlowUpdate();
- if(typeof kraEvent!=='function'){const M=kraArt.m?.finale&&objs[kraArt.m.id]===kraArt.m?kraArt.m:kraArt.m=objs.find(o=>o.finale),on=!!M&&!M.collapsed&&!M.cracking;for(const q of [...(kraParts.gears||[]),...(kraParts.clockHand||[])])q.visible=on;} // bez Animatora trybiki znikają z Maszyną
-
 }
 // ===== Kraina: modele =====
 // Modele na klockach mapy „Kraina Mikołaja”. Pomocnicy (wigProp, wigTall, wigDecor, wigBev, wigExt...) są wspólni z Wigilią.
@@ -14346,7 +14344,6 @@ function kraBuildParts(){
    for(const e of [-1,1]){p(e*1.12,1.2,.35,.16,.16,.16,brass,{geo:mi});p(e*1.25,1.0,.8,.11,.13,.55,navy,{geo:s,turn:-e*.15});p(e*1.2,.95,1.32,.16,.16,.16,cop,{geo:mi});for(const q of [-1,1])p(e*1.2+q*.13,.95,1.55,.07,.12,.24,0xdbe4ee,{geo:mi,turn:-q*.4});}
    kraBow(p,0,1.62,.62,.5,0x2c7a59,undefined,{loops:2,tails:0,top:false});},G);
   const R=wigDecor('szpulap',p=>{p(0,0,0,.42,.42,.42,0xeebb45,{geo:wigGeo('rolk',()=>new THREE.CylinderGeometry(1,1,2.2,18).rotateZ(Math.PI/2)),g:.06});for(let i=0;i<3;i++){const t=i*2.094;p(0,.41*Math.cos(t),.41*Math.sin(t),.9,.07,.07,0xb5342f);}},G);R.name='szpula';R.position.set(0,2.12,-.1);kraParts.packer=G;}
- kraParts.belts=loose('paczkatasmy',p=>kraPack(p,5,0,0,0,1.25,1.1,1.25,{bow:.55}));
  // części wpięte w krainę
  const S=kraParts.santa=kraSantaModel();S.position.set(KRA_SANTA.x,0,KRA_SANTA.z);S.visible=false;
  const B=kraParts.santaBox=kraSantaBoxModel();B.position.set(KRA_SANTA.x,0,KRA_SANTA.z);
@@ -14386,8 +14383,6 @@ function kraBuildDecor(){
   for(const [x,z] of [[9.6,24.6],[10.3,24.9]]){p(x,.34,z,.2,.3,.42,cr,{geo:s});p(x,.55,z-.16,.17,.3,.17,cr,{geo:cyl});p(x,.08,z+.05,.05,.1,1.0,0xb8c8de);p(x,.58,z,.19,.06,.2,red);}
  },kraLand);
 }
-// Obraz kafla i kart: zrzut z gry 600×400 (ui/kraina.webp).
-function kraPost(){return 'ui/kraina.webp';}
 // ===== Kraina: mechanika =====
 const KRA_FINISH=20,KRA_LVL=[,,['Pchnij wielką kulę!','Push a giant snowball!'],['Domki do rozpakowania!','Unwrap the cottages!'],['Zatrzymaj taśmociągi!','Stop the conveyors!'],['Teraz dźwig i magazyn!','Now the crane and depot!'],['Maszyna jest twoja!','The machine is yours!']];
 const KRA_SHOW=2.3,KRA_BALL_T=5,KRA_BALL_WAIT=12,KRA_WRAP_T=1.8;
@@ -14417,7 +14412,7 @@ function kraReset(){
 function kraHit(o,i){
  if(kra.rolling){o.kraBall=(o.kraBall||0)+1;if(o.kraBall===1)kra.pushed.push(o);}
  if(o.broken===1&&o.minLevel<4&&clock>=(kra.snd.p||0)){kra.snd.p=clock+.08;kraFx('paczka',vx[i],vz[i]);}}
-const kraHold=()=>!!(kra.hop||kra.wrap||kra.show||kra.ride); // sterowanie i fizyka gracza stoją: skok z komina, paczka, Mikołaj i odlot sań
+const kraHold=()=>!!(kra.hop||kra.wrap||kra.show||kra.ride||kra.done); // sterowanie i fizyka gracza stoją: skok z komina, paczka, Mikołaj i odlot sań
 const kraPace=()=>!P.jump&&kraOnIce()?1.32:1;
 // Ślizg: na lodzie tor ruchu dogania kierunek z opóźnieniem. Poza lodem nic nie zmienia.
 function kraSlide(dt){
@@ -14495,7 +14490,7 @@ function kraFinale(dt,roundDt){
 }
 // Kadr z Mikołajem: paczka się otwiera, gracz stoi już przy saniach. Potem odlot; tor, uprząż i kamerę liczy animacja.
 function kraShowStart(){
- kra.show={t:0};P.dash=0;P.jump=null;P.spd=0;P.scale=mode==='dzik'?1.5:1.2;P.x=P.px=KRA_SLEIGH.x-6.4;P.z=P.pz=KRA_SLEIGH.z-2.2;P.dir=Math.PI*.6;
+ kra.show={t:0};P.dash=0;P.jump=null;P.spd=0;P.scale=mode==='dzik'?2.3:1.2;if(mode==='tornado')wirRelease();clearDebris();P.x=P.px=KRA_SLEIGH.x-6.4;P.z=P.pz=KRA_SLEIGH.z-2.2;P.dir=Math.PI*.6;
  stopInput();for(const id of ['hud','act','mission','arrow','mini','zoom'])$(id).classList.add('hide');
  for(const c of chasers){c.on=false;c.g.visible=false;}toast('Dotknij lub naciśnij spację, aby pominąć');}
 function kraShowStep(dt){const s=kra.show;s.t+=dt;finishT=Math.max(finishT,1);cine=Math.max(cine,.2);P.cd=1;
@@ -18283,7 +18278,7 @@ function kraRidePose(t,o=rideOut){
  o.px=o.sx+Math.sin(o.yaw)*L*c;o.pz=o.sz+Math.cos(o.yaw)*L*c;o.py=Math.max(0,o.sy-.35+Math.sin(o.pitch)*L)+run*.18*Math.abs(Math.sin(t*15));
  // Kamera: nisko za tłumem, potem goni sanie od dołu i na końcu zostaje w tyle, żeby uciekły w zorzę.
  const still=reducedMotion.matches,f=still?.0:ease(g,0,.55),z=o.sz;
- o.cx=still?KRA_SLEIGH.x+6:mix(KRA_SLEIGH.x+7.5,o.sx-5,f);o.cy=still?6:mix(5.6,o.sy*.8+1.5,f);o.cz=still?KRA_SLEIGH.z+22:mix(KRA_SLEIGH.z+17-4*ease(t,0,1.6),z+25+17*ease(g,.55,1),f);
+ o.cx=still?KRA_SLEIGH.x+6:mix(KRA_SLEIGH.x+7.5,o.sx+15,f);o.cy=still?6:mix(5.6,o.sy*.8+1.5,f);o.cz=still?KRA_SLEIGH.z+22:mix(KRA_SLEIGH.z+17-4*ease(t,0,1.6),z+25+17*ease(g,.55,1),f);
  o.lx=mix(o.sx,o.px,.5);o.ly=o.sy+1.6+2.5*f;o.lz=mix(o.sz,o.pz,.5);return o;}
 function ride(dt,still){
  if(F.ride<0)return;const q=kra.ride,t0=F.ride,t=F.ride=Math.min(RT,typeof q?.t==='number'?q.t:t0+dt),o=kraRidePose(t),w=kraParts,S0=w.sleigh?.isObject3D?w.sleigh:null,M=w.santa?.isObject3D?w.santa:null;
@@ -29052,35 +29047,12 @@ function kraLockSync(){
  const ok=kraFound(),b=$('playKra'),o=$('netMap').querySelector('option[value=kraina]');
  b.classList.toggle('locked',!ok);b.querySelector('.aurora-sub').textContent=ok?'Rozpakuj święta na czas':'Znajdź przejście w salonie';
  $('kraSt').textContent=ok?starStr(loadStars().kraina):'';if(o)o.disabled=!ok;}
-// Obraz 800×460: Maszyna z zegarem, domki w papierze, sanie i dzik na lodzie pod zorzą. Grafik może podmienić kraPostUrl na plik.
-let kraPostUrl='';
+// Obraz kart i kafla: kadr z gry od Grafika (600×400).
+const kraPostUrl='ui/kraina.webp',kraPost=()=>kraPostUrl;
 function kraPaint(g,W,H,B){
  const r=(x,y,w,h,k)=>{g.fillStyle=k;g.fillRect(x*B,y*B,w*B,h*B);},glow=(x,y,R,k)=>{const f=g.createRadialGradient(x*B,y*B,0,x*B,y*B,R*B);f.addColorStop(0,k);f.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=f;g.fillRect(0,0,W,H);};
  const rnd=wigRand(31),gift=(x,y,w,h,p,s)=>{r(x,y-h,w,h,p);r(x+w/2-.6,y-h,1.2,h,s);r(x,y-h*.62,w,1,s);r(x+w/2-2.2,y-h-1.1,1.8,1.1,s);r(x+w/2+.4,y-h-1.1,1.8,1.1,s);};
  return {r,glow,rnd,gift};}
-function kraPost(){
- if(kraPostUrl)return kraPostUrl;
- const c=document.createElement('canvas'),g=c.getContext('2d');c.width=800;c.height=460;const {r,glow,rnd,gift}=kraPaint(g,800,460,10);
- const sky=g.createLinearGradient(0,0,0,330);sky.addColorStop(0,'#0c1236');sky.addColorStop(1,'#3f6fa0');g.fillStyle=sky;g.fillRect(0,0,800,460);
- for(let x=0;x<80;x++){const y=5+3*Math.sin(x*.13)+1.6*Math.sin(x*.31),h=7+3*Math.sin(x*.21+1);for(let q=0;q<6;q++)r(x,y+q*h/6,1.02,h/6+.1,`rgba(${q<2?'90,240,200':'80,200,190'},${.34-.05*q})`);}
- for(let n=0;n<60;n++)r(rnd()*80,rnd()*18,.35,.35,'#e6f0ff');
- for(let x=0;x<80;x++){const h=7+3.4*Math.sin(x*.17)+1.8*Math.sin(x*.43);r(x,27-h,1.02,h+4,'#304474');r(x,27-h,1.02,1.6,'#b9cdf0');}
- r(0,29,80,17,'#9db2dc');r(0,29,80,1,'#c6d9f0');g.fillStyle='#4f93c2';g.beginPath();g.ellipse(400,415,250,46,0,0,7);g.fill();g.fillStyle='#8fc8ea';g.beginPath();g.ellipse(370,404,150,16,0,0,7);g.fill();
- // Maszyna
- r(41,3,3,14,'#4a5468');r(59,3,3,14,'#4a5468');r(41,2,3,1.4,'#e6f0fb');r(59,2,3,1.4,'#e6f0fb');for(let n=0;n<7;n++)r(41.5+n*.7+rnd()*2,1.4-n*.2,1.6,.9,'rgba(230,240,251,.5)');
- r(45,9,13,10,'#7a4436');r(45,9,13,1,'#d5a23c');r(45,13,13,1,'#b83a3a');r(47,6,9,3,'#d5a23c');r(48,2.6,7,3.6,'#b83a3a');r(47.4,2.2,1,4.4,'#d5a23c');r(54.6,2.2,1,4.4,'#d5a23c');
- r(38,18,27,13,'#35527f');for(const y of [18,24,30])r(38,y,27,.8,'#d5a23c');r(47,25,9,6,'#161a2a');glow(51.5,28,7,'rgba(255,190,90,.5)');
- glow(51.5,13,10,'rgba(255,240,196,.6)');g.fillStyle='#d5a23c';g.beginPath();g.arc(515,135,40,0,7);g.fill();g.fillStyle='#fff0c4';g.beginPath();g.arc(515,135,32,0,7);g.fill();r(51.2,10.6,.7,3.2,'#20263a');r(51.2,13.2,2,.7,'#20263a');
- for(const x of [40.5,60.5]){r(x,20,3,3,'#d5a23c');r(x+.8,20.8,1.4,1.4,'#ffc45e');}
- // domki w papierze
- for(const [x,w,p,s] of [[3,14,'#b83a3a','#f0cf6a'],[20,13,'#2f7a5a','#f2e6cc']]){r(x,24,w,10,p);r(x+w/2-.7,24,1.4,10,s);r(x,27.6,w,1.1,s);for(let q=0;q<6;q++)r(x-1+q*w/13,24-q,w+2-q*w/6.5,1.05,q%2?'#cfe0f4':'#e8f1fb');for(const q of [2,w-4.4]){r(x+q,29.6,2.4,2.8,'#ffd27a');glow(x+q+1.2,31,4,'rgba(255,200,110,.5)');}}
- for(const [x,h] of [[70,13],[76,10],[35.5,7]])for(let q=0;q<h;q++){const w=(q%4+1.4)*h/11+q*.24;r(x-w/2,33-h+q,w,1.05,q%4===3?'#e2edf8':'#1f5f4a');}
- gift(66,38,6,5,'#3563a6','#e8eef6');gift(73.5,40,5,4.4,'#b83a3a','#f0cf6a');gift(5,42,5.4,4.6,'#74509a','#f0cf6a');gift(12,40,4,3.6,'#2f8f94','#f2e6cc');
- // dzik na lodzie, tyłem
- glow(38,40,9,'rgba(255,220,170,.35)');for(const [x,y,w,d,k] of [[33.5,35,9,6.4,'#8a4c2a'],[34.6,32.4,6.8,3.4,'#a4603a'],[33.9,30.8,1.9,2.4,'#6b3820'],[40.2,30.8,1.9,2.4,'#6b3820'],[34.2,41,2,2.8,'#40231a'],[39.8,41,2,2.8,'#40231a'],[37.3,34.4,1.4,5.4,'#5a2f1c'],[37.7,39.8,.7,2.2,'#40231a']])r(x,y,w,d,k);
- for(let n=0;n<70;n++)r(rnd()*80,rnd()*46,.4,.4,'rgba(255,255,255,.8)');
- return kraPostUrl=c.toDataURL('image/jpeg',.86);
-}
 // Wąski pas na kafel: zorza, Maszyna po lewej, domki i paczki po prawej.
 function kraStrip(){
  const c=document.createElement('canvas'),g=c.getContext('2d');c.width=760;c.height=112;const {r,glow,rnd,gift}=kraPaint(g,760,112,1);
