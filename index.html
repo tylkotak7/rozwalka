@@ -1292,6 +1292,8 @@ body{--hud-edge:max(10px,env(safe-area-inset-right));--hud-left:max(10px,env(saf
 #wigRow{display:flex;gap:6px;width:100%}#mainMenu #wigRow #playWig{flex:1;min-width:0;width:auto;min-height:clamp(54px,8.6dvh,72px)}#wigRow:has(#playKra:not([hidden])) #playWig{font-size:clamp(13px,min(3.9vw,2.6dvh),19px)}
 #mainMenu #playKra{position:relative;isolation:isolate;flex:0 0 25%;min-height:44px;padding:4px 8px;border:0;background:none;cursor:pointer;color:#eef6ff;font:800 clamp(11px,min(3.3vw,2dvh),15px)/1.15 Rubik,sans-serif;text-shadow:0 1px 0 #0c1838,0 0 6px #0c1838}
 #mainMenu #playKra[hidden]{display:none}#mainMenu #playKra::before{content:"";position:absolute;inset:0;z-index:-1;background:url(ui/slab.png) center/100% 100% no-repeat;filter:sepia(1) saturate(3) hue-rotate(178deg) brightness(.72)}#mainMenu #playKra:active{transform:scale(.97)}
+.filming :is(#hud,#mini,#zoom,#act){visibility:hidden}
+@media(max-height:480px) and (orientation:landscape){#story .story-card{display:grid;grid-template-columns:38% 1fr;gap:4px 12px;width:min(720px,94vw);max-width:none;max-height:calc(100dvh - 10px);align-content:center}#story .story-card img{grid-row:1/6;align-self:center;max-height:62vh;margin:0}#story .story-card .tut-text{min-height:0;font-size:13px;line-height:1.35;margin:0}#story .story-card #storyTitle{font-size:20px;margin:0}#story .story-card .tut-step{margin:0}#story .story-card .btn{min-height:38px;margin:2px 0;padding-block:4px}}
 #blizzard{position:fixed;inset:0;z-index:55;pointer-events:none;overflow:hidden;background:radial-gradient(circle at 50% 46%,#fff 0,#eef6ff 38%,#bcd6f4 100%)}#blizzard[hidden]{display:none}
 #blizzard i{position:absolute;inset:-60%;background:radial-gradient(circle,#fff 0 3px,#fff0 5px) 0 0/74px 88px,radial-gradient(circle,#8fb6e6 0 2px,#8fb6e600 4px) 30px 40px/96px 70px;animation:blizzard .5s linear infinite}#blizzard i:last-child{scale:1.8;animation-duration:.34s;opacity:.7}@keyframes blizzard{to{transform:translate(-222px,264px)}}@media(prefers-reduced-motion:reduce){#blizzard i{display:none}}
 #xmasSum{margin:6px 4px 0;font:700 13px/1.35 Rubik,sans-serif;color:var(--cream);text-align:center}.star-part{display:inline-block;margin:0 7px;white-space:nowrap;font-family:Rubik,sans-serif;font-weight:700;letter-spacing:0;color:var(--cream)}.star-part i{color:#f2b705;font-family:Bungee,Rubik,sans-serif;font-style:normal}#hud .lab.part{letter-spacing:.02em;white-space:nowrap}
@@ -5126,9 +5128,9 @@ function renderNightLights(){
    light.intensity=quality>0?25*source.energy:0;
   }else{
    light.color.setHex(source.color);
-   light.distance=poznan?(source.fire?9:15):wigOn()?22:16;light.decay=1.6;
+   light.distance=poznan?(source.fire?9:15):wigOn()?22:mapId==='kraina'?24:16;light.decay=mapId==='kraina'?1.25:1.6;if(mapId==='kraina')light.position.y+=2.2; // wyżej i słabiej: śnieg się nie wypala
    const flicker=source.fire&&!reducedMotion.matches?Math.sin(source.ph)*4+Math.sin(source.ph*2.7)*3:0;
-   light.intensity=mapId==='krakow'?8:poznan?(source.fire?20+flicker:18):source.fire?15+flicker:16;
+   light.intensity=mapId==='krakow'?8:mapId==='kraina'?5:poznan?(source.fire?20+flicker:18):source.fire?15+flicker:16;
   }
   if(!source.fire)light.intensity*=environment7.voltage(source.x,source.z);
  }
@@ -13687,7 +13689,7 @@ function kraGlowBuild(){
  const dot=wigTexture(64,64,g=>{const f=g.createRadialGradient(32,32,0,32,32,32);f.addColorStop(0,'rgba(255,255,255,1)');f.addColorStop(.18,'rgba(255,255,255,.5)');f.addColorStop(.5,'rgba(255,255,255,.13)');f.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=f;g.fillRect(0,0,64,64);});
  const N=64,g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(N*3),3));g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(N*3),3));
  const h=kraGlow.halo=new THREE.Points(g,new THREE.PointsMaterial({map:dot,size:4.6,vertexColors:true,transparent:true,opacity:.5,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));
- const p=kraGlow.pool=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:dot,transparent:true,opacity:.34,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}),N);p.setColorAt(0,new THREE.Color());
+ const p=kraGlow.pool=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:dot,transparent:true,opacity:.2,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}),N);p.setColorAt(0,new THREE.Color());
  h.frustumCulled=p.frustumCulled=false;h.renderOrder=6;p.renderOrder=5;kraLand.add(h,p);}
 const kraLit=s=>!s.o.collapsed&&s.o.broken<s.o.total*.45;
 function kraGlowUpdate(){
@@ -13716,7 +13718,7 @@ let kraLandReady=false;
 function kraBuildLand(){ // dopiero przy pierwszym wejściu na mapę
  if(kraLandReady)return;kraLandReady=true;
  const prev=groundTarget;groundTarget=kraLand;
- kraSnowMaterial(plane(260,260,0,0,0xb4c4e8,0,'snow','snow').material);
+ kraSnowMaterial(plane(560,560,0,0,0xb4c4e8,0,'snow','snow').material);
  kraIceMaterial(plane(KRA_LAKE.r*2,KRA_LAKE.r*2,KRA_LAKE.x,KRA_LAKE.z,0xffffff,.01,'ice','snow').material);
  groundTarget=prev;
  const hills=new THREE.Mesh(kraHills(),kraSnowMaterial(new THREE.MeshLambertMaterial({color:0xb4c4e8,map:terrainTexture('snow')})));hills.receiveShadow=true;kraLand.add(hills);
@@ -14383,7 +14385,8 @@ function kraBuildDecor(){
  },kraLand);
 }
 // ===== Kraina: mechanika =====
-const KRA_FINISH=20,KRA_LVL=[,,['Pchnij wielką kulę!','Push a giant snowball!'],['Domki do rozpakowania!','Unwrap the cottages!'],['Zatrzymaj taśmociągi!','Stop the conveyors!'],['Teraz dźwig i magazyn!','Now the crane and depot!'],['Maszyna jest twoja!','The machine is yours!']];
+const KRA_FINISH=20,KRA_LVL={2:['Mocniejszy cios!','Stronger hits!'],3:['Większe paczki też pękną!','Bigger parcels break too!'],4:['Większe rzeczy też pękają!','Bigger things break too!'],5:['Duże budynki też pękają!','Big buildings break too!'],
+ get 6(){return MISSIONS.length&&mi>=MISSIONS.length-1?['Maszyna jest twoja!','The machine is yours!']:['Nic cię nie zatrzyma!','Nothing can stop you!'];}};
 const KRA_SHOW=2.3,KRA_BALL_T=5,KRA_BALL_WAIT=12,KRA_WRAP_T=1.8;
 // Mechanika prowadzi stan, a rysuje i animuje blok „Kraina: animacje” (kraUpdateAnim, kraEvent, kraLate). suckK/suckLift/suckSpin należą do animacji.
 // balls: {x,z,r,mode:'spi'|'toczy'|'brak',vx,vz,t,n} (r=0 gdy kuli nie ma); belts: {o,stop}
@@ -14411,6 +14414,17 @@ function kraReset(){
 function kraHit(o,i){
  if(kra.rolling){o.kraBall=(o.kraBall||0)+1;if(o.kraBall===1)kra.pushed.push(o);}
  if(o.broken===1&&o.minLevel<4&&clock>=(kra.snd.p||0)){kra.snd.p=clock+.08;kraFx('paczka',vx[i],vz[i]);}}
+// Do ukończenia misji 1-7 Maszyna jest nietykalna: odbija gracza i kule. W swobodnym i online osłony nie ma.
+const kraGuarded=()=>kraSolo()&&mi<MISSIONS.length-1;
+const KRA_FIRST={'Paczka':['Najpierw paczki!','Parcels first!'],'Zapakowany elf':['Najpierw uwolnij elfy!','Free the elves first!'],'Kula śniegowa':['Najpierw kule śniegowe!','Snowballs first!'],'Domek elfa':['Najpierw domki elfów!','Elf cottages first!'],'Zapakowany renifer':['Najpierw renifery!','Reindeer first!'],'Taśmociąg':['Najpierw taśmy i dźwig!','Belts and crane first!'],'Dźwig ze szpulą':['Najpierw dźwig!','Crane first!']};
+function kraShield(o,direct){
+ if(!o.filmMin||!kraGuarded())return false;
+ if(direct&&clock>(kra.snd.shield||0)){kra.snd.shield=clock+4;toast(careerT(...(KRA_FIRST[MISSIONS[mi].name]||KRA_FIRST['Taśmociąg'])));shake=Math.max(shake,.4);haptic(70);kraFx('para',P.x,P.z);}
+ return true;}
+function kraBounce(){ // gracz nie wjeżdża w osłoniętą bryłę
+ const o=kra.machine;if(!o||!kraGuarded()||P.jump)return;const R=.5*P.scale,a=P.x-(o.x0-R),b=o.x1+R-P.x,c=P.z-(o.z0-R),d=o.z1+R-P.z,m=Math.min(a,b,c,d);if(m<=0)return;
+ if(m===a)P.x-=a;else if(m===b)P.x+=b;else if(m===c)P.z-=c;else P.z+=d;
+ kraShield(o,true);if(P.spd>3)P.spd*=.35;P.dash=0;}
 const kraHold=()=>!!(kra.hop||kra.wrap||kra.show||kra.ride||kra.done); // sterowanie i fizyka gracza stoją: skok z komina, paczka, Mikołaj i odlot sań
 const kraPace=()=>!P.jump&&kraOnIce()?1.32:1;
 // Ślizg: na lodzie tor ruchu dogania kierunek z opóźnieniem. Poza lodem nic nie zmienia.
@@ -14441,7 +14455,7 @@ function kraBallStep(dt){
   if(b.mode!=='toczy')continue;
   // Lekko skręca do najbliższej rzeczy, którą zmiażdży: pchnięcie z grubsza w dobrą stronę wystarcza.
   const v=Math.hypot(b.vx,b.vz)||1,ux=b.vx/v,uz=b.vz/v;let aim=0,near=26;
-  for(const o of objs){if(o.done||o.minLevel>power+1||!Number.isFinite(o.cx))continue;const x=o.cx-b.x,z=o.cz-b.z,q=Math.hypot(x,z);if(q>=near||q<1||(x*ux+z*uz)/q<.72)continue;near=q;aim=Math.atan2(ux*z-uz*x,x*ux+z*uz);}
+  for(const o of objs){if(o.done||o.minLevel>power+1||o.filmMin&&kraGuarded()||!Number.isFinite(o.cx))continue;const x=o.cx-b.x,z=o.cz-b.z,q=Math.hypot(x,z);if(q>=near||q<1||(x*ux+z*uz)/q<.72)continue;near=q;aim=Math.atan2(ux*z-uz*x,x*ux+z*uz);}
   const turn=Math.max(-1.5*dt,Math.min(1.5*dt,aim)),cs=Math.cos(turn),sn=Math.sin(turn),slow=Math.exp(-dt*.16);
   [b.vx,b.vz]=[(b.vx*cs-b.vz*sn)*slow,(b.vx*sn+b.vz*cs)*slow];
   b.x+=b.vx*dt;b.z+=b.vz*dt;b.r=Math.min(3.1,b.r+v*dt*.05);
@@ -14449,7 +14463,7 @@ function kraBallStep(dt){
   for(const q of [KRA_SLEIGH,KRA_SANTA])if(Math.hypot(b.x-q.x,b.z-q.z)<q.r+b.r*.7)stop=true;
   kra.rolling=true;
   query(b.x,b.z,R,i=>{const x=vx[i]-b.x,y=vy[i]-b.r,z=vz[i]-b.z;if(x*x+y*y+z*z>R*R)return;
-   const o=objs[vobj[i]];if(o.minLevel>power+1){stop=true;return;}
+   const o=objs[vobj[i]];if(o.minLevel>power+1||o.filmMin&&kraGuarded()){stop=true;return;}
    if(step--<=0||b.left--<=0)return;first??=o;breakV(i,b.vx*.5+(Math.random()-.5)*3,3+Math.random()*4,b.vz*.5+(Math.random()-.5)*3,true);});
   kra.rolling=false;
   if(first){const k=Math.exp(-dt*(first.total>600?1.6:.5));b.vx*=k;b.vz*=k;
@@ -14475,7 +14489,7 @@ function kraFinale(dt,roundDt){
   if(!o.collapsed){const live=o.ids.filter(i=>alive[i]);o.crackDone=true;
    if(live.length>120){let x=0,y=0,z=0,low=1e9;for(const i of live){x+=vx[i];y+=vy[i];z+=vz[i];low=Math.min(low,vy[i]);}const m=live.length;topple(o,live,x/m,y/m,z/m,x/m,z/m,live.filter(i=>vy[i]<low+S));}}
   if(cine<=0){cine=7.5;cineX=o.cx;cineZ=o.cz;cineDX=0;cineDZ=1;cineSide=P.x>=o.cx?-1:1;slowMotion=3.2;$('film').classList.remove('hide');}
-  o.collapsed=true;kra.film=1;kra.fall=0;kraFx('maszyna',o.cx,o.cz);kraEmit('maszyna',{x:o.cx,z:o.cz,dx:cineDX,dz:cineDZ});}
+  cineSide=1;o.collapsed=true;kra.film=1;kra.fall=0;kraFx('maszyna',o.cx,o.cz);kraEmit('maszyna',{x:o.cx,z:o.cz,dx:cineDX,dz:cineDZ});}
  if(kra.film){kra.fall+=dt;
   if(!o.done&&kra.fall>6&&!NET.on){o.done=true;destroyed++;destroyedBy[o.name]=(destroyedBy[o.name]||0)+1;}
   if(!kra.santa&&kra.fall>5&&cine<=0&&o.done&&(roundFree||kraSolo()&&mi>=MISSIONS.length)){
@@ -14491,13 +14505,15 @@ function kraFinale(dt,roundDt){
 function kraShowStart(){
  kra.show={t:0};P.dash=0;P.jump=null;P.spd=0;P.scale=mode==='dzik'?2.3:1.2;if(mode==='tornado')wirRelease();clearDebris();P.x=P.px=KRA_SLEIGH.x-6.4;P.z=P.pz=KRA_SLEIGH.z-2.2;P.dir=Math.PI*.6;
  stopInput();for(const id of ['hud','act','mission','arrow','mini','zoom'])$(id).classList.add('hide');
- for(const c of chasers){c.on=false;c.g.visible=false;}toast('Dotknij lub naciśnij spację, aby pominąć');}
-function kraShowStep(dt){const s=kra.show;s.t+=dt;finishT=Math.max(finishT,1);cine=Math.max(cine,.2);P.cd=1;
+ for(const c of chasers){c.on=false;c.g.visible=false;}kra.skip=0;kra.seen=0;}
+function kraShowStep(dt){const s=kra.show;s.t+=dt;kra.seen+=dt;finishT=Math.max(finishT,1);cine=Math.max(cine,.2);P.cd=1;
  if(s.t<KRA_SHOW)return;kra.show=null;kra.ride={t:0};kraFx('sanieStart',KRA_SLEIGH.x,KRA_SLEIGH.z);kraEmit('sanieStart',{...KRA_SLEIGH});haptic(120);}
-function kraRideStep(dt){const q=kra.ride;q.t=Math.min(KRA_RIDE_T,q.t+dt);finishT=Math.max(finishT,1);cine=Math.max(cine,.2);P.cd=1;if(q.end)kraRideEnd();else if(q.t>=KRA_RIDE_T)q.end=true;} // ostatni kadr zdąży się narysować
+function kraRideStep(dt){const q=kra.ride;kra.seen+=dt;q.t=Math.min(KRA_RIDE_T,q.t+dt);finishT=Math.max(finishT,1);cine=Math.max(cine,.2);P.cd=1;if(q.end)kraRideEnd();else if(q.t>=KRA_RIDE_T)q.end=true;} // ostatni kadr zdąży się narysować
 function kraRideEnd(){ // koniec albo pominięcie: zawsze ten sam stan
  kra.show=kra.ride=null;kra.done=true;cine=0;P.y=P.spd=P.dash=0;score+=5000;finishWithTimeBonus();}
-const kraSkip=e=>{if(mapId==='kraina'&&state==='play'&&(kra.ride||kra.show?.t>.5)&&!e.target.closest?.('button'))kraRideEnd();};
+// Pominięcie dopiero po 1,5 s i drugim dotknięciem, żeby przypadkowy palec nie skasował nagrody.
+const kraSkip=e=>{if(mapId!=='kraina'||state!=='play'||!kra.ride&&!kra.show||kra.seen<1.5||e.target.closest?.('button'))return;
+ if(kra.skip)kraRideEnd();else{kra.skip=1;toast(careerT('Dotknij jeszcze raz, aby pominąć','Tap again to skip'));}};
 addEventListener('pointerdown',kraSkip);addEventListener('keydown',e=>{if((e.code==='Space'||e.code==='Enter')&&!e.repeat)kraSkip(e);});
 const kraCam=new THREE.Vector3(),kraAim=new THREE.Vector3();
 function kraShowCamera(){ // łączy się z pierwszym kadrem lotu (kraRidePose(0))
@@ -14506,7 +14522,7 @@ function kraShowCamera(){ // łączy się z pierwszym kadrem lotu (kraRidePose(0
  camera.position.copy(kraCam);camPos.copy(kraCam);camLook.copy(kraAim);camera.lookAt(kraAim);}
 // ===== Cel strzałki, teksty, pętla =====
 function kraTarget(){ // undefined = zwykły wybór po nazwie
- if(kra.film&&kraSolo())return null;
+ if(kra.film&&kraSolo()&&mi>=MISSIONS.length-1)return null;
  const name=MISSIONS[mi]?.name;let best=null,bd=1e9;
  if(name==='Domek elfa'||name==='Maszyna do pakowania'||name==='Taśmociąg'){ // duże i puste w środku: strzałka na najbliższy stojący kawałek ściany; z taśm najpierw ta na otwartym placu, nie za Maszyną
   let near=null;for(const o of objs){if(o.name!==name||o.done||o.collapsed)continue;const d=Math.hypot(Math.max(o.x0-P.x,0,P.x-o.x1),Math.max(o.z0-P.z,0,P.z-o.z1))+(o===kra.aim?-3:0)-(name==='Taśmociąg'&&o.z1-o.z0>9?14:0);if(d<bd){bd=d;near=o;}}
@@ -14514,6 +14530,7 @@ function kraTarget(){ // undefined = zwykły wybór po nazwie
   return best||undefined;}
  if(name!=='Kula śniegowa')return;
  for(const b of kra.balls){if(b.mode!=='spi')continue;const d=Math.hypot(b.x-P.x,b.z-P.z);if(d<bd){bd=d;best=[b.x,1.6,b.z];}}
+ if(!best&&kra.balls.length){const b=kra.balls.find(b=>b.mode==='toczy'),[x,z]=b?[b.x,b.z]:KRA_BALLS[kra.slot%KRA_BALLS.length];best=[x,1.6,z];} // żadna nie leży: ta, która się toczy, albo miejsce następnej
  return best;}
 function kraMissionText(){$('mText').textContent=kra.santa?careerT('Mikołaj wolny!','Santa is free!'):careerT('Maszyna pada!','The machine is falling!');$('mProg').textContent='';}
 function kraNote(){ // zdanie na ekranie końcowym; wspólny element z Wigilią
@@ -14526,7 +14543,7 @@ function kraUpdate(dt,roundDt){
   // Sanie i paczka z Mikołajem są nie do rozbicia: gracz się odbija.
   if(!kraHold()&&!P.jump)for(const q of [KRA_SLEIGH,KRA_SANTA]){const dx=P.x-q.x,dz=P.z-q.z,d=Math.hypot(dx,dz)||1,R=q.r+.45*P.scale;
    if(d<R){P.x=q.x+dx/d*R;P.z=q.z+dz/d*R;if(q===KRA_SANTA&&!kra.santa&&clock>kra.hint&&!NET.on){kra.hint=clock+6;toast(careerT('Mikołaj w środku! Najpierw Maszyna','Santa’s inside! Machine first'));}}}
-  kraBallStep(roundDt);
+  if(!kraHold())kraBounce();kraBallStep(roundDt);
   for(let n=kra.watch.length;n--;){const [o,e]=kra.watch[n];if(!o.done&&!(e==='dzwig'&&o.collapsed))continue;kra.watch.splice(n,1);
    const b=kra.belts.find(b=>b.o===o);if(b){b.stop=true;b.at=clock;}
    kraFx(e,o.cx,o.cz);kraEmit(e,{x:o.cx,z:o.cz,o,c:o.wigC});}
@@ -15270,7 +15287,7 @@ function inLab(x,z){
 }
 let rubbleCursor=0;
 // Słabsze telefony (niższa jakość) zostają przy mniejszym rumowisku.
-const rubbleLimit=()=>quality===0?14000:quality===1?20000:RB;
+const rubbleLimit=()=>quality===0?14000:quality===1?20000:mapId==='kraina'?Math.min(RB,23000):RB; // w Krainie bogate modele zabierają część trójkątów
 function lowerPile(r){
  const hk=hkey(rbx[r],rbz[r]);
  const height=(hmap.get(hk)||0)-rbs[r]*S*((rbm[r]===BRICK||rbm[r]===PLASTER)?1.05:.8);
@@ -18015,7 +18032,7 @@ function reset(){
  for(const b of balls){b.x=b.z=NaN;b.q.identity();b.sq=0;b.grow=1;b.seen=false;b.run=0;}for(const b of belt){b.off=-1;b.gone=0;}for(const p of pack){p.on=false;p.age=0;p.roll=0;}
  Object.assign(F,{scan:true,machine:null,round:0,hit:0,mad:0,mac:-1,macHit:-1,rain:0,conf:0,steam:0,cheer:0,santa:-1,lid:0,ride:-1,wrap:-1,popped:false,crane0:-1,breath:1,px:NaN,pz:NaN,mx:NaN,mz:NaN,spark:0,star:0,dropped:0,hand:NaN,ice:false,fh:0});
  for(const o of [w.santaBox,w.santa,w.sleigh,...list(w.gears),...list(w.clockHand),...list(w.santaBox?.userData?.sciany),w.santaBox?.userData?.wieko,w.santa?.userData?.ramie])putBack(o);
- for(const o of [w.santaBox,w.sleigh,...list(w.gears),...list(w.clockHand)])if(o)o.visible=true;if(w.santa?.isObject3D)w.santa.visible=false;
+ for(const o of [w.santaBox,w.sleigh,...list(w.gears),...list(w.clockHand)])if(o)o.visible=true;if(w.santa?.isObject3D)w.santa.visible=false;for(const o of [w.santaBox?.userData?.wieko,...list(w.santaBox?.userData?.sciany)])if(o)o.visible=true;
  for(const n in kits)if(kits[n])for(const m of kits[n].list){m.count=0;m.visible=false;}
  sway.z=sway.w=0;F.bent=false;cloud.count=0;cloud.visible=false;
  F.intro=here?0:-1;if(here){suckK=1;suckSpin=suckLift=0;}
@@ -19426,7 +19443,7 @@ function crushWall(c,i,o,speed){
  dustBurst(x,y,z,BRICK,14,r,true);
  dirtyObjs.add(o.id);
 }
-function breakV(i,ax,ay,az,direct=false){if(!alive[i])return;if(in2050()&&shield2050(i))return;
+function breakV(i,ax,ay,az,direct=false){if(!alive[i])return;if(mapId==='kraina'&&kraShield(objs[vobj[i]],direct))return;if(in2050()&&shield2050(i))return;
  if(mapId==='grunwald'&&objs[vobj[i]].name==='Baszta'&&!flyingDragon()){
   if(direct&&blockMsgT<=0){toast('Basztę zniszczysz smoczym ogniem');blockMsgT=3;}
   return;
@@ -20066,6 +20083,7 @@ function landJump(){P.jump=null;P.y=0;P.spd=0;jumpCd=12;const R=2.6+P.scale*1.2;
 // wytrzymałości (vhp), klocki ciemnieją przy pękaniu i w końcu odpadają. Szarża robi to ok. 2,5 raza szybciej.
 let ramT=0,toughHintT=0;
 function damageVoxel(i,amount,ax,ay,az){
+ if(mapId==='kraina'&&kraShield(objs[vobj[i]],true))return;
  if(in2050()&&shield2050(i))return;
  if(mapId==='grunwald'&&!flyingDragon()&&objs[vobj[i]].name==='Baszta')return;
  if(fixedDam(i)||libertyLocked(objs[vobj[i]]))return;
@@ -29040,7 +29058,7 @@ $('playWig').onclick=()=>{freeSelect=false;mapId='wigilia';startChosen();};
 var xmas={trip:null,pass:null,quiet:false};
 const xmasSum=()=>mapId==='kraina'&&xmas.trip?xmas.trip.zl:0;
 function xmasCover(k){const el=$('blizzard');el.hidden=k<=0;el.style.opacity=k;}
-function xmasClear(all){xmas.pass=null;xmasCover(0);if(all)xmas.trip=null;}
+function xmasClear(all){document.body.classList.remove('filming');xmas.pass=null;xmasCover(0);if(all)xmas.trip=null;}
 function xmasStart(m,free){ // na początku startGame
  if(xmas.pass?.stage!=='start')xmasClear(false);
  if(xmas.trip&&(mapId!=='kraina'||free||NET.on||xmas.trip.char!==m))xmas.trip=null;
@@ -29212,7 +29230,7 @@ function frame(now){requestAnimationFrame(frame);fpsTick(now);
  updChunks(dt);
  updRoofSnow(dt);updateRooms(dt);
  if(statDirty){flushStat();statDirty=false;}
- if(mapId!=='grunwald'&&mapId!=='wigilia'&&mapId!=='kraina'&&mapId!=='magia'&&mapId!=='chiny'&&mapId!=='rejs'&&mapId!=='dino'&&!(mapId==='nevada'&&nev.phase==='moon')){updLife(dt);updateStreet(dt);}updBooms(dt);if(state==='play'&&!roundFree)updMissions();if(mapId==='wigilia')wigUpdate(dt,roundDt);if(mapId==='kraina')kraUpdate(dt,roundDt);updCoach(dt);updBarrier(dt);fx2050(dt);updEater(dt);updMut(dt);updDebris(dt);updCracks(dt);fracture8.update();updDragon(dt);updMetro(dt);updBoss(dt);updBoarEffects(dt);updNight(dt);environment7.update(dt);updateDust(dt);updChase(dt);if(reportRun)reportCamera(reportRun);else updCamera(realDt);updModels(dt);chaseVisual();if(mapId==='kraina')kraLate();updNet(dt);updArrow();if(state==='play')updMini(realDt);{const f=cine>0;$('film').classList.toggle('hide',!f);if(f){$('mission').style.visibility=$('arrow').style.visibility='hidden';}else if($('mission').style.visibility){$('mission').style.visibility=$('arrow').style.visibility='';}}if(state==='play')updHud();
+ if(mapId!=='grunwald'&&mapId!=='wigilia'&&mapId!=='kraina'&&mapId!=='magia'&&mapId!=='chiny'&&mapId!=='rejs'&&mapId!=='dino'&&!(mapId==='nevada'&&nev.phase==='moon')){updLife(dt);updateStreet(dt);}updBooms(dt);if(state==='play'&&!roundFree)updMissions();if(mapId==='wigilia')wigUpdate(dt,roundDt);if(mapId==='kraina')kraUpdate(dt,roundDt);updCoach(dt);updBarrier(dt);fx2050(dt);updEater(dt);updMut(dt);updDebris(dt);updCracks(dt);fracture8.update();updDragon(dt);updMetro(dt);updBoss(dt);updBoarEffects(dt);updNight(dt);environment7.update(dt);updateDust(dt);updChase(dt);if(reportRun)reportCamera(reportRun);else updCamera(realDt);updModels(dt);chaseVisual();if(mapId==='kraina')kraLate();updNet(dt);updArrow();if(state==='play')updMini(realDt);{const f=cine>0;$('film').classList.toggle('hide',!f);document.body.classList.toggle('filming',f&&(mapId==='wigilia'||mapId==='kraina'));if(f){$('mission').style.visibility=$('arrow').style.visibility='hidden';}else if($('mission').style.visibility){$('mission').style.visibility=$('arrow').style.visibility='';}}if(state==='play')updHud();
  if(state==='play'&&mapId==='dino'&&dino.won&&pomp.escaped&&dino.ast&&!dino.ast.boom&&!dino.ast.film){
   dino.ast.film=beginImpact();
  }

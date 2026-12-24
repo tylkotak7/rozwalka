@@ -53,7 +53,7 @@ Object.assign(c,{P,mode:'dzik',NET:{on:false},roundFree:false,MISSIONS:M,mi:0,mD
  query(x,z,r,f){for(let i=0;i<c.NV;i++)if(c.alive[i]&&Math.abs(c.vx[i]-x)<r&&Math.abs(c.vz[i]-z)<r)f(i);},
  breakV(i){if(!c.alive[i])return;c.alive[i]=0;const o=c.objs[c.vobj[i]];o.broken++;c.t.kraHit(o,i);if(!o.done&&o.broken>=o.total*.5){o.done=true;c.destroyedBy[o.name]=(c.destroyedBy[o.name]||0)+1;}}});
 for(const o of c.objs){const n=o.ids.length;o.cx=o.ids.reduce((a,i)=>a+c.vx[i],0)/n;o.cz=o.ids.reduce((a,i)=>a+c.vz[i],0)/n;o.ground0=o.ids.filter(i=>c.ciy[i]===0).length;}
-runInNewContext(part('// ===== Kraina: mechanika =====','function kraUpdate(')+'this.t={kra,kraReset,kraHit,kraHop,kraSlide,kraBallStep,kraFinale,kraShowStep,kraRideStep,kraHold,kraPace,kraTarget,kraWrap,kraWrapStep};',c);
+runInNewContext(part('// ===== Kraina: mechanika =====','function kraUpdate(')+'this.t={kra,kraReset,kraHit,kraHop,kraSlide,kraBallStep,kraFinale,kraShowStep,kraRideStep,kraHold,kraShield,kraBounce,kraPace,kraTarget,kraWrap,kraWrapStep};',c);
 const K=c.t,{kra}=K,step=(f,n,dt=.05)=>{for(let i=0;i<n;i++){c.clock+=dt;f(dt,dt);}};
 // Skok z komina oddaje sterowanie do 0,6 s, dokładnie na starcie.
 K.kraReset();assert(K.kraHold());step(K.kraHop,12);assert(!K.kraHold());assert.deepEqual([P.x,P.z,P.y],[0,42,0]);
@@ -65,6 +65,12 @@ step(K.kraBallStep,260);assert.equal(b.mode,'spi');assert.equal(b.slot,4);assert
 P.x=0;P.z=10;P.dir=0;P.spd=8;assert(K.kraPace()>1.2);step(K.kraSlide,20);P.dir=Math.PI/2;const z0=P.z;step(K.kraSlide,2);assert(P.z>z0,'zarzuca');P.x=30;assert.equal(K.kraPace(),1);step(K.kraSlide,40);const x1=P.x;step(K.kraSlide,5);assert.equal(P.x,x1);
 // Pakowarka: paczka trzyma krótko.
 K.kraWrap();K.kraWrap();assert(kra.wrap&&K.kraHold());assert.equal(c.scatterT,0);step(K.kraWrapStep,37);assert(!kra.wrap&&!K.kraHold());assert.equal(ev.filter(n=>n==='zapakowany').length,1);
+// Osłona: przed misją finałową Maszyny nie da się ruszyć i odbija gracza; w finale, swobodnym i online osłony nie ma. Strzałka zawsze jest.
+{const o=kra.machine,near=()=>{P.x=6;P.z=-27.2;P.spd=9;P.jump=null;};c.clock+=9;Object.assign(o,{x0:-1,x1:13,z0:-37,z1:-27});
+ for(let q=0;q<7;q++){c.mi=q;assert(K.kraShield(o,true),'misja '+q);}assert.equal(calls.at(-1),'Najpierw paczki!');near();K.kraBounce();assert(P.z>-27+.4&&P.spd<4);
+ c.mi=5;c.clock+=5;K.kraShield(o,true);assert.equal(calls.at(-1),'Najpierw taśmy i dźwig!');c.mi=7;assert(!K.kraShield(o,true));near();K.kraBounce();assert.equal(P.z,-27.2);
+ c.mi=2;c.roundFree=true;assert(!K.kraShield(o,true));c.roundFree=false;c.NET.on=true;assert(!K.kraShield(o,true));c.NET.on=false;
+ for(const b of kra.balls)b.mode='brak';assert(K.kraTarget());}
 // Finał: film włącza się także wtedy, gdy Maszyna sypie się kawałkami; potem Mikołaj i odlot, który zawsze się kończy.
 const m=kra.machine;c.mi=7;for(const i of m.ids.slice(0,Math.ceil(m.total*.4))){c.alive[i]=0;m.broken++;}K.kraFinale(.05,.05);assert(c.cine>0&&kra.film&&m.collapsed);c.timeLeft=1;K.kraFinale(.05,.05);assert.equal(c.timeLeft,6);
 c.cine=0;step(K.kraFinale,130);assert(m.done);c.mi=8;c.finishT=20;step(K.kraFinale,2);assert(kra.show&&kra.santa&&K.kraHold());assert(ev.includes('maszyna')&&ev.includes('mikolaj'));step(d=>{if(kra.show)K.kraShowStep(d);},48);assert(kra.ride&&!kra.show&&ev.includes('sanieStart'));
