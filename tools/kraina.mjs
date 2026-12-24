@@ -66,7 +66,7 @@ P.x=0;P.z=10;P.dir=0;P.spd=8;assert(K.kraPace()>1.2);step(K.kraSlide,20);P.dir=M
 // Pakowarka: paczka trzyma krótko.
 K.kraWrap();K.kraWrap();assert(kra.wrap&&K.kraHold());assert.equal(c.scatterT,0);step(K.kraWrapStep,37);assert(!kra.wrap&&!K.kraHold());assert.equal(ev.filter(n=>n==='zapakowany').length,1);
 // Osłona: przed misją finałową Maszyny nie da się ruszyć i odbija gracza; w finale, swobodnym i online osłony nie ma. Strzałka zawsze jest.
-{const o=kra.machine,near=()=>{P.x=6;P.z=-27.2;P.spd=9;P.jump=null;};c.clock+=9;Object.assign(o,{x0:-1,x1:13,z0:-37,z1:-27});
+{const o=kra.machine,near=()=>{P.x=6;P.z=-27.2;P.spd=9;P.dir=Math.PI;P.jump=null;};c.clock+=9;Object.assign(o,{x0:-1,x1:13,z0:-37,z1:-27});
  for(let q=0;q<7;q++){c.mi=q;assert(K.kraShield(o,true),'misja '+q);}assert.equal(calls.at(-1),'Najpierw paczki!');near();K.kraBounce();assert(P.z>-27+.4&&P.spd<4);
  c.mi=5;c.clock+=5;K.kraShield(o,true);assert.equal(calls.at(-1),'Najpierw taśmy i dźwig!');c.mi=7;assert(!K.kraShield(o,true));near();K.kraBounce();assert.equal(P.z,-27.2);
  c.mi=2;c.roundFree=true;assert(!K.kraShield(o,true));c.roundFree=false;c.NET.on=true;assert(!K.kraShield(o,true));c.NET.on=false;
