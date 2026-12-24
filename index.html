@@ -1289,8 +1289,20 @@ body{--hud-edge:max(10px,env(safe-area-inset-right));--hud-left:max(10px,env(saf
 #mainMenu #playWig .aurora-sub{font:800 clamp(11px,min(3.2vw,1.8dvh),14px)/1.1 Rubik,sans-serif;text-shadow:0 1px 0 #3a0d10,0 0 5px #3a0d10,0 0 5px #3a0d10}
 #mainMenu #wigSt{font:700 1.05em/1 Rubik,sans-serif;color:#ffda55;white-space:nowrap}
 #mainMenu #playWig:active{transform:scale(.97)}
+#mainMenu #playKra{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;min-height:clamp(42px,7.4dvh,62px);padding:1px 12px 4px;border:0;background:none;cursor:pointer;
+ color:#eef6ff;font:400 clamp(15px,min(4.7vw,2.8dvh),23px)/1 Bungee,Rubik,sans-serif;text-shadow:0 2px 0 #0c1838,0 0 6px #0c1838,0 0 10px #0c1838}
+#mainMenu #playKra::before{content:"";position:absolute;inset:0;z-index:-2;background:url(ui/slab.png) center/100% 100% no-repeat;filter:sepia(1) saturate(3) hue-rotate(178deg) brightness(.72)}
+#mainMenu #playKra::after{content:"";position:absolute;inset:7px 10px 9px;z-index:-1;border-radius:6px;background:var(--kra-strip) center/100% 100% no-repeat;-webkit-mask:linear-gradient(90deg,#0000,#000 5% 95%,#0000);mask:linear-gradient(90deg,#0000,#000 5% 95%,#0000)}
+#mainMenu #playKra .aurora-sub{font:800 clamp(11px,min(3.2vw,1.8dvh),14px)/1.1 Rubik,sans-serif;text-shadow:0 1px 0 #0c1838,0 0 5px #0c1838,0 0 5px #0c1838}
+#mainMenu #kraSt{font:700 1.05em/1 Rubik,sans-serif;color:#ffda55;white-space:nowrap}
+#mainMenu #playKra:active{transform:scale(.97)}
+#mainMenu #kraLock{display:none;width:.85em;height:.95em;filter:drop-shadow(0 1px 1px #0c1838)}#mainMenu #playKra.locked #kraLock{display:block}#mainMenu #playKra.locked::after{filter:saturate(.45) brightness(.62)}
+#mainMenu #playKra.nudge{animation:kraNudge .4s}@keyframes kraNudge{25%{translate:-6px}50%{translate:5px}75%{translate:-3px}}@media(prefers-reduced-motion:reduce){#mainMenu #playKra.nudge{animation:none}}
+@media(min-height:481px) and (max-height:700px){#mainMenu :is(#playWig,#playKra){min-height:37px}}
+#mapReward[data-map="kraina"] .postcard-view,#mapKra .postcard-view{background:#1b2a52 var(--kra-post) center/cover no-repeat}
+#end #nextMap.santa{color:#fff4d8;text-shadow:0 2px 0 #3a0d10,0 0 8px #3a0d10}#end #nextMap.santa::before{filter:sepia(1) saturate(4.2) hue-rotate(312deg) brightness(.85)}#end .round-again.to-santa #nextMap{order:-1;grid-column:1/-1;font-size:clamp(18px,5.4vw,24px)}#end .round-again.to-santa #again{grid-column:1/-1}
 @media(max-height:480px){#mainMenu .menu-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#mainMenu .menu-actions>*{grid-column:1/-1}
- #mainMenu .menu-actions>#auroraRow,#mainMenu .menu-actions>#playWig{grid-column:auto}#mainMenu #playWig,#mainMenu #demoCity3{font-size:12px;padding-inline:8px}#mainMenu #playWig .aurora-name{flex-direction:column;gap:1px}#mainMenu #playWig .aurora-sub{display:none}}
+ #mainMenu .menu-actions>#auroraRow,#mainMenu .menu-actions>:is(#playWig,#playKra){grid-column:auto}#mainMenu :is(#playWig,#playKra),#mainMenu #demoCity3{font-size:12px;padding-inline:8px}#mainMenu :is(#playWig,#playKra) .aurora-name{flex-direction:column;gap:1px}#mainMenu :is(#playWig,#playKra) .aurora-sub{display:none}}
 #mapReward[data-map="wigilia"] .postcard-view,#mapWig .postcard-view{background:#4a2b2a var(--wig-post) center/cover no-repeat}
 #mainMenu #demoCity3 .aurora-sub{font:800 clamp(11px,min(3.2vw,1.8dvh),14px)/1.1 Rubik,sans-serif;letter-spacing:0;text-shadow:0 1px 0 #121422,0 0 5px #10121e,0 0 5px #10121e}
 #showCharacters svg{width:28px;height:24px;flex:none}
@@ -1417,6 +1429,7 @@ html #act.dzik,html[lang=en] #act.dzik{
       <div id="auroraRow"><button id="demoCity3" type="button"><span class="aurora-name"><span>Aurora</span><span id="city3St"></span></span><span class="aurora-sub">60 s demolki</span></button>
       <button id="eggPick" type="button" translate="no" hidden><canvas id="eggIcon" width="192" height="192"></canvas><span id="eggInfo"><span id="eggLabel"></span><span id="eggBar"><i></i></span><span id="eggCount"></span></span></button></div>
       <button id="playWig" type="button"><span class="aurora-name"><span>Wigilia w salonie</span><span id="wigSt"></span></span><span class="aurora-sub">Zdejmij gwiazdkę z choinki</span></button>
+      <button id="playKra" type="button" class="locked"><span class="aurora-name"><span>Kraina Mikołaja</span><span id="kraSt"></span><svg id="kraLock" viewBox="0 0 20 22" aria-hidden="true"><path d="M5 10V7a5 5 0 0 1 10 0v3" fill="none" stroke="#ffda55" stroke-width="3"/><rect x="2" y="9.5" width="16" height="11.5" rx="2.5" fill="#ffda55"/><rect x="9" y="13" width="2" height="4.5" fill="#1b2a52"/></svg></span><span class="aurora-sub">Znajdź przejście w salonie</span></button>
       <div class="home-links">
         <button id="homeOnline" type="button"><span>Online</span></button>
         <button id="showFreeMode" type="button"><span>Tryb swobodny</span></button>
@@ -13319,11 +13332,11 @@ function wigRobotModel(){
  const g=new THREE.Group(),part=(r,h,y,c,z=0)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r*1.04,h,18),new THREE.MeshLambertMaterial({color:c}));m.position.set(0,y,z);m.castShadow=true;g.add(m);return m;};
  part(1.3,.5,.42,0xe9e4d8);part(1.36,.2,.4,0x2c3440);part(.95,.08,.71,0x4fb6a8);part(.34,.3,.86,0x2c3440,-.2);part(.12,.34,.95,0xf0c75a,.7);
  const b=new THREE.Mesh(new THREE.BoxGeometry(2.1,.22,.3),new THREE.MeshLambertMaterial({color:0x3f8f85}));b.position.set(0,.3,1.16);g.add(b);return g;}
-// Przejście w kominku. Kraina Mikołaja (phase 'kraina') to następny etap.
+// Przejście w kominku. Wejście odkrywa mapę `kraina` (kraDiscover) i daje przycisk na ekranie wyniku.
 const wigPortal={
  open(){if(wig.portal)return;wig.portal={t:0};nightT=0;if(wig.fireLight)wig.fireLight.color=0x9fd8ff;shake=Math.max(shake,.5);haptic(120);
   toast(careerT('Kominek otwarty! Wskakuj!','The fireplace is open! Jump in!'));wigFx('portal',WIG_GATE.x,WIG_GATE.z);wigEmit('portalOpen',{...WIG_GATE});},
- enter(){wig.suck={t:0,x:P.x,z:P.z};P.dash=0;ring(520,.1,.25);wigFx('portal',P.x,P.z);wigEmit('portalEnter',{x:P.x,z:P.z});}
+ enter(){if(!NET.on)kraDiscover();wig.suck={t:0,x:P.x,z:P.z};P.dash=0;ring(520,.1,.25);wigFx('portal',P.x,P.z);wigEmit('portalEnter',{x:P.x,z:P.z});}
 };
 function wigGate(dt){ // zastępczy wygląd ognia i przejścia, dopóki nie ma części od Grafika i Animatora
  const p=wig.portal,k=p?Math.min(1,p.t/1.1):0,f=wigParts.fire,g=wigParts.passage;
@@ -26833,7 +26846,7 @@ function endGame(){coachHide();if(coach.on&&coach.step>=3)coach.on=false;
   for(const symbol of starStr(got)){const star=document.createElement('i');star.textContent=symbol;el.append(star)}
   const sm=document.createElement('small');
   const opened=lockedBefore.find(id=>mapUnlocked(id,mode));
-  rewardId=opened;
+  rewardId=opened||(mapId==='wigilia'&&kraFresh?'kraina':null);kraFresh=false;
   sm.textContent=[timeBonus?'Premia za czas +'+fmt(timeBonus)+' zł':'',opened?'':got>before?'Nowy rekord gwiazdek!':'Najlepiej '+starStr(Math.max(got,before))+(isDemo()?' · zniszczono '+demoPct()+'%':'')].filter(Boolean).join(' · ');
   el.append(sm);renderMaps();
   // Co dzieli gracza od trzeciej gwiazdki. Ten sam cel czeka w następnej rundzie.
@@ -26877,7 +26890,7 @@ function wreckTotals(mineOnly=false){
  for(const [name,n] of Object.entries(counts)){
   if(/^(Drzewo|Olbrzymie drzewo|Cyprys|Palma|Choinka|Wielka choinka|Świerk|Wiśnia|Sagowiec|Sosna)/i.test(name))trees+=n;
   else if(/^(Auto$|Autobus|Ciężarówka|Cysterna|Dostawa|Taksówka|Food truck|Pick-up|Dorożka|Tramwaj|Wagon$|Łazik|Riksza|Wóz$|Wózek widłowy|Metro$|Autolot|Kapsuła miejska)/i.test(name))cars+=n;
-  else if(/^(Dom|Blok|Kamienica|Wieżowiec|Biurowiec|Apartamentowiec|Chata|Pałac|Stodoła|Garaż|Hangar|Hala|Laboratorium|Bar |Zamek Królewski|Kościół|Ratusz|Sklep|Wawel|Pagoda|Świątynia|Magazyn|Sukiennice|Luwr|Spichlerz|Hotel|Grand Hotel|Motel|Pensjonat|Insula|Centrum kontroli|Moduł bazy|Teatr|Empire State|Chrysler|Supermarket|Termy|Stadion|Terminal|Stacja kolejki|Kawiarnia|Kwiaciarnia|Delikatesy|Smażalnia|Klub neonowy|Szklarnia|Wieża |Galeria|Tarasy|Parking|Pawilon|Iglica|Latarnia morska|Barbakan|Brama |Łuk triumfalny|Wielka Piramida|Piramida Luwru|Księgarnia|Salon gier|Strażnica|Amfiteatr|Generator tarczy)/i.test(name))houses+=n;
+  else if(/^(Dom|Blok|Kamienica|Wieżowiec|Biurowiec|Apartamentowiec|Chata|Pałac|Stodoła|Garaż|Hangar|Hala|Laboratorium|Bar |Zamek Królewski|Kościół|Ratusz|Sklep|Wawel|Pagoda|Świątynia|Magazyn|Sukiennice|Luwr|Spichlerz|Hotel|Grand Hotel|Motel|Pensjonat|Insula|Centrum kontroli|Moduł bazy|Teatr|Empire State|Chrysler|Supermarket|Termy|Stadion|Terminal|Stacja kolejki|Kawiarnia|Kwiaciarnia|Delikatesy|Smażalnia|Klub neonowy|Szklarnia|Wieża |Galeria|Tarasy|Parking|Pawilon|Iglica|Latarnia morska|Barbakan|Brama |Łuk triumfalny|Wielka Piramida|Piramida Luwru|Księgarnia|Salon gier|Strażnica|Amfiteatr|Generator tarczy|Domek elfa|Stajnia reniferów|Warsztat elfów)/i.test(name))houses+=n;
  }
  return [houses,cars,trees,blocks];
 }
@@ -27491,6 +27504,7 @@ function recordStars(st,id,got){
  }
 }
 function progressAllows(id,stars){
+ if(id==='kraina')return kraFound();
  const n=MAPS[id].need;
  // Przed zmianą progu jedna gwiazdka Nevady otwierała Pompeje.
  if(id==='rzym'&&stars.nevada===1&&!stars.nevadaEarthOnly)return true;
@@ -27508,7 +27522,7 @@ function campaignTarget(character=selChar||'dzik'){
 }
 function updateCampaignHome(){
  const id=campaignTarget(),stars=loadStars(),hasProgress=CAMPAIGN_MAPS.some(key=>stars[key]>0)||loadMapBest(selChar||'dzik').zakopane>0;
- $('city3St').textContent=starStr(stars.city3);$('wigSt').textContent=starStr(stars.wigilia);egg.render();renderHomeLevel();
+ $('city3St').textContent=starStr(stars.city3);$('wigSt').textContent=starStr(stars.wigilia);kraLockSync();egg.render();renderHomeLevel();
  $('continueLabel').dataset.pl=hasProgress?'Kontynuuj kampanię':'Zacznij kampanię';
  $('continueCampaign').setAttribute('aria-label',$('continueLabel').dataset.pl);
  $('continueSub').textContent=MAPS[id].name;
@@ -27517,7 +27531,7 @@ function updateCampaignHome(){
 function nextCampaignMap(){const i=CAMPAIGN_MAPS.indexOf(mapId);return i<0?undefined:CAMPAIGN_MAPS[i+1];}
 function updateNextMap(){
  const button=$('nextMap');
- button.parentElement.classList.remove('campaign-first');
+ button.parentElement.classList.remove('campaign-first','to-santa');button.classList.remove('santa');
  // Po powitalnej Aurorze gracz sam decyduje: kampania, jeszcze raz albo menu.
  if(auroraVisit&&inAurora()&&!NET.on){
   // Aurora jest zawsze tornadem, a kampania postacią wybraną wcześniej przez gracza.
@@ -27528,6 +27542,11 @@ function updateNextMap(){
   button.classList.remove('hide');button.disabled=adPending;
   $('nextSub').textContent=(selChar==='tornado'?'Tornado':'Dzik')+' · '+$('continueSub').textContent;
   return;
+ }
+ // Po wskoczeniu do kominka główny przycisk prowadzi do krainy Mikołaja.
+ if(mapId==='wigilia'&&wig.entered&&!NET.on&&!roundFree){
+  button.firstChild.data='Do krainy Mikołaja';button.classList.add('santa');button.parentElement.classList.add('to-santa');
+  button.classList.remove('hide');button.disabled=adPending;$('nextSub').textContent='Rozpakuj święta na czas';return;
  }
  button.firstChild.data='Następna mapa';
  const next=nextCampaignMap(),visible=Boolean(next&&!NET.on&&!roundFree);
@@ -27548,7 +27567,7 @@ function renderMaps(){
   art.style.setProperty('--card-position',((index%6)*20)+'%');
   title.className='postcard-title';title.textContent=id==='rzym'?'Pompeje · 79 r.':id==='dino'?'Dino · 66 mln p.n.e.':id==='nevada'?'USA · Nevada':id==='nowyjork'?'USA · Nowy Jork':id==='japonia'?'Japonia · Tokio':id==='francja'?'Francja · Paryż':MAPS[id].name;
   stars.className='st';stars.textContent=starStr(st[id]);
-  meta.className='postcard-meta';meta.textContent=ok?(LANDMARKS[id]||postcardLandmarks[index]):n[1]+'★ · '+MAPS[n[0]].name;
+  meta.className='postcard-meta';meta.textContent=ok?(LANDMARKS[id]||postcardLandmarks[index]):id==='kraina'?'Znajdź przejście w salonie':n[1]+'★ · '+MAPS[n[0]].name;
   b.append(art,title,stars,meta);
   if(!ok){const lock=document.createElement('span');lock.className='map-lock';lock.textContent='ZAMKNIĘTA';b.append(lock);}
   b.setAttribute('aria-label',title.textContent+', '+(ok?(st[id]||0)+' z 3 gwiazdek':'zablokowana: '+meta.textContent));
@@ -27556,7 +27575,7 @@ function renderMaps(){
  const n=MAPS[mapId].need,ok=mapUnlocked(mapId);
  $('selectedMapName').textContent=mapId==='rzym'?'Pompeje · 79 r.':mapId==='dino'?'Dolina Dinozaurów · 66 mln p.n.e.':in2050()?'Rok 2050 · Neonowe miasto':mapId==='nevada'?'USA · Nevada':isNY()?'USA · Nowy Jork':mapId==='japonia'?'Japonia · Tokio':mapId==='francja'?'Francja · Paryż':MAPS[mapId].name;
  $('selectedStars').textContent=starStr(st[mapId]);
- $('mapStory').textContent=ok?(freeSelect?'Bez limitu czasu':MAPS[mapId].m().length+' misji'+(mapId==='nevada'?' · 2★ za lądowanie na Księżycu':''))+' · '+(best[mapId]?'Rekord '+fmt(best[mapId])+' zł':'Brak rekordu'):'Odblokuj: zdobądź '+n[1]+'★ na mapie '+MAPS[n[0]].name+'.';
+ $('mapStory').textContent=ok?(freeSelect?'Bez limitu czasu':MAPS[mapId].m().length+' misji'+(mapId==='nevada'?' · 2★ za lądowanie na Księżycu':''))+' · '+(best[mapId]?'Rekord '+fmt(best[mapId])+' zł':'Brak rekordu'):mapId==='kraina'?'Znajdź przejście w salonie':'Odblokuj: zdobądź '+n[1]+'★ na mapie '+MAPS[n[0]].name+'.';
  renderStart();
 }
 function pickMap(id){mapId=id;renderMaps();}
@@ -27606,8 +27625,8 @@ const wigCard=(t1,t2,a,b)=>({get img(){return wigPost();},pages:[[careerT(t1,t2)
 const STORY={...Y50_CARDS,
  wigilia:wigCard('Do pierwszej gwiazdki','Until the First Star','Dwanaście potraw stygnie, bo jeść wolno od pierwszej gwiazdki. A tu śnieżyca. Domownicy wypatrują gwiazdki z ganku. Dzik przemarzł i skurczył się do rozmiaru bombki, ale swoje widzi: jedna już świeci. Na czubku choinki.','Twelve dishes are going cold: nobody eats before the first star. And it’s a blizzard. The family is out on the porch, looking. Boar froze and shrank to the size of a bauble, but he can see one star. On top of the tree.'),
  wigilia_t:wigCard('Do pierwszej gwiazdki','Until the First Star','Tornado chciało tylko posłuchać kolęd. Przywiało śnieżycę, zasłoniło niebo i teraz nikt nie widzi pierwszej gwiazdki. A bez niej nie ma kolacji. Głupio wyszło. Wciska się więc przez dziurkę od klucza, malutkie, po tę z czubka choinki.','Tornado only came to hear the carols. It brought a blizzard, hid the sky, and now nobody can see the first star. No star, no supper. Awkward. So it squeezes in through the keyhole, tiny, to fetch the one on the tree.'),
- wigilia_end:wigCard('Puste miejsce','The Empty Place','Na ganku krzyk: „Jest gwiazdka!”. Można siadać. Przy pustym miejscu czeka talerzyk z piernikowym dzikiem. W Wigilię zwierzęta mówią, więc Dzik mówi: „Dokładkę”. Talerzyk już tu zostanie. A za kominkiem pada śnieg w krainie Mikołaja. Ciąg dalszy nastąpi.','A shout from the porch: “The star!” Supper’s on. The empty place has a little plate with a gingerbread boar. Animals talk on Christmas Eve, so Boar says: “Seconds.” The plate stays. Beyond the fireplace: snow, Santa’s land. To be continued.'),
- wigilia_end_t:wigCard('Puste miejsce','The Empty Place','Na ganku krzyk: „Jest gwiazdka!”. Można siadać. Przy pustym miejscu czeka papierowy wiatraczek. Ktoś wiedział, kto przyjdzie. Tornado dmucha najciszej, jak umie, i wiatraczek kręci się do dziś. A za kominkiem pada śnieg w krainie Mikołaja. Ciąg dalszy nastąpi.','A shout from the porch: “The star!” Supper’s on. The empty place has a paper pinwheel. Somebody knew who was coming. Tornado blows as softly as it can, and the pinwheel is still turning. Beyond the fireplace: snow, Santa’s land. To be continued.'),
+ wigilia_end:wigCard('Puste miejsce','The Empty Place','Na ganku krzyk: „Jest gwiazdka!”. Można siadać. Przy pustym miejscu czeka talerzyk z piernikowym dzikiem. W Wigilię zwierzęta mówią, więc Dzik mówi: „Dokładkę”. Talerzyk już tu zostanie. A za kominkiem pada śnieg w krainie Mikołaja. Coś tam jest za cicho.','A shout from the porch: “The star!” Supper’s on. The empty place has a little plate with a gingerbread boar. Animals talk on Christmas Eve, so Boar says: “Seconds.” The plate stays. Beyond the fireplace: snow, Santa’s land. It’s a bit too quiet there.'),
+ wigilia_end_t:wigCard('Puste miejsce','The Empty Place','Na ganku krzyk: „Jest gwiazdka!”. Można siadać. Przy pustym miejscu czeka papierowy wiatraczek. Ktoś wiedział, kto przyjdzie. Tornado dmucha najciszej, jak umie, i wiatraczek kręci się do dziś. A za kominkiem pada śnieg w krainie Mikołaja. Coś tam jest za cicho.','A shout from the porch: “The star!” Supper’s on. The empty place has a paper pinwheel. Somebody knew who was coming. Tornado blows as softly as it can, and the pinwheel is still turning. Beyond the fireplace: snow, Santa’s land. It’s a bit too quiet there.'),
  bitwa:battleCard(careerT('Dzik wychyla ryj z portalu. Przed nim rycerze, za nimi zamek. Ktoś krzyczy „Smok!”. Dzik już ma się obrazić, gdy nad jego głową przelatuje kula ognia.','Boar pokes his snout through the portal. Knights guard a castle ahead. “Dragon!” someone shouts. Boar is about to take offence when a fireball flies over his head.')),
  bitwa_t:battleCard(careerT('Tornado wpada między dwie armie i porywa rycerzowi hełm. Z góry dobiega ryk. Nad zamkiem krąży smok, a na jednym z rogów ma znajomy hełm.','Tornado sweeps between two armies and snatches a knight’s helmet. A roar shakes the sky. A dragon circles the castle with a familiar helmet on one horn.')),
  intro:{img:'ui/intro.webp',pages:[['Rozdział I · Mały dzik z Gubałówki','Pod Gubałówką mieszkał najmniejszy dzik w wiosce. Pewnego wieczoru usłyszał, jak baca opowiada przy ognisku o Napoju Mocy schowanym w stolicy: kto go wypije, zostanie najsilniejszym dzikiem na świecie. Dzik nie czekał na koniec opowieści. Kołobrzeg, Gdańsk, Poznań, Kraków i Warszawa – po drodze rozwala wszystko, a z każdym klockiem rośnie!']]},
@@ -27629,7 +27648,7 @@ $('storyNext').onclick=()=>{if(storyI<STORY[storyK].pages.length-1){storyI++;sto
 $('storySkip').onclick=closeStory;
 function storySeen(k){try{return localStorage.getItem('rozwalka_'+k)==='1';}catch(e){return true;}}
 // ===== Kraina: karty fabuły =====
-const kraCard=(t1,t2,a,b)=>({get img(){return typeof kraPost==='function'?kraPost():wigPost();},pages:[[careerT(t1,t2),careerT(a,b)]]});
+const kraCard=(t1,t2,a,b)=>({get img(){return kraPost();},pages:[[careerT(t1,t2),careerT(a,b)]]});
 Object.assign(STORY,{
  kraina:kraCard('Zapakowane święta','All Wrapped Up','Za kominkiem jest kraina Mikołaja. Cicha. Podejrzanie cicha. Maszyna do pakowania usłyszała: „Zapakuj wszystko na czas”. No to pakuje. Domki, renifery, elfy, Mikołaja. Do północy zostały minuty, a prezentów nikt nie wiezie. Dzik umie tylko jedno. Akurat to, co trzeba.','Behind the fireplace lies Santa’s land. Quiet. Too quiet. The wrapping machine was told: “Wrap everything in time.” So it does. Cottages, reindeer, elves, Santa. Midnight is minutes away and no one is delivering. Boar can only do one thing. Luckily, it’s the right one.'),
  kraina_t:kraCard('Zapakowane święta','All Wrapped Up','Za kominkiem jest kraina Mikołaja. Cicha, bo wszyscy siedzą w paczkach. Maszyna do pakowania usłyszała: „Zapakuj wszystko na czas” i trochę się zapędziła. Tornado zna to uczucie. Do północy zostały minuty. Papier w górę!','Behind the fireplace lies Santa’s land. Quiet, because everyone is inside a parcel. The wrapping machine was told: “Wrap everything in time” and got carried away. Tornado knows the feeling. Midnight is minutes away. Paper up!'),
@@ -27674,6 +27693,57 @@ function wigStrip(){
  return c.toDataURL('image/jpeg',.88);}
 setTimeout(()=>{for(const [k,u] of [['--wig-post',wigPost()],['--wig-strip',wigStrip()]])document.documentElement.style.setProperty(k,'url('+u+')');},0);
 $('playWig').onclick=()=>{freeSelect=false;mapId='wigilia';startChosen();};
+// ===== Kraina: odkrycie, pocztówka i kafel w menu =====
+// Kraina otwiera się na stałe po wejściu w kominek w Wigilii (wspólnie dla Dzika i Tornada).
+var kraFoundMem=false,kraFresh=false; // var: menu pyta o krainę, zanim kod dojdzie do tego miejsca
+function kraFound(){if(location.search.includes('odblokuj')||kraFoundMem)return true;try{return localStorage.getItem('rozwalka_odkryta_kraina')==='1';}catch(e){return false;}}
+function kraDiscover(){if(kraFound())return;kraFresh=kraFoundMem=true;try{localStorage.setItem('rozwalka_odkryta_kraina','1');}catch(e){}kraLockSync();}
+function kraLockSync(){
+ const ok=kraFound(),b=$('playKra'),o=$('netMap').querySelector('option[value=kraina]');
+ b.classList.toggle('locked',!ok);b.querySelector('.aurora-sub').textContent=ok?'Rozpakuj święta na czas':'Znajdź przejście w salonie';
+ $('kraSt').textContent=ok?starStr(loadStars().kraina):'';if(o)o.disabled=!ok;}
+// Obraz 800×460: Maszyna z zegarem, domki w papierze, sanie i dzik na lodzie pod zorzą. Grafik może podmienić kraPostUrl na plik.
+let kraPostUrl='';
+function kraPaint(g,W,H,B){
+ const r=(x,y,w,h,k)=>{g.fillStyle=k;g.fillRect(x*B,y*B,w*B,h*B);},glow=(x,y,R,k)=>{const f=g.createRadialGradient(x*B,y*B,0,x*B,y*B,R*B);f.addColorStop(0,k);f.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=f;g.fillRect(0,0,W,H);};
+ const rnd=wigRand(31),gift=(x,y,w,h,p,s)=>{r(x,y-h,w,h,p);r(x+w/2-.6,y-h,1.2,h,s);r(x,y-h*.62,w,1,s);r(x+w/2-2.2,y-h-1.1,1.8,1.1,s);r(x+w/2+.4,y-h-1.1,1.8,1.1,s);};
+ return {r,glow,rnd,gift};}
+function kraPost(){
+ if(kraPostUrl)return kraPostUrl;
+ const c=document.createElement('canvas'),g=c.getContext('2d');c.width=800;c.height=460;const {r,glow,rnd,gift}=kraPaint(g,800,460,10);
+ const sky=g.createLinearGradient(0,0,0,330);sky.addColorStop(0,'#0c1236');sky.addColorStop(1,'#3f6fa0');g.fillStyle=sky;g.fillRect(0,0,800,460);
+ for(let x=0;x<80;x++){const y=5+3*Math.sin(x*.13)+1.6*Math.sin(x*.31),h=7+3*Math.sin(x*.21+1);for(let q=0;q<6;q++)r(x,y+q*h/6,1.02,h/6+.1,`rgba(${q<2?'90,240,200':'80,200,190'},${.34-.05*q})`);}
+ for(let n=0;n<60;n++)r(rnd()*80,rnd()*18,.35,.35,'#e6f0ff');
+ for(let x=0;x<80;x++){const h=7+3.4*Math.sin(x*.17)+1.8*Math.sin(x*.43);r(x,27-h,1.02,h+4,'#304474');r(x,27-h,1.02,1.6,'#b9cdf0');}
+ r(0,29,80,17,'#9db2dc');r(0,29,80,1,'#c6d9f0');g.fillStyle='#4f93c2';g.beginPath();g.ellipse(400,415,250,46,0,0,7);g.fill();g.fillStyle='#8fc8ea';g.beginPath();g.ellipse(370,404,150,16,0,0,7);g.fill();
+ // Maszyna
+ r(41,3,3,14,'#4a5468');r(59,3,3,14,'#4a5468');r(41,2,3,1.4,'#e6f0fb');r(59,2,3,1.4,'#e6f0fb');for(let n=0;n<7;n++)r(41.5+n*.7+rnd()*2,1.4-n*.2,1.6,.9,'rgba(230,240,251,.5)');
+ r(45,9,13,10,'#7a4436');r(45,9,13,1,'#d5a23c');r(45,13,13,1,'#b83a3a');r(47,6,9,3,'#d5a23c');r(48,2.6,7,3.6,'#b83a3a');r(47.4,2.2,1,4.4,'#d5a23c');r(54.6,2.2,1,4.4,'#d5a23c');
+ r(38,18,27,13,'#35527f');for(const y of [18,24,30])r(38,y,27,.8,'#d5a23c');r(47,25,9,6,'#161a2a');glow(51.5,28,7,'rgba(255,190,90,.5)');
+ glow(51.5,13,10,'rgba(255,240,196,.6)');g.fillStyle='#d5a23c';g.beginPath();g.arc(515,135,40,0,7);g.fill();g.fillStyle='#fff0c4';g.beginPath();g.arc(515,135,32,0,7);g.fill();r(51.2,10.6,.7,3.2,'#20263a');r(51.2,13.2,2,.7,'#20263a');
+ for(const x of [40.5,60.5]){r(x,20,3,3,'#d5a23c');r(x+.8,20.8,1.4,1.4,'#ffc45e');}
+ // domki w papierze
+ for(const [x,w,p,s] of [[3,14,'#b83a3a','#f0cf6a'],[20,13,'#2f7a5a','#f2e6cc']]){r(x,24,w,10,p);r(x+w/2-.7,24,1.4,10,s);r(x,27.6,w,1.1,s);for(let q=0;q<6;q++)r(x-1+q*w/13,24-q,w+2-q*w/6.5,1.05,q%2?'#cfe0f4':'#e8f1fb');for(const q of [2,w-4.4]){r(x+q,29.6,2.4,2.8,'#ffd27a');glow(x+q+1.2,31,4,'rgba(255,200,110,.5)');}}
+ for(const [x,h] of [[70,13],[76,10],[35.5,7]])for(let q=0;q<h;q++){const w=(q%4+1.4)*h/11+q*.24;r(x-w/2,33-h+q,w,1.05,q%4===3?'#e2edf8':'#1f5f4a');}
+ gift(66,38,6,5,'#3563a6','#e8eef6');gift(73.5,40,5,4.4,'#b83a3a','#f0cf6a');gift(5,42,5.4,4.6,'#74509a','#f0cf6a');gift(12,40,4,3.6,'#2f8f94','#f2e6cc');
+ // dzik na lodzie, tyłem
+ glow(38,40,9,'rgba(255,220,170,.35)');for(const [x,y,w,d,k] of [[33.5,35,9,6.4,'#8a4c2a'],[34.6,32.4,6.8,3.4,'#a4603a'],[33.9,30.8,1.9,2.4,'#6b3820'],[40.2,30.8,1.9,2.4,'#6b3820'],[34.2,41,2,2.8,'#40231a'],[39.8,41,2,2.8,'#40231a'],[37.3,34.4,1.4,5.4,'#5a2f1c'],[37.7,39.8,.7,2.2,'#40231a']])r(x,y,w,d,k);
+ for(let n=0;n<70;n++)r(rnd()*80,rnd()*46,.4,.4,'rgba(255,255,255,.8)');
+ return kraPostUrl=c.toDataURL('image/jpeg',.86);
+}
+// Wąski pas na kafel: zorza, Maszyna po lewej, domki i paczki po prawej.
+function kraStrip(){
+ const c=document.createElement('canvas'),g=c.getContext('2d');c.width=760;c.height=112;const {r,glow,rnd,gift}=kraPaint(g,760,112,1);
+ r(0,0,760,112,'#16204c');for(let x=0;x<760;x+=8){const y=8+7*Math.sin(x*.016)+4*Math.sin(x*.04);for(let q=0;q<5;q++)r(x,y+q*8,8,8,`rgba(80,220,190,${.36-.07*q})`);}
+ for(let n=0;n<40;n++)r(rnd()*760,rnd()*50,2,2,'#e6f0ff');for(let x=0;x<760;x+=8){const h=20+9*Math.sin(x*.02)+6*Math.sin(x*.05);r(x,86-h,8,h,'#304474');r(x,86-h,8,4,'#9fb6dc');}r(0,86,760,26,'#a9bbdf');
+ r(44,8,9,40,'#4a5468');r(103,8,9,40,'#4a5468');r(56,20,44,30,'#7a4436');r(56,34,44,4,'#b83a3a');r(62,12,32,9,'#d5a23c');r(34,48,88,46,'#35527f');for(const y of [48,68,90])r(34,y,88,3,'#d5a23c');r(64,74,28,20,'#161a2a');glow(78,34,34,'rgba(255,240,196,.7)');g.fillStyle='#fff0c4';g.beginPath();g.arc(78,34,11,0,7);g.fill();r(77,26,2,9,'#20263a');r(77,33,7,2,'#20263a');
+ for(const [x,p,s] of [[590,'#b83a3a','#f0cf6a'],[664,'#2f7a5a','#f2e6cc']]){r(x,56,58,38,p);r(x+26,56,6,38,s);r(x,68,58,4,s);for(let q=0;q<5;q++)r(x-4+q*7,56-q*6,66-q*14,6.4,q%2?'#cfe0f4':'#e8f1fb');for(const q of [7,41]){r(x+q,76,10,11,'#ffd27a');glow(x+q+5,82,18,'rgba(255,200,110,.55)');}}
+ for(const [x,w,p,s] of [[136,20,'#74509a','#f0cf6a'],[160,16,'#b83a3a','#f0cf6a'],[566,18,'#3563a6','#e8eef6'],[728,22,'#2f8f94','#f2e6cc']]){r(x,100-w,w,w,p);r(x+w/2-2,100-w,4,w,s);r(x,100-w*.65,w,4,s);}
+ return c.toDataURL('image/jpeg',.88);}
+setTimeout(()=>{for(const [k,u] of [['--kra-post',kraPost()],['--kra-strip',kraStrip()]])document.documentElement.style.setProperty(k,'url('+u+')');},0);
+$('playKra').onclick=()=>{
+ if(!kraFound()){const b=$('playKra');b.classList.remove('nudge');void b.offsetWidth;b.classList.add('nudge');toast(careerT('Wskocz do kominka w „Wigilii w salonie”','Jump into the fireplace in “Christmas Eve Chaos”'));return;}
+ freeSelect=false;mapId='kraina';startChosen();};
 function renderStart(){
  renderCampaignButtons();
  const id=mapId,ok=mapUnlocked(id);
@@ -27698,7 +27768,7 @@ $('demoCity3').onclick=()=>{freeSelect=false;mapId='city3';if(egg.selected&&egg.
 
 $('nextMap').onclick=()=>{
  if(state==='end'&&!adPending&&!NET.on&&auroraVisit&&inAurora()){auroraVisit=false;selChar=readCampaignCharacter();$('continueCampaign').onclick();return;}
- const next=nextCampaignMap();
+ const next=mapId==='wigilia'&&wig.entered?'kraina':nextCampaignMap();
  if(state!=='end'||adPending||roundFree||NET.on||!next||!mapUnlocked(next,mode))return;
  freeSelect=false;mapId=next;selChar=mode;startChosen();
 };
