@@ -18518,6 +18518,7 @@ function tipWarsaw10(o,comp,pivot,axis,cy){
  }
 }
 function topple(o,comp,cx,cy,cz,sx,sz,ground,noSplit){
+ if(o.filmMin&&comp.length<=o.filmMin&&!o.collapsed){makeChunk(o,comp,'free',{vel:new THREE.Vector3(o.hx*1.6,.5,o.hz*1.6),w:new THREE.Vector3(o.hz,0,-o.hx)});return;} // odłamek Maszyny odpada bez filmu, film należy do głównej części
  if(comp.length>150&&!o.crackDone&&state==='play'){if(!o.cracking)startCrack(o,comp);return;}
  if(o.siege&&comp.length>90){
   // Rozdziel dach i ściany na fragmenty przed upadkiem.
@@ -18547,7 +18548,7 @@ function topple(o,comp,cx,cy,cz,sx,sz,ground,noSplit){
    tipWarsaw10(o,comp,pivot,axis,cy);
   else makeChunk(o,comp,'tip',{pivot,axis,omega:.12});
  }
- if(o.finale&&!o.collapsed&&!(o.liberty&&reducedMotion.matches)&&comp.length>(o.filmMin||0)){ // odłamek Maszyny nie uruchamia filmu, tylko jej główna częśćconst l=Math.hypot(cx-sx,cz-sz)||1;cineDX=(cx-sx)/l;cineDZ=(cz-sz)/l;if(l<0.15){const h=Math.hypot(o.hx,o.hz)||1;cineDX=o.hx/h;cineDZ=o.hz/h;}
+ if(o.finale&&!o.collapsed&&!(o.liberty&&reducedMotion.matches)){const l=Math.hypot(cx-sx,cz-sz)||1;cineDX=(cx-sx)/l;cineDZ=(cz-sz)/l;if(l<0.15){const h=Math.hypot(o.hx,o.hz)||1;cineDX=o.hx/h;cineDZ=o.hz/h;}
   if(isDemo()){toast(o.name.toUpperCase()+' SIĘ WALI!');}else{cineSide=((P.x-cx)*-cineDZ+(P.z-cz)*cineDX)>=0?1:-1;cine=7.5;cineX=cx;cineZ=cz;slowMotion=3.2;$('film').classList.remove('hide');toast(o.name.toUpperCase()+' SIĘ PRZECHYLA!');}}
  if(comp.length>120){creak(comp.length>400);if(!o.collapsed){o.collapsed=true;hitStop=0.06;collapseEffects(o,cx,cz);popup('WALI SIĘ!',cx,cy*2+1,cz,'red');}}
 }
