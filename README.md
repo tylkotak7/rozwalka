@@ -224,6 +224,7 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 - „Smok jest głodny”: złota godzina na Rynku (Sukiennice, Kościół Mariacki, Wieża ratuszowa, Barbakan, Brama Floriańska), niżej Planty i ulica, na południu Wawel, Smocza Jama, warsztat szewca Skuby i Wisła. Start na Rynku między stoiskami.
 - Odblokowanie: 2★ w Poznaniu. 10 misji, finał: nakarm Smoka 3 baranami. Kościół Mariacki to premia od poz. 6, nie misja.
 - Barany z siarką (`krk.rams`): wypchane, lecą po uderzeniu i miażdżą rzeczy do poziomu gracza+1 (`rollStep`, wspólne z kulami śniegowymi i koziołkami). Tornado wciąga barana i wystrzeliwuje. Przy karmieniu lecą prosto do paszczy (szerokie wspomaganie, po pudle z każdej strony).
+- Bez prześwitu przez budynki (Kraków i Poznań): gdy gracz jest za wysokim domem, kamera unosi się nad niego (`roofLift`), a zostaje znacznik kółka.
 - Smok (`krk.dragon`): od misji 4 co ok. 25 s hejnał i lot nad Rynkiem: dwa razy zieje ogniem (krąg na ziemi 1,3 s wcześniej), porywa obwarzanka i wraca. Do misji „Otwórz Smoczą Jamę” Jama jest nietykalna (`krkShield`).
 - Wisła: dno to optyczna miska (`krkBed`), a po każdym karmieniu lustro opada (`KRK_RIVER.levels`). Fizyka mapy zostaje płaska.
 - Finał: przekłuty smok lata jak balon po całym Krakowie (`KRK_POP`, zgrane z klipem `balon`), zwala basztę, wpada w błoto i zostaje mały. Film jest zawsze.
