@@ -46,4 +46,40 @@ if(process.argv.includes('-v')){
 }
 if(bad.length)console.log('BŁĘDY:\n'+bad.join('\n'));
 assert.equal(bad.length,0);assert(c.NV<45000,'klocki '+c.NV);assert(c.objs.length>=120&&c.objs.length<=160,'obiekty '+c.objs.length);assert.equal(M.length,10);assert(c.objs.find(o=>o.name===M[9].name).finale);
-console.log('OK: '+c.objs.length+' obiektów, '+c.NV+' klocków, przejścia, statyka, misje');
+
+// ===== Mechanika na atrapach =====
+const calls=[],ev=[];class V{set(){return this;}lerp(){return this;}copy(){return this;}}
+const el={classList:{add:noop,remove:noop},hidden:true,textContent:''};
+const P={x:0,z:43,y:0,dir:Math.PI,spd:0,scale:1,level:2,dash:0,cd:0};
+Object.assign(c,{P,mode:'dzik',NET:{on:false},roundFree:false,MISSIONS:M,mi:0,mDone:0,score:0,clock:0,cine:0,cineX:0,cineZ:0,cineDX:0,cineDZ:0,cineSide:1,scatterT:0,slowT:0,slowMotion:0,shake:0,hitStop:0,quality:0,combo:0,comboT:0,maxCombo:0,destroyed:0,
+ finishT:0,timeLeft:60,state:'play',destroyedBy:{},chaseOn:false,reducedMotion:{matches:false},innerWidth:400,innerHeight:800,camera:{},camPos:new V(),camLook:new V(),careerT:a=>a,pozLand:{add:noop},pozParts:{},dirtyObjs:new Set(),
+ THREE:{Vector3:V,Vector4:V},addEventListener:noop,$:()=>el,destructionLevel:()=>P.level,worldHalf:()=>48,toast:t=>calls.push(t),pozEvent:(n,d)=>ev.push(d.co?n+':'+d.co:n),pozSound:noop,popup:noop,
+ gainPoints:noop,earnGrowth:noop,haptic:noop,thump:noop,creak:noop,materialSound:noop,spawnRaw:noop,dustBurst:noop,topple:o=>{o.collapsed=true;},ciy:c.vy.map(y=>Math.round((y-.25)*2)),
+ query(x,z,r,f){for(let i=0;i<c.NV;i++)if(c.alive[i]&&Math.abs(c.vx[i]-x)<r&&Math.abs(c.vz[i]-z)<r)f(i);},
+ breakV(i){if(!c.alive[i])return;const o=c.objs[c.vobj[i]];if(c.t.pozShield(o,false))return;c.alive[i]=0;o.broken++;c.t.pozHit(o,i);if(!o.done&&o.broken>=o.total*.5){o.done=true;c.destroyedBy[o.name]=(c.destroyedBy[o.name]||0)+1;}}});
+for(const o of c.objs){const n=o.ids.length,xs=o.ids.map(i=>c.vx[i]),zs=o.ids.map(i=>c.vz[i]);o.cx=xs.reduce((a,b)=>a+b,0)/n;o.cz=zs.reduce((a,b)=>a+b,0)/n;o.x0=Math.min(...xs)-.25;o.x1=Math.max(...xs)+.25;o.z0=Math.min(...zs)-.25;o.z1=Math.max(...zs)+.25;o.ground0=o.ids.filter(i=>c.ciy[i]===0).length;}
+runInNewContext([part('function trainPlace(T,R)','const WIG_ROUTE='),part('function boxOut(','function kraBounce('),part('function rollMark(','const KRA_ROLL='),part('const filmReady=','function kraFinale('),part('// ===== Poznań: mechanika =====','function pozUpdate('),
+ 'this.t={poz,pozReset,pozHit,pozShield,pozBellStep,pozGoatStep,pozWheelStep,pozMillCheck,pozFinale,pozTarget,pozCalm,tram:dt=>trainStep(poz.tram,POZ_ROUTE,dt)};'].join('\n'),c);
+const T=c.t,{poz}=T,step=(f,n,dt=.05)=>{for(let i=0;i<n;i++){c.clock+=dt;f(dt,dt);}},has=n=>ev.filter(e=>e===n).length;
+const goats=(dt)=>{T.pozBellStep(dt);T.pozGoatStep(dt);};
+// Zegar bije po kilkunastu sekundach, dwa koziołki schodzą na dół, dobiegają i lekko trykają; Straż Miejska ma wtedy wolne.
+T.pozReset();assert(!T.pozCalm());step(goats,280);assert.equal(has('zegar'),1);assert.equal(has('koziolekStart'),2);assert(T.pozCalm());
+P.x=2;P.z=-14;step(goats,60);assert(has('koziolekUderz:gracz')>=1);step(goats,240);assert.equal(has('koziolekKoniec'),2);assert(!T.pozCalm());
+// W misji z koziołkami następne wychodzą od razu; trafiony leci, miażdży do poziomu gracza+1 i zalicza misję.
+c.mi=2;step(goats,75);{const g=poz.goats[0];assert.equal(g.mode,'biegnie');Object.assign(g,{x:-13,z:27,t:1,hold:0});P.x=-13;P.z=28.2;P.dir=Math.PI;P.dash=.4;P.spd=12;step(goats,1);assert.equal(g.mode,'leci');P.x=44;P.z=2;P.dash=P.spd=0;step(goats,60);assert.equal(g.mode,'brak');}
+assert(has('koziolekUderz:strzal')===1&&has('koziolekUderz:pocisk')>0);assert(c.destroyedBy['Koziołek']>=1);assert(T.pozTarget());
+// Osłona Ratusza: do ostatniej misji, nie w swobodnym i online.
+{const o=poz.town;for(let q=0;q<9;q++){c.mi=q;assert(T.pozShield(o,true),'misja '+q);}c.mi=9;assert(!T.pozShield(o,true));c.mi=2;c.roundFree=true;assert(!T.pozShield(o,true));c.roundFree=false;c.NET.on=true;assert(!T.pozShield(o,true));c.NET.on=false;}
+// Bimba: poziom 1 odbija się, szarża wykoleja, po 14 s jedzie następny kurs. Online jeździ, ale nie reaguje.
+c.mi=0;for(const g of poz.goats)g.mode='brak';P.level=1;P.x=0;P.z=-3;for(let i=0;i<400&&!calls.includes('Użyj szarży!');i++)step(T.tram,1);assert(calls.includes('Użyj szarży!'));assert.equal(poz.tram.mode,'jazda');
+poz.tram.bump=0;P.x=poz.tram.x;P.z=-3;P.dash=1;step(T.tram,1);assert.equal(poz.tram.mode,'slizg');assert.equal(c.destroyedBy.Bimba,1);P.dash=0;step(T.tram,290);assert.equal(poz.tram.mode,'jazda');assert(has('bimba')===1&&has('bimbaPowrot')===1);
+c.NET.on=true;{const x=poz.tram.x;P.x=x;P.z=-4;P.dash=1;step(T.tram,3);assert.equal(poz.tram.mode,'jazda');assert.notEqual(poz.tram.x,x);}c.NET.on=false;P.dash=0;
+// Młyn: podcięty urywa się, w 3-5 s toczy się do końca placu, miażdży kramy, nie rusza Ratusza i nie zabiera czasu.
+{const o=poz.mill,k0=c.destroyedBy.Kram||0;T.pozMillCheck(o);assert.equal(poz.wheel.mode,'stoi');for(const i of o.ids)if(c.ciy[i]>1&&c.ciy[i]<7&&c.vx[i]<36)c.breakV(i);T.pozMillCheck(o);assert.equal(poz.wheel.mode,'rusza');assert(T.pozCalm());assert.equal(c.destroyedBy['Diabelski młyn'],1);
+ const t0=c.timeLeft;let n=0;while(poz.wheel.mode!=='brak'&&n++<200)step(T.pozWheelStep,1);assert(n>50&&n<100,'młyn '+n);assert(c.timeLeft>t0+2);assert((c.destroyedBy.Kram||0)-k0>=2,'zgniecione kramy');assert(has('mlynStart')===1&&has('mlynToczy')>3&&has('mlynKoniec')===1);assert(!poz.town.broken);}
+// Finał: pęknięcie rusza zegar, potem film zawsze, także gdy Ratusz sypie się kawałkami.
+c.mi=9;c.cine=0;c.timeLeft=30;const o=poz.town;o.cracking=true;step(T.pozFinale,2);assert(poz.strike&&poz.goats.every(g=>g.mode==='gzyms')&&c.cine>0);step(T.pozFinale,12);assert.equal(poz.clock,0);assert(has('koziolekUderz:koziolek')>=1);
+o.cracking=false;for(const i of o.ids.slice(0,Math.ceil(o.total*.4)))c.breakV(i);step(T.pozFinale,1);assert(poz.film&&o.collapsed&&c.cine>=7);c.timeLeft=1;step(T.pozFinale,1);assert.equal(c.timeLeft,6);step(T.pozFinale,130);assert(o.done);assert.equal(has('ratusz'),1);
+// Restart czyści wszystko; online nie ma koziołków.
+T.pozReset();assert(!poz.film&&!poz.strike&&poz.clock===1&&poz.wheel.mode==='stoi'&&poz.goats.every(g=>g.mode==='brak'));c.NET.on=true;step(goats,400);assert(poz.goats.every(g=>g.mode==='brak'));
+console.log('OK: '+c.objs.length+' obiektów, '+c.NV+' klocków, przejścia, statyka, misje, koziołki, bimba, młyn, osłona, finał');

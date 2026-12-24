@@ -13166,50 +13166,57 @@ function wigReset(){
  wig.watch=[['Wielka choinka','treeFall'],['Stół wigilijny','tableFall'],['Lampa stojąca','lampOff']].map(([n,e])=>[wigObj(n),e]);
  wigPlaceTrain();wigEmit('reset');wigGate(0);
 }
-function wigPlaceTrain(){
- for(let n=0;n<WIG_CARS;n++){const [x,z,b]=wigRail(wig.train.a,n);if(!n){wig.train.x=x;wig.train.z=z;}wigCarPose(n,x,z,-b);}}
-function wigTrainStep(dt){
- const T=wig.train;T.bump=Math.max(0,T.bump-dt);T.hint=Math.max(0,T.hint-dt);
- if(NET.on)return; // online: dekoracja, bo breakV bez direct nie trafia do przeciwnika
+// Pojazd na torze: kolejka-zabawka i poznańska bimba. T = stan, R = trasa i liczby (WIG_ROUTE, POZ_ROUTE).
+// R: cars, half (połowa długości wagonu), run(T,dt), rail(a,n) -> [x,z,obrót], pose, busy, speed, slide, sweep, reach, left, tip, back(T), gain, name, colors, fx, emit.
+function trainPlace(T,R){
+ for(let n=0;n<R.cars;n++){const [x,z,ry]=R.rail(T.a,n,T);if(!n){T.x=x;T.z=z;}R.pose(n,x,z,ry);}}
+function trainStep(T,R,dt){
+ T.bump=Math.max(0,T.bump-dt);T.hint=Math.max(0,T.hint-dt);
+ if(NET.on){R.online?.(T,dt);return;} // online: dekoracja, bo breakV bez direct nie trafia do przeciwnika
  if(T.mode==='jazda'){
-  T.a+=7.5/WIG_TRACK.r*dt;wigPlaceTrain();
-  if(cine>0||scatterT>0||wig.suck||T.bump>0)return;
-  for(let n=0;n<WIG_CARS;n++){const [x,z]=wigRail(T.a,n),dx=P.x-x,dz=P.z-z,d=Math.hypot(dx,dz);
+  R.run(T,dt);trainPlace(T,R);
+  if(cine>0||scatterT>0||R.busy()||T.bump>0)return;
+  for(let n=0;n<R.cars;n++){const [x0,z0,ry]=R.rail(T.a,n,T),sx=Math.sin(ry),sz=Math.cos(ry),q=Math.max(-R.half,Math.min(R.half,(P.x-x0)*sx+(P.z-z0)*sz)),x=x0+sx*q,z=z0+sz*q,dx=P.x-x,dz=P.z-z,d=Math.hypot(dx,dz);
    if(d>=1.2+.6*P.scale)continue;
-   if(mode==='tornado'||P.dash>0||P.level>=3){wigDerail(n);return;}
-   const l=d||1;P.x+=dx/l*2;P.z+=dz/l*2;P.spd*=.3;slowT=Math.max(slowT,.8);T.bump=.8;shake=Math.max(shake,.4);wigFx('gwizdek',x,z);
+   if(mode==='tornado'||P.dash>0||P.level>=3){trainDerail(T,R);return;}
+   const l=d||1;P.x+=dx/l*2;P.z+=dz/l*2;P.spd*=.3;slowT=Math.max(slowT,.8);T.bump=.8;shake=Math.max(shake,.4);R.fx(R.horn,x,z);
    if(T.hint<=0){T.hint=4;toast('Użyj szarży!');}
    return;}
   return;}
  T.t+=dt;
  if(T.mode==='slizg'){
-  const k=Math.max(0,1-T.t/1.2);
+  const k=Math.max(0,1-T.t/R.slide);
   for(const c of T.cars){c.x=Math.max(-45,Math.min(45,c.x+c.vx*k*dt));c.z=Math.max(-45,Math.min(45,c.z+c.vz*k*dt));
-   c.r=Math.min(1.45,c.r+dt*c.w);const m=wigParts.train?.[c.n];
-   if(m){m.position.set(c.x,Math.abs(Math.sin(T.t*7+c.n))*.7*k+Math.sin(c.r)*.5,c.z);m.rotation.set(0,c.ry+T.t*c.w*.5*Math.min(1,k+.4),c.r*c.s);}}
+   c.r=Math.min(1.45,c.r+dt*c.w);const m=R.parts()?.[c.n];
+   if(m){m.position.set(c.x,Math.abs(Math.sin(T.t*7+c.n))*.7*k+Math.sin(c.r)*R.tip,c.z);m.rotation.set(0,c.ry+T.t*c.w*.5*Math.min(1,k+.4),c.r*c.s);}}
   T.x=T.cars[0].x;T.z=T.cars[0].z;T.tick-=dt;
-  if(k>0&&T.tick<=0&&T.left>0){T.tick=.1;let step=24;const c=T.cars[0];
-   query(c.x,c.z,2.4,i=>{if(step<=0||T.left<=0||vy[i]>=4||objs[vobj[i]].minLevel>3||Math.hypot(vx[i]-c.x,vz[i]-c.z)>2.4)return;
-    step--;T.left--;breakV(i,c.vx*.55,3+Math.random()*3,c.vz*.55,false);});}
-  if(T.t>=4){T.mode='brak';for(const c of T.cars){const m=wigParts.train?.[c.n];if(m)m.visible=false;dustBurst(c.x,.5,c.z,METAL,8,1.1,true);}}
+  if(k>0&&T.tick<=0&&T.left>0){T.tick=.1;for(const c of T.cars.slice(0,R.sweep)){let step=24;
+   query(c.x,c.z,R.reach,i=>{if(step<=0||T.left<=0||vy[i]>=4||objs[vobj[i]].minLevel>3||Math.hypot(vx[i]-c.x,vz[i]-c.z)>R.reach)return;
+    step--;T.left--;breakV(i,c.vx*.55,3+Math.random()*3,c.vz*.55,false);});}}
+  if(T.t>=4){T.mode='brak';for(const c of T.cars){const m=R.parts()?.[c.n];if(m)m.visible=false;dustBurst(c.x,.5,c.z,METAL,8,1.1,true);}}
   return;}
- if(T.t>=13&&!T.whistle){T.whistle=true;wigFx('gwizdek',WIG_TRACK.x,WIG_TRACK.z);}
- if(T.t>=14){const a=Math.atan2(WIG_TRACK.z-P.z,WIG_TRACK.x-P.x),[x,z]=wigRail(a,0);
-  if(Math.hypot(P.x-x,P.z-z)<8)return;
-  Object.assign(T,{a,mode:'jazda',t:0});wigPlaceTrain();wigEmit('respawn',{x,z});}
+ if(T.t>=13&&!T.whistle){T.whistle=true;R.warn();}
+ if(T.t>=14)R.back(T);
 }
-function wigDerail(hit){
- const T=wig.train,first=!T.count++;Object.assign(T,{mode:'slizg',t:0,tick:0,left:160,whistle:false});T.cars=[];
- for(let n=0;n<WIG_CARS;n++){const [x,z,b]=wigRail(T.a,n),tx=-Math.sin(b),tz=Math.cos(b),s=tx*(P.z-z)-tz*(P.x-x)>0?-1:1; // odchylenie od gracza
-  const q=s*(.436+(n%2?.12:-.05)*n),v=14-n*1.4;
-  T.cars.push({n,x,z,vx:(tx*Math.cos(q)-tz*Math.sin(q))*v,vz:(tz*Math.cos(q)+tx*Math.sin(q))*v,ry:-b,r:0,w:2.2+n*.5,s:n%2?1:-1});}
+function trainDerail(T,R){
+ const first=!T.count++;Object.assign(T,{mode:'slizg',t:0,tick:0,left:R.left,whistle:false});T.cars=[];
+ for(let n=0;n<R.cars;n++){const [x,z,ry]=R.rail(T.a,n,T),tx=Math.sin(ry),tz=Math.cos(ry),s=tx*(P.z-z)-tz*(P.x-x)>0?-1:1; // odchylenie od gracza
+  const q=s*(.436+(n%2?.12:-.05)*n),v=R.speed-n*1.4;
+  T.cars.push({n,x,z,vx:(tx*Math.cos(q)-tz*Math.sin(q))*v,vz:(tz*Math.cos(q)+tx*Math.sin(q))*v,ry,r:0,w:2.2+n*.5,s:n%2?1:-1});}
  const c=T.cars[0],gain=first?2000:1000;T.x=c.x;T.z=c.z;T.vx=c.vx;T.vz=c.vz;
  score+=gain;gainPoints(gain);combo++;comboT=2.5;if(combo>maxCombo)maxCombo=combo;
- destroyedBy['Kolejka']=(destroyedBy['Kolejka']||0)+1;earnGrowth(150);
- shake=Math.max(shake,.9);hitStop=.05;haptic(140);thump();materialSound(METAL);wigFx('iskra',c.x,c.z);
- for(let n=0;n<18;n++){const w=T.cars[n%4];spawnRaw(w.x,.8,w.z,[0xc23b34,0xe2b84e,0x2f7a55,0x2a2d36][n%4],METAL,w.vx*.4+(Math.random()-.5)*6,3+Math.random()*5,w.vz*.4+(Math.random()-.5)*6);}
- wigEmit('derail',{x:c.x,z:c.z,cars:T.cars,first});
+ destroyedBy[R.name]=(destroyedBy[R.name]||0)+1;earnGrowth(150);
+ shake=Math.max(shake,.9);hitStop=.05;haptic(140);thump();materialSound(METAL);R.fx(R.spark,c.x,c.z);
+ for(let n=0;n<18;n++){const w=T.cars[n%R.cars];spawnRaw(w.x,.8,w.z,R.colors[n%4],METAL,w.vx*.4+(Math.random()-.5)*6,3+Math.random()*5,w.vz*.4+(Math.random()-.5)*6);}
+ R.emit('derail',{x:c.x,z:c.z,cars:T.cars,first});
 }
+const WIG_ROUTE={cars:WIG_CARS,half:0,parts:()=>wigParts.train,run(T,dt){T.a+=7.5/WIG_TRACK.r*dt;},rail(a,n){const [x,z,b]=wigRail(a,n);return [x,z,-b];},pose:wigCarPose,busy:()=>wig.suck,
+ speed:14,slide:1.2,sweep:1,reach:2.4,left:160,tip:.5,name:'Kolejka',horn:'gwizdek',spark:'iskra',colors:[0xc23b34,0xe2b84e,0x2f7a55,0x2a2d36],fx:wigFx,emit:wigEmit,warn:()=>wigFx('gwizdek',WIG_TRACK.x,WIG_TRACK.z),
+ back(T){const a=Math.atan2(WIG_TRACK.z-P.z,WIG_TRACK.x-P.x),[x,z]=wigRail(a,0);
+  if(Math.hypot(P.x-x,P.z-z)<8)return;
+  Object.assign(T,{a,mode:'jazda',t:0});wigPlaceTrain();wigEmit('respawn',{x,z});}};
+function wigPlaceTrain(){trainPlace(wig.train,WIG_ROUTE);}
+const wigTrainStep=dt=>trainStep(wig.train,WIG_ROUTE,dt);
 // Dźwięk pierwszego trafienia obiektu. Każda nazwa najwyżej co 0,08 s.
 const WIG_HIT={Bombka:'bombka',Piernik:'piernik','Cukrowa laska':'piernik','Talerz pierogów':'porcelana','Waza z barszczem':'porcelana','Mały prezent':'prezent','Wielki prezent':'prezent'};
 function wigHit(o,i){
@@ -14303,7 +14310,7 @@ function kraReset(){
 }
 // Pierwsze trafienie w papier: szelest. Klocki zbite przez kulę liczą się do misji z kulą.
 function kraHit(o,i){
- if(kra.rolling){o.kraBall=(o.kraBall||0)+1;if(o.kraBall===1)kra.pushed.push(o);}
+ rollMark(kra,o);
  if(o.broken===1&&o.minLevel<4&&clock>=(kra.snd.p||0)){kra.snd.p=clock+.08;kraFx('paczka',vx[i],vz[i]);}}
 // Do ukończenia misji 1-7 Maszyna jest nietykalna: odbija gracza i kule. W swobodnym i online osłony nie ma.
 const kraGuarded=()=>kraSolo()&&mi<MISSIONS.length-1;
@@ -14312,9 +14319,11 @@ function kraShield(o,direct){
  if(!o.filmMin||!kraGuarded())return false;
  if(direct&&clock>(kra.snd.shield||0)){kra.snd.shield=clock+4;toast(careerT(...(KRA_FIRST[MISSIONS[mi].name]||KRA_FIRST['Taśmociąg'])));shake=Math.max(shake,.4);haptic(70);kraFx('para',P.x,P.z);}
  return true;}
+// Wypycha punkt q z obrysu obiektu najkrótszą drogą; true = był w środku.
+function boxOut(o,q,R){const a=q.x-(o.x0-R),b=o.x1+R-q.x,c=q.z-(o.z0-R),d=o.z1+R-q.z,m=Math.min(a,b,c,d);if(!(m>0))return false;
+ if(m===a)q.x-=a;else if(m===b)q.x+=b;else if(m===c)q.z-=c;else q.z+=d;return true;}
 function kraBounce(){ // gracz nie wjeżdża w osłoniętą bryłę
- const o=kra.machine;if(!o||!kraGuarded()||P.jump)return;const R=.5*P.scale,a=P.x-(o.x0-R),b=o.x1+R-P.x,c=P.z-(o.z0-R),d=o.z1+R-P.z,m=Math.min(a,b,c,d);if(m<=0)return;
- if(m===a)P.x-=a;else if(m===b)P.x+=b;else if(m===c)P.z-=c;else P.z+=d;
+ const o=kra.machine;if(!o||!kraGuarded()||P.jump||!boxOut(o,P,.5*P.scale))return;
  kraShield(o,true);if(P.spd>3)P.spd*=.35;P.dash=0;}
 const kraHold=()=>!!(kra.hop||kra.wrap||kra.show||kra.ride||kra.done); // sterowanie i fizyka gracza stoją: skok z komina, paczka, Mikołaj i odlot sań
 const kraPace=()=>!P.jump&&kraOnIce()?1.32:1;
@@ -14328,6 +14337,31 @@ function kraSlide(dt){
 function kraHop(dt){const h=kra.hop,u=Math.min(1,(h.t+=dt)/.6);P.x=P.px=KRA_CHIMNEY.x;P.z=P.pz=KRA_CHIMNEY.z+(42-KRA_CHIMNEY.z)*u;P.dir=Math.PI;P.spd=P.dash=0;
  if(u>=1){kra.hop=null;thump();haptic(60);}}
 // ===== Kule śniegowe =====
+// Wspólna bryła w ruchu: kula śniegowa i wystrzelony koziołek. S = stan mapy (rolling, pushed), b = {x,z,r,vx,vz,t,left,hits,last}.
+// q: power (miażdży do poziomu power+1), lim (granica), life (s), shut(o) (nietykalne), wall(b) (zderzenie bez klocków), grow, rMax, hit(b,o).
+function rollMark(S,o){if(S.rolling){o.kraBall=(o.kraBall||0)+1;if(o.kraBall===1)S.pushed.push(o);}} // klocki zbite przez bryłę liczą się do misji
+function rollPush(b,dx,dz,d){ // kierunek i prędkość po uderzeniu gracza
+ const a=dx/d*.45+Math.sin(P.dir)*.55,c=dz/d*.45+Math.cos(P.dir)*.55,l=Math.hypot(a,c)||1,v=Math.max(13+Math.min(9,P.spd*.6),P.spd*1.3);b.vx=a/l*v;b.vz=c/l*v;return [a/l,c/l];}
+function rollStep(S,b,dt,q){ // true = koniec toczenia
+ // Lekko skręca do najbliższej rzeczy, którą zmiażdży: pchnięcie z grubsza w dobrą stronę wystarcza.
+ const v=Math.hypot(b.vx,b.vz)||1,ux=b.vx/v,uz=b.vz/v;let aim=0,near=26;
+ for(const o of objs){if(o.done||o.minLevel>q.power+1||q.shut(o)||!Number.isFinite(o.cx))continue;const x=o.cx-b.x,z=o.cz-b.z,l=Math.hypot(x,z);if(l>=near||l<1||(x*ux+z*uz)/l<.72)continue;near=l;aim=Math.atan2(ux*z-uz*x,x*ux+z*uz);}
+ const turn=Math.max(-1.5*dt,Math.min(1.5*dt,aim)),cs=Math.cos(turn),sn=Math.sin(turn),slow=Math.exp(-dt*.16);
+ [b.vx,b.vz]=[(b.vx*cs-b.vz*sn)*slow,(b.vx*sn+b.vz*cs)*slow];
+ b.x+=b.vx*dt;b.z+=b.vz*dt;b.r=Math.min(q.rMax,b.r+v*dt*q.grow);
+ let stop=b.t>=q.life||Math.max(Math.abs(b.x),Math.abs(b.z))>q.lim||!!q.wall?.(b),step=70,first=null;const R=b.r+.15;
+ S.rolling=true;
+ query(b.x,b.z,R,i=>{const x=vx[i]-b.x,y=vy[i]-b.r,z=vz[i]-b.z;if(x*x+y*y+z*z>R*R)return;
+  const o=objs[vobj[i]];if(o.minLevel>q.power+1||q.shut(o)){stop=true;return;}
+  if(step--<=0||b.left--<=0)return;first??=o;breakV(i,b.vx*.5+(Math.random()-.5)*3,3+Math.random()*4,b.vz*.5+(Math.random()-.5)*3,true);});
+ S.rolling=false;
+ if(first){const k=Math.exp(-dt*(first.total>600?1.6:.5));b.vx*=k;b.vz*=k;
+  if(b.last!==first){b.last=first;b.hits++;q.hit(b,first);}}
+ return stop||b.left<=0||Math.hypot(b.vx,b.vz)<3;}
+function rollCount(S,name){for(let n=S.pushed.length;n--;){const o=S.pushed[n];if(!o.done)continue;S.pushed.splice(n,1);
+ if(o.kraBall<o.total*.12)continue;destroyedBy[name]=(destroyedBy[name]||0)+1;score+=400;gainPoints(400);}}
+const KRA_ROLL={life:KRA_BALL_T,rMax:3.1,grow:.05,shut:o=>o.filmMin&&kraGuarded(),wall:b=>[KRA_SLEIGH,KRA_SANTA].some(q=>Math.hypot(b.x-q.x,b.z-q.z)<q.r+b.r*.7),
+ hit(b,o){kraFx('kulaUderz',b.x,b.z);kraEmit('kulaUderz',{x:b.x,z:b.z,r:b.r,n:b.n,name:o.name});}};
 function kraBallStep(dt){
  if(!kra.balls.length)return;
  const power=destructionLevel(),lim=worldHalf()-1.2,free=scatterT<=0&&!kraHold()&&cine<=0;
@@ -14340,30 +14374,13 @@ function kraBallStep(dt){
     kra.slot=s+1;Object.assign(b,{x,z,r:1.6,vx:0,vz:0,t:0,mode:'spi',slot:s});kraEmit('kulaNowa',{x,z,n:b.n});break;}
    continue;}
   if(free&&d<b.r+.5*P.scale+.25&&(b.mode==='spi'||b.t>.6)&&P.spd>.6){ // pchnięcie
-   const a=dx/d*.45+Math.sin(P.dir)*.55,c=dz/d*.45+Math.cos(P.dir)*.55,l=Math.hypot(a,c)||1,v=Math.max(13+Math.min(9,P.spd*.6),P.spd*1.3);
-   Object.assign(b,{vx:a/l*v,vz:c/l*v,t:0,mode:'toczy',left:900,hits:b.mode==='spi'?0:b.hits});P.spd*=.75;
-   haptic(90);thump();kraFx('kulaStart',b.x,b.z);kraEmit('kulaStart',{x:b.x,z:b.z,dx:a/l,dz:c/l,n:b.n});}
+   const [a,c]=rollPush(b,dx,dz,d);
+   Object.assign(b,{t:0,mode:'toczy',left:900,hits:b.mode==='spi'?0:b.hits});P.spd*=.75;
+   haptic(90);thump();kraFx('kulaStart',b.x,b.z);kraEmit('kulaStart',{x:b.x,z:b.z,dx:a,dz:c,n:b.n});}
   if(b.mode!=='toczy')continue;
-  // Lekko skręca do najbliższej rzeczy, którą zmiażdży: pchnięcie z grubsza w dobrą stronę wystarcza.
-  const v=Math.hypot(b.vx,b.vz)||1,ux=b.vx/v,uz=b.vz/v;let aim=0,near=26;
-  for(const o of objs){if(o.done||o.minLevel>power+1||o.filmMin&&kraGuarded()||!Number.isFinite(o.cx))continue;const x=o.cx-b.x,z=o.cz-b.z,q=Math.hypot(x,z);if(q>=near||q<1||(x*ux+z*uz)/q<.72)continue;near=q;aim=Math.atan2(ux*z-uz*x,x*ux+z*uz);}
-  const turn=Math.max(-1.5*dt,Math.min(1.5*dt,aim)),cs=Math.cos(turn),sn=Math.sin(turn),slow=Math.exp(-dt*.16);
-  [b.vx,b.vz]=[(b.vx*cs-b.vz*sn)*slow,(b.vx*sn+b.vz*cs)*slow];
-  b.x+=b.vx*dt;b.z+=b.vz*dt;b.r=Math.min(3.1,b.r+v*dt*.05);
-  let stop=b.t>=KRA_BALL_T||Math.max(Math.abs(b.x),Math.abs(b.z))>lim,step=70,first=null;const R=b.r+.15;
-  for(const q of [KRA_SLEIGH,KRA_SANTA])if(Math.hypot(b.x-q.x,b.z-q.z)<q.r+b.r*.7)stop=true;
-  kra.rolling=true;
-  query(b.x,b.z,R,i=>{const x=vx[i]-b.x,y=vy[i]-b.r,z=vz[i]-b.z;if(x*x+y*y+z*z>R*R)return;
-   const o=objs[vobj[i]];if(o.minLevel>power+1||o.filmMin&&kraGuarded()){stop=true;return;}
-   if(step--<=0||b.left--<=0)return;first??=o;breakV(i,b.vx*.5+(Math.random()-.5)*3,3+Math.random()*4,b.vz*.5+(Math.random()-.5)*3,true);});
-  kra.rolling=false;
-  if(first){const k=Math.exp(-dt*(first.total>600?1.6:.5));b.vx*=k;b.vz*=k;
-   if(b.last!==first){b.last=first;b.hits++;kraFx('kulaUderz',b.x,b.z);kraEmit('kulaUderz',{x:b.x,z:b.z,r:b.r,n:b.n,name:first.name});}}
-  if(b.left<=0||Math.hypot(b.vx,b.vz)<3)stop=true;
-  if(!stop)continue;
+  KRA_ROLL.power=power;KRA_ROLL.lim=lim;if(!rollStep(kra,b,dt,KRA_ROLL))continue;
   kraFx('kulaKoniec',b.x,b.z);kraEmit('kulaKoniec',{x:b.x,z:b.z,r:b.r,n:b.n});Object.assign(b,{mode:'brak',t:0,last:null,r:0});}
- for(let n=kra.pushed.length;n--;){const o=kra.pushed[n];if(!o.done)continue;kra.pushed.splice(n,1);
-  if(o.kraBall<o.total*.12)continue;destroyedBy['Kula śniegowa']=(destroyedBy['Kula śniegowa']||0)+1;score+=400;gainPoints(400);}
+ rollCount(kra,'Kula śniegowa');
 }
 // ===== Pakowarka: złapany gracz siedzi chwilę w paczce z kokardą i wyskakuje =====
 function kraWrap(){
@@ -14374,23 +14391,28 @@ function kraWrapStep(dt){const w=kra.wrap;if(!w)return;const t0=w.t;w.t+=dt;P.sp
  if(t0<1.5&&w.t>=1.5)kraFx('paczka',P.x,P.z);if(w.t>=KRA_WRAP_T)kra.wrap=null;}
 // ===== Finał: Maszyna, Mikołaj, odlot =====
 // Film włącza topple(). Gdyby Maszyna rozsypała się kawałkami, uruchamiamy go sami, zanim misja się zaliczy.
+// Gdy wielki finał rozsypuje się kawałkami, a nie przewraca: resztę obala jednym upadkiem i pilnuje filmu (Maszyna, Ratusz).
+const filmReady=o=>!NET.on&&(o.collapsed||o.done||o.broken>o.total*.36&&!o.cracking);
+function filmForce(o){
+ if(!o.collapsed){const live=o.ids.filter(i=>alive[i]);o.crackDone=true;
+  if(live.length>120){let x=0,y=0,z=0,low=1e9;for(const i of live){x+=vx[i];y+=vy[i];z+=vz[i];low=Math.min(low,vy[i]);}const m=live.length;topple(o,live,x/m,y/m,z/m,x/m,z/m,live.filter(i=>vy[i]<low+S));}}
+ if(cine<=0){cine=7.5;cineX=o.cx;cineZ=o.cz;cineDX=0;cineDZ=1;cineSide=P.x>=o.cx?-1:1;slowMotion=3.2;$('film').classList.remove('hide');}
+ cineSide=1;o.collapsed=true;}
+function filmDone(S,o){if(!o.done&&S.fall>6&&!NET.on){o.done=true;destroyed++;destroyedBy[o.name]=(destroyedBy[o.name]||0)+1;}}
+// Nikt nie przegrywa z padającym finałem (najwyżej 12 s zapasu).
+function filmGuard(S,o,roundDt){if(mi===MISSIONS.length-1&&!o.done&&(o.cracking||o.collapsed)&&S.guard>0&&timeLeft<6){S.guard-=roundDt+Math.max(0,6-timeLeft-roundDt);timeLeft=6;}}
 function kraFinale(dt,roundDt){
  const o=kra.machine;if(!o)return;
- if(!kra.film&&!NET.on&&(o.collapsed||o.done||o.broken>o.total*.36&&!o.cracking)){
-  if(!o.collapsed){const live=o.ids.filter(i=>alive[i]);o.crackDone=true;
-   if(live.length>120){let x=0,y=0,z=0,low=1e9;for(const i of live){x+=vx[i];y+=vy[i];z+=vz[i];low=Math.min(low,vy[i]);}const m=live.length;topple(o,live,x/m,y/m,z/m,x/m,z/m,live.filter(i=>vy[i]<low+S));}}
-  if(cine<=0){cine=7.5;cineX=o.cx;cineZ=o.cz;cineDX=0;cineDZ=1;cineSide=P.x>=o.cx?-1:1;slowMotion=3.2;$('film').classList.remove('hide');}
-  cineSide=1;o.collapsed=true;kra.film=1;kra.fall=0;kraFx('maszyna',o.cx,o.cz);kraEmit('maszyna',{x:o.cx,z:o.cz,dx:cineDX,dz:cineDZ});}
+ if(!kra.film&&filmReady(o)){filmForce(o);kra.film=1;kra.fall=0;kraFx('maszyna',o.cx,o.cz);kraEmit('maszyna',{x:o.cx,z:o.cz,dx:cineDX,dz:cineDZ});}
  if(kra.film){kra.fall+=dt;
-  if(!o.done&&kra.fall>6&&!NET.on){o.done=true;destroyed++;destroyedBy[o.name]=(destroyedBy[o.name]||0)+1;}
+  filmDone(kra,o);
   if(!kra.santa&&kra.fall>5&&cine<=0&&o.done&&(roundFree||kraSolo()&&mi>=MISSIONS.length)){
    kra.santa={t:0};kraFx('mikolaj',KRA_SANTA.x,KRA_SANTA.z);kraEmit('mikolaj',{...KRA_SANTA});
    if(roundFree)toast(careerT('Mikołaj wolny!','Santa is free!'));else kraShowStart();}}
  if(!kraSolo())return;
  if(!kra.warned&&!o.cracking&&!o.collapsed&&o.broken>200&&(kra.quiet-=dt)<=0){kra.quiet=.5;let g=0;for(const i of o.ids){if(ciy[i]>0)continue;if(alive[i])g++;}
   if(g<o.ground0*.8){kra.warned=true;toast(careerT('Chwieje się! Jeszcze raz!','It’s wobbling! Hit it again!'));}}
- // Nikt nie przegrywa z padającą Maszyną (najwyżej 12 s zapasu).
- if(mi===MISSIONS.length-1&&!o.done&&(o.cracking||o.collapsed)&&kra.guard>0&&timeLeft<6){kra.guard-=roundDt+Math.max(0,6-timeLeft-roundDt);timeLeft=6;}
+ filmGuard(kra,o,roundDt);
 }
 // Kadr z Mikołajem: paczka się otwiera, gracz stoi już przy saniach. Potem odlot; tor, uprząż i kamerę liczy animacja.
 function kraShowStart(){
@@ -14453,7 +14475,7 @@ STYLE3_KITS.kraina=cityKit({object:kraModel,clouds:false});
 // ===== Poznań: dane i klocki =====
 // Rozdział 4 kampanii: „Poznań nocą”. 1 j. gry, teren 100×100 j., północ = -Z. POZ_OBJ trzyma ŚRODKI obrysu (x,z) jak KRA_OBJ; narożnik liczy buildPoznan.
 // Kontrola układu: node tools/poznan.mjs (z -v tabela i plan mapy). Południe: plac Wolności z jarmarkiem, środek: tory bimby i ulica, północ: Stary Rynek.
-const POZ_START={x:0,z:43},POZ_RAIL={z:-4,x:74},POZ_LANES=[{ax:'x',c:-.4,d:-1},{ax:'x',c:2.4,d:1}];
+const POZ_START={x:0,z:43},POZ_RAIL={z:-4,x:74,run:62},POZ_LANES=[{ax:'x',c:-.4,d:-1},{ax:'x',c:2.4,d:1}];
 const POZ_WHEEL={x:36,y:9.5,z:22,r:8,x1:-37},POZ_TOWN={x:2,z:-35},POZ_CLOCK={x:2,y:21,z:-32,r:1.75},POZ_DOORS={x:2,y:24,z:-32};
 const POZ_LAMPS=[-43,7.6,-30,7.6,-16,7.6,7,7.6,28,7.6,43,7.6,-36,-8.4,-22,-8.4,-9,-8.4,11,-8.4,25,-8.4,39,-8.4,-6.5,27.5,30,41.5,-32,42.5,-12,-28.5,9.5,-29,-6,-29.5],
  POZ_CARS=[-39,5,-26,5,-19,5,2,5,11,5,18,5,33,5,39,5],POZ_BENCH=[-6.5,17,5,17,-27,27.2,26,28.6,-15,-14.5,25,-12.5];
@@ -14635,21 +14657,200 @@ function pozStubParts(){
  if(!pozParts.clockHands){pozParts.clockHands=[[1.5,.18],[1,.26]].map(([l,w],n)=>{const g=boxes([[0,l*.42,0,w,l,.1,0x20263a]]);g.position.set(POZ_CLOCK.x,POZ_CLOCK.y,POZ_CLOCK.z+.12+n*.1);pozLand.add(g);return g;});}
 }
 // ===== Poznań: mechanika =====
-const poz={bell:0,goats:[],wheel:null,tram:null,film:0,fall:0,town:null,lights:[]};
+// Zegar stanął na 11:59. Trzy nowości: koziołki (rollStep), młyn, który się urywa i toczy, oraz bimba (trainStep). Opis stanu i zdarzeń: studio, uklad.md.
+const POZ_BELL=26,POZ_GOAT_T=12,POZ_CARS2=2,POZ_FINISH=6;
+const poz={bell:0,goats:[],wheel:{mode:'stoi'},tram:null,film:0,fall:0,clock:1,strike:null,town:null,mill:null,pushed:[],rolling:false,watch:[],lamps:[],snd:{},guard:12,warned:false,quiet:0,doors:0,near:null};
 const pozObj=name=>objs.find(o=>o.name===name);
-const pozEmit=(name,data={})=>{if(typeof pozEvent==='function')pozEvent(name,data);},pozFx=(name,x,z)=>{if(typeof pozSound==='function')pozSound(name,x,z);};
+const pozEmit=(name,data={})=>{if(typeof pozEvent==='function')pozEvent(name,data);};
+// Zastępcze dźwięki, dopóki nie ma banku Dźwiękowca (pozSound).
+function pozFx(name,x,z){
+ if(typeof pozSound==='function'){pozSound(name,x,z);return;}
+ if(name==='zegar'){ring(523,.5,.3);ring(784,.4,.16);}else if(name==='koziolekUderz')ring(330,.08,.25);else if(name==='dzwonek'){ring(1320,.08,.2);ring(1320,.12,.16);}
+ else if(name==='bimba'||name==='mlynStart'){noise(.5,240,.5,'lowpass');ring(180,.3,.3);}else if(name==='mlynToczy')noise(.2,160,.4,'lowpass');else if(name==='syk')noise(.35,4200,.12,'highpass');else if(name==='mlynKoniec')ring(990,.2,.2);}
+const pozSolo=()=>!roundFree&&!NET.on&&MISSIONS.length>0;
+const pozLast=()=>pozSolo()&&mi>=MISSIONS.length-1;
+const pozRolling=()=>poz.wheel.mode!=='stoi'&&poz.wheel.mode!=='brak';
+// Chaos odsyła Straż Miejską: koziołki na placu, toczące się koło i finał.
+const pozCalm=()=>pozLast()||pozRolling()||poz.goats.some(g=>g.mode!=='brak');
 function pozReset(){
- Object.assign(poz,{film:0,fall:0,town:null});
+ const G=poz.goats;for(const g of G)if(g.g)g.g.visible=false;
+ Object.assign(poz,{bell:11,ringing:0,film:0,fall:0,clock:1,strike:null,pushed:[],rolling:false,watch:[],lamps:[],snd:{},guard:12,warned:false,quiet:0,doors:0,near:null,town:null,mill:null,mark:null,
+  goats:[0,1].map(n=>({n,x:0,y:0,z:0,dir:0,vx:0,vz:0,r:1.3,mode:'brak',t:0,hold:0,cd:0,turn:0,hits:0,left:0,last:null,g:G[n]?.g||null})),
+  wheel:{mode:'stoi',t:0,x:POZ_WHEEL.x,y:POZ_WHEEL.y,a:0,v:0,tilt:0,hit:null},tram:{a:0,d:1,mode:'jazda',t:0,x:0,z:POZ_RAIL.z,vx:0,vz:0,left:0,tick:0,bump:0,hint:0,count:0,cars:[]}});
  if(mapId!=='poznan')return;
- poz.town=pozObj('Ratusz');
- pozParts.wheel.visible=true;pozParts.wheel.position.set(POZ_WHEEL.x,POZ_WHEEL.y,POZ_WHEEL.z);
- pozParts.tram.forEach((g,n)=>{g.position.set(14-n*7,0,POZ_RAIL.z);g.rotation.y=Math.PI/2;});
- pozParts.clockHands[0].rotation.z=Math.PI/30;pozParts.clockHands[1].rotation.z=Math.PI/360;
- pozEmit('reset');
+ poz.town=pozObj('Ratusz');poz.mill=pozObj('Diabelski młyn');
+ if(poz.mill){poz.mill.pozMill=true;poz.mill.legs0=poz.mill.ids.filter(i=>ciy[i]>1&&ciy[i]<7).length;}
+ poz.watch=objs.filter(o=>o.name==='Choinka miejska'||o.name==='Koksownik');poz.lamps=nightSrc.slice();
+ poz.tram.a=POZ_RAIL.run-14;trainPlace(poz.tram,POZ_ROUTE);pozDraw(0);pozEmit('reset');
 }
+// Pierwsze trafienie: dźwięk. Klocki zbite przez koziołka liczą się do misji z koziołkiem.
+const POZ_HIT={Kram:'kram','Kram z herbatą':'kram','Rzeźba lodowa':'szklo','Skrzynia bombek':'szklo','Fontanna Wolności':'szklo'};
+function pozHit(o,i){
+ rollMark(poz,o);const name=o.broken===1&&POZ_HIT[o.name];
+ if(name&&clock>=(poz.snd[name]||0)){poz.snd[name]=clock+.08;pozFx(name,vx[i],vz[i]);}}
+// Do ostatniej misji Ratusz jest nietykalny. W swobodnym i online osłony nie ma.
+const pozGuarded=()=>pozSolo()&&mi<MISSIONS.length-1;
+function pozShield(o,direct){
+ if(!o.filmMin||!pozGuarded())return false;
+ if(direct&&clock>(poz.snd.shield||0)){poz.snd.shield=clock+4;toast(careerT('Ratusz zostaw na finał!','Save the Town Hall for last!'));shake=Math.max(shake,.4);haptic(70);thump();}
+ return true;}
+// ===== Koziołki =====
+// bicie zegara -> skok z drzwiczek -> bieg za graczem -> tryk; trafiony przez gracza leci jak kula śniegowa i miażdży do poziomu gracza+1.
+const POZ_ROLL={life:2.6,rMax:1.35,grow:0,shut:o=>o.filmMin&&pozGuarded(),
+ hit(g,o){pozFx('koziolekUderz',g.x,g.z);pozEmit('koziolekUderz',{n:g.n,x:g.x,z:g.z,co:'pocisk',name:o.name});}};
+const pozGone=(g,back)=>{pozEmit('koziolekKoniec',{n:g.n,x:g.x,z:g.z});pozFx('koziolekKoniec',g.x,g.z);if(!back)for(let n=0;n<10;n++)spawnRaw(g.x,g.y+1,g.z,n%3?0xdfe5ec:0xe0b04a,METAL,(Math.random()-.5)*8,3+Math.random()*5,(Math.random()-.5)*8);
+ Object.assign(g,{mode:'brak',t:0,last:null});};
+function pozBellStep(dt){
+ if(NET.on)return;
+ const want=MISSIONS[mi]?.name==='Koziołek'&&pozSolo()||pozLast();
+ if(poz.ringing>0){if((poz.ringing-=dt)>0)return; // drzwiczki otwarte: dwa skoki
+  for(const g of poz.goats)if(g.mode==='brak'){const e=g.n?1:-1;Object.assign(g,{mode:'skok',t:-g.n*.28,x0:POZ_DOORS.x+e*.7,z0:POZ_DOORS.z+.4,x1:POZ_DOORS.x+e*4.2,z1:POZ_TOWN.z+9.5,dir:e*.5,hold:0,cd:1,turn:0,hits:0,told:false});g.x=g.x0;g.y=POZ_DOORS.y-1;g.z=g.z0;}
+  return;}
+ if(pozRolling()||cine>0||poz.film||!poz.town||poz.town.collapsed)return;
+ const active=poz.goats.some(g=>g.mode!=='brak');
+ if(!active&&want)poz.bell=Math.min(poz.bell,1.2);
+ if(active)return; // odliczanie rusza, gdy oba koziołki znikną
+ if((poz.bell-=dt)>0)return;
+ poz.bell=POZ_BELL-POZ_GOAT_T;poz.ringing=.9;pozFx('zegar',POZ_DOORS.x,POZ_DOORS.z);pozEmit('zegar',{...POZ_DOORS});
+ if(!poz.met){poz.met=true;toast(careerT('Koziołki zeszły z wieży! Trykaj je!','The goats are down! Butt them back!'));}}
+function pozGoatStep(dt){
+ const power=destructionLevel(),free=scatterT<=0&&cine<=0&&!P.jump,last=pozLast(),town=poz.town;
+ for(const g of poz.goats){if(g.mode==='brak')continue;g.t+=dt;g.cd=Math.max(0,g.cd-dt);g.hold=Math.max(0,g.hold-dt);
+  if(g.mode==='gzyms')continue;
+  if(g.mode==='skok'){const u=Math.max(0,Math.min(1,g.t/1.05));if(g.t>=0&&!g.told){g.told=true;pozFx('koziolekStart',g.x,g.z);pozEmit('koziolekStart',{n:g.n,x:g.x,y:g.y,z:g.z});}
+   g.x=g.x0+(g.x1-g.x0)*u;g.z=g.z0+(g.z1-g.z0)*u;g.y=(POZ_DOORS.y-1)*(1-u*u)+3*u*(1-u);
+   if(u>=1){Object.assign(g,{mode:'biegnie',t:0,y:0});shake=Math.max(shake,Math.hypot(P.x-g.x,P.z-g.z)<24?.3:0);dustBurst(g.x,.2,g.z,SNOW,8,1.3,true);}
+   continue;}
+  const dx=g.x-P.x,dz=g.z-P.z,d=Math.hypot(dx,dz)||1;
+  if(free&&g.t>.35&&d<1.35+.6*P.scale&&(P.dash>0||mode==='tornado'&&P.spd>2||P.spd>4&&(dx*Math.sin(P.dir)+dz*Math.cos(P.dir))/d>.35)){ // gracz trafia pierwszy: koziołek leci
+   const [a,c]=rollPush(g,dx,dz,d);Object.assign(g,{t:0,mode:'leci',left:560,hits:0,last:null,dir:Math.atan2(a,c)});g.vx*=1.15;g.vz*=1.15;P.spd*=.8;
+   haptic(90);thump();score+=150;popup(careerT('TRYK!','BUTT!'),g.x,2.6,g.z,'gold');pozFx('koziolekUderz',g.x,g.z);pozEmit('koziolekUderz',{n:g.n,x:g.x,z:g.z,co:'strzal',dx:a,dz:c});}
+  if(g.mode==='leci'){POZ_ROLL.power=power;POZ_ROLL.lim=worldHalf()-1.2;g.y=Math.abs(Math.sin(g.t*7))*1.1*Math.max(0,1-g.t/2.6);if(rollStep(poz,g,dt,POZ_ROLL))pozGone(g);continue;}
+  // bieg: do gracza, a w finale taranuje Ratusz razem z nim
+  if(g.t>POZ_GOAT_T&&!last){pozGone(g,true);continue;}
+  let tx=P.x,tz=P.z;const ram=last&&town&&!town.collapsed;if(ram){tx=POZ_TOWN.x+(g.n?3:-3);tz=town.z1+.6;}
+  if(g.hold>0){tx=g.x*2-tx;tz=g.z*2-tz;if(ram)tz=town.z1+9;}
+  const far=Math.hypot(tx-g.x,tz-g.z),want=Math.atan2(tx-g.x,tz-g.z)+g.turn,v=far>20?16:g.hold>0?7:9.5;let a=want-g.dir;a=Math.atan2(Math.sin(a),Math.cos(a));
+  g.dir+=a*Math.min(1,dt*(g.hold>0?9:6));g.turn*=Math.exp(-dt*1.6);g.vx=Math.sin(g.dir)*v;g.vz=Math.cos(g.dir)*v;g.x+=g.vx*dt;g.z+=g.vz*dt;g.y=Math.abs(Math.sin(g.t*9))*.4;
+  const lim=worldHalf()-2;g.x=Math.max(-lim,Math.min(lim,g.x));g.z=Math.max(-lim,Math.min(lim,g.z));
+  if(ram&&g.hold<=0&&far<1.6){ // tryk w Ratusz: kilka klocków przy ziemi
+   g.hold=1.1;let step=9;query(g.x,town.z1-.8,2.2,i=>{if(step>0&&vobj[i]===town.id&&vy[i]<3&&Math.random()<.5){step--;breakV(i,(Math.random()-.5)*3,3,4);}});
+   shake=Math.max(shake,.25);pozFx('koziolekUderz',g.x,g.z);pozEmit('koziolekUderz',{n:g.n,x:g.x,z:g.z,co:'ratusz',name:'Ratusz'});continue;}
+  // drobiazgi tryka po drodze, większe rzeczy obiega
+  let hit=null,step=16;query(g.x,g.z,1.1,i=>{const o=objs[vobj[i]];if(vy[i]>2.6||o.minLevel>1||o.total>240||o.name==='Kram'||o.name==='Kram z herbatą'||step--<=0)return;if(!hit)hit=o;breakV(i,g.vx*.5,3+Math.random()*3,g.vz*.5);});
+  if(hit&&hit!==g.last){g.last=hit;pozFx('koziolekUderz',g.x,g.z);pozEmit('koziolekUderz',{n:g.n,x:g.x,z:g.z,co:'rzecz',name:hit.name});}
+  for(const o of objs)if(!o.done&&!o.collapsed&&Math.abs(o.cx-g.x)<9&&Math.abs(o.cz-g.z)<9&&boxOut(o,g,.7)&&Math.abs(g.turn)<.4)g.turn=(g.n?1:-1)*1.5;
+  if(!ram&&free&&g.hold<=0&&g.cd<=0&&d<1.25+.55*P.scale){ // lekkie odepchnięcie, bez kary
+   g.hold=1.1;g.cd=2.6;P.x-=dx/d*1.4;P.z-=dz/d*1.4;P.spd*=.5;shake=Math.max(shake,.35);haptic(60);pozFx('koziolekUderz',P.x,P.z);pozEmit('koziolekUderz',{n:g.n,x:P.x,z:P.z,co:'gracz'});}
+ }
+ rollCount(poz,'Koziołek');}
+// ===== Diabelski młyn: podcięty urywa się i toczy przez plac =====
+function pozMillCheck(o){ // z checkObject, dopóki koło wisi na podporach
+ let legs=0;for(const i of o.ids)if(alive[i]&&ciy[i]>1&&ciy[i]<7)legs++;
+ if(legs>o.legs0*.62&&o.broken<o.total*.32)return;
+ o.pozMill=false;const w=poz.wheel;if(w.mode!=='stoi')return;
+ Object.assign(w,{mode:'rusza',t:0,v:0,hit:null});if(!o.done){o.done=true;destroyed++;destroyedBy[o.name]=(destroyedBy[o.name]||0)+1;gainPoints(o.earned);}
+ score+=2500;gainPoints(2500);shake=Math.max(shake,.9);haptic(160);thump();creak(true);if(!NET.on)toast(careerT('Młyn się urwał!','The wheel broke loose!'));
+ pozFx('mlynStart',w.x,POZ_WHEEL.z);pozEmit('mlynStart',{x:w.x,z:POZ_WHEEL.z});dirtyObjs.add(o.id);}
+function pozWheelStep(dt){
+ const w=poz.wheel,R=POZ_WHEEL.r,Z=POZ_WHEEL.z;if(!pozRolling())return;w.t+=dt;
+ if(!NET.on){cine=Math.max(cine,.25);if(!roundFree)timeLeft+=dt;} // film nie zabiera czasu
+ if(w.mode==='rusza'){const u=Math.min(1,w.t/.45);w.y=POZ_WHEEL.y+(R-POZ_WHEEL.y)*u*u;w.a+=dt*.6*u;
+  if(u>=1){w.mode='toczy';w.t=0;shake=Math.max(shake,1);thump();haptic(160);dustBurst(w.x,.3,Z,SNOW,26,3,true);}
+  return;}
+ if(w.mode==='toczy'){
+  w.v=Math.min(32,9+w.t*22);const b=w.v*dt;w.x-=b;w.a+=b/R;w.y=R+Math.abs(Math.sin(w.t*5))*.35;shake=Math.max(shake,.3);
+  const mine=!NET.on||poz.mill.hitBy!=='opp';let step=260,first=null;
+  if(mine)query(w.x,Z,R+.4,i=>{if(step<=0||Math.abs(vz[i]-Z)>2.1||Math.hypot(vx[i]-w.x,vy[i]-w.y)>R+.4)return;const o=objs[vobj[i]];if(o===poz.mill||o.minLevel>5||o.filmMin)return;
+   step--;first??=o;breakV(i,-w.v*.35+(Math.random()-.5)*4,4+Math.random()*5,(Math.random()-.5)*9,true);});
+  if(first&&first!==w.hit){w.hit=first;pozFx('mlynToczy',w.x,Z);pozEmit('mlynToczy',{x:w.x,z:Z,name:first.name});}
+  if(Math.abs(P.z-Z)<2+.6*P.scale&&Math.abs(P.x-w.x)<R*.8&&!P.jump){P.z=Z+(P.z<Z?-1:1)*(2+.6*P.scale);} // gracz odskakuje na bok
+  if(quality&&Math.random()<dt*40)spawnRaw(w.x+(Math.random()-.5)*3,.3,Z+(Math.random()-.5)*2,0xdfe9f6,SNOW,8,3+Math.random()*3,(Math.random()-.5)*5);
+  if(w.x<=POZ_WHEEL.x1){w.mode='kladzie';w.t=0;}
+  return;}
+ const u=Math.min(1,w.t/.85);w.tilt=u*u*Math.PI/2*.97;w.x-=w.v*Math.max(0,1-w.t*1.6)*dt*.35;w.y=.9+(R-.9)*Math.cos(w.tilt);
+ if(u<1)return;
+ w.mode='brak';shake=Math.max(shake,1.2);thump();haptic(200);dustBurst(w.x,.4,Z+R,SNOW,30,5,true);
+ let step=420;if(!NET.on||poz.mill.hitBy!=='opp')query(w.x,Z+R,R,i=>{const o=objs[vobj[i]];if(step<=0||vy[i]>5||o.minLevel>3||Math.hypot(vx[i]-w.x,vz[i]-Z-R)>R)return;step--;breakV(i,(Math.random()-.5)*6,3+Math.random()*4,(Math.random()-.5)*6,true);}); // leżące koło zgniata, co pod nim
+ for(let n=0;n<[20,40,64,80][quality];n++){const a=n*2.4,q=R*Math.sqrt((n%16+1)/16);spawnRaw(w.x+Math.cos(a)*q,1,Z+R+Math.sin(a)*q,[0xffd27a,0xff8a5a,0x9fd4ff,0xc23b34][n%4],n%4<3?LIGHT:METAL,Math.cos(a)*4,4+Math.random()*6,Math.sin(a)*4);}
+ pozFx('mlynKoniec',w.x,Z);pozEmit('mlynKoniec',{x:w.x,z:Z});}
+// ===== Bimba =====
+const POZ_ROUTE={cars:POZ_CARS2,half:2.7,parts:()=>pozParts.tram,
+ run(T,dt){const x=T.x;T.a+=9*dt;if(T.a>POZ_RAIL.run*2+POZ_CARS2*7){T.a=0;T.d=-T.d;}if(Math.abs(P.z-POZ_RAIL.z)<12&&Math.abs(P.x-x)<13&&clock>(poz.snd.bell||0)){poz.snd.bell=clock+6;pozFx('dzwonek',x,POZ_RAIL.z);}},
+ rail:(a,n,T)=>[T.d*(-POZ_RAIL.run+a-n*7),POZ_RAIL.z,T.d*Math.PI/2],
+ pose(n,x,z,ry){const g=pozParts.tram?.[n];if(g&&!g.userData.anim){g.position.set(x,0,z);g.rotation.set(0,ry,0);g.visible=true;}},busy:pozRolling,online(T,dt){this.run(T,dt);trainPlace(T,this);},
+ speed:19,slide:2,sweep:2,reach:2.9,left:420,tip:1.05,name:'Bimba',horn:'dzwonek',spark:'bimba',colors:[0x2f7a52,0xe8b83a,0xffe0a0,0x2a2d36],fx:pozFx,emit:(name,d)=>pozEmit('bimba',d),warn(){},
+ back(T){T.d=-T.d;Object.assign(T,{a:0,mode:'jazda',t:0});trainPlace(T,this);pozFx('bimbaPowrot',T.x,T.z);pozEmit('bimbaPowrot',{x:T.x,z:T.z});}};
+// ===== Finał: zegar rusza, bije dwunasta, koziołki się trykają, Ratusz pada =====
+function pozStrike(o){ // pierwsze pęknięcie Ratusza: wskazówka wchodzi na dwunastą
+ poz.strike={t:0,hits:0};pozFx('zegar',POZ_CLOCK.x,POZ_CLOCK.z);pozEmit('zegar',{...POZ_DOORS,final:true});
+ for(const g of poz.goats)Object.assign(g,{mode:'gzyms',t:0,last:null});
+ if(cine<=0){cine=3.4;slowMotion=Math.max(slowMotion,1.5);cineX=o.cx;cineZ=o.cz;cineDX=0;cineDZ=1;cineSide=1;$('film').classList.remove('hide');}}
+function pozFinale(dt,roundDt){
+ const o=poz.town;if(!o)return;
+ if(!poz.film&&!poz.strike&&o.cracking&&!pozGuarded())pozStrike(o);
+ if(!poz.film&&filmReady(o)){if(!poz.strike)pozStrike(o);cine=0;filmForce(o);if(cine<7)cine=7.5;poz.film=1;poz.fall=0;pozFx('ratusz',o.cx,o.cz);pozEmit('ratusz',{x:o.cx,z:o.cz,dx:0,dz:1});}
+ if(NET.on&&!poz.film&&o.collapsed){poz.film=1;pozEmit('ratusz',{x:o.cx,z:o.cz,dx:0,dz:1});}
+ const s=poz.strike;
+ if(s){s.t+=dt;poz.clock=Math.max(0,1-s.t/.45);
+  const k=Math.floor(s.t/.5);if(k>s.hits&&k<4&&!poz.film){s.hits=k;shake=Math.max(shake,.35);pozFx('koziolekUderz',POZ_DOORS.x,POZ_DOORS.z);pozEmit('koziolekUderz',{n:0,x:POZ_DOORS.x,z:POZ_DOORS.z,co:'koziolek'});}
+  if(poz.film&&poz.fall>.8)for(const g of poz.goats)if(g.mode==='gzyms')pozGone(g);}
+ if(poz.film){poz.fall+=dt;filmDone(poz,o);}
+ if(!pozSolo())return;
+ if(!poz.warned&&!o.cracking&&!o.collapsed&&o.broken>160&&(poz.quiet-=dt)<=0){poz.quiet=.5;let g=0;for(const i of o.ids){if(ciy[i]>0)continue;if(alive[i])g++;}
+  if(g<o.ground0*.8){poz.warned=true;toast(careerT('Wskazówka drgnęła! Jeszcze raz!','The hand twitched! Hit it again!'));}}
+ filmGuard(poz,o,roundDt);}
+// Kamera toczącego się młyna i zbliżenie zegara przed upadkiem Ratusza. Resztę filmu prowadzi zwykłe ujęcie finału.
+const pozCam=new THREE.Vector3(),pozAim=new THREE.Vector3();
+function pozCamera(dt){
+ const w=poz.wheel,tall=innerWidth<innerHeight?1.35:1;
+ if(pozRolling()&&!NET.on){pozCam.set(w.x*.72+1,15,POZ_WHEEL.z+27*tall);pozAim.set(w.x-2,5.5,POZ_WHEEL.z);}
+ else if(poz.strike&&!poz.film&&cine>0){pozCam.set(POZ_CLOCK.x+3,POZ_CLOCK.y+4-poz.strike.t,POZ_CLOCK.z+15*tall);pozAim.set(POZ_CLOCK.x,POZ_CLOCK.y+.6,POZ_CLOCK.z);}
+ else if(poz.film&&cine>0){pozCam.set(25,17-Math.min(5,poz.fall),6+13*tall);pozAim.set(3,13-Math.min(8,poz.fall*2),-25);} // z południowego wschodu, choinka nie zasłania
+ else return;
+ const k=1-Math.exp(-dt*(poz.film?3.5:7));camPos.lerp(pozCam,k);camLook.lerp(pozAim,k);camera.position.copy(camPos);camera.lookAt(camLook);}
+// ===== Światła, cel strzałki, rysowanie, pętla =====
+function pozLights(){ // co klatkę kilka lamp: zgasła = zdarzenie i iskry
+ const L=poz.lamps;for(let q=Math.min(6,L.length);q--;){poz.li=((poz.li||0)+1)%L.length;const s=L[poz.li],o=s.o;if(o.broken<o.total*.45&&!o.collapsed)continue;
+  L.splice(poz.li,1);if(clock<(poz.snd.lamp||0))return;poz.snd.lamp=clock+.08;pozFx('swiatlo',s.x,s.z);pozEmit('swiatlo',{x:s.x,y:s.y,z:s.z,color:s.color,fire:s.fire,o});
+  if(quality)for(let n=0;n<5;n++)spawnRaw(s.x,s.y,s.z,s.color,LIGHT,(Math.random()-.5)*5,2+Math.random()*4,(Math.random()-.5)*5);return;}}
+function pozTarget(){ // undefined = zwykły wybór po nazwie
+ if(poz.film&&pozLast()||pozRolling())return null;
+ const name=MISSIONS[mi]?.name;let best=null,bd=1e9;
+ if(name==='Bimba')return poz.tram.mode==='brak'?[0,1,POZ_RAIL.z]:[Math.max(-44,Math.min(44,poz.tram.x)),1,poz.tram.z];
+ if(name==='Koziołek'){for(const g of poz.goats){if(g.mode!=='biegnie'&&g.mode!=='skok')continue;const d=Math.hypot(g.x-P.x,g.z-P.z);if(d<bd){bd=d;best=[g.x,1.6,g.z];}}return best||[POZ_DOORS.x,3,POZ_TOWN.z+10];}
+ if(!['Karuzela wenecka','Domki budnicze','Diabelski młyn','Ratusz'].includes(name))return;
+ const o=pozObj(name),lo=name==='Diabelski młyn'?2:0;if(!o||o.done||o.collapsed)return null;
+ for(const i of o.ids)if(alive[i]&&ciy[i]>=lo&&ciy[i]<lo+4){const d=Math.hypot(vx[i]-P.x,vz[i]-P.z);if(d<bd){bd=d;best=[vx[i],2,vz[i]];}}
+ return best||undefined;}
+function pozMissionText(){$('mText').textContent=careerT('Wybiła dwunasta!','It’s twelve o’clock!');$('mProg').textContent='';}
+function pozGoatParts(){const src=pozParts.goat;for(const g of poz.goats)if(!g.g&&src){g.g=src.clone();g.g.visible=false;pozLand.add(g.g);}}
+function pozDraw(dt){
+ const w=poz.wheel,W=pozParts.wheel;
+ if(W&&!W.userData.anim){W.visible=w.mode!=='brak';if(w.mode==='stoi'&&!reducedMotion.matches)w.a-=dt*.13;W.position.set(w.x,w.y,POZ_WHEEL.z+Math.sin(w.tilt)*POZ_WHEEL.r);W.rotation.set(w.tilt,0,w.a,'YXZ');for(const g of W.userData.gondole||[])g.rotation.z=-w.a;}
+ const H=pozParts.clockHands;if(H&&!H[0].userData.anim){H[0].rotation.z=poz.clock*Math.PI/30;H[1].rotation.z=poz.clock*Math.PI/360;for(const h of H)h.visible=!poz.film&&!poz.town?.collapsed;}
+ const open=poz.ringing>0||poz.strike||poz.goats.some(g=>g.mode==='skok');poz.doors+=((open?1:0)-poz.doors)*Math.min(1,dt*7);
+ const D=pozParts.doors;if(D&&!D[0].userData.anim){D[0].rotation.y=-1.9*poz.doors;D[1].rotation.y=1.9*poz.doors;for(const d of D)d.visible=!poz.film&&!poz.town?.collapsed;}
+ pozGoatParts();
+ for(const g of poz.goats){const m=g.g;if(!m||m.userData.anim)continue;m.visible=g.mode!=='brak'&&!(g.mode==='skok'&&g.t<0);if(!m.visible)continue;
+  if(g.mode==='gzyms'){const e=g.n?1:-1,q=Math.abs(Math.sin(g.t*Math.PI*2));g.x=POZ_DOORS.x+e*(1.45+q*.7);g.y=POZ_DOORS.y-1+(poz.film?Math.max(0,3*poz.fall):0);g.z=POZ_DOORS.z+.3+(poz.film?poz.fall*3:0);g.dir=-e*Math.PI/2;m.position.set(g.x,g.y,g.z);m.rotation.set(.35*(1-q),g.dir,0,'YXZ');continue;}
+  m.position.set(g.x,g.y,g.z);m.rotation.set(g.mode==='leci'?g.t*13:g.mode==='skok'?-.5+Math.max(0,g.t):Math.sin(g.t*9)*.12,g.dir,0,'YXZ');}
+}
+function pozNote(){ // zdanie na ekranie końcowym; wspólny element z Wigilią
+ if(!pozSolo())return;const el=$('wigNote'),left=MISSIONS.length-mDone,o=poz.town;
+ el.textContent=(o&&o.broken>160&&!o.done?careerT('Prawie! Wskazówka już drgnęła!','So close! The hand was moving!'):careerT('Nadal 11:59. Koziołki czekają.','Still 11:59. The goats are waiting.'))+careerT(' Zostało misji: ',' Missions left: ')+left+'.';el.hidden=!left;}
 function pozUpdate(dt,roundDt){
  if(!pozLandReady)return; // menu przed pierwszą rundą
- pozParts.wheel.rotation.z-=dt*.12;for(const g of pozParts.wheel.userData.gondole||[])g.rotation.z=-pozParts.wheel.rotation.z;
+ if(state==='play'){
+  const o=poz.town;if(o&&pozGuarded()&&!P.jump&&boxOut(o,P,.5*P.scale)){pozShield(o,true);if(P.spd>3)P.spd*=.35;P.dash=0;} // gracz nie wjeżdża w osłonięty Ratusz
+  trainStep(poz.tram,POZ_ROUTE,roundDt);pozBellStep(roundDt);pozGoatStep(cine>0?dt:roundDt);pozWheelStep(roundDt);pozFinale(dt,roundDt);pozLights();
+  if(pozCalm()&&chaseOn&&!chaseFled)chaseBreak=Math.max(chaseBreak,2);
+  for(let n=poz.watch.length;n--;){const q=poz.watch[n];if(!q.collapsed&&!q.done)continue;poz.watch.splice(n,1);
+   if(q.name==='Koksownik'){pozFx('syk',q.cx,q.cz);dustBurst(q.cx,1,q.cz,SNOW,8,.9,true);}else{pozFx('choinka',q.cx,q.cz);pozEmit('choinka',{x:q.cx,z:q.cz,dx:q.hx,dz:q.hz});}}
+  if(MISSIONS.length&&mi>=MISSIONS.length&&!roundFree)pozMissionText();
+ }
+ wigPeek(state==='play'&&!pozRolling()&&!poz.strike,dt);
+ pozDraw(dt);
  if(typeof pozUpdateAnim==='function')pozUpdateAnim(dt);
 }
 STYLE3_KITS.poznan=cityKit({object:(o,api,gfx)=>typeof pozModel==='function'&&pozModel(o,api,gfx)||poznanDetail(o,api),clouds:false});
@@ -19201,6 +19402,7 @@ function showMission(){const el=$('mission');
  if(isDemo()){const pc=demoPct();$('mText').textContent=mapId==='magia'?'Akademia · '+(pc<10?'Rozbij księgi i kryształy':'Obal wieże') :mapId==='nydemo'?'DEMOLKA! Zniszcz Nowy Jork':mapId==='mega'?'DEMOLKA XL! Rozwal całe miasto':'DEMOLKA! Rozwal całe miasteczko';$('mProg').textContent=(pc>=75?'★★★ ':pc>=55?'★★ ':pc>=35?'★ ':'')+pc+'%'+(pc>=75?'':' / '+(pc>=55?75:pc>=35?55:35)+'%');return;}
  if(mapId==='wigilia'&&mi>=MISSIONS.length){wigMissionText();return;}
  if(mapId==='kraina'&&mi>=MISSIONS.length){kraMissionText();return;}
+ if(mapId==='poznan'&&mi>=MISSIONS.length){pozMissionText();return;}
  if(mi>=MISSIONS.length){$('mText').textContent='Wszystkie misje zaliczone!';$('mProg').textContent='';return;}
  const m=MISSIONS[mi];$('mText').textContent=m.t;
  if(m.liberty){
@@ -19230,7 +19432,7 @@ function updMissions(){
   score+=bonus;timeLeft+=seconds;mDone++;mi++;if(m.xp)earnGrowth(m.xp);
   toast('Misja wykonana! +'+bonus+' zł, +'+seconds+' s');noise(0.3,1600,0.25,'highpass');ring(880,0.08,0.25);haptic(80);
   const el=$('mission');el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');
-  if(mi>=MISSIONS.length){score+=1500;finishT=mapId==='wigilia'?WIG_FINISH:mapId==='kraina'?KRA_FINISH:mapId==='chiny'||mapId==='grunwald'?30:m.liberty||m.core?9:m.eiffel||m.name==='Robot'||m.name==='Złoty Dzik'?8:4.5;if(mapId==='grunwald'||m.core||m.liberty||m.eiffel||m.name==='Robot'||m.name==='Złoty Dzik')timeLeft=Math.max(timeLeft,finishT+.2);toast(mapId==='chiny'?'Powódź! 30 s na finał':mapId==='grunwald'?'Zamek zdobyty! 30 s na palenie wszystkiego':'Wszystkie misje! +1500 zł');}
+  if(mi>=MISSIONS.length){score+=1500;finishT=mapId==='wigilia'?WIG_FINISH:mapId==='kraina'?KRA_FINISH:mapId==='poznan'?POZ_FINISH:mapId==='chiny'||mapId==='grunwald'?30:m.liberty||m.core?9:m.eiffel||m.name==='Robot'||m.name==='Złoty Dzik'?8:4.5;if(mapId==='grunwald'||m.core||m.liberty||m.eiffel||m.name==='Robot'||m.name==='Złoty Dzik')timeLeft=Math.max(timeLeft,finishT+.2);toast(mapId==='chiny'?'Powódź! 30 s na finał':mapId==='grunwald'?'Zamek zdobyty! 30 s na palenie wszystkiego':'Wszystkie misje! +1500 zł');}
  }
  showMission();
 }
@@ -19246,6 +19448,7 @@ function missionTarget(){
  if(coach.on&&!coach.aurora&&coach.step===1){const o=coach.starters.find(o=>!o.exploded);if(o){let x=0,z=0;for(const i of o.ids){x+=vx[i];z+=vz[i];}return[x/o.ids.length,1,z/o.ids.length];}}
  if(mapId==='wigilia'){const t=wigTarget();if(t!==undefined)return t;}
  if(mapId==='kraina'){const t=kraTarget();if(t!==undefined)return t;}
+ if(mapId==='poznan'){const t=pozTarget();if(t!==undefined)return t;}
  if(mi>=MISSIONS.length)return null;const m=MISSIONS[mi];let best=null,bd=1e9;
  if(mapId==='grunwald'&&m.name==='Piechota')return grBattle.nearest();
  if(mapId==='grunwald'&&m.name==='Smok')return [grBattle.dr.x,grBattle.dr.y,grBattle.dr.z];
@@ -19536,7 +19739,7 @@ function crushWall(c,i,o,speed){
  dustBurst(x,y,z,BRICK,14,r,true);
  dirtyObjs.add(o.id);
 }
-function breakV(i,ax,ay,az,direct=false){if(!alive[i])return;if(mapId==='kraina'&&kraShield(objs[vobj[i]],direct))return;if(in2050()&&shield2050(i))return;
+function breakV(i,ax,ay,az,direct=false){if(!alive[i])return;if(mapId==='kraina'&&kraShield(objs[vobj[i]],direct))return;if(mapId==='poznan'&&pozShield(objs[vobj[i]],direct))return;if(in2050()&&shield2050(i))return;
  if(mapId==='grunwald'&&objs[vobj[i]].name==='Baszta'&&!flyingDragon()){
   if(direct&&blockMsgT<=0){toast('Basztę zniszczysz smoczym ogniem');blockMsgT=3;}
   return;
@@ -19563,7 +19766,7 @@ function breakV(i,ax,ay,az,direct=false){if(!alive[i])return;if(mapId==='kraina'
  if(ruins5()&&o.facade&&i%5===0)tearFloor(i,o);
  if(direct)fracture8.hit(o,i);
  if(direct){haptic(18);shake=Math.max(shake,0.26);const l=Math.hypot(ax,az)||1;o.hx=ax/l;o.hz=az/l;}
- dirtyObjs.add(o.id);scoreVoxel(i);if(mapId==='wigilia')wigHit(o,i);if(mapId==='kraina')kraHit(o,i);}
+ dirtyObjs.add(o.id);scoreVoxel(i);if(mapId==='wigilia')wigHit(o,i);if(mapId==='kraina')kraHit(o,i);if(mapId==='poznan')pozHit(o,i);}
 
 // ===== Statyka i odpadające bryły =====
 // Po każdym uszkodzeniu sprawdzamy, które klocki obiektu nadal łączą się z ziemią.
@@ -19649,6 +19852,7 @@ function supportLimit(o){
  return o.finale&&!o.goldBoar?normal*.88:normal;
 }
 function checkObject(o){
+ if(o.pozMill){pozMillCheck(o);return;}
  if(o.liberty){checkLiberty(o);return;}
  if(o.robot){checkRobot(o);return;}
  if(o.dam){
@@ -20176,7 +20380,7 @@ function landJump(){P.jump=null;P.y=0;P.spd=0;jumpCd=12;const R=2.6+P.scale*1.2;
 // wytrzymałości (vhp), klocki ciemnieją przy pękaniu i w końcu odpadają. Szarża robi to ok. 2,5 raza szybciej.
 let ramT=0,toughHintT=0;
 function damageVoxel(i,amount,ax,ay,az){
- if(mapId==='kraina'&&kraShield(objs[vobj[i]],true))return;
+ if(mapId==='kraina'&&kraShield(objs[vobj[i]],true))return;if(mapId==='poznan'&&pozShield(objs[vobj[i]],true))return;
  if(in2050()&&shield2050(i))return;
  if(mapId==='grunwald'&&!flyingDragon()&&objs[vobj[i]].name==='Baszta')return;
  if(fixedDam(i)||libertyLocked(objs[vobj[i]]))return;
@@ -20253,7 +20457,7 @@ function updChase(dt){
  hitCd=Math.max(0,hitCd-dt);slowT=Math.max(0,slowT-dt);invulnT=Math.max(0,invulnT-dt);updScatter(dt);
  if(mapId==='grunwald'||mapId==='dino'||(mapId==='wigilia'||mapId==='kraina')&&wigNoChase()||in2050()&&y50.core>1||(mapId==='nevada'&&nev.mother))return;
  const power=destructionLevel();
- if(!chaseOn&&!chaseFled&&power>=3&&power<6&&!((mapId==='wigilia'||mapId==='kraina')&&wigCalm()))startChase();
+ if(!chaseOn&&!chaseFled&&power>=3&&power<6&&!(mapId==='poznan'&&pozCalm())&&!((mapId==='wigilia'||mapId==='kraina')&&wigCalm()))startChase();
  if(chaseOn&&power>=6&&!chaseFled){chaseFled=true;toast((CHASE_LOOK[mapId]||CHASE_LOOK.miasto).name+' UCIEKA Z MAPY!');}
  if(!chaseOn)return;
  // Po rozbiciu gracza pościg odjeżdża na ok. 12 s, potem wraca.
@@ -26165,7 +26369,7 @@ function followPlayer(dt,snap=false){
  follow.dz+=(Math.cos(P.dir)*lead-follow.dz)*blend;
  camLook.lerp(camTarget.set(P.x-sy+follow.dx,(street?1.94:.6)+py,P.z-cy+follow.dz),track);
 }
-function updCamera(dt){updCameraBase(dt);if(mapId==='nevada'&&nev.launch)nevLaunchCamera();if(mapId==='kraina'&&kra.show&&state==='play')kraShowCamera();}
+function updCamera(dt){updCameraBase(dt);if(mapId==='nevada'&&nev.launch)nevLaunchCamera();if(mapId==='kraina'&&kra.show&&state==='play')kraShowCamera();if(mapId==='poznan'&&state==='play')pozCamera(dt);}
 // Jednorazowe odsunięcie kamery przy dużej katastrofie. Nie modyfikuje camPos ani camYaw.
 const collapseView={age:5,x:0,z:0,power:0,aim:new THREE.Vector3()};
 function frameCollapse(dt,aim){
@@ -28281,7 +28485,7 @@ function endGame(){coachHide();if(coach.on&&coach.step>=3)coach.on=false;
  const newScore=!roundFree&&!NET.on&&saveRoundRecords(roundScore).newScore;
  mapReward(null);
  const hatBanner=$('hatReward');hatBanner.hidden=true;
- $('starHint').hidden=true;wigNote();if(mapId==='kraina')kraNote();
+ $('starHint').hidden=true;wigNote();if(mapId==='kraina')kraNote();if(mapId==='poznan')pozNote();
  if(roundFree||NET.on){$('eRecord').textContent='–';$('eTop').textContent=NET.race?'Wyścig online':NET.on?'Pojedynek online':eater?careerT('Runda bonusowa','Bonus round'):'Przejazd swobodny';$('eStars').textContent='';}
  else{$('eRecord').textContent=fmt(saveMapBest(mapId,roundScore,mode))+' zł';submitTop(mapId,roundScore,mode);}
  $('eMissionsLab').textContent=roundFree||isDemo()||NET.race?'Zniszczono':'Misje';$('eMissions').textContent=roundFree||isDemo()||NET.race?demoPct()+'%':mDone+'/'+MISSIONS.length;
@@ -29321,7 +29525,7 @@ function frame(now){requestAnimationFrame(frame);fpsTick(now);
  updChunks(dt);
  updRoofSnow(dt);updateRooms(dt);
  if(statDirty){flushStat();statDirty=false;}
- if(mapId!=='grunwald'&&mapId!=='wigilia'&&mapId!=='kraina'&&mapId!=='magia'&&mapId!=='chiny'&&mapId!=='rejs'&&mapId!=='dino'&&!(mapId==='nevada'&&nev.phase==='moon')){updLife(dt);updateStreet(dt);}updBooms(dt);if(state==='play'&&!roundFree)updMissions();if(mapId==='wigilia')wigUpdate(dt,roundDt);if(mapId==='kraina')kraUpdate(dt,roundDt);if(mapId==='poznan')pozUpdate(dt,roundDt);updCoach(dt);updBarrier(dt);fx2050(dt);updEater(dt);updMut(dt);updDebris(dt);updCracks(dt);fracture8.update();updDragon(dt);updMetro(dt);updBoss(dt);updBoarEffects(dt);updNight(dt);environment7.update(dt);updateDust(dt);updChase(dt);if(reportRun)reportCamera(reportRun);else updCamera(realDt);updModels(dt);chaseVisual();if(mapId==='kraina')kraLate();updNet(dt);updArrow();if(state==='play')updMini(realDt);{const f=cine>0;$('film').classList.toggle('hide',!f);document.body.classList.toggle('filming',f&&(mapId==='wigilia'||mapId==='kraina'));if(f){$('mission').style.visibility=$('arrow').style.visibility='hidden';}else if($('mission').style.visibility){$('mission').style.visibility=$('arrow').style.visibility='';}}if(state==='play')updHud();
+ if(mapId!=='grunwald'&&mapId!=='wigilia'&&mapId!=='kraina'&&mapId!=='magia'&&mapId!=='chiny'&&mapId!=='rejs'&&mapId!=='dino'&&!(mapId==='nevada'&&nev.phase==='moon')){updLife(dt);updateStreet(dt);}updBooms(dt);if(state==='play'&&!roundFree)updMissions();if(mapId==='wigilia')wigUpdate(dt,roundDt);if(mapId==='kraina')kraUpdate(dt,roundDt);if(mapId==='poznan')pozUpdate(dt,roundDt);updCoach(dt);updBarrier(dt);fx2050(dt);updEater(dt);updMut(dt);updDebris(dt);updCracks(dt);fracture8.update();updDragon(dt);updMetro(dt);updBoss(dt);updBoarEffects(dt);updNight(dt);environment7.update(dt);updateDust(dt);updChase(dt);if(reportRun)reportCamera(reportRun);else updCamera(realDt);updModels(dt);chaseVisual();if(mapId==='kraina')kraLate();updNet(dt);updArrow();if(state==='play')updMini(realDt);{const f=cine>0;$('film').classList.toggle('hide',!f);document.body.classList.toggle('filming',f&&(mapId==='wigilia'||mapId==='kraina'||mapId==='poznan'));if(f){$('mission').style.visibility=$('arrow').style.visibility='hidden';}else if($('mission').style.visibility){$('mission').style.visibility=$('arrow').style.visibility='';}}if(state==='play')updHud();
  if(state==='play'&&mapId==='dino'&&dino.won&&pomp.escaped&&dino.ast&&!dino.ast.boom&&!dino.ast.film){
   dino.ast.film=beginImpact();
  }
