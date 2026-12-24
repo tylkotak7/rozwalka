@@ -17701,8 +17701,8 @@ const wigWatch=[]; // [obiekt, zdarzenie, etap]: bombki, pierniki i prezenty zg�
 const WIG_AUTO={Bombka:'bauble',Piernik:'gingerbread','Mały prezent':'gift','Wielki prezent':'gift'};
 const wigPose=new THREE.Object3D(),wigTint=new THREE.Color(),wigV=new THREE.Vector3(),wigM=new THREE.Matrix4(),wigBox3=new THREE.Box3(),wigShear=new THREE.Matrix4();
 // Poza mapą uniform zawsze oddaje zero, nawet gdy gracz wyszedł w połowie kiwania.
-// Maszyna z Krainy Mikołaja drży tym samym shaderem (kraSway).
-const wigSway=new THREE.Vector4(12,-32,0,0),wigCalmV=new THREE.Vector4(),kraSway=new THREE.Vector4(6,-32,0,0),wigSwayU={get value(){return wigOn()?wigSway:mapId==='kraina'?kraSway:wigCalmV;}};
+// Maszyna z Krainy Mikołaja oraz choinka i Ratusz w Poznaniu drżą tym samym shaderem (kraSway).
+const wigSway=new THREE.Vector4(12,-32,0,0),wigCalmV=new THREE.Vector4(),kraSway=new THREE.Vector4(6,-32,0,0),wigSwayU={get value(){return wigOn()?wigSway:mapId==='kraina'||mapId==='poznan'?kraSway:wigCalmV;}};
 const wigQ=()=>reducedMotion.matches?.3:[.35,.65,.9,1][quality]??1; // mnożnik liczby cząsteczek
 function wigPool(geo,mat,n,parent=wigRoom){const m=new THREE.InstancedMesh(geo,mat,n);m.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(n*3),3);
  for(const a of [m.instanceMatrix,m.instanceColor])a.setUsage(THREE.DynamicDrawUsage);
@@ -18121,7 +18121,7 @@ function scan(){F.scan=false;F.machine=F.crane=null;F.belts[0]=F.belts[1]=null;F
 function putBack(o){const h=o?.userData?.wigHome;if(!h)return;o.position.copy(h.p);o.quaternion.copy(h.q);o.scale.copy(h.s);}
 const list=v=>Array.isArray(v)?v:v&&v.isObject3D?[v]:NONE,NONE=[];
 function reset(){
- const w=kraParts,here=mapId==='kraina';if(here){borrow(kraLand,shaded);clear();}
+ const w=kraParts,here=mapId==='kraina';if(here){lend(kraLand);clear();}
  pL.fill(0);mT.fill(0);for(const f of friends)f.on=false;for(const g of gifts)g.life=0;
  for(const b of balls){b.x=b.z=NaN;b.q.identity();b.sq=0;b.grow=1;b.seen=false;b.run=0;}for(const b of belt){b.off=-1;b.gone=0;}for(const p of pack){p.on=false;p.age=0;p.roll=0;}
  Object.assign(F,{scan:true,machine:null,round:0,hit:0,mad:0,mac:-1,macHit:-1,rain:0,conf:0,steam:0,cheer:0,santa:-1,lid:0,ride:-1,wrap:-1,popped:false,crane0:-1,breath:1,px:NaN,pz:NaN,mx:NaN,mz:NaN,spark:0,star:0,dropped:0,hand:NaN,ice:false,fh:0});
@@ -18162,15 +18162,18 @@ function join(deer,x,z,c){let f=null,ne=0,nd=0;for(const q of friends){if(q.on){
  f.d1=Math.max(.01,Math.hypot(f.x1-x,f.z1-z));f.d2=Math.max(.01,Math.hypot(f.x2-f.x1,f.z2-f.z1));f.v=Math.max(deer?9:7.5,(f.d1+f.d2)/7);}
 
 // ---------- drobiazgi świata ----------
-function ambient(dt,still){
- const t=F.t,Lx=camLook.x,Lz=camLook.z;
- if(!still&&quality){ // zamieć przy ziemi: płaskie smugi pyłu i szybkie płatki
+function drift(k){const t=clock,Lx=camLook.x,Lz=camLook.z;
+ if(quality){ // zamieć przy ziemi: płaskie smugi pyłu i szybkie płatki
   const n=[0,8,13,18][quality],m=[0,16,28,40][quality],gust=.65+.35*Math.sin(t*.7);
   for(let i=0;i<n;i++){const x=Lx+(((i*9.71+t*(3.6+i%3)-Lx)%44+44)%44)-22,z=Lz+(((i*13.37+t*.6-Lz)%36+36)%36)-18,e=Math.min(1,(22-Math.abs(x-Lx))*.25,(18-Math.abs(z-Lz))*.25);
-   quad(x,.55+.25*Math.sin(t+i),z,7+i%3*2,1.5+.3*(i%2),C.snow,.24*e*gust);}
+   quad(x,.55+.25*Math.sin(t+i),z,7+i%3*2,1.5+.3*(i%2),C.snow,.24*e*gust*k);}
   for(let i=0;i<m;i++){const x=Lx+(((i*7.13+t*(7+i%4)-Lx)%36+36)%36)-18,z=Lz+(((i*11.7+t*1.2-Lz)%30+30)%30)-15,e=Math.min(1,(18-Math.abs(x-Lx))*.4,(15-Math.abs(z-Lz))*.4);
-   halo(x,.25+(i*.37%1.3)+.2*Math.sin(t*3+i),z,.26,.8,.9,1,.5*e*gust,.2);}
+   halo(x,.25+(i*.37%1.3)+.2*Math.sin(t*3+i),z,.26,.8,.9,1,.5*e*gust*k,.2);}
  }
+}
+function ambient(dt,still){
+ const t=F.t,Lx=camLook.x,Lz=camLook.z;
+ if(!still)drift(1);
  // Lampki: latarnie lekko oddychają, girlandy na domkach biegną kolorami. Świecą, póki obiekt stoi.
  const far=quality?46:30;
  for(let i=0;i<F.nl;i++){const o=lO[i];if(o.collapsed||o.done||o.broken>o.total*(lK[i]?.06:.3)||Math.abs(lX[i]-Lx)>far||Math.abs(lZ[i]-Lz)>far)continue;
@@ -18225,6 +18228,9 @@ function machineFall(dt,still){
     else drop(camLook.x+Math.cos(a)*(2+i%6*1.7),24+i%7*2,camLook.z+Math.sin(a)*(2+i%6*1.7),0,-4,0,.9+i%3*.3,i,.2+(i-12)*.11);}}
  }else if((F.macHit+=dt)<3.6&&!still){F.conf+=dt*46*power();while(F.conf>=1){F.conf--;add(FLUT,camLook.x+(fxRandom()-.5)*24,17+fxRandom()*7,camLook.z+(fxRandom()-.5)*20,1.2,-2,0,4,.36+.24*fxRandom(),PARTY[wigFxPick(6)]);}}
 }
+// Pule pożycza też Poznań: siatki przechodzą do terenu mapy, która je rysuje.
+function lend(parent){if(solid.parent!==parent||solid.material!==shaded)borrow(parent,shaded);if(cloud.parent!==parent)parent.add(cloud);}
+function cloudFlush(){flush(cloud);if(cloud.count){cloudR.count=cloud.count;if(!cloudA.updateRanges.length)cloudA.updateRanges.push(cloudR);cloudA.needsUpdate=true;}}
 const wigFxPick=n=>Math.floor(fxRandom()*n);
 function fallingGifts(dt){for(let n=0;n<GN;n++){const g=gifts[n];if(g.life<=0)continue;if(g.wait>0){g.wait-=dt;continue;}
  g.life-=dt;g.v-=26*dt;g.x+=g.u*dt;g.y+=g.v*dt;g.z+=g.w*dt;g.a+=g.b*dt;g.sq=Math.max(0,g.sq-dt*3);
@@ -18289,12 +18295,15 @@ function snowballs(dt,still){
 }
 
 // ---------- gracz: oddech, lód, wyskok, paczka ----------
+function breathe(dt){ // para z ryjka dzika
+ if(mode==='dzik'&&scatterT<=0){const run=Math.min(1,Math.abs(P.spd)/8);F.breath-=dt*(1+1.6*run);if(F.breath<=0){F.breath=1.5;const p=boarNose(),s=P.scale,u=Math.sin(P.dir),w=Math.cos(P.dir);
+   for(let i=0;i<4;i++){const e=i%2?1:-1,v=(1.5+.5*(i>>1))*s+Math.max(0,P.spd)*.7;puff(p.x+w*e*.13*s,p.y-.05*s,p.z-u*e*.13*s,u*v+w*e*.6*s,.35*s+.2*i,w*v-u*e*.6*s,.75+.16*i,.22*s,(.9+.25*i)*s,.85,C.snow);}}}
+}
 function player(dt,still){
  if(state!=='play'){F.px=NaN;return;}
  const dx=F.px===F.px?P.x-F.px:0,dz=F.px===F.px?P.z-F.pz:0,d=Math.hypot(dx,dz);F.px=P.x;F.pz=P.z;
  const free=F.intro<0&&F.wrap<0&&F.ride<0;
- if(mode==='dzik'&&free&&!still&&quality&&scatterT<=0){const run=Math.min(1,Math.abs(P.spd)/8);F.breath-=dt*(1+1.6*run);if(F.breath<=0){F.breath=1.5;const p=boarNose(),s=P.scale,u=Math.sin(P.dir),w=Math.cos(P.dir);
-   for(let i=0;i<4;i++){const e=i%2?1:-1,v=(1.5+.5*(i>>1))*s+Math.max(0,P.spd)*.7;puff(p.x+w*e*.13*s,p.y-.05*s,p.z-u*e*.13*s,u*v+w*e*.6*s,.35*s+.2*i,w*v-u*e*.6*s,.75+.16*i,.22*s,(.9+.25*i)*s,.85,C.snow);}}}
+ if(free&&!still&&quality)breathe(dt);
  // Ślizg: dwie rysy za raciczkami (Tornado: jedna szeroka) i kryształki lodu, więcej w zakręcie.
  const ice=(P.x-KRA_LAKE.x)**2+(P.z-KRA_LAKE.z)**2<(KRA_LAKE.r-.3)**2&&F.ride<0&&F.intro<0;
  if(ice&&P.spd>1.5&&d<3){
@@ -18421,15 +18430,334 @@ function clouds(dt){for(let i=0;i<PN;i++){if(pL[i]<=0||(pL[i]-=dt)<=0)continue;c
  const f=Math.exp(-1.7*dt);pU[i]*=f;pV[i]*=f;pW[i]*=f;pX[i]+=pU[i]*dt;pY[i]+=pV[i]*dt;pZ[i]+=pW[i]*dt;const s=mix(p0[i],p1[i],1-(1-u)*(1-u));quad(pX[i],Math.max(pY[i],s*.32),pZ[i],s,s,pC[i],pA[i]*Math.min(1,u*9)*q);}}
 function update(dt){
  if(mapId!=='kraina'||!kraLand.visible)return;
- const still=reducedMotion.matches;F.t+=dt;if(F.scan||F.machine&&objs[F.machine.id]!==F.machine)scan();if(solid.parent!==kraLand)borrow(kraLand,shaded);
+ const still=reducedMotion.matches;F.t+=dt;if(F.scan||F.machine&&objs[F.machine.id]!==F.machine)scan();lend(kraLand);
  solid.count=wigAnim.glow.count=cloud.count=0;
  ride(dt,still);player(dt,still);machine(dt,still);machineFall(dt,still);crowd(dt,still);snowballs(dt,still);packers(dt,still);crane(dt,still);santa(dt,still);belts(dt,still);fallingGifts(dt);ambient(dt,still);clouds(dt);bitsStep(dt);
- flush(solid);flush(wigAnim.glow);flush(cloud);if(cloud.count){cloudR.count=cloud.count;if(!cloudA.updateRanges.length)cloudA.updateRanges.push(cloudR);cloudA.needsUpdate=true;}
+ flush(solid);flush(wigAnim.glow);cloudFlush();
 }
-return {update,event,reset,late,pose:kraRidePose,T:RT,fx:F,friends,balls,gifts,cloud,kits};
+return {update,event,reset,late,pose:kraRidePose,T:RT,fx:F,friends,balls,gifts,cloud,kits,
+ tools:{quad,puff,puffs,part,frameAt,FM,lend,cloud,cloudStep:clouds,cloudFlush,cloudWipe:()=>pL.fill(0),breathe,drift}};
 })();
 const kraUpdateAnim=kraAnim.update,kraEvent=kraAnim.event,kraAnimReset=kraAnim.reset,kraRidePose=kraAnim.pose,kraLate=kraAnim.late,KRA_RIDE_T=kraAnim.T;
 // ===== Koniec: animacje Krainy =====
+// ===== Poznań: animacje =====
+// pozUpdateAnim(dt) co klatkę, pozEvent(nazwa,dane), pozAnimReset(). Pule brył, poświat, cząsteczek i obłoków są wspólne z Wigilią i Krainą (wigAnim.tools, kraAnim.tools): 3 wywołania rysowania.
+// Mechanika prowadzi stan w poz (goats, wheel, tram, clock), a tu powstaje poza: koziołki, koło, wskazówki i drzwiczki mają userData.anim=true, więc program ich nie ustawia.
+// Bimba: program daje x, z i obrót na torze, animacja dokłada kołysanie i cały poślizg. Czasy finału: POZ_RATUSZ_T. Stan do testów: pozAnim.
+const POZ_RATUSZ_T={hits:[1.5,2.25,3.2],end:7.5}; // prawdziwe sekundy od zdarzenia 'ratusz'. Wieża może się przechylać od razu (topple ze zwolnionym tempem 3,2 s) albo dopiero po trzecim tryknięciu.
+const pozAnim=(()=>{
+const {add,spray,halo,flush,step:bitsStep,power,home,ease,bump,tilt,clear,kraSway:sway,SHARD,FLUT,SPARK,FLAKE,FLASH}=wigAnim.tools;
+const {quad,puff,puffs,part,frameAt,FM,lend,cloudStep,cloudFlush,cloudWipe,breathe,drift,cloud}=kraAnim.tools;
+const lin=h=>{const c=new THREE.Color(h);return [c.r,c.g,c.b];},sat=v=>v<0?0:v>1?1:v,mix=(a,b,k)=>a+(b-a)*k,TAU=Math.PI*2,NONE={};
+const C={snow:lin(0xe2ecf8),steam:lin(0xdce6fa),smoke:lin(0x9aa8cc),soot:lin(0x59627e),shade:lin(0x1b2958),track:lin(0x4a5674),tin:lin(0xc9d2de),dtin:lin(0x7d8a9c),gold:lin(0xe8b84a),red:lin(0xc8383a),dark:lin(0x1c2030),stone:lin(0xb8a888),stone2:lin(0x8f8068),cream:lin(0xe6d9b8),wire:lin(0x3a3f4a)};
+const FIRE=[0xfff0a0,0xffb63a,0xff7a1e],STARS=[0xffffff,0xfff0b0,0xffd24a],SNOWY=[0xe8f1fb,0xb8cdee,0xffffff],TIN=[0xc9d2de,0x8d99aa,0xe8b84a],MUR=[0xe6d9b8,0xb8a888,0x9a4438],VOLT=[0xffffff,0xbfe6ff,0x7fc4ff],NEEDLE=[0x3a9a55,0x2a7a45,0xe8f1fb,0xffffff],BULBS=[0xffd27a,0xff8a5a,0x9fd4ff,0xffe8b0],BULB=BULBS.map(lin),FLAME=[lin(0xffcf5a),lin(0xff8418),lin(0xe0400f)];
+const X=new THREE.Vector3(1,0,0),Zv=new THREE.Vector3(0,0,1),V=new THREE.Vector3(),W=new THREE.Vector3(),Q=new THREE.Quaternion(),Q2=new THREE.Quaternion(),E=new THREE.Euler(0,0,0,'YXZ');
+const LN=64,BN=36,RIM=24;
+const F={t:0,scan:true,tree:null,town:null,mill:null,car:null,nl:0,starX:0,starY:0,starZ:0,sway:0,swayT:9,sx:0,sz:1,hits:0,bent:null,fall:-1,shed:0,landed:false,
+ bell:-1,door:-1,doorHold:0,townHits:0,townT:9,rat:-1,ratHit:-1,chunk:null,stage:0,carW:0,millHits:0,smoke:0,fizz:0,bh:0,tramV:0,spark:.6,tramMode:'',side:1};
+const fires=[],teas=[],garl=[],chim=[],lX=new Float32Array(LN),lY=new Float32Array(LN),lZ=new Float32Array(LN),lI=new Int32Array(LN);
+const goats=[0,1].map(()=>({g:null,legs:[],head:null,mode:'brak',px:NaN,py:0,pz:NaN,v:0,run:0,step:0,sq:9,pow:0,star:0,spin:0,sx:0,sz:1,land:9,air:false,land2:-1,trail:0,sup:-1}));
+const bits=Array.from({length:BN},()=>({k:0,life:0,x:0,y:0,z:0,u:0,v:0,w:0,a:0,b:0,s:1,fx:0,fy:0,fz:0,wait:0,home:false}));
+const w={ang:0,x:0,y:0,vy:0,st:0,sq:9,lay:-1,spin:0,yaw:0,off:-1,dead:false,seen:'stoi',acc:0,v:0,run:0,big:false,th:new Float32Array(8),tv:new Float32Array(8)};
+const later=Array.from({length:8},()=>({t:0,x:0,y:0,z:0,c:0}));let laterH=0;
+const tram=[0,1].map(()=>({yaw:Math.PI/2,x:NaN,z:NaN,ax:0,az:0,run:0}));
+// Pęknięcia muru: 9 łamanych od tarczy zegara, po trzy na każde tryknięcie.
+const cracks=[];for(let n=0;n<9;n++){let a=n*2.4+.5,x=POZ_CLOCK.x+Math.cos(a)*1.9,y=POZ_CLOCK.y+Math.sin(a)*1.9;for(let k=0;k<4;k++){const l=1.25-.17*k,b=a+(k%2?.55:-.45);const nx=x+Math.cos(b)*l,ny=y+Math.sin(b)*l;if(nx<-.4||nx>4.4||ny<13||ny>27)break;cracks.push([(x+nx)/2,(y+ny)/2,l*1.12,.3-.06*k,b,n%3,k]);x=nx;y=ny;}}
+const jolt=k=>{if(!reducedMotion.matches)shake=Math.max(shake,k);},stands=(o,q=.35)=>!!o&&!o.collapsed&&!o.done&&o.broken<o.total*q;
+const near=(x,z,r=30)=>Math.abs(x-camLook.x)<r&&Math.abs(z-camLook.z)<r;
+const asList=v=>Array.isArray(v)?v.filter(Boolean):v?.isObject3D?[v]:[];
+const own=o=>{if(o?.userData)o.userData.anim=true;return o;};
+
+function scan(){F.scan=false;F.tree=F.town=F.mill=F.car=null;F.nl=0;fires.length=teas.length=garl.length=chim.length=0;
+ for(const o of objs){const n=o.name;if(n==='Koksownik')fires.push(o);else if(n==='Kram z herbatą')teas.push(o);else if(n==='Girlanda')garl.push(o);else if(n==='Kamienica')chim.push(o);
+  else if(n==='Choinka miejska')F.tree=o;else if(n==='Ratusz')F.town=o;else if(n==='Diabelski młyn')F.mill=o;else if(n==='Karuzela wenecka')F.car=o;}
+ F.hits=F.tree?.broken||0;F.townHits=F.town?.broken||0;F.millHits=F.mill?.broken||0;
+ if(F.tree){const l=[];let top=0;for(const i of F.tree.ids){top=Math.max(top,vy[i]);if(vmat[i]===LIGHT&&vz[i]>F.tree.cz-3)l.push(i);}const n=Math.min(LN,l.length);
+  for(;F.nl<n;F.nl++){const i=l[Math.floor(F.nl*l.length/n)];lI[F.nl]=i;lX[F.nl]=vx[i];lY[F.nl]=vy[i];lZ[F.nl]=vz[i];}
+  F.starX=F.tree.cx;F.starY=top;F.starZ=F.tree.cz;}}
+function big(o){let c=null;for(let n=0;n<chunks.length;n++)if(chunks[n].o===o&&chunks[n].ids.length>120&&(!c||chunks[n].ids.length>c.ids.length))c=chunks[n];return c;}
+const ride=(c,x,y,z,out=W)=>{out.set(x,y,z);return c?out.sub(c.com0).applyQuaternion(c.q).add(c.pos):out;};
+function setSway(o,kx,kz){if(F.bent&&(F.bent!==o||!kx&&!kz)){const b=F.bent;F.bent=null;sway.z=sway.w=0;if(!b.collapsed)tilt(b.skins,sway,false);}
+ if(!o||!kx&&!kz)return;F.bent=o;sway.x=o.cx;sway.y=o.cz;sway.z=kx;sway.w=kz;tilt(o.skins,sway,true);}
+
+function reset(){
+ const p=pozParts,here=mapId==='poznan';if(here){lend(pozLand);clear();cloudWipe();}
+ for(const b of bits)b.life=0;for(const l of later)l.t=0;
+ for(const q of goats){Object.assign(q,{mode:'brak',px:NaN,pz:NaN,py:0,v:0,run:0,step:0,sq:9,pow:0,star:0,spin:0,land:9,air:false,land2:-1,trail:0});if(q.g)q.g.visible=false;}
+ for(const g of extra)if(g)g.visible=false;
+ for(const o of [p.wheel,...asList(p.clockHands),...asList(p.doors),...asList(p.tram),...asList(p.carousel)]){const h=o?.userData?.wigHome;if(!h)continue;o.position.copy(h.p);o.quaternion.copy(h.q);o.scale.copy(h.s);o.visible=true;}
+ for(const q of tram){q.x=q.z=NaN;q.ax=q.az=0;q.yaw=Math.PI/2;q.run=0;}
+ Object.assign(w,{ang:0,x:POZ_WHEEL.x,y:POZ_WHEEL.y,vy:0,st:0,sq:9,lay:-1,spin:0,yaw:0,off:-1,dead:false,seen:'stoi',acc:0,v:0,run:0,big:false});w.th.fill(0);w.tv.fill(0);
+ if(p.wheel?.isObject3D){p.wheel.visible=true;for(const c of p.wheel.userData.gondole||NO)c.rotation.z=-p.wheel.rotation.z;}
+ if(F.bent&&!F.bent.collapsed){sway.z=sway.w=0;tilt(F.bent.skins,sway,false);}if(here)sway.z=sway.w=0;
+ Object.assign(F,{scan:true,tree:null,town:null,mill:null,car:null,sway:0,swayT:9,bent:null,fall:-1,shed:0,landed:false,bell:-1,door:-1,doorHold:0,townT:9,rat:-1,ratHit:-1,chunk:null,stage:0,carW:.7,smoke:0,fizz:0,tramV:0,spark:.6,tramMode:''});
+ cloud.visible=cloud.visible&&!here;}
+const NO=[],extra=[null,null];
+
+// ---------- zdarzenia ----------
+function event(name,d){d=d||NONE;
+ if(name==='reset'){reset();return;}
+ if(mapId!=='poznan')return;
+ const x=d.x??P.x,z=d.z??P.z,still=reducedMotion.matches,l=Math.hypot(d.dx||0,d.dz||0),q=goats[d.n===1?1:0];
+ if(name==='zegar'){F.bell=0;F.door=0;F.doorHold=1.8;puffs(5,POZ_DOORS.x,POZ_DOORS.y-1.2,POZ_DOORS.z+.7,1.6,1.4,.3,1.1,.5,1.8,.5,C.snow);spray(FLAKE,10,POZ_DOORS.x,POZ_DOORS.y-1.2,POZ_DOORS.z+.8,1.8,1.5,1,1.6,.4,SNOWY);}
+ else if(name==='koziolekStart'){if(F.door<.3)F.door=.3;F.doorHold=F.door+.9;q.land=9;q.air=true;q.star=0;q.sq=0;q.pow=.6;
+  const y=d.y??POZ_DOORS.y;spray(SPARK,14,x,y+.8,z,.8,5,5,.8,.45,FIRE,0,4);puffs(7,x,y+.6,z,.9,4,1.4,.8,.7,2.6,.55,C.steam);}
+ else if(name==='koziolekUderz'){q.sq=0;q.pow=1;const y=1.6;
+  if(d.co==='strzal'){q.spin=0;q.pow=1.4;add(FLASH,x,y,z,0,0,0,.12,5.5,0xfff0c0);spray(SPARK,20,x,y,z,.8,7,6,.7,.5,FIRE,-(d.dx||0)/(l||1)*3,-(d.dz||0)/(l||1)*3);puffs(9,x,.4,z,1,6,.9,.7,.8,2.6,.6,C.snow);jolt(.35);}
+  else if(d.co==='pocisk'){add(FLASH,x,y,z,0,0,0,.09,4,0xfff0c0);spray(SHARD,8,x,y,z,.7,6,6,.9,.3,TIN);spray(SPARK,8,x,y,z,.6,7,5,.6,.42,STARS);jolt(.25);}
+  else{q.star=1.5;const a=q.g?q.g.rotation.y:0,hx=x+Math.sin(a)*1.3,hz=z+Math.cos(a)*1.3,m=d.co==='ratusz'?1.6:1;
+   add(FLASH,hx,1.9,hz,0,0,0,.1,3.4*m,0xffffff);spray(SPARK,10*m,hx,1.9,hz,.4,5,5,.6,.44,STARS);if(d.co!=='gracz')spray(SHARD,4*m,hx,1.6,hz,.4,4,5,.8,.24,d.co==='ratusz'?MUR:TIN);puffs(4,x,.3,z,.8,3,.6,.6,.5,1.8,.45,C.snow);jolt(d.co==='gracz'?.3:.15);}}
+ else if(name==='koziolekKoniec'){burst(d.n===1?1:0,x,z);if(q.g)q.g.visible=false;}
+ else if(name==='bimba'){F.tramMode='slizg';F.tramV=0;F.side=d.side||(fxRandom()<.5?-1:1);
+  spray(SPARK,34,x,.5,z,1.2,9,8,.8,.55,FIRE);spray(SPARK,16,x,3.6,z,.8,6,5,.8,.5,VOLT);add(FLASH,x,3.6,z,0,0,0,.16,9,0xcfeaff);add(FLASH,x,1,z,0,0,0,.12,7,0xffd890);puffs(12,x,.4,z,1.6,7,1.2,1,1,3.4,.65,C.snow);jolt(.55);blink(x,3.6,z,0xbfe6ff,.24);}
+ else if(name==='bimbaPowrot'){F.tramMode='jazda';for(const q of tram){q.x=NaN;q.ax=q.az=0;}for(const g of asList(pozParts.tram)){g.visible=true;g.scale.setScalar(1);}puffs(10,x,.5,z,1.6,4,1,1,1,3,.5,C.snow);spray(SPARK,8,x,3.5,z,.4,3,3,.6,.4,VOLT);}
+ else if(name==='mlynStart'){if(w.seen!=='stoi')return;w.seen='rusza';w.st=0;}
+ else if(name==='mlynToczy'){w.vy=still?0:5.5;w.big=true;w.sq=0;spray(SPARK,14,x,.6,z,1.4,6,7,.8,.5,FIRE);spray(SHARD,8,x,1,z,1.4,6,7,1.1,.36,[0x8a5a34,0xa83c36,0xe8f1fb]);puffs(8,x,.4,z,1.6,6,1.2,.9,.9,3,.6,C.snow);jolt(.3);for(let n=0;n<8;n++)w.tv[n]+=(n%2?-1:1)*(3+n%3);}
+ else if(name==='mlynKoniec'){if(w.lay<0&&!w.dead)layDown();}
+ else if(name==='choinka'){if(F.fall>=0)return;F.fall=0;F.shed=0;F.landed=false;F.sway=0;treeSnow(Math.round(36*power()),big(F.tree));puffs(12,x,1.5,z,3,4,1.5,1.3,1.2,4,.55,C.snow);jolt(.3);}
+ else if(name==='ratusz'){if(F.rat>=0)return;F.rat=0;F.ratHit=-1;F.stage=0;F.door=-1;F.bell=-1;for(const q of goats){q.land2=-1;q.star=0;q.sq=9;q.sup=-1;}for(const b of bits)b.life=0;}
+ else if(name==='swiatlo'){const y=d.y??3;add(FLASH,x,y,z,0,0,0,.09,d.fire?3.4:2.6,d.color??0xffe2a0);
+  if(d.fire){puffs(6,x,y,z,.5,1.4,2.6,1.5,.7,2.8,.6,C.smoke);spray(SPARK,9,x,y,z,.5,3,5,.9,.36,FIRE);}else{spray(SPARK,8,x,y,z,.3,4,3.5,.55,.36,VOLT);puff(x,y+.2,z,0,1.2,0,1.1,.4,1.6,.4,C.smoke);blink(x,y,z,d.color??0xffe2a0,.17);}}
+}
+function blink(x,y,z,c,t){const l=later[laterH];laterH=(laterH+1)%later.length;l.t=t;l.x=x;l.y=y;l.z=z;l.c=c;} // drugie, spóźnione mrugnięcie zwarcia
+
+// ---------- świat jarmarku ----------
+function ambient(dt,still){const t=F.t;if(!still)drift(.8);
+ for(const l of later)if(l.t>0&&(l.t-=dt)<=0){add(FLASH,l.x,l.y,l.z,0,0,0,.07,2.2,l.c);spray(SPARK,3,l.x,l.y,l.z,.2,3,3,.4,.3,VOLT);}
+ const far=quality?30:20,nf=still?4:[4,6,8,9][quality];F.smoke-=dt;F.fizz-=dt;const tick=F.smoke<=0,pop=F.fizz<=0;if(tick)F.smoke=.34;if(pop)F.fizz=.12+.2*fxRandom();
+ for(let n=0;n<fires.length;n++){const o=fires[n];if(!stands(o)||!near(o.cx,o.cz,far))continue;const x=o.cx,z=o.cz,gust=still?0:.12*Math.sin(t*.9+n);
+  for(let i=0;i<nf;i++){const ph=i*.618%1,u=still?.2+.5*ph:(t*(1.25+.5*ph)+ph*5+n*.37)%1,a=t*3.2+i*2.4+n,m=(1-u)*(.46+.26*ph)*Math.min(1,u*8+.4),c=FLAME[u<.24?0:u<.58?1:2],r=.42*(1-u*.7);
+   frameAt(x+Math.cos(i*2.4)*r+(still?0:Math.sin(a)*.12)+gust*u,2.05+u*2.5,z+Math.sin(i*2.4)*r,.1,a*.4,.16*Math.sin(a),1,1,1);part(0,0,0,m,m*1.7,m,0,c);}
+  const fl=still?.9:.88+.09*Math.sin(t*9+n*2)+.06*Math.sin(t*14.3+n);halo(x,3,z,5.2*fl,1,.38,.08,.24*fl,.7);
+  if(still||!quality)continue;if(pop&&(n+F.bh)%2===0)add(SPARK,x+(fxRandom()-.5)*.8,2.8,z+(fxRandom()-.5)*.8,(fxRandom()-.5)*1.6,3.4+fxRandom()*3,(fxRandom()-.5)*1.6,1+fxRandom()*.7,.22,FIRE[n%3]);
+  if(tick&&(n+F.bh)%3===0)puff(x,4,z,.5,1.8,0,1.9,.6,2.2,.2,C.soot);}
+ if(pop)F.bh++;
+ if(tick&&quality&&!still){ // para z kubków i czajników, dym z kominów kamienic
+  for(let n=0;n<teas.length;n++){const o=teas[n];if(!stands(o)||!near(o.cx,o.cz,22))continue;const i=(F.bh+n)%3-1;puff(o.cx+i*1.1,2.3,o.cz+.75,(fxRandom()-.5)*.3,1.5,.35,1.6,.34,1.7,.9,C.snow);if(F.bh%2)puff(o.cx+1.1,4.6,o.cz,.5,2,0,2.1,.5,2.2,.4,C.steam);}
+  for(let n=0;n<chim.length;n++){const o=chim[n];if((n+F.bh)%3||!stands(o,.3)||!near(o.cx,o.cz,38))continue;puff(o.cx+1.6,11.4,o.cz-.6,1.1+fxRandom()*.4,2.2,.3,3.2,.7,3.8,.36,C.smoke);}}
+ // Lampiony na sznurkach pod girlandami: to one kołyszą się na wietrze (klocki girlandy stoją).
+ const G=pozParts.garland,sways=asList(G);if(sways.length&&!still)for(let n=0;n<sways.length;n++){if(sways[n].userData.stale)continue;const h=home(sways[n]);sways[n].quaternion.copy(h.q).multiply(Q.setFromAxisAngle(X,.13*Math.sin(t*1.6+n*1.3)));}
+ for(let n=0;n<garl.length;n++){const o=garl[n];if(!stands(o,.4)||!near(o.cx,o.cz,far))continue;
+  for(let i=0;i<7;i++){const u=(i+.5)/7,x=o.cx-3.9+u*7.8,y=4.75-1.3*Math.sin(u*Math.PI)-.1,c=BULB[(i+n)%4],a=still?.05:.34*Math.sin(t*1.9+i*.8+n*1.7)+.08*Math.sin(t*4.3+i),k=still?.8:.62+.38*Math.sin(t*3.1-i*.9+n);
+   frameAt(x,y,o.cz+.1,a,0,a*.35,1,1,1);part(0,-.3,0,.05,.6,.05,0,C.wire);part(0,-.62,0,.26,.08,.26,0,C.gold);part(0,-.8,0,.34,.32,.34,.0,c);
+   if(quality||i%2)halo(x-Math.sin(a*.35)*-.8,y-.8*Math.cos(a),o.cz+.1-.8*Math.sin(a),1.7,c[0],c[1],c[2],.6*k,.4);}}
+ // Karuzela: zwalnia od uderzeń, lampki pod daszkiem biegną falą.
+ const o=F.car,K=pozParts.carousel;if(o){const up=stands(o,.5);F.carW+=((up?.7*(1-Math.min(1,o.broken/(o.total*.5))):0)-F.carW)*Math.min(1,dt*1.5);
+  const L=asList(K);for(let n=0;n<L.length;n++){const g=L[n],h=home(g);if(!up){if(g.visible){g.visible=false;puffs(10,o.cx,1.4,o.cz,2.6,5,1.4,1,1,3,.5,C.snow);spray(SHARD,16,o.cx,2,o.cz,2.4,6,9,1.3,.4,[0xe8b84a,0xf4ead6,0xb8443a]);}continue;}
+   if(!still)g.rotateY(-dt*F.carW);const H=g.userData.konie;if(H)for(let i=0;i<H.length;i++){const a=home(H[i]);H[i].position.y=a.p.y+(still?0:.34*Math.sin(t*2.6*F.carW/.7+i*1.57));}}
+  if(up&&near(o.cx,o.cz,36)){const m=quality?16:8;for(let i=0;i<m;i++){const a=i/m*TAU,c=BULB[i%2?0:3],k=still?.7:.25+.85*Math.max(0,Math.sin(a*2-t*4.2));halo(o.cx+Math.cos(a)*3.95,5.75,o.cz+Math.sin(a)*3.95,1.15,c[0],c[1]*.8,c[2]*.6,k*.5*(.3+F.carW),.4);}
+   halo(o.cx,3.2,o.cz,9,1,.62,.26,.16*(.4+F.carW),1);}}
+}
+
+// ---------- choinka miejska ----------
+function treeAt(c,x,y,z){if(c)return ride(c,x,y,z);const s=F.bent===F.tree;return W.set(x+(s?sway.z*y:0),y,z+(s?sway.w*y:0));}
+function treeSnow(n,c){const T=F.tree;if(!T)return;for(let i=0;i<n;i++){const y=2.5+fxRandom()*16,r=(1-y/21)*4.4+.4,a=1.57+(fxRandom()-.5)*3.4,p=treeAt(c,T.cx+Math.cos(a)*r,y,T.cz+Math.sin(a)*r);if(p.y<.3)continue;
+  if(i%5===0)puff(p.x,p.y,p.z,Math.cos(a),-1.5,Math.sin(a),1.1,.7,2,.6,C.snow);else add(i%5===1?FLUT:FLAKE,p.x,p.y,p.z,Math.cos(a)*2,-1.5,Math.sin(a)*2,2,i%5===1?.4:.55,i%5===1?NEEDLE[i%2]:SNOWY[i%3]);}}
+function tree(dt,still){const T=F.tree,t=F.t;if(!T)return;
+ if(T.collapsed&&F.fall<0)event('choinka',{x:T.cx,z:T.cz}); // zapas, gdyby nikt nie zgłosił
+ const c=T.collapsed||F.fall>=0?big(T):null;F.swayT+=dt;
+ if(F.fall<0&&T.broken>F.hits&&F.swayT>.35&&F.rat<0){const x=T.cx-P.x,z=T.cz-P.z,q=Math.hypot(x,z)||1;F.sx=x/q;F.sz=z/q;F.sway=still?.01:Math.min(.12,F.sway*Math.exp(-1.6*F.swayT)+.05+(T.broken-F.hits)/1400);F.swayT=0;treeSnow(Math.round(30*power()),null);}
+ F.hits=Math.max(F.hits,T.broken);
+ if(F.rat<0){const k=F.fall<0&&!T.collapsed?F.sway*Math.exp(-1.6*F.swayT)*Math.sin(F.swayT*5.2):0;if(Math.abs(k)>.0004)setSway(T,F.sx*k,F.sz*k);else if(F.bent===T)setSway(T,0,0);}
+ if(F.fall>=0){const f=F.fall+=dt;if(f<2.4&&!F.landed){F.shed+=dt*70*power();const n=Math.floor(F.shed);F.shed-=n;if(n)treeSnow(n,c);}
+  if(!F.landed&&f>.5&&(!c||c.hit)){F.landed=true;const z=T.cz+9,x=T.cx;puffs(26,x,.6,z,5,11,1.8,1.5,1.8,6,.66,C.snow);spray(FLAKE,44,x,1.5,z,5,9,9,2,.6,SNOWY);spray(SPARK,24,x,1,z+6,2,8,9,1.1,.5,STARS);add(FLASH,x,1.5,z+9,0,0,0,.2,9,0xfff0b0);jolt(.7);}}
+ const n=Math.min(F.nl,still?20:[16,30,44,56][quality]);
+ if(near(T.cx,T.cz+4,44))for(let q=0;q<n;q++){const i=lI[q];if(!alive[i]&&!(c&&vx[i]===lX[q]&&vy[i]===lY[q]))continue;let a=still?.75:.6+.4*Math.sin(t*2.2-lY[q]*.7+q%3);
+  if(F.fall>=0){const off=lY[q]/21*1.4+.15;if(F.fall>off)continue;if(F.fall>off-.25)a*=Math.floor(F.fall*24)%2?1.5:.1;} // gasną falą od dołu, przed końcem migają
+  const p=treeAt(c,lX[q],lY[q],lZ[q]);halo(p.x,p.y,p.z,1.15+.3*a,1,q%4===2?.42:.74,q%4===2?.3:.34,a*a*.7,.9);}
+ if(F.fall<0&&!T.collapsed){const p=treeAt(null,F.starX,F.starY,F.starZ);halo(p.x,p.y,p.z,4.6*(still?1:1+.1*Math.sin(t*2.3)),1,.8,.35,.5,1);}
+}
+
+// ---------- zegar i drzwiczki ----------
+function clockStep(dt,still,c){const H=asList(pozParts.clockHands),D=asList(pozParts.doors),t=F.t,o=F.town,gone=F.ratHit>=0||!!o&&(o.done||o.collapsed)&&F.rat<0;
+ if(F.bell>=0&&(F.bell+=dt)>2.2)F.bell=-1;
+ // Wskazówka co sekundę próbuje przeskoczyć na dwunastą i sprężynuje z powrotem; przy biciu szarpie się mocniej.
+ const m=(poz.clock??1),fr=t%1,b=F.bell;let big0=m*Math.PI/30;
+ if(!still)big0-=m*(.075*bump(fr,.13)-.045*bump(fr-.13,.12)+.02*bump(fr-.25,.12)+(b>=0?.09*Math.abs(Math.sin(b*14))*(1-ease(b,1.2,2)):0));
+ let small=m*Math.PI/360;
+ if(F.rat>=0){const r=F.rat,k=ease(r,.08,.5);big0=r<.5?Math.PI/30-(TAU+Math.PI/30)*k-(still?0:.22*bump(r-.4,.1)):still?0:-.16*Math.exp(-7*(r-.5))*Math.cos((r-.5)*34);small=Math.PI/360*(1-k);if(r>=.5&&F.stage>=1&&!still)big0+=.05*Math.sin(r*40)*Math.exp(-4*F.townT);}
+ for(let n=0;n<H.length;n++){const g=own(H[n]),h=home(g);if(gone){if(n||F.rat<0){g.visible=false;continue;}plant(g,h);continue;}
+  Q.setFromAxisAngle(Zv,n?small:big0);if(c){ride(c,h.p.x,h.p.y,h.p.z,g.position);g.quaternion.copy(c.q).multiply(Q);}else{g.position.copy(h.p);g.quaternion.copy(Q);}g.visible=true;}
+ // Drzwiczki: chwila łomotania, trzask na oścież z odbiciem, na końcu zamykają się z hukiem.
+ let k=0;if(F.rat>=0)k=ease(F.rat,.5,.62)*(1+.16*bump(F.rat-.62,.25));
+ else if(F.door>=0){const a=F.door+=dt;k=a<.3?(still?0:.09*Math.abs(Math.sin(a*42))):ease(a,.3,.42)*(1+.18*bump(a-.42,.22)-.08*bump(a-.64,.18));const e=a-Math.max(F.doorHold,.9);if(e>0)k*=1-ease(e,0,.16)+.12*bump(e-.16,.14);if(e>.35)F.door=-1;}
+ for(let n=0;n<D.length;n++){const g=own(D[n]),h=home(g);if(gone){g.visible=false;continue;}E.set(0,(n?1:-1)*1.9*k,0);Q.setFromEuler(E);if(c){ride(c,h.p.x,h.p.y,h.p.z,g.position);g.quaternion.copy(c.q).multiply(h.q).multiply(Q);}else{g.position.copy(h.p);g.quaternion.copy(h.q).multiply(Q);}g.visible=true;}
+ if(gone)return;const lit=F.rat>=0?ease(F.rat,.42,.55)*(1-.6*ease(F.rat,.6,2)):b>=0?(1-b/2.2)*(.5+.5*Math.sin(b*9)):0;if(lit>0){const p=ride(c,POZ_CLOCK.x,POZ_CLOCK.y,POZ_CLOCK.z);halo(p.x,p.y,p.z,8+3*lit,1,.85,.45,.4*lit,1.4);}
+ if(k>.1){const p=ride(c,POZ_DOORS.x,POZ_DOORS.y,POZ_DOORS.z);halo(p.x,p.y,p.z,4.6,1,.6,.22,.55*Math.min(1,k),1);}
+}
+// Duża wskazówka spada za koziołkiem i wbija się w bruk jak oszczep.
+function plant(g,h){const at=landAt(0)+.3,u=F.rat-at+.5;g.visible=u>0;if(u<=0)return;const L=Math.max(1,h.r*2),s=1.5,x=HEAP[0]-2.6,z=HEAP[2]+1,v=u-.5;
+ g.position.set(x,(v<0?26*(1-(u/.5)**2):0)+L*s*.92+Math.max(0,(goats[0].sup||0)-1.2),z);g.quaternion.setFromAxisAngle(Zv,Math.PI+.12+(v>0&&!reducedMotion.matches?.3*Math.exp(-4*v)*Math.sin(v*38):0));g.scale.copy(h.s).multiplyScalar(s);}
+
+// ---------- koziołki ----------
+// Nogi i głowa po nazwie: 'glowa' oraz trzyliterowe części na „l” albo „n” (stronę i parę mówi ich położenie). Bez części koziołek buja się jak konik na biegunach.
+function skin(q,g){if(!g||q.g===g)return g;q.g=own(g);q.legs.length=0;q.head=null;g.rotation.order='YXZ';
+ g.traverse?.(m=>{if(m===g)return;if(m.name==='glowa')q.head=m;else if(/^[ln]\w\w$/i.test(m.name))q.legs.push(m);});
+ for(const m of [q.head,...q.legs])if(m){m.rotation.order='YXZ';m.userData.pozR??=[m.rotation.x,m.rotation.y,m.rotation.z];}return g;}
+const legs=(q,front,back,wide=0,odd=0)=>{for(const m of q.legs){const r=m.userData.pozR,f=m.position.z>0,s=m.position.x>0?1:-1;m.rotation.x=r[0]-(f?front:back)-s*odd;m.rotation.z=r[2]+s*wide;}}; // dodatni kąt = noga w przód
+const nod=(q,a,b=0)=>{if(q.head){q.head.rotation.x=q.head.userData.pozR[0]+a;q.head.rotation.z=q.head.userData.pozR[2]+b;}};
+// Poza wokół środka brzucha, więc koziołek wiruje w miejscu, a nie wokół kopyt.
+function put3(q,x,y,z,yaw,pitch,roll,s=1,center=true){const g=q.g,k=q.sq<1.4?Math.exp(-4.4*q.sq)*Math.cos(q.sq*24)*.3*q.pow:0,b=center?1.35*s:0;
+ E.set(pitch,yaw,roll);Q.setFromEuler(E);V.set(0,b,0).applyQuaternion(Q);g.position.set(x-V.x,y+b-V.y,z-V.z);g.quaternion.copy(Q);g.scale.set(s*(1+.45*k),s*(1+.6*k),s*(1-k));g.visible=true;}
+function stars(q,x,y,z,dt,still){if(q.star<=0)return;q.star-=dt;const k=Math.min(1,q.star*3);for(let i=0;i<4;i++){const a=(still?0:F.t*6)+i*TAU/4,X1=x+Math.cos(a)*1.1,Z1=z+Math.sin(a)*1.1,Y1=y+.15*Math.sin(a*2);frameAt(X1,Y1,Z1,-.6,0,a,k,k,k);part(0,0,0,.42,.42,.1,0,C.gold);part(0,0,0,.42,.42,.1,.785,C.gold);if(quality)halo(X1,Y1,Z1,1.1,1,.8,.3,.5*k,.2);}}
+function goat(n,dt,still){const q=goats[n],s=poz.goats?.[n];if(!s||!s.g)return;skin(q,s.g);const was=q.mode,m=s.mode||'brak';q.mode=m;
+ if(m==='brak'){q.g.visible=false;q.px=NaN;return;}
+ const x=s.x,y=s.y||0,z=s.z,jump=q.px!==q.px||Math.hypot(x-q.px,z-q.pz)>5,dx=jump?0:x-q.px,dz=jump?0:z-q.pz,dy=jump?0:y-q.py,v=dt>0?Math.hypot(dx,dz)/dt:q.v;q.px=x;q.py=y;q.pz=z;q.v+=((jump?0:v)-q.v)*Math.min(1,dt*14);q.run+=Math.hypot(dx,dz);q.sq+=dt;q.land+=dt;
+ const yaw=s.dir??0,u=Math.sin(yaw),c=Math.cos(yaw),t=F.t+n*.31;
+ if(q.air&&(m!=='skok'&&was==='skok'||m==='skok'&&y<.05&&dy<=0&&!jump&&was==='skok')){q.air=false;q.land=0;q.sq=0;q.pow=1.25;puffs(12,x,.3,z,1,7,1,.8,.9,3,.65,C.snow);spray(SPARK,18,x,.4,z,.8,8,5,.6,.5,FIRE);spray(SHARD,5,x,.3,z,.8,4,5,.8,.26,[0x8d8a92,0x6b6a78]);jolt(.3);}
+ let pitch=0,roll=0,lift=0,yw=yaw;
+ if(m==='skok'&&q.air){const vy=dt>0?dy/dt:0;pitch=still?0:Math.max(-.6,Math.min(.55,-vy*.045));roll=still?0:.16*Math.sin(t*15);legs(q,.75+.55*Math.sin(t*30),-.75+.55*Math.sin(t*30+2),.25);nod(q,.25*Math.sin(t*22));if(quality&&!still&&fxRandom()<dt*22)puff(x,y+.8,z,0,.5,0,.7,.5,1.6,.4,C.steam);}
+ else if(m==='leci'){const L=Math.hypot(s.vx??dx,s.vz??dz)||1;if(q.v>.5||s.vx){q.sx=(s.vx??dx)/L;q.sz=(s.vz??dz)/L;}q.spin+=dt*(still?0:15*Math.min(1,q.v/9+.25));yw=Math.atan2(q.sx,q.sz);pitch=q.spin;roll=still?0:.5*Math.sin(q.spin*.37);lift=.35+.25*Math.abs(Math.sin(q.spin*.5));
+  legs(q,1.25+.2*Math.sin(t*40),-1.25,.55);nod(q,-.4);q.trail-=dt;if(q.trail<=0&&!still&&quality){q.trail=.035;puff(x,y+1.3,z,0,.6,0,.7,1,2,.5,C.steam);if(y<1)puff(x,.05,z,0,0,0,2.6,1.6,1.6,.4,C.track,1);add(SPARK,x+(fxRandom()-.5),y+.3+fxRandom()*2,z+(fxRandom()-.5),-q.sx*3,2+2*fxRandom(),-q.sz*3,.5,.45,FIRE[F.bh%3]);}}
+ else if(m==='tryka'){const p=(t*1.5)%1,go=p<.6?-.5*ease(p,0,.5):-.5+1.5*ease(p,.6,.72)-ease(p,.78,1);pitch=.3+.12*go;yw=yaw;lift=0;legs(q,-.4*go,-.4*go);nod(q,.5);if(!still){put3(q,x+u*go,y,z+c*go,yw,pitch,0);stars(q,x+u*1.2,y+3.2,z+c*1.2,dt,still);return;}}
+ else if(q.v<1.2||q.land<.55&&q.v<4){ // tupie przednią nogą, dmucha parą i kręci łbem: jest wściekły
+  const p=q.land%.24/.24,odd=still?0:.75*Math.sin(p*Math.PI);pitch=.1;legs(q,odd*.5,0,0,odd*.5);nod(q,.38,still?0:.16*Math.sin(t*13));lift=still?0:.07*Math.abs(Math.sin(p*Math.PI));
+  const k=Math.floor(q.land/.24);if(k!==q.step){q.step=k;if(!still&&quality&&q.land<4){spray(SPARK,3,x+u*.7,.15,z+c*.7,.2,3,3,.35,.34,FIRE);for(let e=-1;e<2;e+=2)puff(x+u*1.7+c*e*.2,1.75,z+c*1.7-u*e*.2,u*3+c*e*1.6,.3,c*3-u*e*1.6,.6,.25,1.2,.75,C.steam);}}}
+ else{ // galop na sztywnych nogach: przednia i tylna para naprzemian, tułów buja się jak konik na biegunach
+  const a=q.run*1.05,h=Math.abs(Math.sin(a)),k=Math.min(1,q.v/7);if(!still){lift=.62*h*k;pitch=.3*Math.sin(a*2)*k;roll=.13*Math.sin(a)*k;yw+=.07*Math.sin(a)*k;}
+  legs(q,(still?.4:.85)*Math.sin(a*2+.5)*k,(still?.4:.85)*Math.sin(a*2+2.8)*k,0,.12*k);nod(q,.32-.24*Math.sin(a*2)*k);
+  const st=Math.floor(a/Math.PI);if(st!==q.step){q.step=st;if(!still&&quality){spray(SPARK,3,x-u*.6,.12,z-c*.6,.4,3,3.4,.4,.36,FIRE,-u*3,-c*3);puff(x-u,.25,z-c,-u*1.6,.8,-c*1.6,.7,.5,1.8,.5,C.snow);if(st%2)puff(x+u*1.6,1.8,z+c*1.6,-u,.8,-c,.55,.25,1,.6,C.steam);}}}
+ put3(q,x,y+lift,z,yw,pitch,roll,1);stars(q,x+u*.9,y+3.35,z+c*.9,dt,still);if(quality)quad(x,.05,z,2.6/(1+y*.12),2.6/(1+y*.12),C.shade,.46/(1+y*.35),true);
+}
+// Rozsypka: 5 blach, 4 trybiki, 2 rogi, sprężyna i 6 śrubek na koziołka. Po chwili wszystko odlatuje do drzwiczek.
+function burst(n,x,z){const b0=n*18;add(FLASH,x,1.4,z,0,0,0,.12,5,0xfff0c0);spray(SPARK,16,x,1.3,z,.6,6,7,.7,.45,STARS);puffs(8,x,.6,z,1,5,1.2,.8,.8,2.4,.55,C.steam);
+ for(let i=0;i<18;i++){const b=bits[b0+i],a=i*2.399+n,v=2.4+(i%4)*1.2;b.k=i<5?1:i<9?0:i<11?3:i===11?2:4;b.life=.001;b.x=x+Math.cos(a)*.5;b.y=1+i%3*.5;b.z=z+Math.sin(a)*.5;b.u=b.k===2?.9:Math.cos(a)*v;b.w=b.k===2?1:Math.sin(a)*v;b.v=b.k===2?13:7+(i*5%7);b.a=a;b.b=(i%2?-1:1)*(6+i%5*2);b.s=b.k===4?.24:b.k===2?1.15:.62+.1*(i%3);b.home=false;b.wait=1.45+i*.035;}}
+function tin(dt,still){const back=F.ratHit<0&&stands(F.town,.9)&&F.rat<0;
+ for(let n=0;n<BN;n++){const b=bits[n];if(b.life<=0)continue;const t=b.life+=dt;let k=b.s,rx=0,ry=b.a,rz=0,s=1;
+  if(t<b.wait){b.v-=24*dt;b.x+=b.u*dt;b.y+=b.v*dt;b.z+=b.w*dt;const f=b.k===2?.75:.38;if(b.y<=.14){b.y=.14;if(b.v<-2.5){b.v*=-f;b.u*=.7;b.w*=.7;b.b*=.7;if(b.k===2&&!still)puff(b.x,.2,b.z,0,.5,0,.5,.4,1.3,.4,C.snow);}else{b.v=0;b.u*=.8;b.w*=.8;b.b*=.85;}}
+   b.a+=b.b*dt;ry=b.a;rx=b.y>.2?b.a*1.3:Math.PI/2*(b.k<2?1:0);if(b.k===2){rx=.25*Math.sin(t*11);s=1+.55*Math.sin(t*19)*Math.exp(-1.1*t);}
+   if(t>b.wait-.35&&!still){b.x+=Math.sin(t*60+n)*.012;rz=.15*Math.sin(t*55+n);} // zadrży i rusza do domu
+   b.fx=b.x;b.fy=b.y;b.fz=b.z;}
+  else{const u=(t-b.wait)/1.05;if(!back||still){k*=1-sat(u*2);if(u>=.5){b.life=0;continue;}}
+   else{if(u>=1){b.life=0;if(n%6===0){add(FLASH,POZ_DOORS.x,POZ_DOORS.y,POZ_DOORS.z+.6,0,0,0,.12,3,0xffd88a);spray(SPARK,5,POZ_DOORS.x,POZ_DOORS.y,POZ_DOORS.z+.6,.5,3,3,.5,.4,STARS);if(F.door<0){F.door=.3;F.doorHold=.8;}}continue;}
+    const e=u*u*(3-2*u);b.x=mix(b.fx,POZ_DOORS.x,e);b.z=mix(b.fz,POZ_DOORS.z+.4,e);b.y=mix(b.fy,POZ_DOORS.y,e)+9*4*e*(1-e);ry=b.a+u*14;rx=u*11;k*=1-.5*ease(u,.75,1);if(quality&&(n+F.bh)%4===0&&fxRandom()<dt*26)add(SPARK,b.x,b.y,b.z,0,1,0,.45,.36,STARS[n%3]);}}
+  frameAt(b.x,b.y,b.z,rx,ry,rz,k,k,k);
+  if(b.k===0){for(let i=0;i<3;i++)part(0,0,0,1.15,.24,.16,i*TAU/6,C.gold);part(0,0,.02,.5,.5,.24,.4,C.dtin);}
+  else if(b.k===1)part(0,0,0,1.1,.85,.09,0,n%3?C.tin:C.red);
+  else if(b.k===2)for(let i=0;i<10;i++){const a=i*1.15;part(Math.cos(a)*.42,(i*.17+.1)*s,Math.sin(a)*.42,.44,.09,.2,0,i%2?C.tin:C.dtin);}
+  else if(b.k===3){part(0,0,0,.2,.8,.2,0,C.gold);part(.18,.42,0,.5,.18,.18,.5,C.gold);}
+  else part(0,0,0,1,1,1,.4,C.dtin);}
+}
+
+// ---------- bimba ----------
+function tramStep(dt,still){const L=asList(pozParts.tram),T=poz.tram,mode=T?.mode||'jazda';if(!L.length)return;const slide=mode==='slizg';
+ if(slide&&F.tramMode!=='slizg'){F.tramMode='slizg';F.tramV=0;}
+ if(mode==='brak'){if(F.tramMode==='slizg')for(const g of L)if(g.visible){puffs(12,g.position.x,1,g.position.z,2.2,5,1.6,1,1.4,3.8,.6,C.snow);spray(SHARD,12,g.position.x,1.4,g.position.z,1.8,5,7,1.1,.34,[0x2f7a52,0xe8b83a,0xffe0a0]);}F.tramMode='brak';for(const g of L)g.visible=false;return;}
+ if(mode==='jazda'&&F.tramMode!=='jazda'){F.tramMode='jazda';for(const g of L)g.visible=true;for(const q of tram){q.x=NaN;q.ax=q.az=0;}}
+ if(slide)F.tramV+=dt;F.spark-=dt;
+ for(let n=0;n<L.length&&n<2;n++){const g=L[n],q=tram[n],k=T?.cars?.[n],a=F.t*7+n*1.9;home(g);
+  // Miejsce od programu; jeśli wartość jest wciąż nasza, najpierw zdejmujemy własne przesunięcie.
+  let x=g.position.x,z=g.position.z;if(x===q.x)x-=q.ax;if(z===q.z)z-=q.az;q.ax=q.az=0;let y=0,rx=0,rz=0,yaw=g.rotation.y,sc=1;
+  if(!slide){if(Math.abs(yaw-q.yaw)>1e-6&&yaw!==q.set)q.yaw=yaw;yaw=q.yaw;const v=q.lx===q.lx&&dt>0?Math.min(30,Math.abs(x-q.lx)/dt):0;q.v=(q.v||0)+((v>28?0:v)-(q.v||0))*Math.min(1,dt*5);const r=Math.min(1,q.v/9);
+   if(!still){rz=r*(.028*Math.sin(a*.55)+.012*Math.sin(a*1.7));rx=r*.01*Math.sin(a);y=r*.045*Math.abs(Math.sin(a));}}
+  else{ // 0-0,25 podskok, potem zarzuca bokiem na dwóch kołach i ciężko siada; drugi wagon odwrotnie i z opóźnieniem
+   const t=Math.max(0,F.tramV-.09*n),s=F.side*(n?-1:1),side=still?ease(t,0,.4):ease(t,.05,.75)*(1+.1*bump(t-.75,.5));yaw=(k?.ry??q.yaw)+s*(1.32-.25*n)*side;
+   const lean=still?0:.52*bump(t-.05,1.05)+.16*bump(t-1.1,.42)*-1+.07*bump(t-1.52,.3);rz=s*lean;y=(still?0:.85*bump(t,.34))+Math.abs(Math.sin(rz))*1.05;rx=still?0:-.1*bump(t,.3);
+   if(n){q.ax=0;q.az=s*.9*ease(t,0,.8);}else q.az=s*-.5*ease(t,0,.8);
+   if(t<1.7&&!still&&quality){const vx=k?.vx??0,vz=k?.vz??0,cs=Math.cos(yaw),sn=Math.sin(yaw);for(let e=-1;e<2;e+=2)if(fxRandom()<dt*34*power()){const X1=x+q.ax+sn*e*2.6,Z1=z+q.az+cs*e*2.6;add(SPARK,X1,.25,Z1,vx*.35+(fxRandom()-.5)*5,2.5+3*fxRandom(),vz*.35+(fxRandom()-.5)*5,.6,.5,FIRE[(F.bh+e+1)%3]);if(fxRandom()<.45)puff(X1,.4,Z1,vx*.2+(fxRandom()-.5)*3,1.2,vz*.2+(fxRandom()-.5)*3,1,.9,3,.6,C.snow);}
+    if(fxRandom()<dt*16)puff(x+q.ax,.05,z+q.az,0,0,0,5,2.4,2.4,.5,C.track,1);}}
+  g.rotation.order='YXZ';g.position.set(x+q.ax,y,z+q.az);g.rotation.set(rx,yaw,rz);g.scale.setScalar(sc);q.x=g.position.x;q.z=g.position.z;q.set=g.rotation.y;q.lx=x;
+  if(!g.visible||Math.abs(x)>66)continue;const sn=Math.sin(yaw),cs=Math.cos(yaw);
+  if(!slide){halo(x+sn*3.4,1,z+cs*3.4,2.6,1,.9,.6,n?0:.6,.5);if(quality&&!still&&q.v>3&&fxRandom()<dt*7)puff(x-sn*2.6,.25,z-cs*2.6,-sn*1.4,.8,(fxRandom()-.5)*2.5,.9,.6,2.2,.42,C.snow);}
+  else if(Math.floor(F.tramV*18)%3===0&&F.tramV<1.4)halo(x+sn*3.4,1.1,z+cs*3.4,2.6,1,.9,.6,.5,.5);
+  // Pantograf: seria iskier i błękitny błysk co sekundę-dwie.
+  if(!n&&!slide&&!still&&quality&&F.spark<=0){F.spark=fxRandom()<.45?.09:.7+1.3*fxRandom();const o=g.userData.pantograf,oy=o?.y??3.46,oz=o?.z??-.6,X1=x+sn*oz,Z1=z+cs*oz;add(FLASH,X1,oy,Z1,0,0,0,.08,3.6,0xbfe6ff);spray(SPARK,9,X1,oy,Z1,.5,3,2.6,.8,.36,VOLT,-sn*2.5,-cs*2.5);}}
+}
+
+// ---------- diabelski młyn ----------
+function layDown(){w.lay=0;w.spin=w.ang;w.off=-1;w.yaw=0;}
+function wheelStep(dt,still){const g=pozParts.wheel;if(!g?.isObject3D)return;const s=poz.wheel,o=F.mill;own(g);if(w.dead){g.visible=false;return;}
+ let m=s?.mode||'stoi';if(m==='stoi'&&w.seen==='rusza')m='rusza';if(m==='brak'){if(w.lay<0){if(w.seen==='toczy')layDown();else{g.visible=false;return;}}m='kladzie';}
+ if(m==='rusza'&&w.seen==='stoi'){w.seen='rusza';w.st=0;}if(m==='toczy')w.seen='toczy';if(m==='kladzie'&&w.lay<0)layDown();if(w.lay>=0)m='kladzie';
+ g.rotation.order='YXZ';const R=8,GY=8.08,px=w.x;w.sq+=dt;let X1=POZ_WHEEL.x,y=w.y,rz=0,squash=0;const Z1=POZ_WHEEL.z;
+ if(m==='stoi'){const hurt=o?Math.min(1,o.broken/(o.total*.4)):0;if(o&&o.broken>F.millHits){F.millHits=o.broken;w.sq=0;for(let n=0;n<8;n++)w.tv[n]+=(n%2?1:-1)*1.6;}y=POZ_WHEEL.y+(still?0:.12*Math.sin(w.sq*50)*Math.exp(-5*w.sq));w.ang-=(still?0:dt)*(.34-.2*hurt);w.acc*=.9;}
+ else if(m==='rusza'){ // śruby strzelają, koło siada w szczelinie, przysiada na bruku i cofa się do rozpędu
+  const t0=w.st,t=w.st+=dt;X1=s?.x??POZ_WHEEL.x;
+  if(t<.38){y=POZ_WHEEL.y+(still?0:.1*Math.sin(t*70));for(let i=0;i<4;i++){const at=.02+i*.1;if(t0<at&&t>=at){const e=i%2?1:-1;add(FLASH,X1,POZ_WHEEL.y,Z1+e*1.6,0,0,0,.08,3,0xfff0c0);spray(SPARK,9,X1,POZ_WHEEL.y,Z1+e*1.6,.3,6,6,.7,.45,FIRE,0,e*4);for(let k=0;k<3;k++)add(SHARD,X1,POZ_WHEEL.y,Z1+e*1.8,(fxRandom()-.5)*12,9+5*fxRandom(),e*(5+6*fxRandom()),1.5,.5,TIN[k]);jolt(.14);}}}
+  else{const f=t-.38,T1=.3;y=f<T1?mix(POZ_WHEEL.y,GY,(f/T1)**2):GY+.32*bump(f-T1,.2);if(t0-.38<T1&&f>=T1){w.sq=0;for(let n=0;n<8;n++)w.tv[n]+=(n%2?-1:1)*4;puffs(16,X1,.4,Z1,1.6,9,1.2,1,1.1,3.8,.66,C.snow);spray(SPARK,20,X1,.4,Z1,1,8,6,.7,.5,FIRE);spray(SHARD,8,X1,.3,Z1,1,5,6,1,.34,[0x8d8a92,0x6b6a78]);jolt(.5);}
+   X1+=still?0:1.15*ease(t,.75,1.25);squash=still?0:.05*bump(t-.72,.55);w.back=X1-(s?.x??POZ_WHEEL.x);}}
+ else if(m==='toczy'){const x=s?.x??w.x;w.back=(w.back||0)*Math.exp(-3.2*dt);X1=x+w.back;w.vy-=34*dt;w.y=Math.max(GY,w.y+w.vy*dt);if(w.y===GY&&w.vy<0){if(w.vy<-3&&w.big){w.big=false;w.sq=0;puffs(5,X1,.3,Z1,1,5,.8,.7,.7,2.2,.5,C.snow);}w.vy=0;}y=w.y;rz=0;}
+ if(m!=='kladzie'){ // na bruku obrót wynika wprost z drogi: kąt = droga / promień
+  const dx=X1-px;if(m!=='stoi'&&Math.abs(dx)<6)w.ang-=dx/R;const v=dt>0&&m!=='stoi'?dx/dt:0,ac=dt>0?Math.max(-60,Math.min(60,(v-w.v)/dt)):0;w.v=v;w.acc+=(ac-w.acc)*Math.min(1,dt*10);w.x=X1;w.y=y;w.run+=Math.abs(dx);
+  const k=w.sq<1&&!still?Math.exp(-6*w.sq)*Math.cos(w.sq*26)*.075:0,sq=k+squash,cs=Math.cos(w.ang),sn=Math.sin(w.ang);
+  E.set(0,still||m!=='toczy'?0:.05*Math.sin(w.run*.35),still||m!=='toczy'?0:0,'YXZ');g.rotation.set(m==='toczy'&&!still?.05*Math.sin(w.run*.28):0,E.y,w.ang);g.scale.setScalar(1-sq*.6);g.position.set(X1,y-R*sq*.6,Z1);g.visible=true;
+  if(m==='toczy'&&Math.abs(v)>1){if(w.run>1.1){w.run=0;puff(X1,.05,Z1,0,0,0,5,2.3,1.5,.55,C.track,1);if(!still&&quality){spray(SPARK,5,X1+1,.25,Z1,.4,4,5,.6,.48,FIRE,6,0);puff(X1+1.6,.5,Z1+(fxRandom()-.5)*1.5,4,1.4,(fxRandom()-.5)*4,1.1,1,3.4,.6,C.snow);}}}
+  if(quality&&m!=='stoi')quad(X1,.05,Z1,9,3.2,C.shade,.4,true);}
+ else{ // jak moneta na stole: kładzie się coraz szybszym kręceniem, na końcu drobne klekotanie
+  const D=still?.6:2.5,t0=w.lay,t=w.lay+=dt,u=sat(t/D),b=(Math.PI/2)*(1-u**1.6)*(1-.12*bump(u-.1,.3)),om=still?0:(1.4+11*u*u)*(u<1?1:0);w.yaw+=om*dt;w.spin-=om*Math.cos(b)*dt;
+  const flat=Math.PI/2-b,r0=u>=1&&t<D+.4&&!still?.02*Math.sin(t*70)*(1-(t-D)/.4):0;E.set(-flat+r0,w.yaw,0);Q.setFromEuler(E);Q2.setFromAxisAngle(Zv,w.spin);g.quaternion.copy(Q).multiply(Q2);g.scale.setScalar(1);g.position.set(w.x,R*Math.sin(b)+.62,Z1);g.visible=true;
+  if(!still&&u<1&&quality){const a=w.yaw,cx=Math.sin(a)*R*Math.cos(b),cz=Math.cos(a)*R*Math.cos(b);w.run+=dt*(8+26*u);if(w.run>1){w.run=0;puff(w.x+cx,.3,Z1+cz,Math.sin(a)*2,.9,Math.cos(a)*2,.8,.7,2.4,.5,C.snow);spray(SPARK,2,w.x+cx,.3,Z1+cz,.4,3,4,.5,.42,FIRE);}}
+  if(t0<D&&t>=D){puffs(20,w.x,.4,Z1,6,7,1.1,1,1.2,3.6,.6,C.snow);jolt(.55);}
+  if(t>=D-.7&&w.off<0)w.off=0;if(w.off>=0)w.off+=dt;
+  if(quality)quad(w.x,.05,Z1,mix(9,17,u),mix(3,17,u),C.shade,.4,true);
+  if(t>D+1.25){w.dead=true;g.visible=false;puffs(18,w.x,.8,Z1,6.5,3,2.2,1.4,1.4,4.4,.55,C.snow);for(let i=0;i<46*power();i++){const a=i*2.399,r=1+i%8;add(i%3?SHARD:SPARK,w.x+Math.cos(a)*r,.7,Z1+Math.sin(a)*r,Math.cos(a)*(2+i%4),5+i%5*1.6,Math.sin(a)*(2+i%4),i%3?1.8:1.3,i%3?.46:.6,i%3?[0xc23b34,0xe2b84e,0x3c86c8,0xe8ecf4][i%4]:BULBS[i%4]);}jolt(.25);return;}}
+ // Gondole: wahadła. Napędza je przyspieszenie koła, każda ma trochę inną sprężystość.
+ const G=g.userData.gondole;if(Array.isArray(G))for(let n=0;n<G.length&&n<8;n++){const h=Math.min(.033,dt),k=15+n%3*4;w.tv[n]+=(-k*Math.sin(w.th[n])-1.3*w.tv[n]-(still?0:w.acc*.16*Math.cos(w.th[n]))+(m==='toczy'&&!still?16*Math.sin(F.t*(6.5+n*.7)+n*2):0))*h;w.th[n]=Math.max(-1.25,Math.min(1.25,w.th[n]+w.tv[n]*h));if(m!=='kladzie')G[n].rotation.z=-w.ang+w.th[n];else w.held??=0;}
+ // Lampki obręczy: dwie fale kolorów w koło; po upadku gasną po kolei.
+ g.updateMatrix();const nr=quality>1?RIM:12,e=g.matrix.elements,on=near(w.x,Z1,46);if(on)for(let i=0;i<nr;i++){const q=i/nr;if(w.off>=0){if(w.off>q*1.05+.1)continue;}const a=q*TAU,lx=Math.cos(a)*7.9,ly=Math.sin(a)*7.9;let k=still?.7:.2+.85*Math.max(0,Math.sin(a*2-F.t*3.4));if(w.off>q*1.05-.12)k=Math.floor(w.off*26)%2?1.4:.05;const c=BULB[Math.floor(q*8)%4];
+  halo(e[0]*lx+e[4]*ly+e[12],e[1]*lx+e[5]*ly+e[13],e[2]*lx+e[6]*ly+e[14],2.1,c[0],c[1],c[2],k*.75,.8);}
+ if(on&&w.off<0)halo(w.x,g.position.y,Z1,15,1,.6,.3,.1,1.4);
+}
+
+// ---------- finał: Ratusz ----------
+const HEAP=[2,1.5,-14]; // gruzy, na których lądują koziołki; po uderzeniu przesuwają się tam, gdzie leży wieża
+// Najwyższy klocek leżącej wieży w tym miejscu: koziołek stoi na niej i zjeżdża w dół, gdy się kruszy.
+function top(c,x,z){let y=0;if(!c||!c.lx)return y;FM.makeRotationFromQuaternion(c.q);const e=FM.elements,px=c.pos.x-x,py=c.pos.y,pz=c.pos.z-z;
+ for(let n=0;n<c.ids.length;n++){const a=c.lx[n],b=c.ly[n],d=c.lz[n],X1=e[0]*a+e[4]*b+e[8]*d+px;if(X1>1||X1<-1)continue;const Z1=e[2]*a+e[6]*b+e[10]*d+pz;if(Z1>1||Z1<-1)continue;const Y1=e[1]*a+e[5]*b+e[9]*d+py+.25;if(Y1>y)y=Y1;}return y;}
+const landAt=n=>F.ratHit<0?1e9:F.ratHit+.95+n*.32;
+function film(dt,still){if(F.rat<0)return null;
+ // Film biegnie w zwolnionym tempie, a koziołki trykają się w prawdziwym: cofamy spowolnienie z frame().
+ const real=slowMotion>0&&hitStop<=0?dt/(1-.65*Math.min(1,slowMotion/.14)):dt,r0=F.rat,r=F.rat+=real,HT=POZ_RATUSZ_T.hits,c=F.ratHit<0?big(F.town):null;F.townT+=real;
+ for(let i=0;i<3;i++)if(r0<HT[i]&&r>=HT[i]){F.stage=i+1;F.townT=0;const p=ride(c,2,24.3+i*.5,-30.9),k=i===2?2:1;add(FLASH,p.x,p.y,p.z,0,0,0,.1+.06*i,still?5:6+5*i,0xfff6d8);spray(SPARK,18*k,p.x,p.y,p.z,.5,8+3*i,7+2*i,.9,.55,STARS);spray(SHARD,9*k,p.x,p.y-3,p.z-.6,2,4+2*i,3,1.8,.42,MUR,0,3);
+   puffs(7*k,p.x,p.y-2.5,p.z-.4,2.2,3+2*i,.6,1.4,1,3.6,.55,C.cream);spray(FLAKE,12*k,p.x,p.y+2,p.z,2.5,3,2,1.8,.5,SNOWY);jolt(i===2?.8:.32+.1*i);for(const q of goats){q.sq=0;q.pow=1.1+.3*i;q.star=i===2?0:.6;}}
+ if(F.ratHit<0&&r>HT[2]){const o=F.town,e=r-HT[2];if(!o||e>5.5||e>.5&&(o.collapsed||o.done)&&(!c||c.hit)){F.ratHit=r;HEAP[0]=c?c.pos.x+.5:2;HEAP[2]=c?Math.min(-9,c.pos.z+4.6):-14;puffs(34,2,1,-20,8,14,2.4,1.8,2.4,8,.62,C.cream);puffs(14,2,1,-14,7,9,2,1.6,2,6,.55,C.snow);spray(SHARD,40,2,2,-20,6,11,13,2,.6,MUR);spray(SPARK,20,2,2,-12,4,8,9,1.2,.5,STARS);jolt(1);}}
+ if(F.ratHit>=0){heap(sat((r-F.ratHit)*3));const L=big(F.town);for(let n=0;n<2;n++){const q=goats[n],y=Math.max(n?.7:HEAP[1],Math.min(9,top(L,HEAP[0]+n*3.3,HEAP[2]+n*1.4)));q.sup=q.sup>=0&&r>landAt(n)?q.sup+(y-q.sup)*Math.min(1,real*(y<q.sup?7:14)):y;}}else crackDraw(c,r);
+ return c;}
+function crackDraw(c,r){if(c)FM.compose(V.copy(c.com0).applyQuaternion(c.q).multiplyScalar(-1).add(c.pos),c.q,W.set(1,1,1));else frameAt(0,0,0,0,0,0,1,1,1);
+ const s=F.bent===F.town;for(let n=0;n<cracks.length;n++){const k=cracks[n],T=POZ_RATUSZ_T.hits[k[5]];if(r<T)continue;const u=sat((r-T-k[6]*.05)/.06);if(u<=0)continue;const wd=k[3]*(1+.35*(F.stage-1-k[5]));part(k[0]+(s?sway.z*k[1]:0),k[1],-31.78,k[2]*u,wd,.12,k[4],C.dark);}}
+function heap(k){for(let i=0;i<20;i++){const up=i<5,a=i*2.4,r=up?.75:1.3+.17*i,s=(up?1.15:.95)*k,h=i%4===0&&!up?3:0;frameAt(HEAP[0]+Math.cos(a)*r+h,(up?.95:.35)*k,HEAP[2]+Math.sin(a)*r*.75+h*.45,.3*Math.sin(i*3),a,.35*Math.cos(i*5),s,s,s);part(0,0,0,1.6,.95,1.1,0,i%4===1?C.red:i%4===2?C.cream:i%2?C.stone2:C.stone);part(0,.49,0,1.25,.1,.85,0,C.snow);}}
+function filmGoat(n,dt,still,c){const q=goats[n],r=F.rat,s=n?1:-1,HT=POZ_RATUSZ_T.hits;
+ let g=poz.goats?.[n]?.g;if(!g&&pozParts.goat?.clone){g=extra[n];if(!g){g=extra[n]=pozParts.goat.clone();pozLand.add(g);}}if(!g?.isObject3D)return;skin(q,g);q.mode='film';q.sq+=dt;
+ const PX=2+s*5.5,PY=19,PZ=-31.5,yaw=-s*Math.PI/2,t=F.t;let x,y,z,pitch=0,roll=0,yw=yaw;
+ if(r<.6){g.visible=false;return;}
+ if(r<1){const u=(r-.6)/.4;x=mix(2,PX,u);y=mix(22.8,PY,u)+4*3*u*(1-u);z=mix(-31.6,PZ,u);yw=s*Math.PI/2*(1-ease(u,.6,1))+yaw*ease(u,.6,1);pitch=still?0:-.5+u;legs(q,.8,-.8,.2);nod(q,-.2);if(u>.9)q.sq=0;q.pow=.9;}
+ else if(r<HT[2]){let i=0;while(r>=HT[i])i++;const T=HT[i],prev=i?HT[i-1]:-9,go=.24,KY=23+i*.5,KX=2+s*1.62;
+  if(r<prev+.38){const u=(r-prev)/.38;x=mix(KX,PX,u);y=mix(23+(i-1)*.5,PY,u)+4*1.6*u*(1-u);z=mix(-30.9,PZ,u);pitch=still?0:-.75*bump(u,1);roll=still?0:.3*Math.sin(u*9);legs(q,.9,-.6,.3);nod(q,-.35);}
+  else if(r<T-go){const a=r-Math.max(prev+.38,1),b=T-go-Math.max(prev+.38,1),u=a/b,k=ease(u,.25,.9);x=PX+s*.5*k;y=PY;z=PZ;pitch=.28*k;legs(q,still?0:.6*Math.abs(Math.sin(a*26))*(1-ease(u,.6,.9)),-.3*k);nod(q,.45*k,still?0:.12*Math.sin(t*18));if(i===2&&!still)x+=.05*Math.sin(t*70)*k;} // przysiad, tupanie, przy trzecim aż drży
+  else{const u=(r-T+go)/go,e=u*u;x=mix(PX+s*.5,KX,e);y=mix(PY,KY,1-(1-u)**2);z=mix(PZ,-30.9,u);pitch=.32*u-.35*(1-u);legs(q,-.7,-.9,.1);nod(q,.6);}}
+ else{const f=r-HT[2],L=landAt(n),up=1-(1-sat(f/.75))**3,ax=2+s*4.6,ay=36,az=-23,K=24;
+  if(r<L-.5){x=mix(2+s*1.62,ax,up);y=mix(K,ay,up);z=mix(-30.9,az,up);const hang=ease(f,.7,.95);pitch=still?0:-(1-(1-sat(f/.9))**2)*TAU*1;roll=0;yw=yaw+(still?0:s*hang*.5*Math.sin(t*3));if(hang>0&&!still){y+=.25*Math.sin(t*5);legs(q,.95*Math.sin(t*24+n),.95*Math.sin(t*24+2.2+n),.25);nod(q,.2+.3*Math.sin(t*6));}else legs(q,1.1,-1.1,.5);
+   W.set(x,y,z);q.ex=x;q.ey=y;q.ez=z;if(!still&&f<.7&&quality&&fxRandom()<dt*60)puff(x,y+1,z,0,0,0,.8,.8,2,.5,C.steam);
+   put3(q,x,y,z,yw,pitch,roll,1);return;} // wisi w powietrzu i przebiera nogami, aż wieża runie
+  const tx=HEAP[0]+n*3.3,tz=HEAP[2]+n*1.4,ty=(q.sup||0)-(n?.75:0);
+  if(r<L){const u=(r-L+.5)/.5;x=mix(q.ex??ax,tx,u);y=mix(q.ey??ay,ty,u*u);z=mix(q.ez??az,tz,u);yw=mix(yaw,n?-.5:.5,u);pitch=n?(still?1.57:1.57+TAU*(1-u)*-1):still?0:-TAU*(1-u);legs(q,1.2,-1.2,.5);nod(q,0);}
+  else{const a=r-L;x=tx;y=ty;z=tz;if(q.land2<0){q.land2=0;q.wait=0;q.sq=0;q.pow=1.5;q.star=n?0:1.2;puffs(12,x,.8,z,1.2,7,1.4,.9,1,3.2,.62,C.snow);spray(SHARD,10,x,1,z,1,5,8,1.1,.36,MUR);spray(SPARK,12,x,1.2,z,.8,6,6,.7,.45,STARS);jolt(.35);}
+   if(n){pitch=1.57+(still?0:.06*Math.sin(t*7));yw=-.5+(still?0:.12*Math.sin(t*5));legs(q,still?.2:.8*Math.sin(t*17),still?-.2:.8*Math.sin(t*17+Math.PI),.12);nod(q,.4);} // drugi wbił się łbem w gruz i macha nogami
+   else{if(q.sup>HEAP[1]+1.2&&!still)q.wait=a;const b0=Math.min(1.1,q.wait||0),k=still?0:bump(a-b0-.4,1);yw=.5+.42*k*Math.sin(a*46);roll=.24*k*Math.sin(a*46+1);nod(q,.1-.35*ease(a-b0,1.45,1.75),.5*k*Math.sin(a*46+2));legs(q,b0<a&&k<=0&&!still?.35*Math.max(0,Math.sin((a-b0)*16)):0,0,.12*k);
+    if(k>.2&&fxRandom()<dt*70*power()){const b=fxRandom()*TAU;add(FLAKE,x,y+1.6,z,Math.cos(b)*7,4+3*fxRandom(),Math.sin(b)*7,1,.5,SNOWY[F.bh%3]);if(fxRandom()<.3)puff(x+Math.cos(b),y+1.6,z+Math.sin(b),Math.cos(b)*4,1,Math.sin(b)*4,.7,.5,1.8,.45,C.cream);}}}
+  put3(q,x,y,z,yw,pitch,roll,1);stars(q,x+.5,y+3.4,z+.8,dt,still);if(quality)quad(x,(q.sup||0)+.06,z,3,3,C.shade,.4/(1+Math.max(0,y-(q.sup||0))*.1),true);return;}
+ // Do trzeciego tryknięcia koziołki jadą razem z wieżą, gdyby już się przechylała.
+ if(c){ride(c,x,y,z);x=W.x;y=W.y;z=W.z;}
+ put3(q,x,y,z,yw,pitch,roll,1);stars(q,x-s*1.1,y+3.2,z+.4,dt,still);
+}
+function town(dt,still){const o=F.town;if(!o)return;if(F.rat<0){F.townT+=dt;if(o.broken>F.townHits&&!o.collapsed){if(F.townT>.3){F.townT=0;puffs(3,o.cx+(fxRandom()-.5)*8,14,-30.6,1.5,1.5,-.5,1.3,.8,2.6,.45,C.cream);spray(FLAKE,8,o.cx,17,-30.6,4,2,1,1.8,.45,SNOWY);}F.townHits=o.broken;}}
+ if(o.collapsed||o.done){if(F.bent===o){sway.z=sway.w=0;F.bent=null;}return;}
+ const T=F.townT,k=still||T>1.2?0:(F.rat>=0?.007+.003*F.stage:.0025)*Math.exp(-3.4*T)*Math.sin(T*34),lean=F.rat>POZ_RATUSZ_T.hits[2]&&!still?.05*ease(F.rat,POZ_RATUSZ_T.hits[2],POZ_RATUSZ_T.hits[2]+2):0;
+ if(k||lean)setSway(o,k,lean);else if(F.bent===o)setSway(o,0,0);}
+
+function update(dt){
+ if(mapId!=='poznan'||!pozLand.visible)return;
+ const still=reducedMotion.matches;F.t+=dt;if(F.scan||F.town&&objs[F.town.id]!==F.town)scan();lend(pozLand);
+ wigAnim.solid.count=wigAnim.glow.count=cloud.count=0;
+ const c=film(dt,still);town(dt,still);clockStep(dt,still,c);
+ for(let n=0;n<2;n++)if(F.rat>=0)filmGoat(n,dt,still,c);else goat(n,dt,still);
+ tin(dt,still);tramStep(dt,still);wheelStep(dt,still);tree(dt,still);ambient(dt,still);if(state==='play'&&!still&&quality)breathe(dt);cloudStep(dt);bitsStep(dt);
+ flush(wigAnim.solid);flush(wigAnim.glow);cloudFlush();
+}
+return {update,event,reset,fx:F,goats,bits,wheel:w,tram,scan};
+})();
+const pozUpdateAnim=pozAnim.update,pozEvent=pozAnim.event,pozAnimReset=pozAnim.reset;
+// ===== Koniec: animacje Poznania =====
 function updateStreet(dt){
  zakLights.update(dt);
  contacts.count=beams.count=bulbs.count=accents.count=0;
