@@ -8019,7 +8019,7 @@ const WIG_SHINE=`
   }else if(nyGlow>=80.){ // Kraków: za dnia szkło, o zmierzchu ciepłe okno (ułamek = kolejność)
    float late=fract(nyGlow)*.72,lit=smoothstep(late,late+.25,krkDusk);
    vec3 up=reflect(-normalize(vViewPosition),normal)*mat3(viewMatrix);
-   totalEmissiveRadiance+=mix(vec3(.10,.13,.20)*(.4+max(0.,up.y))+vec3(.5,.28,.1)*pow(max(0.,dot(up,normalize(vec3(-.68,.43,-.6)))),6.),vec3(1.,.56,.19)*.95,lit);
+   totalEmissiveRadiance+=mix(vec3(.10,.13,.20)*(.4+max(0.,up.y))+vec3(.5,.28,.1)*pow(max(0.,dot(up,normalize(vec3(-.68,.43,-.6)))),6.),vec3(1.,.47,.13)*.62,lit);
   }else`;
 function nyCutShader(shader){
  cutShader(shader);
@@ -15629,11 +15629,11 @@ const krkParts={dragon:null,ram:null,water:null,horse:null,carriage:null,pigeon:
 let krkLandReady=false;
 // Koryto Wisły: siatka dna z kolorem wierzchołków (muł, mokry brzeg).
 function krkRiverBed(){
- const X=130,W=130,D=44,pos=[],col=[],ix=[],c=new THREE.Color(),a=new THREE.Color(0x6a5844),b=new THREE.Color(0x40352c);
+ const X=130,W=130,D=44,pos=[],col=[],ix=[],c=new THREE.Color(),a=new THREE.Color(0xc2a67c),b=new THREE.Color(0x947452);
  for(let j=0;j<=D;j++)for(let i=0;i<=W;i++){const x=-X+i*2*X/W,z=KRK_RIVER.z0+j*(KRK_RIVER.z1-KRK_RIVER.z0)/D,y=krkBed(x,z);pos.push(x,y-.02,z);c.copy(a).lerp(b,Math.min(1,-y/KRK_RIVER.deep)).multiplyScalar(.9+.2*kraNoise(x*.7,z*.7));col.push(c.r,c.g,c.b);}
  for(let j=0;j<D;j++)for(let i=0;i<W;i++){const q=j*(W+1)+i;ix.push(q,q+W+1,q+1,q+1,q+W+1,q+W+2);}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(ix);g.computeVertexNormals();
- const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true}));m.receiveShadow=true;return m;}
+ const m=new THREE.Mesh(g,krkMud(new THREE.MeshLambertMaterial({vertexColors:true})));m.receiveShadow=true;return m;}
 function krkBuildLand(){ // dopiero przy pierwszym wejściu na mapę
  if(krkLandReady)return;krkLandReady=true;
  const prev=groundTarget,R=KRK_RIVER;groundTarget=krkLand;
@@ -15679,7 +15679,7 @@ function krkSett(){
  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const q=(j*N+i)*4;D[q]=255*Math.min(1,at(i,j));D[q+1]=Math.max(0,Math.min(255,128+118*(at(i-1,j)-at(i+1,j))));D[q+2]=Math.max(0,Math.min(255,128+118*(at(i,j-1)-at(i,j+1))));}
  const t=krkSettMap=new THREE.DataTexture(D,N,N,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=8;t.needsUpdate=true;return t;}
 // Alejki i wydeptane ścieżki: [połowa szerokości, punkty x,z...].
-const KRK_PATHS=[[1.35,-52,.9,-41,-.6,-31,-1.2,-22,-.6,-11,1.2,0,.4,11,.9,22,-.7,34,-.9,44,.4,52,0],[1.5,0,-6,.4,0,0,5],[1.2,-15.5,-6,-17,0,-16,5],[1.2,16.5,-6,17.6,0,17,5],[1.2,-30,-6,-30,0,-31,5],[1.2,30,-6,28.6,0,30,5],[1.1,-41.5,-6,-41,5],
+const KRK_PATHS=[[1.1,-52,.9,-41,-.6,-31,-1.2,-22,-.6,-11,1.2,0,.4,11,.9,22,-.7,34,-.9,44,.4,52,0],[.85,0,-6,.5,-3,-.4,0,.2,5],[1.2,-15.5,-6,-17,0,-16,5],[1.2,16.5,-6,17.6,0,17,5],[1.2,-30,-6,-30,0,-31,5],[1.2,30,-6,28.6,0,30,5],[1.1,-41.5,-6,-41,5],
  [1.9,-28,29,-28,33.4,-20,33.8,-8,33.6,2,34],[1.3,-28,33.4,-38,33.2,-46,34],[1.2,-15,12,-14.6,17,-15.6,24,-16,28],[1.2,-34,12,-35.5,17,-36.6,26,-37,33]];
 const krkSeg=(()=>{const L=[];for(const [w,...p] of KRK_PATHS)for(let i=0;i+3<p.length;i+=2)L.push([w,p[i],p[i+1],p[i+2],p[i+3]]);return L;})();
 function krkWay(x,z){let b=99;for(const [w,a,c,e,f] of krkSeg){const u=e-a,v=f-c,t=Math.min(1,Math.max(0,((x-a)*u+(z-c)*v)/(u*u+v*v))),d=Math.hypot(x-a-u*t,z-c-v*t)-w;if(d<b)b=d;}return b+.9*(kraNoise(x*.5+11,z*.5+60)-.5);}
@@ -15694,8 +15694,8 @@ function krkGrass(x,z){const n=kraNoise(x*.34+5,z*.34+9),m=kraNoise(x*.13+2,z*.1
 // Liście: pod drzewami, w zawietrznych smugach i przy krawężnikach.
 const krkTrees=(()=>{const s=KRK_OBJ.find(o=>o[0]==='Drzewo z Plant')[6],L=[];for(let i=0;i<s.length;i+=2)L.push([s[i],s[i+1]]);return L;})();
 function krkLeaf(x,z){let a=0;for(const [u,v] of krkTrees){const d=Math.hypot(x-u-.9,z-v+.9);if(d<6)a=Math.max(a,1-d/6);}
- const n=kraNoise(x*.45+31,z*.45+3),s=kraNoise(x*.16+z*.1,z*.42+13),rim=Math.max(Math.exp(-((z-4.8)**2)/.12),Math.exp(-((z-11)**2)/.12),Math.exp(-((z+5.4)**2)/.25),Math.exp(-((z-35.3)**2)/.2));
- return Math.min(1,a*a*1.25*(.35+n)+.5*kraStep(.62,.8,s)*n+.55*rim*n);}
+ const n=kraNoise(x*.45+31,z*.45+3),s=kraNoise(x*.16+z*.1,z*.42+13),near0=Math.exp(-(x*x+(z+2.4)**2)/9),rim=Math.max(Math.exp(-((z-4.8)**2)/.12),Math.exp(-((z-11)**2)/.12),Math.exp(-((z+5.4)**2)/.25),Math.exp(-((z-35.3)**2)/.2));
+ return Math.min(1,.42*near0*n*1.6+a*a*1.25*(.35+n)+.5*kraStep(.62,.8,s)*n+.55*rim*n);}
 // Malowana mapa 104×104 j.: R trawa, G liście, B jasność (128 = bez zmian).
 function krkGroundPaint(){
  const N=832,M=2080,c=document.createElement('canvas');c.width=c.height=N;let g=c.getContext('2d');const im=g.createImageData(N,N),D=im.data,k=104/N;
@@ -15711,6 +15711,10 @@ function krkGroundPaint(){
  for(const [w,...p] of [[.8,-46,-8.6,-30,-12,-14,-14.6,4,-15,20,-10.6,34,-13,46,-11],[.8,-21,-34,-21,-22,-22,-12,-15,-7,-15,5],[.8,23.5,-36,23.6,-25,23,-14,18,-7.5,17,5],[.7,-44,13,-20,11.6,-3,14,4,22,2,33],[.7,10,12,9,22,16,29,30,31.6,46,31]]){const cv=curve(p);for(const s of [-1,1]){g.strokeStyle='rgba(190,235,205,.55)';g.lineWidth=.17*K;g.beginPath();for(let i=0;i<=120;i++){const q=cv.getPointAt(i/120),t=cv.getTangentAt(i/120),x=X(q.x-t.z*w*s),z=X(q.z+t.x*w*s);i?g.lineTo(x,z):g.moveTo(x,z);}g.stroke();}}
  // plamy po kawie i siarce, okruchy: drobne życie na bruku
  for(let i=0;i<260;i++){const x=rnd()*92-46,z=-46+rnd()*40,r=.05+rnd()*rnd()*.5;g.fillStyle=`rgba(255,255,${i%3?86:70},${.2+.25*rnd()})`;g.beginPath();g.ellipse(X(x),X(z),r*K,r*K*(.5+rnd()*.5),rnd()*3,0,7);g.fill();}
+ // rysunki kredą: dziecięcy smok przed wejściem w Planty i klasy obok
+ {const chalk=(x,z,k,t,f)=>{g.save();g.globalCompositeOperation='lighter';g.translate(X(x),X(z));g.rotate(t);g.scale(k*K,k*K);g.strokeStyle='rgba(0,0,120,.85)';g.fillStyle='rgba(0,0,80,.8)';g.lineWidth=.075;f();g.restore();},line=(...q)=>{g.beginPath();for(let i=0;i<q.length;i+=2)i?g.lineTo(q[i],q[i+1]):g.moveTo(q[i],q[i+1]);g.stroke();},oval=(x,y,a,b)=>{g.beginPath();g.ellipse(x,y,a,b,0,0,7);g.stroke();};
+  chalk(-.3,-1.9,1,.12,()=>{oval(0,0,.72,.42);oval(1.0,-.42,.4,.26);line(.55,-.25,.7,-.4);line(-.7,.05,-1.15,.2,-1.45,-.1,-1.25,-.2);for(const q of [-.4,.4])line(q,.38,q,.72,q+.18,.74);line(-.1,-.4,-.55,-1.0,.05,-.8,.2,-.4);line(-.62,-.24,-.62,-.45,-.45,-.36);g.beginPath();g.arc(1.1,-.5,.06,0,7);g.fill();line(1.4,-.36,1.75,-.5,1.62,-.36,1.85,-.26,1.45,-.28);line(.8,-.32,1.2,-.24);});
+  chalk(1.9,-1.05,.42,-.35,()=>{for(let i=0;i<6;i++){const two=i===2||i===4;if(two){g.strokeRect(-1,-i*1.0,1,1);g.strokeRect(0,-i*1.0,1,1);}else g.strokeRect(-.5,-i*1.0,1,1);}g.beginPath();g.arc(0,-5,1,Math.PI,0);g.stroke();});}
  // smocze łapy: od Smoczej Jamy przez Planty na Rynek i z powrotem (ktoś chodzi w nocy po obwarzanki)
  {const cv=curve([-9,25.5,-6,30,-2,27,-2.5,19,-1.5,12,1,3,3,-4,2,-11,8,-15.5]),L=cv.getLength(),n=Math.floor(L/1.5);for(let i=0;i<n;i++){const q=cv.getPointAt((i+.5)/n),t=cv.getTangentAt((i+.5)/n),s=i%2?1:-1,a=Math.atan2(t.z,t.x);g.save();g.translate(X(q.x-t.z*.55*s),X(q.z+t.x*.55*s));g.rotate(a);g.fillStyle='rgba(255,255,92,.62)';g.beginPath();g.ellipse(0,0,.34*K,.27*K,0,0,7);g.fill();for(const e of [-1,0,1]){g.beginPath();g.ellipse(.44*K,e*.24*K,.2*K,.085*K,e*.35,0,7);g.fill();}g.restore();}}
  const t=new THREE.CanvasTexture(C);t.colorSpace=THREE.NoColorSpace;t.anisotropy=8;t.flipY=false;return t;}
@@ -15791,7 +15795,7 @@ function krkTufts(){
 function krkLeaves(){
  const g=pozGeo([-.11,.01,0, -.01,.045,.062, .13,.03,0, -.11,.01,0, .13,.03,0, -.01,.045,-.062]);g.computeVertexNormals();
  const R=wigRand(311),L=[],T=[0xd08a22,0xe0a83a,0xb5571f,0xc96f1e,0x9c4a22,0xdcb552];
- for(let q=0;q<60000&&L.length<3000;q++){const x=R()*96-48,z=R()*96-48;if(z>5.6&&z<10.2||z>35.6)continue;if(R()>krkLeaf(x,z)*1.1)continue;L.push([x,z]);}
+ for(let q=0;q<60000&&L.length<3400;q++){const x=R()*96-48,z=R()*96-48;if(z>5.6&&z<10.2||z>35.6)continue;if(R()>krkLeaf(x,z)*1.1)continue;L.push([x,z]);}
  const mk=(n,mat)=>{const m=new THREE.InstancedMesh(g,mat,n);m.frustumCulled=false;m.receiveShadow=true;krkLand.add(m);return m;},M=new THREE.Matrix4(),e=new THREE.Euler(),q=new THREE.Quaternion(),v=new THREE.Vector3(),s=new THREE.Vector3(),c=new THREE.Color();
  const flat=m=>{m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;');};return m;},a=mk(L.length,flat(new THREE.MeshLambertMaterial({side:THREE.DoubleSide})));L.forEach(([x,z],i)=>{const k=1+R()*.8;a.setMatrixAt(i,M.compose(v.set(x,.02+R()*.05,z),q.setFromEuler(e.set((R()-.5)*.9,R()*6.3,(R()-.5)*.9)),s.set(k,k,k)));a.setColorAt(i,c.setHex(T[Math.floor(R()*6)]));});
  const mat=new THREE.MeshLambertMaterial({side:THREE.DoubleSide}),b=mk(120,mat);for(let i=0;i<120;i++){const [x,z]=krkTrees[i%krkTrees.length];b.setMatrixAt(i,M.compose(v.set(x+(R()-.5)*6,0,z+(R()-.5)*5),q.identity(),s.set(1.5,1.5,1.5)));b.setColorAt(i,c.setHex(T[Math.floor(R()*6)]));}
@@ -15825,9 +15829,9 @@ function krkWaterModel(){
 const krkRock=v=>wigGeo('krock'+v,()=>{const g=new THREE.IcosahedronGeometry(1,1),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=1+.26*(kraNoise(x*1.7+v*5+9,z*1.7+y*2.1+4)-.5)+.12*Math.sin(x*4+v*2+z*3);p.setXYZ(i,x*k,Math.max(-.5,Math.min(.8,y*k)),z*k);}return g;});
 const krkBush=(p,x,y,z,k,c,n=5)=>{for(let i=0;i<n;i++){const a=i*2.4+x,r=i?.55*k:0;p(x+r*Math.sin(a),y+k*(.42+.16*(i%3)),z+r*Math.cos(a),k*(.62-.05*i),k*(.55-.04*i),k*(.6-.05*i),kraDim(c,.8+.16*(i%3)),{geo:krkRock(i%3),turn:a});}};
 // Dno Wisły: muł w prążkach, kamienie, wodorosty i zguby krakowian (widać je, gdy smok wypija rzekę).
-function krkBedModel(p,ball){const Y=(x,z)=>krkBed(x,z),at=(x,z,k,t,draw)=>draw(pozAt(p,x,Y(x,z),z,k,t)),R=wigRand(88),W=0x7a5a3a,I=0x59606c;
- for(let i=0;i<150;i++){const x=R()*150-75,z=37+R()*20,k=.12+.42*R()*R();p(x,Y(x,z)+k*.1,z,k*1.3,k*.7,k,[0x6e675c,0x857a68,0x57544f,0x7b6a55][i%4],{geo:krkRock(i%3),turn:R()*6});}
- for(let i=0;i<46;i++){const x=R()*120-60,z=39+R()*15;for(let j=0;j<4;j++)p(x+.14*j-.2,Y(x,z)+.25,z+.1*Math.sin(j*2),.05,.62+.2*(j%2),.09,j%2?0x4a5e34:0x5f6f3c,{geo:wigCone(.1,1,4),roll:.5*Math.sin(j*2+i)});}
+function krkBedModel(p,ball){const Y=(x,z)=>krkBed(x,z),at=(x,z,k,t,draw)=>draw(pozAt(p,x,Y(x,z),z,k*1.35,t)),R=wigRand(88),W=0x7a5a3a,I=0x59606c;
+ for(let i=0;i<210;i++){const x=(R()+R()-1)*70,z=37.5+R()*18,k=.14+.5*R()*R();p(x,Y(x,z)+k*.1,z,k*1.3,k*.7,k,[0x6e675c,0x857a68,0x57544f,0x7b6a55][i%4],{geo:krkRock(i%3),turn:R()*6});}
+ for(let i=0;i<64;i++){const x=(R()+R()-1)*60,z=39+R()*15;for(let j=0;j<4;j++)p(x+.14*j-.2,Y(x,z)+.25,z+.1*Math.sin(j*2),.05,.62+.2*(j%2),.09,j%2?0x4a5e34:0x5f6f3c,{geo:wigCone(.1,1,4),roll:.5*Math.sin(j*2+i)});}
  // kotwica
  at(-12,45,1.1,.6,P=>{P(0,.35,0,.2,.2,2.3,I);P(0,.35,1.15,1,1,1,I,{geo:wigTorus(.3,.08,'F',6.283,12,5)});P(0,.35,-1.1,1,1,1,I,{geo:wigGeo('kotw',()=>new THREE.TorusGeometry(.85,.13,6,14,Math.PI).rotateX(-Math.PI/2))});P(0,.4,.75,1.3,.16,.16,W);for(const e of [-1,1])P(e*.85,.4,-1.0,.36,.14,.36,I,{geo:wigCone(.05,1,4),turn:.78});});
  // but, wanna z kaczką, rower
@@ -15864,7 +15868,7 @@ function krkEdges(p,ball){const L=[0xb0a288,0xa19378,0xc2b496,0x91866f],R=wigRan
   P(0,2.36,0,2.5,.12,.3,0xa8543a);for(let i=0;i<4;i++)P(.3+i*.13,.98,.16,.04,.2,.02,0xd8d0b8);}
  // klomby: niskie obrzeże i trzy pierścienie kwiatów; kupki zagrabionych liści
  for(const [x,z,r,f] of [[-4.6,1.9,1.15,0],[4.4,-3.2,1.0,1],[-11.4,-3.3,1.1,2],[11.4,3.2,1.1,3],[-23,-3.2,1.1,1],[22,-2.8,1.0,0],[27.6,3.1,1.0,2],[-34.6,2.6,1.1,3],[34.6,2.8,1.0,0],[-41,-3.9,.9,1],[-40.6,29,1.2,0],[-12.6,33,.9,3]]){const C=KRK_FLOWERS[f];for(let i=0;i<14;i++){const a=i*.4488;p(x+r*Math.sin(a),.08,z+r*Math.cos(a),r*.42,.2,.2,i%2?0xd2c2a0:0xbdaa86,{turn:a});}p(x,.08,z,r*.96,.12,r*.96,0x4a3526,{geo:pozCyl(12)});for(let q=0;q<3;q++)for(let i=0;i<(q===2?1:q?6:11);i++){const a=i*6.283/(q?6:11)+q,R=q===2?0:q?r*.42:r*.76;p(x+R*Math.sin(a),.24+.07*q,z+R*Math.cos(a),.2,.17,.2,i%2?0x5f7a38:0x708a40,{geo:wigIco(),turn:i});for(let k=0;k<2;k++)p(x+R*Math.sin(a)+.09*(k*2-1),.4+.09*q+.03*k,z+R*Math.cos(a)+.05*k,.12,.1,.12,C[q],{geo:pozOct(),turn:k});}}
- for(const [x,z,k] of [[2.6,2.6,1],[-2.4,-3.7,.8],[-12.2,1.6,1.05],[13.2,-3.6,.9],[-26,-3.8,1],[23.6,2.8,1],[33.2,-3.4,.9],[-36,-3.1,.95],[41,3.2,1],[9.6,-4,.7],[-20.8,3.4,.9],[-42,14.6,1.1],[-8,33.8,.8],[41.5,31.8,1]]){for(let i=0;i<4;i++){const a=i*2.1+x;p(x+(i?.42*k*Math.sin(a):0),.02,z+(i?.38*k*Math.cos(a):0),k*(i?.6:.85),k*(i?.32:.5),k*(i?.55:.8),[0xc9822a,0xdca03c,0xb05e24,0xd4903a][i],{geo:krkFoam(i%3),turn:a});}for(let i=0;i<26;i++){const a=i*2.4,r=.95*k*Math.sqrt(i/26);p(x+r*Math.sin(a),.08+.48*k*(1-(r/k)**2*.95),z+r*Math.cos(a),.15,.05,.1,[0xe0a83a,0xb5571f,0xd08a22,0xe8c05a][i%4],{geo:pozOct(),turn:i,roll:.5*Math.sin(i*3)});}}
+ for(const [x,z,k] of [[2.6,2.6,1],[-1.9,1.9,.85],[1.5,-3.4,.55],[-2.4,-3.7,.8],[-12.2,1.6,1.05],[13.2,-3.6,.9],[-26,-3.8,1],[23.6,2.8,1],[33.2,-3.4,.9],[-36,-3.1,.95],[41,3.2,1],[9.6,-4,.7],[-20.8,3.4,.9],[-42,14.6,1.1],[-8,33.8,.8],[41.5,31.8,1]]){for(let i=0;i<4;i++){const a=i*2.1+x;p(x+(i?.42*k*Math.sin(a):0),.02,z+(i?.38*k*Math.cos(a):0),k*(i?.6:.85),k*(i?.32:.5),k*(i?.55:.8),[0xc9822a,0xdca03c,0xb05e24,0xd4903a][i],{geo:krkFoam(i%3),turn:a});}for(let i=0;i<26;i++){const a=i*2.4,r=.95*k*Math.sqrt(i/26);p(x+r*Math.sin(a),.08+.48*k*(1-(r/k)**2*.95),z+r*Math.cos(a),.15,.05,.1,[0xe0a83a,0xb5571f,0xd08a22,0xe8c05a][i%4],{geo:pozOct(),turn:i,roll:.5*Math.sin(i*3)});}}
  // włazy i kratki
  for(const [x,z] of [[-24,8],[5,9.3],[32,6.6],[-6.5,-10.5],[11,-21.5],[-18,-15]]){p(x,.03,z,.55,.04,.55,0x3a3638,{geo:pozCyl(16)});p(x,.055,z,1,1,1,0x6a625c,{geo:wigFlat('wlaz',wigStar(8,.42,.2),'T')});}}
 // Drobiazgi, które dzik roztrąca w biegu: rowery, sztalugi, walizka, ława z butami Skuby. Bez klocków, więc wracają po „Jeszcze raz”.
@@ -15880,36 +15884,28 @@ function krkArtist(p,b){const w=0x8a5a34,s=wigBall(10,7);for(const e of [-1,1])p
 function krkSuitcase(p){p(0,.3,0,1.0,.6,.4,0x8a5230,{tile:5});p(0,.3,.21,.24,.16,.03,0xd9a83c);for(const e of [-.3,.3])p(e,.3,0,.08,.62,.42,0x4a2e1c);p(-.28,.42,.215,.2,.16,.02,0x5f9a86,{roll:.3});p(0,.64,-.0,.26,.06,.05,0x4a2e1c);p(.05,.7,0,.42,.05,.42,0xe0c07a,{geo:pozCyl(14)});p(.05,.8,0,.22,.18,.22,0xe0c07a,{geo:pozCyl(12)});p(.05,.76,0,.235,.06,.235,0xa8402f,{geo:pozCyl(12)});}
 function krkShoes(p,ball){p(0,.45,0,2.8,.12,.7,0x8a5a34,{tile:5});for(const e of [-1,1])p(e*1.15,.22,0,.14,.45,.6,0x5b3823);const shoe=(x,y,z,k,c,t)=>{const Q=pozAt(p,x,y,z,k,t);Q(0,.12,.1,.15,.12,.34,c,{geo:ball});Q(0,.3,-.12,.13,.4,.15,kraDim(c,1.12),{geo:pozCyl(9)});Q(0,.51,-.12,.15,.05,.17,0xe8d8b0,{geo:pozCyl(9)});Q(0,.02,.05,.3,.05,.72,0x2e2420);};
  [0x7a3f2a,0x3f5a6a,0x8f5a2a].forEach((c,i)=>{for(const e of [-1,1])shoe(-.95+i*.62+e*.15,.5,0,.72,c,e*.1);});shoe(.95,.5,0,1.1,0xa8542f,-.2);shoe(1.7,0,.6,2.1,0x8a4a2c,.7);p(1.95,.42,.98,.3,.03,.26,0x5f8f8a,{turn:.7});}
-function krkToys(){const D=[['rower1',(p,b)=>krkBike(p,b,0xb5402f),[[-2.7,-3.9,1.3],[-29.6,-4.4,.6],[9.3,-4.3,-1.2],[37.6,3.6,1.8]]],['rower2',(p,b)=>krkBike(p,b,0x4f9a92),[[-3.4,-3.1,1.5],[17.6,3.5,.2],[-12.6,3.9,1.2]]],['malarz',krkArtist,[[2.7,-4.3,2.7],[-19.6,-35.6,.4],[11.2,-20.4,2.6]]],['walizka',krkSuitcase,[[37.6,-7.6,-.5],[-7.2,2.6,.4],[4.5,2.3,-.3],[21.5,32.2,.5]]],['buty',krkShoes,[[15.1,21.6,.1]]]];
- for(const [k,f,S] of D)for(const [x,z,d] of S){const m=wigDecor('ktoy_'+k,f,krkLand);m.position.set(x,0,z);m.rotation.y=d;krkToy.push({m,x,z,d,t:-1});}}
+function krkToys(){const D=[['rower1',(p,b)=>krkBike(p,b,0xb5402f),[[-2.7,-3.9,1.3],[-29.6,-4.4,.6],[9.3,-4.3,-1.2],[37.6,3.6,1.8]]],['rower2',(p,b)=>krkBike(p,b,0x4f9a92),[[-3.4,-3.1,1.5],[17.6,3.5,.2],[-12.6,3.9,1.2]]],['malarz',krkArtist,[[2.7,-4.3,2.7],[-19.6,-35.6,.4],[11.2,-20.4,2.6]]],['walizka',krkSuitcase,[[37.6,-7.6,-.5],[-7.2,2.6,.4],[-1.75,-4.55,-.3],[21.5,32.2,.5]]],['buty',krkShoes,[[15.1,21.6,.1]]]];
+ for(const [k,f,S] of D){const geo=wigModel('dom:ktoy_'+k,null,(part,ball,cyl)=>f(wigDraw(part),ball,cyl)).geometry,m=new THREE.InstancedMesh(geo,wigSurface(),S.length);m.frustumCulled=false;m.castShadow=m.receiveShadow=true;krkLand.add(m);S.forEach(([x,z,d],n)=>krkToy.push({m,n,x,z,d,t:-1,g:new THREE.Object3D()}));}}
 let krkToyRound=null;
-function krkToyStep(dt){if(krkToyRound!==objs[0]){krkToyRound=objs[0];for(const q of krkToy){q.t=-1;q.m.visible=true;q.m.position.set(q.x,0,q.z);q.m.rotation.set(0,q.d,0);}}
+function krkToyStep(dt){const put=q=>{q.g.updateMatrix();q.m.setMatrixAt(q.n,q.g.visible?q.g.matrix:ZERO);q.m.instanceMatrix.needsUpdate=true;};
+ if(krkToyRound!==objs[0]){krkToyRound=objs[0];for(const q of krkToy){q.t=-1;q.g.visible=true;q.g.position.set(q.x,0,q.z);q.g.rotation.set(0,q.d,0);put(q);}}
  for(const q of krkToy){if(q.t<0){if(state!=='play'||flyover)continue;const dx=q.x-P.x,dz=q.z-P.z,l=Math.hypot(dx,dz);if(l>.9+.75*P.scale||P.y>1.5)continue;const v=3+Math.min(9,Math.abs(P.spd||0)*.7);q.t=0;q.v=[dx/(l||1)*v+Math.sin(P.dir)*2,5+v*.35,dz/(l||1)*v+Math.cos(P.dir)*2];continue;}
-  if(!q.m.visible)continue;q.t+=dt;const h=q.v;h[1]-=17*dt;q.m.position.x+=h[0]*dt;q.m.position.y+=h[1]*dt;q.m.position.z+=h[2]*dt;q.m.rotation.x+=dt*6;q.m.rotation.z+=dt*4;if(q.t>2.2||q.m.position.y<-1)q.m.visible=false;}}
-// Dachy Krakowa: trzy wzory kamienic w kręgach, a nad nimi własna sylwetka: kopce, kościoły i komin elektrowni.
-function krkTownRing(){
- const mk=(k,draw)=>wigModel('dom:krktlo'+k,null,(part,ball,cyl)=>draw(wigDraw(part),ball,cyl)).geometry,R=wigRand(966),wins=(p,W,D,y0,y1,s)=>{for(let y=y0;y<y1;y+=2.3)for(let i=0;i<4;i++)for(const f of [1,-1]){const q=(i*7+(y*3|0))*13%5+s;p((i-1.5)*W/4.4,y,f*(D/2+.03),.8,1.25,1,0x4c5a6c,{geo:krkQ(),turn:f>0?0:Math.PI,g:80+.1+(q%7)/9});p(f*(W/2+.03),y,(i-1.5)*D/4.4,.8,1.25,1,0x4c5a6c,{geo:krkQ(),turn:f*Math.PI/2,g:80+.1+((q+3)%7)/9});}};
- const roof=(p,W,D,y,H,c)=>{const t=Math.atan2(H,D/2),L=Math.hypot(H,D/2);for(const e of [-1,1])for(let j=0;j<4;j++){const u=(j+.5)/4;p(0,y+H*u,e*D/2*(1-u),1,1,1,kraDim(c,.9+.08*(j%2)),{geo:kraTilt(W+.5,.2,L/4*1.15,e*t)});}for(const e of [-1,1])p(e*W/2,y,0,1,1,1,0xf0e4cc,{geo:wigGeo('trh'+[W,D,H,e],()=>pozGeo([0,0,D/2,0,0,-D/2,0,H,0]))});};
- const G=[mk('a',p=>{p(0,4.5,0,7,9,7,0xffffff);wins(p,7,7,1.8,8,0);p(0,9.1,0,7.4,.35,7.4,0xf0e4cc);roof(p,7,7,9.2,3.6,0xc26a48);p(1.8,12.2,-1,.9,2.6,.9,0x9a5a48);p(-2,11.6,1.2,1.4,1.3,1.3,0xf0e4cc);}),
-  mk('b',p=>{p(0,3.6,0,8.4,7.2,6.4,0xffffff);wins(p,8.4,6.4,1.7,6.6,1);p(0,7.3,0,8.7,.35,6.7,0xf0e4cc);for(let i=0;i<5;i++)p((i-2)*1.7,8,3.2,.9,1.1,.4,0xf0e4cc);roof(p,8.4,6.4,7.4,2.6,0xa8553c);p(-2.4,9.8,.4,.8,2,.8,0x9a5a48);}),
-  mk('c',p=>{p(0,6.2,0,6.2,12.4,6.2,0xffffff);wins(p,6.2,6.2,1.8,11.6,2);p(0,12.5,0,6.6,.35,6.6,0xf0e4cc);p(0,14.6,0,4.7,3.9,4.7,0xb8604a,{geo:wigCone(.12,1,4),turn:.785});p(0,17,0,.18,1.4,.18,0xe0b04a);})];
- const n=[62,58,30],mesh=G.map((g,i)=>{const m=new THREE.InstancedMesh(g,wigSurface(),n[i]);m.frustumCulled=false;krkLand.add(m);return m;}),M=new THREE.Matrix4(),q=new THREE.Quaternion(),up=new THREE.Vector3(0,1,0),v=new THREE.Vector3(),sc=new THREE.Vector3(),c=new THREE.Color(),W=[0xd8b487,0xc99a7a,0xe2cfa8,0xb98f82,0xc7b89a,0xd9a878],spots=[];
- for(let ring=0;ring<4;ring++){const e=56.5+ring*15;for(let s=0;s<4;s++)for(let t=-e;t<e;t+=9.2+R()*2.2){const [x,z,a]=[[t,-e,0],[e,t,-Math.PI/2],[-t,e+18,Math.PI],[-e,-t,Math.PI/2]][s];if(z>32&&z<64)continue;if(Math.abs(z-7.9)<7)continue;if(x<-47&&z>8&&z<40)continue;spots.push([x+(R()-.5)*1.5,z+(R()-.5)*2,a,ring]);}}
- const used=[0,0,0];spots.sort(()=>R()-.5);for(const [x,z,a,r] of spots){let k=R()<.45?0:R()<.7?1:2;if(used[k]>=n[k])k=used[0]<n[0]?0:used[1]<n[1]?1:2;if(used[k]>=n[k])break;const h=.8+R()*.4;mesh[k].setMatrixAt(used[k],M.compose(v.set(x,-.1,z),q.setFromAxisAngle(up,a+(R()-.5)*.08),sc.set(.95+R()*.2,h,1)));mesh[k].setColorAt(used[k]++,c.setHex(W[Math.floor(R()*6)]));}
- mesh.forEach((m,k)=>{m.count=used[k];});
- wigDecor('krksylwetki',(p,ball)=>{const w=0xc9a07a,d=0xb08468,cu=0x7fa596,T=(x,z,W,H,k)=>{p(x,H/2,z,W,H,W,w);p(x,H+.3,z,W*1.15,.7,W*1.15,0xe4d0ac);if(k)p(x,H+W*.45,z,W*.62,W*.55,W*.62,cu,{geo:kraLump(1)});p(x,H+W*(k?1.2:.75),z,W*(k?.22:.6),W*(k?.9:1.4),W*(k?.22:.6),cu,{geo:wigCone(.05,1,8)});for(const y of [H*.4,H*.65,H*.88])for(const [a,b] of [[0,1],[1,0],[-1,0]])p(x+a*(W/2+.05),y,z+b*(W/2+.05),a?.1:W*.24,W*.5,a?W*.24:.1,0x4c5a6c,{g:80.4});};
-  T(-34,-92,7,26,1);T(-24,-92,7,26,1);p(-29,9,-96,17,18,14,d);p(-29,20,-96,15,5,13,0xa8553c,{geo:wigCone(.4,.7,4),turn:.785});T(20,-104,6,34,0);p(20,8,-112,12,16,18,d);T(70,-86,7,22,1);T(92,-30,6,26,0);T(-94,-34,8,24,1);p(-94,7,-44,16,14,20,d);T(84,34,7,20,1);
-  // kopce: zielone stożki ze ścieżką po spirali
-  for(const [x,z,r,h] of [[-118,-92,34,25],[112,-108,30,20],[-126,40,36,22]]){p(x,h*.5-1,z,r,h,r,0x8a8a4a,{geo:wigCone(.12,1,28)});for(let i=0;i<54;i++){const u=i/54,a=u*15,q=r*(1-u*.88)+.25;p(x+q*Math.sin(a),h*u-1+.2,z+q*Math.cos(a),r*.115*(1-u*.7),.35,.8,0xdcc79a,{turn:a});}p(x,h,z,1.6,2.4,1.6,0xe0d0a8,{geo:pozCyl(8)});for(let i=0;i<16;i++)krkBush(p,x+(r+3)*Math.sin(i*.4),0,z+(r+3)*Math.cos(i*.4),4,[0xb5732c,0x8a7a32,0xc99a3a][i%3],3);}
- },krkLand).castShadow=false;
- // drzewa na drugim brzegu
- wigDecor('krkbrzeg',p=>{for(let i=0;i<44;i++){const x=-66+i*3.1+R()*1.4,z=61.5+R()*5,k=1.5+R()*1.5;p(x,k,z,.3,k*2,.3,0x5d4330);krkBush(p,x,k*1.2,z,k*1.5,[0xc9912f,0xb5602a,0x94813a,0xd9a83c][i%4],4);}for(let i=0;i<70;i++)p(-60+R()*120,.4,58.9+R()*1.4,.1,.9+R()*.6,.1,i%2?0x9a8a42:0x7a7a38,{geo:wigCone(.1,1,4),roll:(R()-.5)*.6});},krkLand).castShadow=false;}
+  if(!q.g.visible)continue;q.t+=dt;const h=q.v,o=q.g;h[1]-=17*dt;o.position.x+=h[0]*dt;o.position.y+=h[1]*dt;o.position.z+=h[2]*dt;o.rotation.x+=dt*6;o.rotation.z+=dt*4;if(q.t>2.2||o.position.y<-1)o.visible=false;put(q);}}
 // Całe otoczenie: woła to krkBuildLand (raz, przy pierwszym wejściu na mapę).
 function krkBuildDecor(){const R=KRK_RIVER;
  for(const m of [plane(260,R.z0+100,0,(R.z0-100)/2,0xffffff,0,'stone'),plane(260,90,0,R.z1+45,0xffffff,0,'grass','stone'),plane(100,9.7,0,-.3,0xffffff,.008,'grass','stone'),plane(260,5.4,0,7.9,0xffffff,.012,'asphalt'),plane(KRK_HILL.x1-KRK_HILL.x0,KRK_HILL.z1-KRK_HILL.z0,(KRK_HILL.x0+KRK_HILL.x1)/2,(KRK_HILL.z0+KRK_HILL.z1)/2,0xffffff,.01,'grass','stone')])krkGroundMaterial(m.material);
  krkTufts();krkLeaves();krkTownRing();
  wigDecor('krkdno',krkBedModel,krkLand).castShadow=false;wigDecor('krkbrzegi',krkEdges,krkLand);krkToys();
  krkParts.water=krkWaterModel();if(typeof krkBuildParts==='function')krkBuildParts();}
+// Muł na dnie: prążki po nurcie, mokry połysk i kałuże odbijające niebo.
+function krkMud(m){m.onBeforeCompile=s=>{s.uniforms.krkSky=skyUniforms.horizon;s.uniforms.krkTime=krkTime;s.vertexShader='varying vec3 kmP;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n kmP=(modelMatrix*vec4(transformed,1.)).xyz;');
+ s.fragmentShader=`varying vec3 kmP;uniform vec3 krkSky;uniform float krkTime;float kH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+ float kN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(kH(i),kH(i+vec2(1.,0.)),f.x),mix(kH(i+vec2(0.,1.)),kH(i+1.),f.x),f.y);}
+ float kPud;\n`+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  {vec2 p=kmP.xz;float w=kN(p*.6),rip=.5+.5*sin(p.y*7.+3.5*kN(p*.8)+1.6*sin(p.x*.5)),deep=clamp(-kmP.y/1.55,0.,1.);
+   diffuseColor.rgb*=.78+.3*rip*(.4+.6*w)+.2*kN(p*9.);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.72,.86,.6),smoothstep(.55,.8,kN(p*.35+7.))*.6);
+   kPud=smoothstep(.56,.64,kN(p*vec2(.32,.55)+21.)+.12*(w-.5))*smoothstep(.45,.9,deep);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.14,.15),kPud*.75);}`).replace('#include <opaque_fragment>',`
+  outgoingLight+=krkSky*kPud*(.16+.12*kN(kmP.xz*vec2(2.,6.)+krkTime*.3));\n#include <opaque_fragment>`);};return m;}
 // ===== Kraków: modele =====
 // Modele na klockach mapy „Smok jest głodny”. Kamera patrzy z góry od południa: najważniejsze są dachy, hełmy, attyki i dziedzińce.
 // Świecenie 80,x = szyba albo lampa zapalana o zmierzchu (krk.dusk); x ustala kolejność zapalania. Reszta kodów jak w Wigilii.
@@ -16123,7 +16119,7 @@ function krkFrame(){
  for(const k of statChunks)if(k.hi>=k.lo||k.wig===undefined){k.wig=1;const a=k.mesh.instanceMatrix.array;let on=false;for(let i=0;i<a.length;i+=16)if(a[i]||a[i+5]){on=true;break;}k.mesh.visible=on;}
  kraCull();while(krkShadeless.length)krkFlat.add(krkShadeless.pop().pool?.geometry);
  const film=!!flyover||cine>0,r=sun.shadow.camera.right+4,tx=sun.target.position.x,tz=sun.target.position.z;
- for(const q of cityView.children)if(q.isInstancedMesh&&q.visible){const e=q.instanceMatrix.array;let on=!krkFlat.has(q.geometry)&&!(film&&q.geometry.boundingSphere?.radius<4);
+ for(const q of cityView.children)if(q.isInstancedMesh&&q.visible){const e=q.instanceMatrix.array;let on=!krkFlat.has(q.geometry)&&!(film&&q.geometry.boundingSphere?.radius<6.2);
   if(on){on=false;for(let i=0;i<q.count*16;i+=16)if((e[i]||e[i+2])&&Math.abs(e[i+12]-tx)<r+Math.min(20,q.geometry.boundingSphere?.radius||0)&&Math.abs(e[i+14]-tz)<r+Math.min(20,e[i+13]+(q.geometry.boundingSphere?.radius||0))){on=true;break;}}q.castShadow=on;}
  krkToyStep(.016*(state==='play'?Math.min(3,Math.max(0,(clock-(krkFrame.c??clock))/.016)):0));krkFrame.c=clock;
  if(krkBirds.sit)krkBirdDraw(krk.flock||[]);
