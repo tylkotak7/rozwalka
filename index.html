@@ -1875,7 +1875,7 @@ sun.shadow.bias=-0.0006;sun.shadow.normalBias=0.035;scene.add(sun,sun.target);
 // Klimat każdej mapy: pora dnia, kierunek i barwa słońca, chłodne cienie od nieba.
 const skyColors={
  rok2050:{horizon:0x5a2f86,zenith:0x0a0b26,sun:0xff8ad8,hemi:0xc3c8ff,ground:0x7a5a9a,light:0xc4c6ff,hemiI:1.5,sunI:1.75,dir:[-.55,.72,.42],exp:1.14,night:1},
- kraina:{night:1,horizon:0x3f6fa0,zenith:0x0c1236,sun:0xbcd4ff,hemi:0x9db6ee,ground:0x6a78b4,light:0xcfe0ff,hemiI:1.35,sunI:1.5,dir:[-.5,.68,.45],exp:1.1},
+ kraina:{night:1,horizon:0x4d6da8,zenith:0x0a1030,sun:0x5a78b8,hemi:0x9fb4ea,ground:0x6f7ab0,light:0xdce6ff,hemiI:1.02,sunI:1.85,dir:[-.5,.68,.45],exp:1.1},
  wigilia:{night:.7,horizon:0x2a2d42,zenith:0x151626,sun:0xffd9a8,hemi:0xc9d4f4,ground:0x9a7a5c,light:0xffd6a2,hemiI:1.25,sunI:2.35,dir:[-.62,.68,.4],exp:1.08},
  grunwald:{night:.16,horizon:0xffae6a,zenith:0x575276,sun:0xffd49b,hemi:0xffebd8,ground:0x876441,light:0xffc585,hemiI:1.55,sunI:2.55,dir:[-.56,.44,.47],exp:1.08},
  rejs:{horizon:0xffe6c1,zenith:0x358dda,sun:0xffedb5,hemi:0xd9f4ff,ground:0x80b9cd,light:0xffe2b9,hemiI:1.55,sunI:2.55,dir:[-.46,.81,.37],exp:1},
@@ -1913,6 +1913,7 @@ function paintHorizon(id){
  horizonMap=id;
  const g=skyline.getContext('2d'),W=skyline.width,H=skyline.height;
  if(id==='rejs'||id==='ksiezyc'||id==='wigilia'){g.clearRect(0,0,W,H);backdrop.needsUpdate=true;return;}
+ if(id==='kraina'){kraHorizon(g,W,H);backdrop.needsUpdate=true;return;}
  let seed=127;
  for(const letter of id)seed=seed*31+letter.charCodeAt(0)|0;
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
@@ -2383,7 +2384,7 @@ function render(){
  fitVoxelShadows();
  updateRoofFixtures();renderPoznanNeons();updatePozPools();
  if(grLand.visible&&grBattle&&state==='play')grBattle.frame();
- if(wigOn())wigArt();else wigSight.value.w=0;
+ if(wigOn())wigArt();else if(mapId==='kraina')kraArt();else wigSight.value.w=0;
  animateNYSigns();nyBroadcast();animateTokyoNeons();
  renderNightLights();actionLights();
  if(quality>=2&&!meadowReady&&roundSurfaces.length)buildMeadow();
@@ -13533,7 +13534,7 @@ function buildKraina(){
  if(typeof AC!=='undefined'&&prefs.sound)setTimeout(()=>(typeof kraAudioReady==='function'?kraAudioReady:wigAudioReady)(),400);
 }
 // ===== Kraina: teren =====
-// Prosty teren na start: śnieg, ubite ścieżki, lodowisko, lądowisko sań i las w tle. Grafik może podmienić zawartość kraLand; zostawia tylko płaszczyzny 'snow' i 'ice' (od nich zależą kratery i ślizg).
+// Śnieg z zaspami i śladami, lodowisko, zorza, las, daleka wioska i podest sań. 'snow' i 'ice' to płaszczyzny gry (kratery i ślizg), reszta to dekoracja bez kolizji.
 const kraLand=new THREE.Group();kraLand.visible=false;scene.add(kraLand);
 // Części od Grafika i Animatora; każda może być null. elf, deer, ball, packer = pojedynczy wzór (Mesh albo Group, przód +Z, stopy na y=0, kula o promieniu 1 ze środkiem w zerze).
 const kraParts={santaBox:null,santa:null,sleigh:null,elf:null,deer:null,ball:null,packer:null,belts:null,gears:null,clockHand:null,smoke:null,aurora:null};
@@ -13543,26 +13544,839 @@ function wigBoxes(list,parent){const pos=[],nor=[],col=[],c=new THREE.Color();
   const p=g.attributes.position,n=g.attributes.normal;for(let i=0;i<p.count;i++){pos.push(p.getX(i),p.getY(i),p.getZ(i));nor.push(n.getX(i),n.getY(i),n.getZ(i));const s=n.getY(i)<-.5?.62:1;col.push(c.r*s,c.g*s,c.b*s);}g.dispose();}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
  const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true}));parent?.add(m);return m;}
+const kraTime={value:0};
+// Szum wartości na stałej tablicy: ten sam teren w każdym telefonie.
+const kraGrid=(()=>{const r=wigRand(4177);return Float32Array.from({length:4096},()=>r());})();
+function kraNoise(x,z){const a=Math.floor(x),b=Math.floor(z);let u=x-a,v=z-b;u=u*u*(3-2*u);v=v*v*(3-2*v);
+ const q=(i,j)=>kraGrid[((j&63)<<6)|(i&63)];return (q(a,b)*(1-u)+q(a+1,b)*u)*(1-v)+(q(a,b+1)*(1-u)+q(a+1,b+1)*u)*v;}
+const kraStep=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
+// Wydeptane ścieżki: [połowa szerokości, punkty x,z...].
+const KRA_PATHS=[[1.9,0,45,.4,38,-.3,31,0,25],[1.5,-1,30,-8,28,-17,25.5,-24,20,-34.5,19,-35,28],[1.5,1,30,9,27,16,25,21,22,28,19.5,31,17],[1.7,-34.5,28,-35.2,18,-34.6,8,-35,-1],[1.6,-13.5,5,-19,.5,-27,-2,-35,-2],
+ [1.6,13.5,5,18,0,24,-1,32,1],[1.7,0,-4,.6,-9,-1.5,-15,1,-21,5,-25],[1.4,-1.5,-15,-9,-17,-16,-20,-22,-27,-24,-31],[1.4,1,-19,10,-19.5,18,-22,25,-26],[1.2,-22,45,-21,36,-14,34.5,-4,35.5],[1.2,22,45,20,36,11,34,3,34.5]];
+const kraSeg=(()=>{const L=[];for(const [w,...p] of KRA_PATHS)for(let i=0;i+3<p.length;i+=2)L.push([w,p[i],p[i+1],p[i+2],p[i+3]]);return L;})();
+function kraWay(x,z){let b=99;for(const [w,a,c,e,f] of kraSeg){const u=e-a,v=f-c,t=Math.min(1,Math.max(0,((x-a)*u+(z-c)*v)/(u*u+v*v))),d=Math.hypot(x-a-u*t,z-c-v*t)-w;if(d<b)b=d;}return b;} // odległość od brzegu ścieżki
+// Wysokość śniegu nad y=0. W polu gry niskie zaspy z wiatru i wały przy ścieżkach, za granicą wzgórza.
+function kraRise(x,z){
+ const e=Math.max(Math.abs(x),Math.abs(z));
+ if(e>=48){const d=e-48,hill=kraNoise(x*.045+9,z*.045+3)*.7+kraNoise(x*.11,z*.11)*.3,south=kraStep(-20,50,z);
+  return kraStep(0,26,d)*(1.2+8.5*hill)*(1-.72*south)+kraStep(24,70,d)*9*(1-south)*kraNoise(x*.03+40,z*.03);}
+ const u=x*.83+z*.56,v=z*.83-x*.56,n=kraNoise(u*.1+5,v*.27)*.68+kraNoise(u*.23,v*.55+8)*.32,ridge=kraStep(.48,.78,n)*.46+kraStep(.3,.6,n)*.06;
+ const w=kraWay(x,z)+.5*(kraNoise(x*.6,z*.6)-.5),lake=Math.hypot(x-KRA_LAKE.x,z-KRA_LAKE.z)-KRA_LAKE.r-.55;
+ const clear=Math.min(kraStep(.1,2.2,w),kraStep(.1,1.6,lake),kraStep(0,2,Math.hypot(x-KRA_SLEIGH.x,z-KRA_SLEIGH.z)-5.2),kraStep(0,2,Math.hypot(x-KRA_SANTA.x,z-KRA_SANTA.z)-3),kraStep(0,2,Math.hypot(x,z-42)-3));
+ const bank=.2*Math.exp(-((w-.75)**2)/.3)*kraStep(.3,.7,kraNoise(x*.35+20,z*.35))+.34*Math.exp(-((lake-.75)**2)/.32)*(.55+.45*kraNoise(x*.5,z*.5));
+ return Math.max(0,(ridge*clear+bank*Math.min(1,Math.max(0,lake+.55)*3)*(w>0?1:kraStep(-.6,0,w)))*(1-kraStep(45.5,47.6,e)));}
+// Malowana mapa śniegu 104×104 j.: 128 = bez zmian. Drobne fale liczone z wysokości, na nich ślady.
+function kraSnowPaint(){
+ const N=1024,M=2048,c=document.createElement('canvas');c.width=c.height=N;let g=c.getContext('2d');
+ const im=g.createImageData(N,N),D=im.data,H=new Float32Array(N*N),k=104/N;
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=i*k-52,z=j*k-52,u=x*.83+z*.56,v=z*.83-x*.56,bend=kraNoise(u*.13,v*.13)*4;
+  const a=kraNoise(u*.2+3+bend*.4,v*.42+bend*.5),r=1-Math.abs(2*a-1);H[j*N+i]=r*r*.42+kraNoise(u*.62+bend,v*1.15+bend)*.17+kraNoise(x*1.6,z*1.6)*.07+kraNoise(x*3.4,z*3.4)*.035;}
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++){const q=j*N+i,dx=(H[q+(i<N-1?1:0)]-H[q-(i?1:0)])/k,dz=(H[Math.min(N-1,j+1)*N+i]-H[Math.max(0,j-1)*N+i])/k;
+  const s=Math.max(-1,Math.min(1,(dx*.62-dz*.56)*.62)),hollow=H[q]<.12?(.12-H[q])*2.2:0,lit=Math.max(0,s),dark=Math.max(0,-s)+hollow; // księżyc z lewej od dołu
+  const gr=(kraGrid[(i*7+j*131)&4095]-.5)*9;D[q*4]=128+gr+lit*30-dark*58;D[q*4+1]=128+gr+lit*28-dark*47;D[q*4+2]=128+gr+lit*20-dark*24;D[q*4+3]=255;}
+ g.putImageData(im,0,0);
+ const C=document.createElement('canvas');C.width=C.height=M;g=C.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(c,0,0,M,M);
+ const K=M/104,X=v=>(v+52)*K,rnd=wigRand(733);g.lineCap=g.lineJoin='round';
+ const curve=p=>new THREE.CatmullRomCurve3(Array.from({length:p.length/2},(_,i)=>new THREE.Vector3(p[i*2],0,p[i*2+1])));
+ const line=(cv,w,col,off=0)=>{g.strokeStyle=col;g.lineWidth=w*K;g.beginPath();const n=Math.ceil(cv.getLength()*2);for(let i=0;i<=n;i++){const q=cv.getPointAt(i/n),t=cv.getTangentAt(i/n);const x=X(q.x-t.z*off),z=X(q.z+t.x*off);i?g.lineTo(x,z):g.moveTo(x,z);}g.stroke();};
+ // odcisk: ciemny dołek i jasny brzeg od strony światła
+ const dent=(x,z,a,rx,rz,s=1)=>{for(const [o,col] of [[.045,`rgba(184,182,176,${.7*s})`],[0,`rgba(48,64,116,${.8*s})`]]){g.save();g.translate(X(x+o),X(z-o));g.rotate(a);g.fillStyle=col;g.beginPath();g.ellipse(0,0,rx*K,rz*K,0,0,7);g.fill();g.restore();}};
+ const boots=(cv,from,to,step,gap,size,sh=.6)=>{const L=cv.getLength(),n=Math.floor(L*(to-from)/step);for(let i=0;i<n;i++){const t=from+(i+.5)*step/L;if(t>=1)break;const q=cv.getPointAt(t),d=cv.getTangentAt(t),s=i%2?1:-1,a=Math.atan2(d.z,d.x),x=q.x-d.z*gap*s+(rnd()-.5)*.1,z=q.z+d.x*gap*s+(rnd()-.5)*.1;dent(x+Math.cos(a)*size*.6,z+Math.sin(a)*size*.6,a,size*.72,size*.46,sh);dent(x-Math.cos(a)*size*.55,z-Math.sin(a)*size*.55,a,size*.4,size*.38,sh);}};
+ const hoofs=(cv,off,sh=.7)=>{const L=cv.getLength(),n=Math.floor(L/.62);for(let i=0;i<n;i++){const t=(i+.5)/n,q=cv.getPointAt(t),d=cv.getTangentAt(t),s=i%2?1:-1,a=Math.atan2(d.z,d.x),x=q.x-d.z*(off+.27*s),z=q.z+d.x*(off+.27*s);for(const e of [-1,1])dent(x-Math.sin(a)*.075*e,z+Math.cos(a)*.075*e,a,.15,.055,sh);}};
+ KRA_PATHS.forEach(([w,...p],n)=>{const cv=curve(p);
+  for(const [q,a] of [[2.5,.2],[2,.24],[1.5,.22]])line(cv,w*q,`rgba(82,98,146,${a})`);
+  for(let i=0;i<cv.getLength()*5;i++){const t=rnd(),q=cv.getPointAt(t),r=(rnd()+rnd()-1)*w;dent(q.x+r*(rnd()<.5?1:-1),q.z+r,rnd()*3,.1+rnd()*.24,.08+rnd()*.12,.28);}
+  for(let k=0;k<3;k++)boots(new THREE.CatmullRomCurve3(cv.getSpacedPoints(9).map(q=>q.clone().add(new THREE.Vector3((rnd()-.5)*w*1.2,0,(rnd()-.5)*w*1.2)))),rnd()*.2,.75+rnd()*.25,.62+.1*k,.17,n%2?.17:.21,.75);});
+ // sanie i sanki: dwie płozy; renifery w szeregu; mały elf w kółko
+ for(const [w,...p] of [[.62,-31,45,-24,40,-14,39.4,-5,40.6,6,39,13,41.5,22,38,30,42],[.55,-46,30,-33,31,-23,34.6,-20,29.5,-18,21],[.6,44,40,35,35,25,33,17,28.5,17.4,20],[.7,-24,-31,-26,-20.5,-31,-18,-46,-27],[.62,14,-17,8,-15.2,-6,-14.6,-20,-13.4,-22,-3.6,-30,-1.6]]){const cv=curve(p);for(const s of [-1,1]){line(cv,.17,'rgba(66,82,128,.6)',s*w);line(cv,.05,'rgba(176,176,170,.55)',s*w+.1);}}
+ for(const [o,...p] of [[0,-35,-2,-30,-5.6,-29,-14,-29,-18],[.9,-35,-2,-31,-5.6,-30,-14,-30.6,-18],[0,-24,-27,-20,-20,-20,-9.5,-24.5,-4.6],[0,-41,-26,-32,-28.6,-28.4,-31],[0,4,24.6,10,24.6,14.6,18,15,9]])hoofs(curve(p),o);
+ for(const p of [[-7.5,34.5,-4,33.6,-2.7,30,-6,26.6,-10,25.4],[7.5,34,9.4,33,9.6,29.6,7,29,4.6,30],[-32.6,20,-31.8,22,-33.4,23,-34.8,22.4]])boots(curve(p),0,1,.36,.12,.12,.8);
+ // rowki po toczonych kulach, każdy kończy się przy kuli
+ for(const [i,...p] of [[0,-17,11,-19,14.6,-24.6,14.4],[1,17,11,19.6,14,24.4,12.8],[2,0,27.5,-2.2,29.6,-6.6,30.4],[3,0,-6.5,2.8,-8,6,-7]]){const cv=curve(p);line(cv,1.9,'rgba(76,92,142,.34)');line(cv,1.3,'rgba(70,86,136,.36)');for(const s of [-1,1])line(cv,.14,'rgba(178,178,172,.5)',s*1);for(let k=0;k<26;k++){const q=cv.getPointAt(rnd());dent(q.x+(rnd()-.5)*1.4,q.z+(rnd()-.5)*1.4,rnd()*3,.22,.08,.3);}}
+ // dziki zygzak gąsienic Pakowarek wokół Maszyny
+ for(const p of [[14,-24.4,8,-22.4,0,-23,-6,-26],[-6,-32,-9,-26,-12,-21.6,-19,-16,-17,-8],[16,-26,18.6,-18,18,-9,17.8,-3]]){const cv=curve(p),n=Math.floor(cv.getLength()/.3);for(let i=0;i<n;i++){const t=(i+.5)/n,q=cv.getPointAt(t),d=cv.getTangentAt(t),a=Math.atan2(d.z,d.x)+Math.PI/2;for(const s of [-1,1])dent(q.x-d.z*.55*s,q.z+d.x*.55*s,a,.2,.055,.8);}}
+ // ciepłe plamy: okna domków, paszcza Maszyny, warsztat
+ const glow=(x,z,r,a,col='214,156,104')=>{const f=g.createRadialGradient(X(x),X(z),0,X(x),X(z),r*K);f.addColorStop(0,`rgba(${col},${a})`);f.addColorStop(1,`rgba(${col},0)`);g.fillStyle=f;g.fillRect(X(x-r),X(z-r),2*r*K,2*r*K);};
+ for(const [x,z] of [[-42,9.6],[-42,19.6],[-42,29.6],[-28,9.6],[-28,19.6],[-28,28.6]])glow(x,z,4.6,.34);glow(6,-23.5,9,.5);glow(36.5,33.4,6,.34);glow(38,19,6,.26);glow(-37,-4,6,.24);glow(-24,-36,9,.34,'196,176,116');
+ const t=new THREE.CanvasTexture(C);t.anisotropy=8;return t;}
+// Śnieg: malowany relief, iskry i przesuwający się odblask zorzy.
+const KRA_VEIL=`
+ float kH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+ float kN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(kH(i),kH(i+vec2(1.,0.)),f.x),mix(kH(i+vec2(0.,1.)),kH(i+1.),f.x),f.y);}
+ vec3 kraVeil(vec2 p,float t){vec3 c=vec3(0.);
+  for(int i=0;i<2;i++){float k=float(i),x=p.x+k*2.3,y=p.y*(1.+.3*k)+.5*sin(x*1.3+t*.11+k*2.)+.22*sin(x*3.1-t*.17)-1.6*k+t*.02;y=mod(y,3.)-.35;
+   float ray=.45+.75*kN(vec2(x*9.+k*7.,t*.3+k));c+=mix(vec3(.05,.95,.62),vec3(.34,.2,.95),smoothstep(.1,1.05,y))*smoothstep(-.02,.12,y)*exp(-max(y,0.)*2.3)*ray;}
+  return c;}`;
+let kraPaintMap=null;
+function kraSnowMaterial(mat){
+ kraPaintMap??=kraSnowPaint();
+ mat.onBeforeCompile=function(s){shadeStreet.call(this,s);s.uniforms.kraPaint={value:kraPaintMap};s.uniforms.kraTime=kraTime;
+  s.fragmentShader='uniform sampler2D kraPaint;uniform float kraTime;\n'+KRA_VEIL+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+   {float board=step(max(abs(worldXZ.x),abs(worldXZ.y)),51.9);vec2 spot=worldXZ/104.+.5;
+    vec3 ink=board>.5?texture2D(kraPaint,vec2(spot.x,1.-spot.y)).rgb*2.:vec3(.9+.2*kN(worldXZ*vec2(.16,.3)));
+    diffuseColor.rgb*=pow(ink,vec3(1.55,1.45,1.2));
+    diffuseColor.rgb*=mix(vec3(.84,.92,1.04),vec3(1.06,1.03,1.),kN(worldXZ*.075+3.));}`).replace('#include <opaque_fragment>',`
+   {vec2 g=worldXZ*5.5,c=floor(g);float h=kH(c);vec2 o=(vec2(kH(c+3.1),kH(c+7.7))-.5)*.7;
+    float tw=.5+.5*sin(kraTime*(1.2+2.4*fract(h*31.))+h*90.+dot(cameraPosition.xz,vec2(1.1,.8))),px=length(fwidth(g))*.5;
+    float lum=dot(outgoingLight,vec3(.34));
+    outgoingLight+=vec3(.7,.88,1.)*step(.9,h)*smoothstep(.09+px,.0,length(fract(g)-.5-o))*tw*tw*tw*(.35+1.5*lum);
+    outgoingLight+=kraVeil(worldXZ*vec2(.05,.065)+vec2(0.,.7),kraTime)*vec3(.5,1.,.9)*.085*(.3+lum);}
+   #include <opaque_fragment>`);};
+ mat.customProgramCacheKey=()=>'kra-snieg';mat.needsUpdate=true;return mat;}
+// Siatka pagórków: gęsta w polu gry (tylko tam, gdzie śnieg wystaje), rzadka za granicą.
+function kraHills(){const pos=[],uv=[],ix=[];
+ const patch=(x0,z0,x1,z1,d)=>{const W=Math.round((x1-x0)/d),D=Math.round((z1-z0)/d),h=new Float32Array((W+1)*(D+1)),id=new Int32Array(h.length).fill(-1);
+  for(let j=0;j<=D;j++)for(let i=0;i<=W;i++)h[j*(W+1)+i]=kraRise(x0+i*d,z0+j*d);
+  const at=(i,j)=>{const q=j*(W+1)+i;if(id[q]<0){id[q]=pos.length/3;const x=x0+i*d,z=z0+j*d;pos.push(x,h[q]+.004,z);uv.push(x/12,-z/12);}return id[q];};
+  for(let j=0;j<D;j++)for(let i=0;i<W;i++){const q=j*(W+1)+i;if(Math.max(h[q],h[q+1],h[q+W+1],h[q+W+2])<.012)continue;const a=at(i,j),b=at(i+1,j),c=at(i,j+1),e=at(i+1,j+1);ix.push(a,c,b,b,c,e);}};
+ patch(-48,-48,48,48,1);patch(-128,-128,128,-48,4);patch(-128,48,128,128,4);patch(-128,-48,-48,48,4);patch(48,-48,128,48,4);
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();return g;}
+// Lód: ciemna głębia, dwie warstwy pęknięć z paralaksą, rysy łyżew, odbita zorza i księżyc.
+function kraIceMap(){return wigTexture(1024,1024,(g,W)=>{const r=wigRand(77);g.fillStyle='#000';g.fillRect(0,0,W,W);g.globalCompositeOperation='lighter';g.lineCap='round';
+ const crack=(x,y,a,l,w,col,d=0)=>{if(l<14||d>4)return;let X=x,Y=y;const n=Math.ceil(l/16);for(let i=0;i<n;i++){a+=(r()-.5)*.62;const u=X+Math.cos(a)*16,v=Y+Math.sin(a)*16;g.strokeStyle=col;g.lineWidth=w*(1-i/n*.7);g.beginPath();g.moveTo(X,Y);g.lineTo(u,v);g.stroke();X=u;Y=v;if(r()<.17)crack(X,Y,a+(r()<.5?1:-1)*(.5+r()*.8),l*(1-i/n)*.55,w*.6,col,d+1.6);}};
+ for(const [x,y,n] of [[300,640,5],[740,300,4]]){const s=r()*6;for(let i=0;i<n;i++)crack(x,y,s+i*6.283/n,200+r()*170,2.6,'#d00000');}                          // R: pęknięcia przy powierzchni
+ for(const [x,y,n] of [[480,420,6],[250,250,4],[800,640,5]])for(let i=0;i<n;i++)crack(x,y,r()*6.28,200+r()*200,7,'#008000');for(let i=0;i<120;i++){const x=r()*W,y=r()*W;g.fillStyle='#004000';for(let k=0;k<5;k++){g.beginPath();g.arc(x+r()*26,y+r()*26,1.5+r()*5,0,7);g.fill();}} // G: głębiej, pęcherzyki
+ for(let i=0;i<54;i++){const a=r()*6.28;g.strokeStyle=`rgba(0,0,255,${.22+r()*.35})`;g.lineWidth=1.2+r()*1.6;g.beginPath();g.ellipse(512+(r()-.5)*820,512+(r()-.5)*820,30+r()*170,20+r()*110,r()*3,a,a+.7+r()*2.6);g.stroke();}
+ for(const [x,y,s] of [[512,512,96],[512,512,78]]){g.strokeStyle='rgba(0,0,255,.7)';g.lineWidth=2.4;g.beginPath();g.arc(x,y,s,0,7);g.stroke();}
+ for(const [x,y,k] of [[300,360,1],[740,690,1.25]]){g.strokeStyle='rgba(0,0,255,.75)';g.lineWidth=2.4;g.beginPath();for(const s of [-1,1])g.ellipse(x+s*34*k,y,34*k,25*k,0,s<0?0:Math.PI,s<0?6.283:Math.PI*3);g.stroke();}});} // B: rysy i ósemki
+function kraIceMaterial(mat){const map=kraIceMap();map.colorSpace=THREE.NoColorSpace;
+ mat.map=map;mat.onBeforeCompile=function(s){shadeStreet.call(this,s);s.uniforms.kraTime=kraTime;s.uniforms.kraMoon={value:sunDir};
+  s.fragmentShader='uniform float kraTime;uniform vec3 kraMoon;\n'+KRA_VEIL+s.fragmentShader.replace('#include <map_fragment>',`
+   vec2 iceP=(worldXZ-vec2(${KRA_LAKE.x}.,${KRA_LAKE.z}.));float iceR=length(iceP)/${KRA_LAKE.r}.;float rag=iceR+.035*(kN(worldXZ*.9)-.5)+.02*(kN(worldXZ*2.6)-.5);
+   if(rag>.985)discard;
+   vec3 toEye=normalize(cameraPosition-vec3(worldXZ.x,0.,worldXZ.y));vec2 slide=toEye.xz/max(.25,toEye.y);
+   vec2 u0=iceP/26.+.5;float top=texture2D(map,u0).r,skate=texture2D(map,u0).b,deep=texture2D(map,(iceP-slide*.62)/26.+.5).g,ghost=texture2D(map,(iceP-slide*.24)/26.+.5).r;
+   float cloud=kN(iceP*.28+4.)*.6+kN(iceP*.8)*.4;
+   vec3 iceC=mix(vec3(.012,.07,.15),vec3(.04,.24,.36),smoothstep(.25,1.,iceR)*.75+cloud*.32);
+   iceC+=vec3(.05,.2,.26)*deep;iceC=mix(iceC,iceC*.55,ghost*.7*(1.-top));iceC=mix(iceC,vec3(.62,.84,.96),top*.72);iceC+=vec3(.2,.32,.38)*skate*.62;
+   float frost=smoothstep(.84,.985,rag+.05*(kN(iceP*3.)-.5));iceC=mix(iceC,vec3(.6,.73,.95),frost*.85);
+   float snowy=smoothstep(.62,.8,kN(iceP*.42+11.)*.75+kN(iceP*1.7)*.25);iceC=mix(iceC,vec3(.5,.64,.9),snowy*.4);
+   diffuseColor.rgb=iceC;`).replace('#include <opaque_fragment>',`
+   {vec3 r=reflect(-toEye,vec3(0.,1.,0.));vec2 q=r.xz/(r.y+.2)*1.1+iceP*vec2(.11,.13)+vec2(.3,.4)+.05*(kN(iceP*2.4)-.5);float wet=(1.-frost)*(1.-snowy*.6)*(.42+.5*pow(1.-toEye.y,1.5));
+    outgoingLight+=kraVeil(q,kraTime)*wet*.92;
+    vec3 m=normalize(kraMoon*vec3(1.,1.,-1.));float d=length(r-normalize(vec3(.12,.72,-.62)));
+    outgoingLight+=vec3(.7,.86,1.)*(smoothstep(.1,.0,d)*.34+exp(-d*6.)*.2)*wet;
+    vec2 st=floor(q*26.);outgoingLight+=vec3(.7,.85,1.)*step(.985,kH(st))*smoothstep(.3,.0,length(fract(q*26.)-.5))*wet*.8;}
+   #include <opaque_fragment>`);};
+ mat.customProgramCacheKey=()=>'kra-lod';mat.needsUpdate=true;return mat;}
+// Zorza, księżyc i gęstsze gwiazdy: jedna kopuła za wszystkim, tylko dodaje światło.
+function kraAurora(){
+ const m=new THREE.Mesh(new THREE.SphereGeometry(1,24,12,0,Math.PI*2,0,Math.PI*.56),new THREE.ShaderMaterial({uniforms:{time:kraTime,power:{value:.62},drop:skyUniforms.skyDrop,panorama:skyUniforms.panorama},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.BackSide,fog:false,
+  vertexShader:'varying vec3 dir;void main(){dir=position;vec4 c=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);gl_Position=c.xyww;}',
+  fragmentShader:`uniform sampler2D panorama;uniform float time,power,drop;varying vec3 dir;
+   float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+   float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+1.),f.x),f.y);}
+   void main(){vec3 d=normalize(dir);float a=atan(d.x,-d.z),y=d.y+drop;vec3 c=vec3(0.);
+    for(int i=0;i<3;i++){float k=float(i),s=a*(1.6+.3*k)+k*2.1;
+     float low=.15+.085*k+.06*sin(s*1.7+time*.10+k)+.028*sin(s*4.3-time*.16)+.011*sin(s*11.+time*.3);
+     float v=(y-low)/(.2+.13*n(vec2(s*1.4,time*.05+k)));
+     float ray=.35+.65*n(vec2(s*26.+3.*sin(time*.05),time*.22+k*5.))+.35*n(vec2(s*74.,time*.4));
+     float swell=.35+.65*smoothstep(.2,.75,n(vec2(s*.9-time*.035,k*4.+time*.02)));
+     vec3 hue=mix(vec3(.05,.72,.2),mix(vec3(.02,.36,.3),vec3(.36,.07,.46),smoothstep(.45,1.5,v)),smoothstep(.12,.95,v));
+     c+=hue*smoothstep(-.06,.06,v)*exp(-max(v,0.)*1.9)*ray*ray*swell*(1.-.22*k);}
+    c*=smoothstep(.0,.12,y)*smoothstep(3.1,1.7,abs(a));
+    vec3 axis=normalize(vec3(-.52,.62,-.75));float r=length(d-axis);vec2 mp=(d.xy-axis.xy)*30.;
+    c+=vec3(.9,.95,1.)*(1.-smoothstep(.052,.055,r))*(.82-.3*n(mp*1.2)-.12*n(mp*3.));c+=vec3(.32,.46,.75)*exp(-r*11.)*.55;
+    vec2 g=vec2(a*46.,d.y*62.),q=floor(g);float s=h(q);c+=vec3(.8,.9,1.)*step(.93,s)*smoothstep(.16*fract(s*91.)+.05,.0,length(fract(g)-.5-.3*(vec2(h(q+1.),h(q+2.))-.5)))*(.6+.4*sin(time*2.*fract(s*17.)+s*60.))*smoothstep(.06,.3,y);
+    float rock=y<.51?texture2D(panorama,vec2(a/6.2831853,(y*652.+52.)/384.)).a:0.;gl_FragColor=vec4(c*power*(1.-rock),1.);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+   }`}));
+ m.frustumCulled=false;m.renderOrder=1001;return m;}
+// Poświaty i plamy światła pod lampami: dwa rysunki na całą mapę, gasną razem ze swoim obiektem.
+const kraGlow={halo:null,pool:null,src:[],key:'',next:0};
+function kraGlowBuild(){
+ const dot=wigTexture(64,64,g=>{const f=g.createRadialGradient(32,32,0,32,32,32);f.addColorStop(0,'rgba(255,255,255,1)');f.addColorStop(.18,'rgba(255,255,255,.5)');f.addColorStop(.5,'rgba(255,255,255,.13)');f.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=f;g.fillRect(0,0,64,64);});
+ const N=64,g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(N*3),3));g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(N*3),3));
+ const h=kraGlow.halo=new THREE.Points(g,new THREE.PointsMaterial({map:dot,size:4.6,vertexColors:true,transparent:true,opacity:.5,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));
+ const p=kraGlow.pool=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:dot,transparent:true,opacity:.34,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}),N);p.setColorAt(0,new THREE.Color());
+ h.frustumCulled=p.frustumCulled=false;h.renderOrder=6;p.renderOrder=5;kraLand.add(h,p);}
+const kraLit=s=>!s.o.collapsed&&s.o.broken<s.o.total*.45;
+function kraGlowUpdate(){
+ if(!kraGlow.halo||clock<kraGlow.next&&clock>kraGlow.next-1)return;kraGlow.next=clock+.15;
+ const src=nightSrc.filter(s=>s.color!==undefined&&!s.fire);for(const s of src)if(!s.kra){s.kra=true;s.color=s.o.name==='Cukrowa latarnia'?0xb8712e:0xc67c36;}const key=src.length+':'+src.map(s=>kraLit(s)?1:0).join('');if(key===kraGlow.key&&kraGlow.src===nightSrc)return;kraGlow.key=key;kraGlow.src=nightSrc;
+ const {halo,pool}=kraGlow,P=halo.geometry.attributes.position,C=halo.geometry.attributes.color,m=new THREE.Matrix4(),c=new THREE.Color();let n=0;
+ for(const s of src){if(n>=64)break;if(!kraLit(s))continue;const big=s.o.finale?2:1,lamp=s.o.name==='Cukrowa latarnia';c.setHex(s.color);
+  P.setXYZ(n,s.x,s.y+(lamp?.45:0),s.z+(lamp?.2:.6));C.setXYZ(n,c.r,c.g,c.b);const r=(lamp?9:11)*big;m.makeScale(r,1,r).setPosition(s.x,.4,s.z+(lamp?.3:1.4));pool.setMatrixAt(n,m);pool.setColorAt(n,c.multiplyScalar(lamp?.62:.5));n++;}
+ halo.geometry.setDrawRange(0,n);pool.count=n;P.needsUpdate=C.needsUpdate=pool.instanceMatrix.needsUpdate=pool.instanceColor.needsUpdate=true;}
+// Panorama Krainy (4096×384, y w górę od linii lasu): trzy pasma fasetowych szczytów oświetlonych z lewej, las i światła wiosek.
+function kraHorizon(g,W,H){const r=wigRand(2212);g.clearRect(0,0,W,H);g.save();g.translate(0,H-52);g.scale(1,-1);
+ const poly=(c,p)=>{g.fillStyle=c;g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill();};
+ const peak=(x,h,w,[lit,dark,sl,sd])=>{for(const X of [x-W,x,x+W]){if(X+w<0||X-w>W)continue;const q=wigRand(Math.floor(x*7+h*13)+1),R=[[X,h]];let a=X;for(let i=1;i<=6;i++){a+=(q()-.42)*w*.13;R.push([a,h*(1-i/6)-(i===6?60:0)]);}
+   const L=[[X-w*.16,h*.8],[X-w*.36,h*.52+q()*h*.06],[X-w*.62,h*.26],[X-w,-60]],D=[[X+w*.13,h*.84],[X+w*.3,h*.56+q()*h*.07],[X+w*.6,h*.27],[X+w,-60]];
+   poly(dark,[...R,...D.slice().reverse()]);poly(lit,[...R,...L.slice().reverse()]);
+   const s=.44+q()*.12,z=[];for(let i=0;i<=8;i++){const u=i/8,X0=X-w*.4+u*w*.76,y=h*(1-s)+(i%2?h*.11:-h*.05)*(1+q()*.6);z.push([X0,y]);}
+   g.save();g.beginPath();[...R.slice(0,1),...D,...L.slice().reverse()].forEach(([x1,y1],i)=>i?g.lineTo(x1,y1):g.moveTo(x1,y1));g.closePath();g.clip();
+   const mid=R.filter(p=>p[1]>h*(1-s)-h*.1);poly(sd,[...mid,...z.filter(p=>p[0]>mid[mid.length-1][0]).slice(0,9),[X+w*.5,h*(1-s)+h*.1],[X+w*.4,h]]);poly(sl,[...mid,...z.filter(p=>p[0]<mid[mid.length-1][0]).reverse(),[X-w*.5,h*(1-s)+h*.1],[X-w*.4,h]]);g.restore();}};
+ for(let i=0;i<13;i++)peak((i+.5+(r()-.5)*.5)*W/13,150+r()*80,230+r()*70,['#6f8cc4','#5673ae','#a9c0ea','#7f9bd4']);
+ for(let i=0;i<17;i++)peak((i+.5+(r()-.5)*.6)*W/17,92+r()*58,170+r()*60,['#5876b2','#3f5b98','#b9cff2','#7895d0']);
+ for(let i=0;i<20;i++)peak((i+.5+(r()-.5)*.6)*W/20,44+r()*34,170+r()*60,['#4a68a6','#37548f','#8fabdd','#6482c0']);
+ for(const [c,b,v] of [['#2f5288',30,16],['#24467a',16,14]])for(let x=0;x<W;x+=9){const y=b+10*Math.sin(x*Math.PI*10/W)+6*Math.sin(x*Math.PI*26/W),h=v+r()*v;poly(c,[[x-9,y-80],[x-8,y],[x,y+h],[x+8,y],[x+9,y-80]]);}
+ for(let i=0;i<46;i++){const x=(Math.floor(i/6)+.5)*W/8+(r()-.5)*150,y=8+r()*18;g.fillStyle='#ffce7a';g.fillRect(x,y,2.4,3);}
+ const f=g.createLinearGradient(0,-52,0,34);f.addColorStop(0,'rgba(77,109,168,1)');f.addColorStop(.6,'rgba(77,109,168,.85)');f.addColorStop(1,'rgba(77,109,168,0)');g.fillStyle=f;g.fillRect(0,-52,W,90);g.restore();}
 let kraLandReady=false;
 function kraBuildLand(){ // dopiero przy pierwszym wejściu na mapę
  if(kraLandReady)return;kraLandReady=true;
  const prev=groundTarget;groundTarget=kraLand;
- plane(260,260,0,0,0xaebfe2,0,'snow','snow'); // 'drifts' ma domalowane tory i staw Zakopanego
- for(const [w,d,x,z] of [[5,18,0,37],[5,17,0,-13],[6,34,-35,14],[24,5,-26,-2],[26,5,26,-1.5],[5,24,16.5,-14]])plane(w,d,x,z,0x8fa2cb,.006,'snow','snow');
- const L=KRA_LAKE,ice=plane(L.r*2,L.r*2,L.x,L.z,0xffffff,.01,'ice','snow');
- {const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d'),r=wigRand(77);
-  g.clearRect(0,0,512,512);g.save();g.beginPath();g.arc(256,256,254,0,7);g.clip();
-  const f=g.createRadialGradient(256,256,20,256,256,256);f.addColorStop(0,'#3f7fae');f.addColorStop(.75,'#5b9cc6');f.addColorStop(.94,'#8fc2e0');f.addColorStop(1,'#cfe4f5');g.fillStyle=f;g.fillRect(0,0,512,512);
-  g.strokeStyle='rgba(226,244,255,.5)';for(let i=0;i<60;i++){g.lineWidth=.8+r()*1.6;const a=r()*6.28;g.beginPath();g.ellipse(r()*512,r()*512,14+r()*90,10+r()*60,r()*3,a,a+.6+r()*2.4);g.stroke();}
-  g.restore();const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;ice.material.map=t;ice.material.alphaTest=.5;
-  const uv=ice.geometry.attributes.uv,q=ice.geometry.attributes.position;for(let i=0;i<uv.count;i++)uv.setXY(i,q.getX(i)/(2*L.r)+.5,q.getY(i)/(2*L.r)+.5);}
+ kraSnowMaterial(plane(260,260,0,0,0xb4c4e8,0,'snow','snow').material);
+ kraIceMaterial(plane(KRA_LAKE.r*2,KRA_LAKE.r*2,KRA_LAKE.x,KRA_LAKE.z,0xffffff,.01,'ice','snow').material);
  groundTarget=prev;
- decorRing(kraLand,{r:0,seed:61,houses:0,trees:210,treeH:6.5,walls:[0x85502c],roofs:[0xe8f1fb],leaves:[0x1f5f4a,0x27705a],hedge:0xc6d9f0,noRoads:true,winter:true});
- // lądowisko sań
- const pad=[];for(let n=0;n<14;n++){const a=n*Math.PI/7;pad.push([KRA_SLEIGH.x+Math.cos(a)*3.7,.35,KRA_SLEIGH.z+Math.sin(a)*3.7,.5,.7,.5,n%2?0xb83a3a:0xf2e6cc,-a]);}
- pad.push([KRA_SLEIGH.x,.12,KRA_SLEIGH.z,6.4,.24,6.4,0x7a4a2c],[KRA_SLEIGH.x,.26,KRA_SLEIGH.z,5.8,.06,5.8,0x9a6840]);
- wigBoxes(pad,kraLand).receiveShadow=true;
+ const hills=new THREE.Mesh(kraHills(),kraSnowMaterial(new THREE.MeshLambertMaterial({color:0xb4c4e8,map:terrainTexture('snow')})));hills.receiveShadow=true;kraLand.add(hills);
+ decorRing(kraLand,{r:0,seed:61,houses:0,trees:230,treeH:7.5,walls:[0x85502c],roofs:[0xe8f1fb],leaves:[0x1f5f4a,0x27705a],hedge:0xc6d9f0,noRoads:true,winter:true,lift:(x,z)=>Math.hypot(x+50,z+80)<13?null:kraRise(x,z)-.2});
+ kraLand.add(kraParts.aurora=kraAurora());
+ kraGlowBuild();
+ if(typeof kraBuildDecor==='function')kraBuildDecor();
  kraStubParts();
+}
+// Co klatkę przed rysowaniem: czas shaderów, prześwit nad graczem, schowane kafelki klocków i poświaty.
+function kraArt(){
+ kraTime.value=nyRoomTime.value=reducedMotion.matches?0:clock+(flyover?.age||0);
+ const tall=Math.max(1,P.scale||1);wigSight.value.set(P.x,(P.y||0)+.75*tall,P.z,state==='play'&&!flyover&&cine<=0?(.55+.6*tall):0);
+ for(const k of statChunks)if(k.hi>=k.lo||k.wig===undefined){k.wig=1;const a=k.mesh.instanceMatrix.array;let on=false;for(let i=0;i<a.length;i+=16)if(a[i]||a[i+5]){on=true;break;}k.mesh.visible=on;}
+ kraGlowUpdate();
+}
+// ===== Kraina: modele =====
+// Modele na klockach mapy „Kraina Mikołaja”. Pomocnicy (wigProp, wigTall, wigDecor, wigBev, wigExt...) są wspólni z Wigilią.
+// Zasada mapy: papier owija kształt, a spod niego coś wystaje. Drobnica = wigProp, duże bryły = wigTall.
+const KRA_PAPER=[[0xb5342f,0xf6e2ae,0xeebb45],[0x2c7a59,0xf1e6cc,0xcf3230],[0x2c62ab,0xe6f1f8,0xeebb45],[0xe9d8b6,0xbf4433,0xcf3230],[0x744a9c,0xf2dfa8,0xeebb45],[0x238a90,0xf4ead0,0xcf3230]]; // papier, wzór, wstążka
+const KRA_C={snow:0xdce9fb,shade:0xb4c8ec,ice:0x9fd0ee,skin:0xf2c39a,brass:0xd29a3c,copper:0xb86a3e,steel:0x4c5a74,navy:0x2b3f66,wood:0x96602f,bark:0x5d4028,warm:0xffc35e,ink:0x20263a};
+const kraTone=o=>Math.max(0,KRA_GIFTS.findIndex(q=>q[0]===o.wigC?.[0]));
+const kraDim=(c,k)=>new THREE.Color(c).multiplyScalar(k).getHex();
+// Arkusz: f(u,v)->[x,y,z], u dookoła (od +Z w stronę +X), v od dołu. pat(i,j) wybiera część (kolor). Płaskie cieniowanie daje załamania papieru.
+const kraSheet=(key,f,nu,nv,pat,part=0,smooth=false)=>wigGeo('ks'+key+'_'+part,()=>{
+ const pos=[],ix=[];
+ if(smooth){for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++)pos.push(...f(i%nu/nu,j/nv));for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){if(pat&&pat(i,j)!==part)continue;const a=j*(nu+1)+i;ix.push(a,a+1,a+nu+2,a,a+nu+2,a+nu+1);}}
+ else for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){if(pat&&pat(i,j)!==part)continue;const a=f(i/nu,j/nv),b=f((i+1)/nu,j/nv),c=f((i+1)/nu,(j+1)/nv),d=f(i/nu,(j+1)/nv);pos.push(...a,...b,...c,...a,...c,...d);}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(pos.length/3*2).fill(.5),2));if(smooth)g.setIndex(ix);return g;});
+const kraPow=(v,e)=>Math.sign(v)*Math.abs(v)**e;
+// Pierścień o zaokrąglonych rogach; e=1 koło, e→0 prostokąt.
+const kraRing=(u,a,b,e)=>[a*kraPow(Math.sin(u*Math.PI*2),e),b*kraPow(Math.cos(u*Math.PI*2),e)];
+// Przekrój z listy [v,y,promień,e].
+function kraLoft(list){return (u,v,ax=1,az=1)=>{let i=0;while(i<list.length-2&&v>list[i+1][0])i++;const p=list[i],q=list[i+1],t=Math.min(1,Math.max(0,(v-p[0])/(q[0]-p[0])));const [x,z]=kraRing(u,(p[2]+(q[2]-p[2])*t)*ax,(p[2]+(q[2]-p[2])*t)*az,p[3]+(q[3]-p[3])*t);return [x,p[1]+(q[1]-p[1])*t,z];};}
+const kraCrump=(x,y,z,k)=>k*(kraNoise(x*2.3+y*1.7+7,z*2.3+11)-.5); // zagniecenia papieru
+// Miękka paczka: boki lekko wybrzuszone i ściśnięte pod wstążką.
+const kraPuff=(w,h,d)=>wigGeo('puff'+[w,h,d],()=>{const a=w/2,b=d/2,m=Math.min(w,h,d);
+ return kraSheet('puff'+[w,h,d],(u,v)=>{const top=v>.62,q=top?1-(v-.62)/.38:1,s=Math.min(1,v/.62),e=.2;let [x,z]=kraRing(u,a,b,e);
+  const pinch=1-Math.exp(-((Math.min(Math.abs(x),Math.abs(z))/(m*.13))**2)),puff=m*.035*pinch;
+  if(!top){const k=1+puff/a*Math.sin(s*Math.PI)-(s<.06||s>.97?.02:0);x*=k;z*=k;return [x+kraCrump(x,s*h,z,.05),s*h,z+kraCrump(z,s*h,x,.05)];}
+  x*=q;z*=q;const near=Math.min(Math.abs(x)/(m*.13),Math.abs(z)/(m*.13));return [x,h+(q<1?puff*.9*(1-Math.exp(-near*near))*(1-q**6):0),z];},24,8);});
+const KRA_TRI=(a,b,h)=>wigPath(s=>{s.moveTo(-a,0);s.lineTo(a,0);s.lineTo(b,-h);s.lineTo(-b,-h);s.closePath();}); // zakładka: trapez wiszący w dół
+const KRA_MARK=[k=>['ks0'+k,wigStar(5,.36*k,.15*k)],null,k=>['ks2'+k,wigStar(6,.4*k,.09*k)],null,k=>['ks4'+k,wigDisc(.19*k)],k=>['ks5'+k,wigStar(4,.42*k,.2*k)]];
+// Wzór na płaskiej ściance W×H: draw(shape|[w,h],u,y)
+function kraMarks(v,W,H,k,put,gap=.2){
+ if(v===1){const n=Math.max(2,Math.round(W/k*.8));for(let i=0;i<n;i++)put([W/n*.42,H],(i+.5)*W/n-W/2,0);return;}
+ if(v===3){const n=Math.max(2,Math.round(W/k)),m=Math.max(1,Math.round(H/k));for(let i=0;i<n;i++){const u=(i+.5)*W/n-W/2;put([.13*k,H],u,0);put([.045*k,H],u+.17*k,0);}for(let j=0;j<m;j++){const y=(j+.5)*H/m-H/2;put([W,.13*k],0,y,1);put([W,.045*k],0,y+.17*k,1);}return;}
+ const cols=Math.max(1,Math.round(W/k)),rows=Math.max(1,Math.round(H/k)),[key,shape]=KRA_MARK[v](k);
+ for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const u=(c+.5+(r%2?.18:-.18))*W/cols-W/2,y=(r+.5)*H/rows-H/2;if(Math.abs(u)<gap)continue;put([key,shape],u,y);}}
+// Kokarda z tasiemki: pętle w dwóch piętrach, węzeł i zakręcone końce.
+function kraBow(p,x,y,z,k,c,a,{turn=0,loops=4,tails=2,top=true}={}){
+ const loop=k>1.2?wigExt('loop',WIG_LOOP,.52,.05):wigExt('loopl',WIG_LOOP,.52,0,'F',3),dark=kraDim(c,.8);
+ for(let n=0;n<loops;n++)p(x,y,z,k,k*.95,k,n%2?c:kraDim(c,.93),{geo:loop,turn:turn+n*2*Math.PI/loops,a,g:.05});
+ if(top)for(let n=0;n<2;n++)p(x,y+.1*k,z,.72*k,.95*k,.8*k,c,{geo:loop,turn:turn+.75+n*Math.PI,roll:.5,a,g:.09});
+ for(let n=0;n<tails;n++){const t=turn+.5+n*2*Math.PI/tails+(n%2?.5:0);
+  p(x,y,z,k,k,k,dark,{geo:wigGeo('ogon',()=>kraSheet('ogon',(u,v)=>{const s=v*1.9,X=s,Y=.05-.1*Math.sin(v*7)-.1*v*v,w=.17+.05*v;const q=u<.25?-1:u<.5?1:u<.75?1:-1,h=u<.5?.025:-.025;return [X,Y+h,q*w];},4,9)),turn:t,a});}
+ p(x,y+.17*k,z,.27*k,.23*k,.27*k,c,{geo:wigBall(10,8),a,g:.1});}
+// Pudełko w papierze: miękka bryła, zakładki z taśmą, wzór, wstążka i kokarda. q.turn obraca całość.
+function kraPack(p,v,x,y,z,w,h,d,q={}){
+ const [paper,ink,rib]=KRA_PAPER[v],cs=Math.cos(q.turn||0),sn=Math.sin(q.turn||0),k=q.k||Math.min(w,h,d)*.36,A=q.a;
+ const P=(X,Y,Z,a,b,c,col,o={})=>p(x+cs*X+sn*Z,y+Y,z+cs*Z-sn*X,a,b,c,col,{...o,turn:(o.turn||0)+(q.turn||0),a:o.a||A});
+ P(0,0,0,1,1,1,paper,{geo:kraPuff(w,h,d)});
+ const m=Math.min(w,h,d),off=.045*m+.012,face=(f,W,H,o)=>{const put=(s,u,Y,flat)=>{ // f: F B R L T
+   const pos=f==='T'?[u,h+o*.8,-Y]:f==='F'?[u,h/2+Y,d/2+o]:f==='B'?[-u,h/2+Y,-d/2-o]:f==='R'?[w/2+o,h/2+Y,-u]:[-w/2-o,h/2+Y,u];
+   if(typeof s[1]==='number'){const [a,b]=s,e=.02+(flat?.006:0);P(...pos,...(f==='T'?[a,e,b]:f==='F'||f==='B'?[a,b,e]:[e,b,a]),ink);}
+   else P(...pos,1,1,1,ink,{geo:wigFlat(s[0],s[1],f)});};
+  kraMarks(v,W*.86,H*.86,k,put,w*.12);};
+ if(q.fold!==false)for(const f of ['F','B']){const s=f==='F'?1:-1,dark=kraDim(paper,.86);
+  P(0,h-.03,s*(d/2+off*.55),1,1,1,dark,{geo:wigExt('zak'+[w,h],KRA_TRI(w*.47,w*.2,h*.55),.03,.008,f)});}
+ for(const f of q.faces||['F','B','R','L','T'])face(f,f==='F'||f==='B'||f==='T'?w:d,f==='T'?d:h,f==='F'||f==='B'?off+.02:off);
+ const b=q.rib||m*.17,t=off+.035;
+ for(const s of [-1,1]){P(0,h/2,s*(d/2+t*.8),b,h,.05,rib,{g:5.04});P(s*(w/2+t*.55),h/2,0,.05,h,b,rib,{g:5.04});}
+ P(0,h+.03,0,b,.05,d+t*1.7,rib,{g:5.05});P(0,h+.035,0,w+t*1.2,.05,b,rib,{g:5.05});
+ if(q.bow!==0)kraBow(P,0,h+.06,0,q.bow||m*.42,rib,A,{turn:.4,...q.knot});
+ if(q.tag)P(w*.3,h+.09,d*.3,m*.3,.03,m*.19,0xfff8ea,{turn:.5});}
+// Kępka śniegu na wierzchu: spłaszczona, z łagodnym brzegiem.
+const kraCap=(p,x,y,z,w,h,d,q={})=>p(x,y,z,w,h,d,q.c||KRA_C.snow,{geo:kraMound(q.v||0),turn:q.turn||0,roll:q.roll||0,a:q.a});
+const kraMound=v=>wigGeo('mound'+v,()=>kraSheet('mound'+v,(u,t)=>{const r=Math.cos(t*Math.PI/2)**.6,k=1+.07*Math.sin(u*6.283*2+v)+.06*Math.sin(u*6.283*3+v*2);const [x,z]=kraRing(u,r*k,r*k,1);return [x,Math.sin(t*Math.PI/2)**.75-.02,z];},10,3,undefined,0,true));
+const kraLump=(v=0)=>wigGeo('lump'+v,()=>{const g=new THREE.SphereGeometry(1,16,11),q=g.attributes.position;for(let i=0;i<q.count;i++){const x=q.getX(i),y=q.getY(i),z=q.getZ(i),a=Math.atan2(z,x),k=1+.035*Math.sin(3*a+v)*(1-y*y)+.03*Math.sin(5*y+2*a+v*2);q.setXYZ(i,x*k,y*k,z*k);}return g;});
+const kraTilt=(w,h,d,a)=>wigGeo('tilt'+[w,h,d,a].map(q=>q.toFixed(3)),()=>new THREE.BoxGeometry(w,h,d).rotateX(a)); // deska pochylona wokół osi X
+const kraIcicle=()=>wigCone(1,.05,4);
+
+function kraGiftModel(o,api){const v=kraTone(o),n=v%3;return wigProp(o,api,v,p=>{
+ const [w,h,d]=[[1.86,1.8,1.86],[1.9,1.5,1.6],[1.6,2.0,1.6]][n];
+ kraPack(p,v,0,0,0,w,h,d,{tag:n!==1,bow:.78});
+ if(n===1){kraPack(p,(v+2)%6,.1,h+.06,-.05,1.15,.72,1.0,{turn:.35,bow:.55,faces:['F','R','L','T'],fold:false});}
+ kraCap(p,-w*.36,h-.02,-d*.34,.4,.12,.36);kraCap(p,0,-.05,d*.5+.1,1.1,.2,.34,{v:1});kraCap(p,-w*.5,-.05,-.2,.34,.24,.7,{v:2});
+ },{turn:[.12,-.16,.22][n]+(o.id%5-2)*.05});}
+// Elf w worku z papieru: ściągnięta kokardą szyja, przez papier wystają buty, głowa patrzy w górę.
+const kraElfBag=kraLoft([[0,.02,.7,.45],[.06,0,.86,.4],[.2,.28,.96,.42],[.5,1.2,.92,.5],[.72,1.85,.7,.75],[.84,2.12,.38,1],[.92,2.28,.42,1],[1,2.5,.74,1]]);
+const kraBagF=(u,v)=>{let [x,y,z]=kraElfBag(u,v);const pleat=kraStep(.45,.84,v),w=.075*pleat*Math.cos(u*Math.PI*2*12)*(v>.86?1.5:1),k=1+w/Math.max(.3,Math.hypot(x,z));const c=kraCrump(x,y,z,.09*(1-pleat));return [x*k+c,y+(v>.99?.07*Math.cos(u*Math.PI*2*12):0),z*k+c*.6];};
+const KRA_BAGPAT=[(i,j)=>(i+2*j)%8<2?1:0,(i,j)=>i%4<2?1:0,(i,j)=>(i%6===2&&j%4===1||i%6===5&&j%4===3)?1:0,(i,j)=>i%6===0||j%5===2?1:0,(i,j)=>(i%4===1&&j%3===1)?1:0,(i,j)=>(i+(j%6<3?j%6:6-j%6))%6<2?1:0];
+function kraElfFace(p,ball,x,y,z,k,a,{hat=0x2f8a56,trim=0xf2e6cc,mood=0,hair=0xc4662c,ears=true,lo=false}={}){ // głowa z czapką; środek głowy w (x,y,z)
+ const s=lo?wigBall(8,6):wigBall(10,7),S=lo?s:wigBall(14,10),c=wigG0(),P=(X,Y,Z,w,h,d,q,o={})=>p(x+X*k,y+Y*k,z+Z*k,w*k,h*k,d*k,q,{...o,a});
+ P(0,0,0,.56,.54,.52,KRA_C.skin,{geo:S});P(0,-.17,.12,.43,.32,.4,KRA_C.skin,{geo:S});
+ for(const e of [-1,1]){
+  if(ears){P(e*.62,.06,-.02,.3,.2,.1,KRA_C.skin,{geo:wigCone(.05,1,8),roll:-e*1.25});P(e*.6,.05,.03,.16,.13,.05,0xe39a7c,{geo:s,roll:e*.4});}
+  P(e*.2,.08,.46,.135,.175,.09,0xffffff,{geo:s});P(e*.19,.1,.53,.075,.1,.05,0x2c6a4a,{geo:s});P(e*.18,.11,.565,.04,.055,.03,0x14161c,{geo:s});P(e*.205,.15,.585,.02,.025,.015,0xffffff,{geo:s});
+  P(e*.21,.3,.46,.17,.04,.06,hair,{roll:e*(mood?-.12:.3)});P(e*.35,-.1,.4,.1,.07,.05,0xe98a72,{geo:s});P(e*.44,.22,.12,.16,.24,.3,hair,{geo:s});}
+ P(0,-.02,.56,.09,.085,.1,0xe79a78,{geo:s});
+ if(mood===0)P(0,-.23,.47,.085,.1,.05,0x6a2622,{geo:s});else{P(0,-.22,.47,1,1,1,0x6a2622,{geo:wigGeo('usm',()=>new THREE.TorusGeometry(.14,.028,5,10,2.4).rotateZ(Math.PI+.37))});}
+ P(0,.3,-.02,.6,.2,.58,trim,{geo:lo?s:kraLump(1)});P(0,.62,-.05,1,1,1,hat,{geo:wigLathe('czel'+lo,[[.53,-.3],[.5,-.05],[.36,.3],[.2,.62],[.1,.8],[0,.84]],lo?9:16)});
+ P(.16,1.36,-.16,.34,.12,.12,hat,{geo:s,roll:-.5});P(.42,1.22,-.2,.24,.11,.11,hat,{geo:s,roll:-1.1});P(.52,1.0,-.2,.13,.13,.13,WIG_C.gold,{geo:ball,g:5.15});
+ P(0,.5,.44,.4,.08,.06,WIG_C.red,{roll:0});}
+const kraTiltTop=(rx,y0,cy)=>(g,f)=>{const m=new THREE.Matrix4().makeRotationX(rx),q=g.attributes.position,t=new THREE.Vector3();for(let i=0;i<q.count;i++){if(q.getY(i)<y0)continue;t.set(q.getX(i)-f.dx,q.getY(i)-cy,q.getZ(i)-f.dz).applyMatrix4(m);q.setXYZ(i,t.x+f.dx,t.y+cy,t.z+f.dz);}g.computeVertexNormals();};
+function kraElfModel(o,api){const v=kraTone(o),n=(v*2+1)%3;return wigProp(o,api,v,(p,ball)=>{
+ const [paper,ink,rib]=KRA_PAPER[v],s=wigBall(8,6);
+ for(const k of [0,1])p(0,0,0,1,1,1,k?ink:paper,{geo:kraSheet('elf'+v,kraBagF,48,15,KRA_BAGPAT[v],k)});
+ // zakładka z taśmą i wstążka pionowo
+ p(.42,1.0,.86,.5,.14,.04,0xe9eef2,{turn:.16,roll:.2,g:.06});
+ for(let i=0;i<9;i++)for(const e of [0,1,2,3]){const a=kraBagF(e/4+.0001,.05+i*.08),b=kraBagF(e/4+.0001,.05+(i+1)*.08);const h=Math.hypot(b[1]-a[1],Math.hypot(b[0]-a[0],b[2]-a[2]))+.04,m=[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2],l=Math.hypot(m[0],m[2]);if(l<.1)continue;p(m[0]*(1+.04/l),m[1],m[2]*(1+.04/l),e%2?.06:.2,h,e%2?.2:.06,rib,{g:5.04});}
+ p(0,2.14,0,.47,.17,.47,rib,{geo:wigG0(),g:5.05});kraBow(p,0,2.06,.52,.62,rib,[0,2.05,.6],{loops:2,top:false,tails:2,turn:0});
+ // buty przebiły papier
+ for(const e of [-1,1]){const t=e*.35;p(e*.36,.2,1.02,.2,.18,.36,0x6b3b24,{geo:s,turn:t});p(e*.36+Math.sin(t)*.36,.34,1.36,.1,.16,.1,0x6b3b24,{geo:s,turn:t});p(e*.36+Math.sin(t)*.36,.5,1.36,.08,.08,.08,WIG_C.gold,{geo:ball,g:5.1});p(e*.33,.27,.84,.25,.24,.1,ink,{geo:wigTorus(.8,.24,'F',6.283,7,3)});}
+ kraElfFace(p,ball,0,2.92,.06,.98,[0,3.2,.1],{hat:[0x2f8a56,0xbf3b36,0x2d6f9c][n],mood:n%2,hair:[0xc4662c,0x6b4326,0xe0b04c][n]});
+ },{turn:[.22,-.25,.05][o.id%3],post:kraTiltTop(-.42,2.52,2.5)});}
+function kraLampModel(o,api){return wigProp(o,api,'',(p,ball,cyl)=>{
+ const pts=[[-.5,.1,0],[-.5,1.6,0],[-.5,3.6,0],[-.48,4.9,0],[-.3,5.55,0],[.12,5.8,0],[.55,5.62,0],[.74,5.2,0]],t=()=>wigTube('klamp',pts,.24,36,9);
+ for(const k of [0,1])p(0,0,0,1,1,1,k?0xf3f0f4:0xc62f38,{geo:wigStripe('klamp',t,36,9,9,k),g:5.05});
+ p(-.5,.16,0,.62,.32,.62,0x3a4560,{geo:wigCone(.72,1,12)});p(-.5,.36,0,.44,.12,.44,KRA_C.brass,{geo:cyl,g:5.08});
+ for(const [x,z,r] of [[-.95,.35,.5],[-.1,.5,.55],[-.4,-.55,.5]])kraCap(p,x,-.03,z,r,.24,r*.8,{turn:x*3});
+ // latarenka: daszek, szyby, płomyk
+ const x=.74,y=4.42,A=[.75,4.5,.2];
+ p(x,5.12,0,.05,.3,.05,KRA_C.brass,{a:A});p(x,4.98,0,.5,.3,.5,0x2f3a55,{geo:wigCone(.12,1,6),a:A});kraCap(p,x,5.0,0,.44,.17,.44,{a:A});
+ p(x,y,0,.35,.74,.35,0xf09a34,{geo:wigCone(1,.82,6),g:1.1,a:A});p(x,y-.06,0,.16,.3,.16,0xfff3c9,{geo:ball,g:2,a:A});
+ for(let i=0;i<6;i++){const a=i*Math.PI/3;p(x+.36*Math.sin(a),y,.36*Math.cos(a),.05,.82,.05,0x2f3a55,{a:A});}
+ p(x,y-.42,0,.42,.1,.42,0x2f3a55,{geo:wigCone(1,.8,6),a:A});p(x,y-.52,0,.09,.09,.09,KRA_C.brass,{geo:ball,a:A});
+ // śnieg na łuku i gałązka z kokardą
+ for(const [a,b,w,r] of [[-.36,5.62,.3,.7],[.1,5.96,.42,.05],[.5,5.82,.26,-.5]])kraCap(p,a,b-.06,0,w,.16,.24,{roll:r});
+ for(let i=0;i<7;i++)p(-.5+.34*Math.sin(i*.9),2.5+.12*Math.cos(i*2),.34*Math.cos(i*.9),.12,.42,.12,[0x2a6b4c,0x347d58][i%2],{geo:wigBough(),turn:i,roll:2.2+.3*(i%2)});
+ for(let i=0;i<4;i++)p(-.5+.32*Math.sin(i*1.6),2.4,.32*Math.cos(i*1.6),.08,.08,.08,0xcf3230,{geo:ball});
+ kraBow(p,-.5,2.62,.32,.44,0xcf3230,[-.5,2.6,.25],{loops:2,top:false});
+ },{turn:o.cx>0&&o.cx<30?0:0,post:g=>{const m=g.attributes.position,n=g.attributes.normal;for(let i=0;i<m.count;i++){const x=m.getX(i)+.5,z=m.getZ(i);if(m.getY(i)<4.6&&Math.abs(Math.hypot(x,z)-.24)<.015)n.setXYZ(i,x/.24,0,z/.24);}}});}
+function kraSnowmanModel(o,api){const v=o.id%3;return wigProp(o,api,v,(p,ball,cyl)=>{
+ const s=wigBall(8,6),A=[0,3.6,0],red=[0xc53a36,0x2d7f8a,0xd9912e][v],alt=[0xf2e6cc,0xf2e6cc,0x7a4bA0][v],stick=0x5a3c26;
+ p(0,1.12,0,1.5,1.26,1.46,KRA_C.snow,{geo:kraLump(0)});p(0,2.42,.02,1.12,.86,1.08,KRA_C.snow,{geo:kraLump(2)});p(0,3.62,.05,.92,.86,.9,KRA_C.snow,{geo:kraLump(4)});
+ for(const [x,z,r] of [[1.1,.8,.6],[-1.2,.5,.65],[-.4,1.35,.6],[.3,-1.2,.8]])kraCap(p,x,-.04,z,r,.3,r*.85,{turn:x*4});
+ // twarz: węgielki, marchewka, policzki
+ for(const e of [-1,1]){p(e*.3,3.86,.86,.12,.145,.08,KRA_C.ink,{geo:s,g:5.1,a:A});p(e*.28,3.91,.94,.03,.035,.02,0xffffff,{geo:s,a:A});p(e*.52,3.55,.76,.13,.09,.06,0xe9a3a0,{geo:s,a:A});p(e*.31,4.1,.83,.2,.045,.06,stick,{roll:e*.25*(v===1?-1:1),a:A});}
+ p(0,3.66,1.18,.13,.13,.62,0xe88434,{geo:wigGeo('marchew',()=>new THREE.CylinderGeometry(.12,1,1,9).rotateX(Math.PI/2)),a:A});
+ for(let i=0;i<5;i++){const t=(i-2)*.2;p(Math.sin(t*1.6)*.72,3.32+t*t*.75,.82*Math.cos(t*1.2),.06,.06,.05,KRA_C.ink,{geo:s,a:A});}
+ for(let i=0;i<3;i++)p(.02*i,2.72-i*.46-(i>1?.2:0),1.05+.17*i+(i>1?.14:0),.12,.12,.08,v===2?WIG_C.gold:KRA_C.ink,{geo:s,g:5.05});
+ // szalik z frędzlami
+ p(0,2.98,.03,1,.95,1,red,{geo:wigTorus(.74,.22,'T',6.283,20,8)});for(let i=0;i<8;i++){const a=i*Math.PI/4+.2;p(.93*Math.sin(a),2.98,.03+.93*Math.cos(a),.06,.42,.12,alt,{turn:a+Math.PI/2});}
+ for(const [x,y,h,r] of [[.38,2.42,1.05,.16],[.68,2.52,.8,.4]]){p(x,y,.96,.34,h,.14,red,{roll:r});p(x+.08,y-h*.32,1.02,.35,.13,.1,alt,{roll:r});for(let i=0;i<4;i++)p(x+r*h*.5+(i-1.5)*.09,y-h*.56,.97,.045,.18,.05,alt);}
+ // gałązki; na jednej rękawiczka
+ for(const e of [-1,1]){const u=e*(v===1?-.75:-.95);p(e*1.5,2.85,.05,.1,1.35,.1,stick,{geo:cyl.parameters?wigCone(.7,1,6):wigCone(.7,1,6),roll:u});p(e*1.9,3.3,.05,.06,.5,.06,stick,{roll:e*.35});p(e*2.02,3.1,.05,.06,.44,.06,stick,{roll:-e*1.4});}
+ if(v===0){ // cylinder ze śniegiem i ostrokrzewem
+  p(0,4.42,-.02,1.02,.1,1.02,0x2b3350,{geo:cyl,g:5.02,a:[0,4.7,0]});p(0,4.88,-.05,.7,.9,.68,0x2b3350,{geo:wigCone(1,.9,16),g:5.02,a:[0,4.7,0]});p(0,4.58,-.05,.72,.2,.7,red,{geo:cyl,a:[0,4.7,0]});kraCap(p,0,5.3,-.05,.62,.22,.6,{a:[0,5.2,0]});kraCap(p,-.7,4.45,.2,.3,.12,.4,{a:[0,4.7,0]});
+  for(const e of [-1,1])p(.4+e*.13,4.62,.6,.17,.08,.06,0x2f8a56,{geo:s,roll:e*.5,a:[0,4.7,0]});p(.4,4.6,.68,.08,.08,.08,0xcf3230,{geo:s,a:[0,4.7,0]});
+ }else if(v===1){ // wiadro
+  p(0,4.72,0,.86,.9,.86,0x7f93ad,{geo:wigCone(.72,1,16),g:5.12,a:[0,4.7,0]});for(const y of [4.4,4.95])p(0,y,0,.9-.1*(y-4.3),.07,.9-.1*(y-4.3),0x5b6d88,{geo:cyl,a:[0,4.7,0]});p(.0,4.35,.1,1,1,1,0x5b6d88,{geo:wigTorus(.92,.035,'F',Math.PI,16,5),roll:Math.PI,a:[0,4.7,0]});kraCap(p,0,5.14,0,.6,.2,.6,{a:[0,5.2,0]});
+ }else{ // czapka z pomponem i wstążka: Maszyna zdążyła tylko zacząć
+  p(0,4.22,0,.86,.24,.86,alt,{geo:kraLump(3),a:[0,4.7,0]});p(0,4.7,-.02,1,1,1,red,{geo:wigLathe('czapb',[[.8,-.4],[.72,0],[.45,.4],[0,.58]],16),a:[0,4.7,0]});for(let i=0;i<10;i++){const a=i*.628;p(.73*Math.sin(a),4.72,.73*Math.cos(a)-.02,.1,.34,.06,alt,{turn:a,roll:0,a:[0,4.7,0]});}p(0,5.4,0,.26,.26,.26,alt,{geo:kraLump(5),a:[0,5.2,0]});}
+ if(v===2){p(0,1.28,0,1.53,.3,1.49,0xeebb45,{geo:cyl,g:5.04});kraBow(p,.0,1.3,1.52,.6,0xeebb45,[0,1.25,1.2],{loops:2,top:false});}
+ },{turn:-Math.sign(o.cx||1)*.3});}
+function kraSledModel(o,api){const v=o.id%2;return wigProp(o,api,v,(p,ball,cyl)=>{
+ const wood=[0xb4382f,0x2c7a86][v],plank=0xb27a45;
+ for(const e of [-1,1]){ // stalowe płozy zawinięte z przodu
+  p(e*.72,0,0,1,1,1,0xaab8cc,{geo:wigTube('ploza',[[0,.72,2.05],[0,1.02,1.86],[0,.92,1.58],[0,.42,1.48],[0,.1,1.05],[0,.07,0],[0,.1,-1.9]],.07,30,7),g:5.12});
+  for(const z of [-1.2,-.2,.8])p(e*.7,.42,z,.13,.62,.16,wood);p(e*.7,.72,-.2,.18,.14,3.2,wood);}
+ for(let i=0;i<5;i++)p((i-2)*.36,.86,-.25+.05*(i%2),1,1,1,i%2?plank:0xc48d55,{geo:wigBev(.33,.1,3.3-.12*Math.abs(i-2),.03),tile:5});
+ for(const z of [-1.6,.95])p(0,.79,z,1.8,.1,.24,wood);p(0,.78,1.72,1.5,.12,.14,wood);
+ for(const e of [-1,1])p(e*.35,.62,2.25,.04,.04,.95,0xe9d9b0,{turn:-e*.3});p(0,.3,2.6,.06,.5,.06,0xe9d9b0);
+ // ładunek: koc i paczuszka, na drugich świerkowe gałęzie
+ if(v){p(0,.98,-.9,1.3,.12,1.1,0xd9c08c);kraPack(p,4,0,1.0,-.8,.95,.62,.85,{turn:.25,bow:.36,fold:false,faces:['F','R','T']});}
+ else{for(let i=0;i<8;i++)p((i%4-1.5)*.3,1.08+.1*(i>3),-.75+.12*(i%3),.24,.24,1.7,[0x2a6b4c,0x347d58,0x1f5a3e][i%3],{geo:wigGeo('galaz',()=>new THREE.ConeGeometry(1,1,6).rotateX(Math.PI/2)),turn:.1*(i-3)});p(0,1.15,-.75,1.2,.16,.12,0xcf3230);}
+ kraCap(p,.35,.88,.55,.5,.13,.5);kraCap(p,-.5,.88,.2,.3,.1,.6);
+ },{turn:o.id%2?.35:-.3});}
+function kraChimneyModel(o,api){return wigTall(o,api,'',(p,ball,cyl)=>{
+ const R=wigRand(9),tone=[0x9a4d3b,0x86402f,0xa95c45,0x743628,0x93503f];
+ for(const e of [-1,1]){p(e*1.22,2.0,0,.46,4,2.9,0x5b2c22,{cut:1});p(0,2.0,e*1.22,2.9,4,.46,0x5b2c22,{cut:1});p(e*.96,2.2,0,.06,4,1.9,0x17121a,{cut:1});p(0,2.2,e*.96,1.9,4,.06,0x17121a,{cut:1});}
+ for(let j=0;j<9;j++)for(let f=0;f<4;f++)for(let i=0;i<4;i++){const u=(i-1.5+(j%2?.25:-.25))*.72,w=Math.min(.68,2*(1.5-Math.abs(u))),q=1.47+R()*.07,c=tone[Math.floor(R()*5)],y=.24+j*.42;if(w<.15)continue;f<2?p(u,y,(f?-1:1)*q,w,.37,.14,c):p((f===2?-1:1)*q,y,u,.14,.37,w,c);}
+ p(0,.12,0,3.3,.24,3.3,0x6f7488);
+ for(const e of [-1,1]){p(e*1.32,4.02,0,1,1,1,0x8b90a6,{geo:wigBev(.8,.36,3.5,.08)});p(0,4.02,e*1.32,1,1,1,0x9aa0b5,{geo:wigBev(2.2,.34,.8,.08)});}
+ // pierzyna śniegu z soplami, w środku ślad po lądowaniu
+ p(0,4.16,0,1,1,1,KRA_C.snow,{geo:kraSheet('kominsnieg',(u,v)=>{const a=v*Math.PI,wob=1+.13*Math.sin(u*6.283*3+1)+.09*Math.sin(u*6.283*7),c=Math.cos(a),q=1.36+(c<0?.44:.52)*-c*-1*(c>0?1:1)*(1+.12*Math.sin(u*6.283*5));const [x,z]=kraRing(u,q,q,.42);return [x,Math.sin(a)**.7*.5*wob-.12*(c>0?c*(1+.8*Math.sin(u*6.283*9)):0),z];},56,9,undefined,0,true),a:[undefined,4.25,undefined]});
+ for(let i=0;i<14;i++){const a=i*.449+.1,[x,z]=kraRing(i/14+.02,1.83,1.83,.42);if(i%3)p(x,3.9-.03*(i%4),z,.07,.4+.13*(i%4),.07,0xd4ecfa,{geo:kraIcicle(),g:.12});}
+ for(const [x,z,r] of [[1.7,.8,.8],[-1.6,1.2,.9],[-1.7,-1,.7],[.6,1.8,.9]])kraCap(p,x,-.05,z,r,.4,r*.8,{turn:x});
+ p(0,3.0,0,1.86,.05,1.86,0xff9d4a,{g:.9});p(0,3.1,0,1.2,.05,1.2,0xffd48a,{g:1});
+ },{});}
+
+// Dziura wydarta w papierze: postrzępiony, odgięty brzeg od spodu jasny.
+const kraHole=(e=.35,dir='F')=>wigGeo('dziura'+e+dir,()=>wigTurn(kraSheet('dziura'+e,(u,v)=>{const n=Math.round(u*22),jag=n%2?1:0,q=v<.5?1.22:v<.99?1.05:.9+.16*jag,[x,y]=kraRing(u,q,q,e);return [x,y,v<.5?0:v<.99?.1:.2+.1*jag];},22,2).clone(),dir));
+const kraGear=(n,R,t,dir='F')=>wigExt('tryb'+n+'_'+R,wigPath(s=>{for(let i=0;i<n;i++){const a=i*2*Math.PI/n,w=Math.PI/n;for(const [d,r] of [[-.62,R*.82],[-.36,R],[.36,R],[.62,R*.82]]){const A=a+d*w,x=r*Math.cos(A),y=r*Math.sin(A);i||d>-.6?s.lineTo(x,y):s.moveTo(x,y);}}s.closePath();},s=>{for(let i=0;i<5;i++){const h=new THREE.Path(),a=i*1.2566;h.absarc(R*.5*Math.cos(a),R*.5*Math.sin(a),R*.17,0,Math.PI*2);s.holes.push(h);}}),t,.05,dir,4);
+const kraLights=(p,list,k=.12,a)=>list.forEach(([x,y,z],i)=>p(x,y,z,k,k*1.25,k,[0xffd27a,0xff8f6a,0x8fe6c8,0xffe7b0,0x9ccaff][i%5],{geo:wigIco(),g:3+(i*.37%1),a}));
+// Sople w rzędzie i pierzynki śniegu pod ścianą.
+const kraDrip=(p,x0,x1,y,z,n,A,axis='x')=>{for(let i=0;i<n;i++){const u=x0+(x1-x0)*(i+.5)/n,l=.24+.34*((i*7)%5)/4;axis==='x'?p(u,y-l/2,z,.06,l,.06,0xd6edfa,{geo:kraIcicle(),g:.14,a:A}):p(z,y-l/2,u,.06,l,.06,0xd6edfa,{geo:kraIcicle(),g:.14,a:A});}};
+
+function kraPile(o,api){const v=o.id%3;return wigProp(o,api,v,p=>{
+ const c=i=>(i+v*2)%6;
+ kraPack(p,c(0),-1,0,-1,2.8,2.9,2.8,{turn:.06,tag:true,faces:['F','L','T','R']});
+ kraPack(p,c(2),1.55,0,-1.5,1.85,1.95,1.85,{turn:-.1,faces:['R','T','B']});
+ kraPack(p,c(3),1.5,0,.55,1.9,2.4,1.85,{turn:.08,bow:.8});
+ kraPack(p,c(1),-1,0,1.5,2.7,1.9,1.8,{turn:-.05,bow:.8,tag:true});
+ kraPack(p,c(5),1.25,0,2.05,.95,1.4,.95,{turn:.3,bow:.45,faces:['F','R','T']});
+ kraPack(p,c(4),-.95,2.95,-1,1.85,1.85,1.85,{turn:.38,bow:1});
+ for(const [x,y,z,r] of [[-2,2.8,.1,.42],[2.1,1.9,-2,.45],[2.1,2.33,1.1,.4],[-1.9,1.84,2.05,.45]])kraCap(p,x,y,z,r,.17,r*.9,{turn:x});
+ for(const [x,z,r] of [[-1.8,2.6,.8],[1.9,2.7,.7],[2.7,-.4,.6],[-2.7,.2,.6]])kraCap(p,x,-.05,z,r,.26,r*.7,{turn:x*2,v:1});
+ });}
+const kraLetter=(p,x,y,z,w,q={})=>{p(x,y,z,w,w*.66,.035,q.c||0xf6f0e0,{turn:q.turn||0,roll:q.roll||0,a:q.a});p(x,y,z,1,1,1,0xcf3230,{geo:wigGeo('piecz',()=>new THREE.CylinderGeometry(.09,.09,.07,10).rotateX(Math.PI/2)),turn:q.turn||0,a:q.a});};
+function kraMailSack(o,api){const v=o.id%2;return wigProp(o,api,v,(p,ball)=>{
+ const f=kraLoft([[0,0,1.05,.8],[.12,.05,1.36,.8],[.4,1.0,1.44,.85],[.66,1.95,1.15,.9],[.76,2.4,.62,1],[.82,2.55,.6,1],[1,3.05,1.12,1]]);
+ const g=(u,v)=>{const [x,y,z]=f(u,v),k=1+.035*Math.sin(u*6.283*5+y)+(v>.55?.05*Math.cos(u*6.283*13)*(v-.4):0);return [x*k,y+(v>.99?.08*Math.sin(u*6.283*6):0),z*k];};
+ p(0,0,0,1,1,1,0xa9784a,{geo:kraSheet('worek',g,40,14,undefined,0,true)});p(0,2.6,0,.6,.05,.6,0x4a3222,{geo:wigG0()});
+ for(const e of [0,.12])p(0,2.47+e,0,1,1,1,0xcf3230,{geo:wigTorus(.62,.06,'T',6.283,20,6)});kraBow(p,.1,2.42,.62,.62,0xcf3230,[0,2.4,.7],{loops:2,top:false});
+ // łata ze szwami i znaczek poczty: biała kula w kole
+ p(-.62,1.0,1.33,.72,.66,.1,0x7e9cc0,{turn:-.45,roll:.12});for(let i=0;i<6;i++)p(-.62+(i%3-1)*.26,1.0+(i<3?.36:-.36),1.39+(i%3-1)*.12,.05,.14,.05,0xf2e6cc,{turn:-.45});
+ p(.48,1.3,1.3,1,1,1,0xf2e6cc,{geo:wigExt('pdysk',wigDisc(.44),.06,.02,'F',11),turn:.32});p(.49,1.3,1.35,1,1,1,0x2c62ab,{geo:wigExt('pgw',wigStar(6,.32,.1),.05,.01),turn:.32});
+ for(let i=0;i<11;i++){const a=i*2.4,r=.2+.32*((i*.618)%1),A=[r*Math.sin(a)*.8,3.25,r*Math.cos(a)*.8];kraLetter(p,r*Math.sin(a),3.08+.34*((i*.37)%1),r*Math.cos(a),.78,{turn:a*1.3,roll:.35*Math.sin(i*3),c:[0xf6f0e0,0xdbe7f3,0xf3d9c4,0xe6efd8][i%4],a:A});}
+ for(const [x,z,t] of [[1.35,1.45,.5],[-1.5,1.2,-.7],[.3,1.75,1.4]]){p(x,.09,z,.74,.04,.5,0xf6f0e0,{turn:t});p(x,.12,z,.1,.04,.1,0xcf3230,{geo:ball});}
+ kraCap(p,.9,.02,-1.1,.7,.3,.6);kraCap(p,-1.1,1.55,-.45,.5,.16,.45,{roll:.5});
+ },{turn:v?.3:-.25});}
+// Świerk: piętra zwisających gałęzi z wyciętym brzegiem, na każdym śnieg. Wspólny z lasem.
+const kraSkirt=(k,snow)=>wigGeo('spod'+k+snow,()=>{const R=[2.05,1.72,1.32,.9][k],H=[2.3,2.1,1.9,1.7][k],n=11-k;
+ return kraSheet('spod'+k+snow,(u,v)=>{const a=u*Math.PI*2,tip=Math.abs(((u*n)%1)-.5)*2,edge=.74+.26*(1-tip),wob=.05*Math.sin(a*3+k*2);if(snow)v=v+(1-v)*(.2+.2*tip+.07*Math.sin(a*2+k));const r=(1-v)**.86*R*(v<.02?edge:1+(edge-1)*(1-v))*(snow?1.03:1);return [r*Math.sin(a),v*H-(1-v)**2*.34*(1-tip*.7)+(snow?.1+.05*Math.sin(u*n*6.283)*0:0)+wob*(1-v),r*Math.cos(a)];},n*2,snow?3:4);});
+function kraSpruceModel(o,api){const v=o.id%2;return wigProp(o,api,v,(p,ball)=>{
+ p(0,.8,0,.36,1.7,.36,KRA_C.bark,{geo:wigCone(.8,1.15,8)});
+ for(let k=0;k<4;k++){const y=[1.35,3.0,4.75,6.5][k];p(0,y,0,1,1,1,[0x2b7a5c,0x318768,0x399475,0x41a082][k],{geo:kraSkirt(k,0),turn:k*.7});p(0,y+.1,0,1,1,1,KRA_C.snow,{geo:kraSkirt(k,1),turn:k*.7});}
+ kraCap(p,0,8.0,0,.3,.6,.3,{a:[0,8.25,0]});
+ for(const [x,z,r] of [[.9,.6,1.1],[-.9,.4,1.0],[0,-.9,1.1]])kraCap(p,x,-.06,z,r,.34,r*.8,{turn:x*3});
+ if(v)for(let i=0;i<22;i++){const u=i/22,y=1.7+u*5.8,k=Math.min(3,Math.floor((y-1.2)/1.7)),r=[1.9,1.62,1.25,.86][k]*(1.05-.5*(((y-1.2)/1.7)%1)),a=i*1.9;p(r*Math.sin(a),y,r*Math.cos(a),.1,.13,.1,[0xffd27a,0xff8f6a,0x8fe6c8,0xffe7b0][i%4],{geo:wigIco(),g:3+(i*.37%1),a:[(r-.4)*Math.sin(a),y,(r-.4)*Math.cos(a)]});}
+ },{turn:o.id*1.3});}
+const kraMug=(p,x,y,z,k,c,a)=>{p(x,y,z,k,k,k,c,{geo:wigLathe('kubek',[[0,0],[.4,0],[.46,.06],[.46,.8],[.4,.8],[.38,.68],[0,.68]],16),g:5.04,a});p(x,y+.7*k,z,.37*k,.03,.37*k,0x6b3a22,{geo:wigG0(),a});p(x+.5*k,y+.42*k,z,k,k,k,c,{geo:wigTorus(.22,.06,'F',6.283,10,5),a});for(let i=0;i<3;i++)p(x+.16*k*Math.sin(i*2.1),y+.76*k,z+.16*k*Math.cos(i*2.1),.12*k,.09*k,.12*k,0xffffff,{geo:wigBev(1,1,1,.3),turn:i,a});};
+function kraCocoa(o,api){const v=o.id%2;return wigProp(o,api,v,(p,ball,cyl)=>{
+ const w=0x8a5630,d=0x633a22,red=[0xc53a36,0x2c7a86][v],cr=0xf4ead6;
+ p(0,.95,1.55,4.7,1.7,.3,w,{tile:5});p(0,.95,-1.7,4.7,1.7,.25,w,{tile:5});for(const e of [-1,1])p(e*2.25,.95,0,.28,1.7,3.3,w,{tile:5});p(0,.12,0,5,.24,4,d);
+ for(let i=0;i<5;i++)p((i-2)*.92,.95,1.74,.09,1.5,.06,d);p(0,1.0,1.76,1,1,1,cr,{geo:wigExt('ksz',wigDisc(.58),.08,.02,'F',11)});
+ {const A=[0,1,1.7];p(-.05,.9,1.84,.4,.42,.05,red,{a:A});p(.25,.92,1.84,1,1,1,red,{geo:wigTorus(.13,.05,'F',6.283,10,5),a:A});for(const e of [-1,0,1])p(-.05+e*.14,1.26,1.85,.05,.2,.04,red,{roll:.3,a:A});}
+ p(0,1.94,1.45,1,1,1,0xc48d55,{geo:wigBev(5.1,.2,1.2,.06),tile:5});
+ for(const e of [-1,1])for(const z of [-1.7,1.6])p(e*2.28,3,z,.24,2.4,.24,d);
+ p(0,3,-1.72,4.4,2.2,.14,0x4e2f22,{tile:5});p(0,3.25,-1.62,2,1.2,.08,0xffc76a,{g:1.05});for(const e of [-1,0,1])p(e*.98,3.25,-1.56,.08,1.25,.06,d);
+ p(0,2.55,-1.35,4,.12,.5,w);for(let i=0;i<6;i++)p((i-2.5)*.62,2.82,-1.35,.2,.42,.2,[0xcf3230,0x2c7a59,0xeebb45,0x2c62ab,0xf4ead6,0x744a9c][i],{geo:cyl,g:5.05});
+ for(const [x,c] of [[-1.7,0xcf3230],[-.95,0xf4ead6],[.9,0x2c7a59]])kraMug(p,x,2.04,1.55,.62,c);
+ p(1.75,2.3,1.3,.42,.44,.42,KRA_C.copper,{geo:ball,g:5.12});p(1.75,2.74,1.3,.16,.08,.16,KRA_C.brass,{geo:ball,g:5.1});p(1.32,2.4,1.4,.09,.42,.09,KRA_C.copper,{roll:.9,geo:cyl});
+ // markiza w pasy z falbaną, na niej śnieg i wielki kubek
+ for(let i=0;i<8;i++){const x=(i-3.5)*.66,c=i%2?cr:red;p(x,4.32,1.15,1,1,1,c,{geo:kraTilt(.66,.1,2.2,.34)});p(x,3.98,2.17,.33,.3,.07,c,{geo:ball});p(x,4.36,-.95,1,1,1,c,{geo:kraTilt(.66,.1,2.3,-.3)});}
+ kraCap(p,-1.45,4.5,-.1,1.2,.32,1.35,{turn:.3});kraCap(p,1.75,4.5,.1,.95,.28,1.2,{v:1});kraCap(p,.2,4.5,-.9,1.4,.26,.8,{v:2});
+ kraMug(p,.15,4.55,.35,1.25,red,[0,4.75,.35]);
+ kraDrip(p,-2.5,2.5,3.9,2.2,11);kraLights(p,Array.from({length:11},(_,i)=>[(i-5)*.48,3.72-.1*Math.sin((i%5)/4*3.14),2.0]),.1);
+ for(const [x,z,r] of [[-2.3,1.9,.8],[2.2,1.8,.9],[-2.4,-1.4,.8]])kraCap(p,x,-.05,z,r,.34,r*.7,{turn:x});
+ });}
+function kraToyBox(o,api){const v=o.id%2;return wigProp(o,api,v,(p,ball,cyl)=>{
+ const s=wigBall(14,10),w=0xa9713f,d=0x7a4a2a,red=0xc53a36,A=[undefined,2.25,undefined];
+ p(0,1.15,0,3.7,2.1,3.7,0x6b4228,{});for(let j=0;j<3;j++)for(const e of [-1,1]){p(0,.45+j*.72,e*1.9,3.8,.62,.14,j%2?w:0xb98150,{tile:5});p(e*1.9,.45+j*.72,0,.14,.62,3.8,j%2?w:0xb98150,{tile:5});}
+ for(const a of [-1,1])for(const b of [-1,1])p(a*1.86,1.22,b*1.86,.34,2.44,.34,d,{tile:5});for(const e of [-1,1]){p(0,2.36,e*1.9,4.1,.2,.32,d);p(e*1.9,2.36,0,.32,.2,4.1,d);}
+ p(0,1.2,2.0,1,1,1,0xf4ead6,{geo:wigExt('tgw',wigStar(5,.62,.28),.08,.02)});for(const e of [-1,1]){p(e*1.98,1.75,0,1,1,1,0xe9d9b0,{geo:wigTorus(.4,.07,'R',6.283,12,5)});}
+ p(0,2.2,0,3.5,.3,3.5,0xe8d5a4,{});
+ // zabawki: miś, piłka, klocek, rakieta, bączek
+ const T=[-1,3,-.8];p(-.9,2.9,-.75,.62,.68,.55,0xb8783f,{geo:s,a:T});p(-.9,3.72,-.7,.52,.48,.48,0xc48848,{geo:s,a:T});for(const e of [-1,1]){p(-.9+e*.4,4.08,-.75,.18,.18,.12,0xb8783f,{geo:s,a:T});p(-.9+e*.18,3.8,-.27,.06,.07,.05,0x20160f,{geo:s,a:T});p(-.9+e*.62,3.05,-.45,.2,.42,.2,0xb8783f,{geo:s,roll:e*.7,a:T});}p(-.9,3.6,-.26,.22,.17,.14,0xe9c795,{geo:s,a:T});p(-.9,3.66,-.12,.07,.05,.05,0x20160f,{geo:s,a:T});kraBow(p,-.9,3.25,-.2,.4,red,T,{loops:2,tails:0,top:false});
+ const B=[1,2.75,-1];p(.95,2.95,-.9,.72,.72,.72,0x2c62ab,{geo:s,g:5.1,a:B});p(.95,2.95,-.9,.735,.2,.735,0xf4ead6,{geo:s,roll:.5,a:B});p(.95,2.95,-.9,.2,.735,.735,red,{geo:s,roll:.5,a:B});
+ const C=[-.9,2.75,1];wigCube((x,y,z,a,b,c,q,o2={})=>p(x,y,z,a,b,c,q,{...o2,turn:(o2.turn||0),a:C}),2.75,.95,0x3f8a54,'star',0xfdf6e4,-1,.95);
+ const R=[.9,3,1];p(.85,3.0,.95,1,1,1,0xf4ead6,{geo:wigLathe('rakieta',[[.3,-.7],[.42,-.2],[.4,.4],[.2,.95],[0,1.2]],14),roll:-.35,g:5.05,a:R});p(1.12,3.72,.95,1,1,1,red,{geo:wigLathe('rakn',[[.24,.05],[.14,.32],[0,.5]],14),roll:-.35,a:R});for(let i=0;i<3;i++)p(.72+.3*Math.sin(i*2.1),2.55,.95+.3*Math.cos(i*2.1),.1,.55,.34,red,{turn:i*2.1,roll:-.3,a:R});p(.9,3.15,1.33,.16,.16,.06,0x8fd0ee,{geo:s,g:.4,a:R});
+ p(.05,2.7,.1,.3,.55,.3,0xe9d9b0,{geo:wigCone(.2,1,10),a:[0,2.25,0]});
+ kraCap(p,1.7,2.45,-1.75,.42,.18,.4);for(const [x,z,r] of [[-1.7,1.9,.8],[1.8,1.8,.7],[-1.9,-1.2,.7]])kraCap(p,x,-.05,z,r,.34,r*.7,{turn:x});
+ },{turn:v?.08:-.06});}
+// Lodowa rzeźba: gwiazda-śnieżynka albo dzik stojący na tylnych nogach. Świeci chłodno od środka.
+function kraIceArt(o,api){const v=o.cx*(o.cz-10)>0?1:0;return wigProp(o,api,v,(p,ball)=>{
+ const L=0x9fdcf4,D=0x5fb0d8,g=.34,s=wigGeo('oct',()=>new THREE.IcosahedronGeometry(1,1));
+ p(0,.4,0,1,1,1,0xc4d6f2,{geo:wigBev(2.9,.8,2.9,.2)});p(0,1.05,0,1,1,1,D,{geo:wigGeo('coklod',()=>new THREE.CylinderGeometry(.95,1.25,.7,8)),g:.2});p(0,1.42,0,1,1,1,0xdff2fc,{geo:wigGeo('coklod2',()=>new THREE.CylinderGeometry(1.12,1.0,.16,8)),g:.2});
+ for(const [x,z,r] of [[1.0,1.2,.7],[-1.1,1.1,.8],[1.2,-1,.6]])kraCap(p,x,-.05,z,r,.4,r*.7,{turn:x});
+ const beam=(x,y,l,w,a,c,q=g)=>p(x,y,0,w,l,w*.75,c,{geo:wigGeo('krysz',()=>new THREE.CylinderGeometry(.62,1,1,6)),roll:a,g:q});
+ if(!v){beam(0,2.2,1.6,.3,0,D);const Y=5.1;for(let i=0;i<6;i++){const a=i*Math.PI/3,X=-Math.sin(a),C=Math.cos(a);beam(X*1.15,Y+C*1.15,2.1,.26,a,i%2?L:0xc6ecfa);p(X*2.35,Y+C*2.35,0,.26,.42,.22,0xe8f8ff,{geo:s,roll:a,g:.5});
+   for(const e of [-1,1]){const b=a+e*.95;beam(X*1.35-Math.sin(b)*.42,Y+C*1.35+Math.cos(b)*.42,.85,.15,b,0xc6ecfa);}}p(0,Y,0,.58,.58,.5,0xe4f7ff,{geo:s,g:.6});p(0,Y,.1,.3,.3,.5,0x7fe8c8,{geo:s,g:.9});}
+ else{const c=wigGeo('ico1',()=>new THREE.IcosahedronGeometry(1,1)),P=(x,y,z,w,h,d,col,o2={})=>p(x,y,z,w,h,d,col,{geo:c,g,...o2}); // dzik na tylnych nogach, własna duma mapy
+  for(const e of [-1,1]){P(e*.45,2.1,-.2,.36,.8,.42,D);P(e*.62,1.62,.1,.3,.2,.42,L);P(e*.85,4.55,.6,.2,.62,.22,L,{roll:e*.75});P(e*1.15,5.0,.75,.17,.2,.2,0xe8f8ff);}
+  P(0,3.4,-.1,.98,1.55,.86,L);P(0,4.6,.05,.9,.95,.82,0xb6e4f7);P(0,5.75,.25,.78,.72,.76,L);P(0,5.55,1.0,.42,.36,.5,0xc6ecfa);P(0,5.55,1.42,.36,.3,.14,0x7fc4e4);
+  for(const e of [-1,1]){p(e*.56,6.45,.0,.2,.5,.16,0xc6ecfa,{geo:wigCone(.05,1,5),roll:-e*.45,g});p(e*.42,5.55,1.15,.09,.5,.09,0xffffff,{geo:wigCone(.1,1,5),roll:-e*.5,g:.5});P(e*.3,5.98,.92,.09,.1,.07,0x2b6d92,{g:0});}
+  for(let i=0;i<6;i++)p(0,6.4-i*.62,-.55-.12*Math.sin(i*.6),.14,.55,.2,0xe8f8ff,{geo:wigCone(.05,1,4),roll:0,g:.45});}
+ },{turn:v?-Math.sign(o.cx)*.35:0});}
+// Kolejne kolory na płaskich polach w bryłach krojonych na piętra.
+function kraPaperWall(p,v,W,H,y0,at,k,skip){ // at(u,y,o) -> pozycja; face w at.f
+ const [,ink]=KRA_PAPER[v],f=at.f;
+ kraMarks(v,W,H,k,(s,u,Y,flat)=>{const y=y0+H/2+Y;if(skip?.(u,y,s))return;const pos=at(u,y);
+  if(typeof s[1]==='number'){const [a,b]=s,e=.05+(flat?.012:0);p(...pos,f==='F'||f==='B'?a:e,b,f==='F'||f==='B'?e:a,ink,{cut:1});}
+  else p(pos[0]+(f==='R'?.035:f==='L'?-.035:0),pos[1],pos[2]+(f==='F'?.035:f==='B'?-.035:0),1,1,1,ink,{geo:wigFlat(s[0],s[1],f)});},0);}
+// Okno wydarte w papierze: ciepłe światło, szprosy, postrzępiony brzeg.
+function kraWindow(p,x,y,z,w,h,f,{eyes=0,paper=0xf2ece0}={}){const s=f==='R'||f==='F'?1:-1,side=f==='R'||f==='L',q=(u,Y,o,a,b,c,col,t)=>side?p(x+s*o,y+Y,z-u*s,c,b,a,col,t):p(x+u*s,y+Y,z+s*o,a,b,c,col,t);
+ q(0,0,.02,w,h,.06,0xffbe5a,{g:1.12});q(0,0,.07,w*.09,h,.06,0x7a4a2c);q(0,0,.07,w,h*.08,.06,0x7a4a2c);
+ p(x,y,z,...(side?[1,h*.5,w*.5]:[w*.5,h*.5,1]),paper,{geo:kraHole(.3,f)});q(0,-h*.56,.16,w*1.16,.14,.32,KRA_C.snow,{geo:wigBev(1,1,1,.24)});
+ if(eyes)for(const e of [-1,1]){q(e*w*.2,h*.02,.1,.1,.13,.04,0xffffff,{geo:wigBall(8,6)});q(e*w*.19,h*.02,.13,.05,.07,.03,0x20160f,{geo:wigBall(8,6)});}}
+// Śnieg na brzegu papierowego dachu: język o falującej górnej krawędzi, dwa rzędy klocków.
+const kraEave=(s,m)=>wigGeo('okapsn'+[s,m],()=>{const N=30,M=6,pos=[],ix=[],k=m%2,Q=Math.SQRT1_2;
+ for(let b=0;b<=M;b++)for(let a=0;a<=N;a++){const z=-3.9+7.8*a/N,top=.75+.62*kraNoise(z*.9+m*7+s*3,5)+.35*kraNoise(z*2.3,m+9),t0=k?.62:-.12,t1=k?Math.max(.62,top):.62,u=t0+(t1-t0)*b/M,v=(u+.12)/(top+.12),e=Math.sin(Math.min(1,Math.max(0,v))*Math.PI)**.45,q=Math.min(1,(3.9-Math.abs(z))/.3),h=.09+.24*e*Math.sqrt(q)*(.8+.4*kraNoise(z*1.4,3))*(k&&top<=.62?0:1);
+  pos.push(s*(4.18-u*Q+h*Q),5.06+u*Q+h*Q,z);}
+ for(let b=0;b<M;b++)for(let a=0;a<N;a++){const q=b*(N+1)+a;s>0?ix.push(q,q+N+2,q+1,q,q+N+1,q+N+2):ix.push(q,q+1,q+N+2,q,q+N+2,q+N+1);}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(pos.length/3*2).fill(.5),2));g.setIndex(ix);return g;});
+function kraHouseModel(o,api){const v=kraTone(o),n=v%2;return wigTall(o,api,v+':'+n,(p,ball,cyl)=>{
+ const [paper,ink,rib]=KRA_PAPER[v],dark=kraDim(paper,.84),light=kraDim(paper,1.12),X=3.95,Z=3.45,Q=Math.PI/4,at=(f,F)=>Object.assign(F,{f});
+ p(0,2.5,0,7.9,5,6.9,paper,{cut:1});p(0,.13,0,8.3,.26,7.3,0x7d86a8);
+ const free=(u,y,s)=>typeof s[1]!=='number'&&(y<3.6&&Math.abs(u)>1.0&&Math.abs(u)<3.4||Math.abs(u)<.65);
+ kraPaperWall(p,v,7.7,4.6,.3,at('F',(u,y)=>[u,y,Z]),1.15,free);kraPaperWall(p,v,7.7,4.6,.3,at('B',(u,y)=>[-u,y,-Z]),1.15,free);
+ kraPaperWall(p,v,6.7,4.6,.3,at('R',(u,y)=>[X,y,-u]),1.15,free);kraPaperWall(p,v,6.7,4.6,.3,at('L',(u,y)=>[-X,y,u]),1.15,free);
+ // załamania papieru na narożnikach i taśma
+ for(const a of [-1,1])for(const b of [-1,1]){p(a*3.92,2.5,b*3.42,.16,5,.16,light,{cut:1});p(a*3.3,4.2,b*3.5,.07,1.9,.05,dark,{roll:a*.75});p(a*4.0,4.2,b*2.85,.05,1.9,.07,dark,{});}
+ // szczyty złożone jak koniec prezentu
+ for(const t of [-1,1]){for(let j=0;j<8;j++)p(0,5.25+j*.5,t*3.32,7.9-j,.5,.26,j%2?paper:kraDim(paper,.97));
+  for(const e of [-1,1]){p(e*1.45,6.1,t*3.48,1,1,1,e>0?dark:kraDim(paper,.92),{geo:wigExt('szcz'+e,wigPath(s=>{s.moveTo(e*2.4,-1.05);s.lineTo(-e*1.5,-1.05);s.lineTo(-e*1.35,2.3);s.closePath();}),.05,.012,t>0?'F':'B'),a:[undefined,6.25,undefined]});}
+  p(.2,5.85,t*3.56,1.1,.34,.03,0xe9f1f4,{roll:t*.25,g:.08});}
+ // dach: papier na połaciach, wzór idzie dalej
+ for(const s of [-1,1])for(let i=0;i<8;i++){const x=s*(3.92-i*.5),y=5.32+i*.5,A=[s*(3.5-i*.5),5.25+i*.5,undefined],r=-s*Q;
+  p(x,y,0,.78,.13,7.5,i%2?paper:kraDim(paper,.96),{roll:r,a:A});const o1=.085,nx=s*o1*.707,ny=o1*.707;
+  if(v===1)for(let k=0;k<7;k++)p(x+nx,y+ny,(k-3)*1.07,.76,.03,.45,ink,{roll:r,a:A});
+  else if(v===3){for(let k=0;k<6;k++){p(x+nx,y+ny,(k-2.5)*1.25,.76,.03,.16,ink,{roll:r,a:A});p(x+nx,y+ny,(k-2.5)*1.25+.24,.76,.03,.05,ink,{roll:r,a:A});}if(i%2)p(x+nx*1.2,y+ny*1.2,0,.14,.03,7.45,ink,{roll:r,a:A});}
+  else if(i%2)for(let k=0;k<7;k++){const z=(k-3)*1.05+(i%4===1?.3:-.2);if(Math.abs(z)<.55)continue;const [key,shape]=KRA_MARK[v](1.12);p(x+nx,y+ny,z,1,1,1,ink,{geo:wigFlat(key,shape,'T'),roll:r,a:A});}
+  p(x+nx*1.7,y+ny*1.7,0,.8,.07,.86,rib,{roll:r,a:A,g:5.04});}
+ // wstążki na ścianach i pod szczytem, kokarda na kalenicy
+ for(const e of [-1,1]){p(e*4.0,2.5,0,.12,5,.86,rib,{cut:1,g:5.04});p(0,4.6,e*3.5,.84,8.6,.12,rib,{cut:1,g:5.04});}
+ p(0,9.12,0,.5,.12,7.6,rib,{a:[0,8.75,undefined],g:5.05});kraBow(p,0,9.12,0,1.65,rib,[undefined,8.75,undefined],{turn:.3,loops:4});
+ // komin przebił papier
+ {const x=n?-2.1:2.1,z=-1.9,A=[x*.9,6.75,z];for(let j=0;j<5;j++)for(let i=0;i<4;i++){const a=i*Math.PI/2,u=j%2?.18:-.18;p(x+.52*Math.sin(a)+u*Math.cos(a),7.0+j*.42,z+.52*Math.cos(a)-u*Math.sin(a),.98,.38,.16,[0x9a4d3b,0xa95c45,0x86402f][(i+j)%3],{turn:a,a:A});}p(x,7.9,z,1,2.2,1,0x5b2c22,{a:A});p(x,9.05,z,1.35,.2,1.35,0x9aa0b5,{a:A});kraCap(p,x,9.12,z,.68,.3,.68,{a:A});
+  p(x,n?6.95:6.95,z,.92,1,.92,0xf2ece0,{geo:wigGeo('kolnierz',()=>kraHole(.6,'T').clone()),roll:-Math.sign(x)*Q,a:A});}
+ // drzwi i okna
+ p(-1.95,1.5,Z,1,1,1,0xf2ece0,{geo:wigGeo('dzd',()=>kraHole(.3,'F').clone().scale(.92,1.42,1))});p(-1.95,1.42,Z+.04,1.62,2.6,.08,[0x2f6f74,0x8a3a34][n],{tile:5});p(-1.95,2.1,Z+.09,.7,.7,.05,0xffbe5a,{geo:cyl.parameters?wigGeo('okd',()=>new THREE.CylinderGeometry(.5,.5,1,14).rotateX(Math.PI/2)):cyl,g:1.1});p(-1.4,1.3,Z+.12,.09,.09,.09,WIG_C.gold,{geo:ball,g:5.1});p(-1.95,.3,Z+.4,1.9,.2,.8,0x8b93b0);kraCap(p,-2.6,.3,Z+.5,.4,.2,.35);
+ kraWindow(p,1.95,2.55,Z,1.35,1.5,'F',{eyes:n});for(const u of [-1.95,1.95]){kraWindow(p,u,2.55,-Z,1.35,1.5,'B');kraWindow(p,X,2.55,u,1.35,1.5,'R');kraWindow(p,-X,2.55,u,1.35,1.5,'L');}
+ // śnieg na okapach, sople, lampki, zaspy
+ for(const s of [-1,1]){for(let k=0;k<2;k++)p(0,0,0,1,1,1,KRA_C.snow,{geo:kraEave(s,k+n*2),a:[s*(3.6-k*.5),5.25+k*.5,undefined]});kraDrip(p,-3.6,3.6,5.12,s*4.42,13,[undefined,5.25,undefined],'z');
+  kraLights(p,Array.from({length:12},(_,i)=>[(i-5.5)*.66,4.86-.16*Math.sin((i%4)/3*3.14),s*3.62]),.12);}
+ for(const [x,z,r] of [[-3.7,3.4,.8],[3.6,3.5,.85],[.3,3.7,.6],[4.0,-1.6,.75],[-4.0,.7,.7],[-3.7,-3.3,.8]])kraCap(p,x,-.05,z,r,.42,r*.65,{turn:x*2,v:1});
+ });}
+// Głowa renifera: szeroki pysk, spokojne oczy, poroże jak gałęzie jarzębiny. Środek w (x,y,z), pysk na +Z.
+function kraDeerHead(p,x,y,z,k,a,{turn=0,rib=0xcf3230,bow=true,fur=0xa87449,pale=0xe2c39c,lo=false}={}){
+ const s=lo?wigBall(8,6):wigBall(10,7),cs=Math.cos(turn),sn=Math.sin(turn),P=(X,Y,Z,w,h,d,c,o={})=>p(x+(cs*X+sn*Z)*k,y+Y*k,z+(cs*Z-sn*X)*k,w*k,h*k,d*k,c,{...o,turn:(o.turn||0)+turn,a:o.a||a});
+ P(0,0,0,.5,.52,.6,fur,{geo:s});P(0,-.16,.62,.37,.34,.52,pale,{geo:s});P(0,-.06,1.06,.2,.15,.12,0x3a2620,{geo:s});P(0,.12,.42,.2,.3,.4,0x8a5a38,{geo:s});
+ for(const e of [-1,1]){P(e*.33,.12,.4,.13,.17,.1,0xffffff,{geo:s,turn:e*.5});P(e*.35,.13,.48,.09,.12,.06,0x2a1a14,{geo:s,turn:e*.5});P(e*.33,.18,.53,.025,.03,.02,0xffffff,{geo:s});P(e*.36,.32,.36,.26,.06,.1,0x7a4a2c,{roll:-e*.25,turn:e*.4});
+  P(e*.66,.2,-.12,.34,.14,.1,fur,{geo:s,roll:e*.35});P(e*.68,.2,-.06,.24,.08,.05,pale,{geo:s,roll:e*.35});P(e*.1,-.26,1.02,.03,.03,.03,0x3a2620,{geo:s});
+  P(0,0,0,1,1,1,0x6f4a30,{geo:wigTube('rog'+e+lo,[[e*.2,.4,-.1],[e*.42,.85,-.25],[e*.86,1.15,-.3],[e*1.05,1.62,-.2],[e*.86,2.0,-.08]],.07,lo?7:10,lo?4:5)});
+  for(const [X,Y,R,L] of [[.6,1.22,.25,.62],[1.18,1.42,-.9,.46],[.45,.98,-.15,.4],[.72,1.98,.55,.36]])P(e*X,Y,-.2,.055,L,.055,0x7d5638,{geo:wigCone(.4,1,6),roll:-e*R});}
+ if(bow){P(0,-.17,.72,1,1,1,rib,{geo:wigGeo('kaganiec',()=>new THREE.TorusGeometry(.37,.06,6,16)),g:5.05});kraBow((X,Y,Z,w,h,d,c,o={})=>P(X,Y,Z,w,h,d,c,o),0,.2,.75,.42,rib,a,{loops:2,top:false});}}
+// Renifer w paczce: papier na tułowiu ściągnięty wstążką, wystaje głowa z porożem, ogon i kopyta.
+function kraDeerModel(o,api){const v=kraTone(o),n=v%2;return wigTall(o,api,v,(p,ball)=>{
+ const [paper,ink,rib]=KRA_PAPER[v],s=wigBall(9,6),S0=n?-1:1,LO=[undefined,2.25,undefined],UP=[undefined,3.75,undefined];
+ const f=(u,t)=>{const a=(t-.5)*2,b=Math.abs(a),r=b>.86?1.55*Math.max(.0,1-((b-.86)/.14)**1.5):1.62-.12*b**3,[y,z]=[Math.cos(u*6.283),Math.sin(u*6.283)],w=.05*Math.cos(u*6.283*9)*kraStep(.5,1,b),pin=.13*Math.exp(-((a/.09)**2)),k=(r-pin)*(1+w);
+  const sq=.62,Y=kraPow(y,sq)*k*.98,Z=kraPow(z,sq)*k*1.05,c=kraCrump(a*3,Y,Z,.12);return [a*2.75*(b>.86?.97:1)+c*.4,2.02+Y+c,Z+c];};
+ const part=(i,j)=>[(i+j)%6<2,j%3<1,i%5===2&&j%4===1,i%5===0||j%5===2,i%4===1&&j%3===1,(i+(j%6<3?j%6:6-j%6))%5<2][v]?1:0;
+ for(const k of [0,1])p(0,0,0,1,1,1,k?ink:paper,{geo:kraSheet('ren'+v,f,30,20,part,k),a:LO});
+ // zakładka z taśmą na boku i na końcach
+ p(-1.5,2.2,1.66,.7,.2,.04,0xe9eef2,{roll:.5,a:LO,g:.06});p(1.55,1.9,1.67,.6,.2,.04,0xe9eef2,{roll:-.7,a:LO,g:.06});
+ for(let i=0;i<20;i++){const q=(u,t)=>f(u,t),A=q(i/20,.5),B=q((i+1)/20,.5),L=Math.hypot(B[1]-A[1],B[2]-A[2])+.05,m=[(A[1]+B[1])/2-2.02,(A[2]+B[2])/2],ang=Math.atan2(B[2]-A[2],B[1]-A[1]);p(0,2.02+m[0]*1.05,m[1]*1.05,1,1,1,rib,{geo:wigGeo('opaska'+i,()=>new THREE.BoxGeometry(.44,L,.07).rotateX(ang)),a:LO,g:5.04});}
+ for(const e of [-1,1])p(0,2.05,e*1.74,4.5,.32,.07,rib,{a:LO,g:5.04});p(0,3.68,0,4.6,.07,.34,rib,{a:UP,g:5.04});
+ kraBow(p,-S0*.5,3.7,.2,1.35,rib,UP,{turn:.3});
+ // szyja i głowa patrzą na gracza
+ const hx=S0*1.55;p(hx,3.55,.5,.72,2.1,.72,paper,{geo:kraHole(1,'T'),a:UP});p(hx,3.6,.5,.66,1.5,.66,ink,{geo:kraHole(1,'T'),turn:.14,a:UP});p(hx,4.2,.45,.5,1.0,.52,0xa87449,{geo:s,a:[S0*1.25,3.75,.5]});p(hx,4.0,.72,.42,.6,.36,0xe2c39c,{geo:s,a:[S0*1.25,3.75,.5]});
+ kraDeerHead(p,hx,4.95,.8,1,[S0*1.25,4.25,.5],{turn:-S0*.25,rib});
+ // ogonek, kopyta
+ p(-S0*2.75,2.5,0,.42,.36,.34,0xf2e4cf,{geo:s,a:[-S0*2.5,2.25,0]});p(-S0*2.62,2.4,0,1,.5,.5,ink,{geo:kraHole(1,S0>0?'L':'R'),a:LO});
+ for(const a of [-1.6,1.6])for(const e of [-1,1]){p(a,.34,e*.98,.21,.7,.23,0x7a4f32,{geo:wigG0()});for(const h of [-1,1])p(a+h*.1,.12,e*.98+.08,.13,.14,.24,0x33241f,{geo:s});p(a,.6,e*.98,.34,.4,.34,ink,{geo:kraHole(1,'T')});}
+ for(const [x,z,r] of [[-2.2,1.6,.8],[2.0,1.7,.8],[0,-1.7,1]])kraCap(p,x,-.05,z,r,.28,r*.6,{turn:x});kraCap(p,S0*.6,3.62,-.75,.6,.16,.4,{a:UP});
+ },{floors:2});}
+
+// Połać dachu ze śniegiem: dolny brzeg faluje, spod śniegu widać gont. Kalenica wzdłuż X.
+function kraSnowRoof(p,W,D,y0,H,rows,shingle,edge=.55){const sl=Math.atan2(H,D/2),dl=Math.hypot(H,D/2)/rows;
+ for(const s of [-1,1])for(let i=0;i<rows;i++){const u=(i+.5)/rows,z=s*(D/2*(1-u)+.12*(1-u)),y=y0+H*u,A=[undefined,Math.min(y0+H-.3,y),s*Math.max(.25,D/2*(1-u)-.3)],n=Math.round(W/1.1);
+  p(0,y-.05,z,1,1,1,shingle,{geo:kraTilt(W+.5,.16,dl*1.12,s*sl),a:A});if(i<2)for(let k=0;k<n;k++)p((k-(n-1)/2)*W/n,y+.06,z,1,1,1,kraDim(shingle,.88+.24*((k+i)%2)),{geo:kraTilt(W/n*.9,.14,dl*.86,s*sl),a:A});
+  // śnieg: jeden falujący arkusz na rząd, dolny brzeg nadtopiony w języki
+  p(0,0,0,1,1,1,KRA_C.snow,{geo:wigGeo('pierz'+[W,D,y0,H,rows,i,s],()=>{const N=Math.round(W*2.2),M=i?2:5,pos=[],ix=[],X=(W+.7)/2;
+   for(let b=0;b<=M;b++)for(let a=0;a<=N;a++){const x=-X+2*X*a/N,melt=i?0:.62*kraNoise(x*.8+s*7+40,3)+.32*kraNoise(x*2.1,s*5+9)-.12,v=i?b/M:Math.max(0,b-1)/(M-1),q=(i+(i?v:melt+(1-melt)*v))/rows,edge=Math.min(1,(X-Math.abs(x))/.35),h=(i||b>1?1:b?.72:0)*(.3+.2*kraNoise(x*.7+s*11,q*4)+.08*Math.sin(x*1.7+s))*(.35+.65*Math.sqrt(Math.max(0,edge)));
+    pos.push(x,y0+H*q+h*Math.cos(sl)+.06,s*(D/2*(1-q)+.12*(1-q)+h*Math.sin(sl)));}
+   for(let b=0;b<M;b++)for(let a=0;a<N;a++){const q=b*(N+1)+a;s>0?ix.push(q,q+1,q+N+2,q,q+N+2,q+N+1):ix.push(q,q+N+2,q+1,q,q+N+1,q+N+2);}
+   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(pos.length/3*2).fill(.5),2));g.setIndex(ix);return g;}),a:A});}
+ p(0,y0+H+.2,0,1,1,1,KRA_C.snow,{geo:wigBev(W+.7,.5,1.0,.22),a:[undefined,y0+H-.25,undefined]});}
+function kraStableModel(o,api){return wigTall(o,api,'',(p,ball,cyl)=>{
+ const w=0x8a5530,d=0x633a22,l=0xa8703f,s=wigBall(10,7),red=0xcf3230,gold=0xeebb45;
+ p(0,2.0,-.9,13.6,4,7,w,{cut:1});p(0,.14,0,14.4,.28,9.4,0x7d86a8);
+ // deski, słupy; od południa trzy boksy z półdrzwiami
+ for(let i=0;i<20;i++)for(const e of [-1])p((i-9.5)*.7,2.1,e*4.46,.62,4,.12,i%2?w:l,{cut:1,tile:5});for(let i=0;i<12;i++)for(const e of [-1,1])p(e*6.96,2.1,(i-5.5)*.74,.12,4,.66,i%2?w:l,{cut:1,tile:5});
+ for(const x of [-6.8,-2.35,2.35,6.8])p(x,2.0,4.3,.5,4.1,.5,d,{cut:1,tile:5});p(0,3.85,4.35,14.2,.5,.42,d,{tile:5,a:[undefined,3.75,4.25]});
+ for(const b of [-1,0,1]){const x=b*4.55,q=b?1:0;p(x,1.9,2.7,3.9,3.6,.1,0x23192a,{cut:1});p(x,1.9,2.78,3.4,3,.06,0x6b3f22,{g:.12,a:[undefined,1.75,4.25]});
+  p(x,.95,4.32,3.9,1.75,.16,0xb4382f,{tile:5});for(const e of [-1,1])p(x,.95,4.43,.16,3.9,.05,0xf4ead6,{roll:e*1.13});for(const y of [.12,1.78])p(x,y,4.43,3.9,.16,.06,0xf4ead6);
+  for(let i=0;i<12;i++)p(x+(i-5.5)*.32,1.95+.12*Math.sin(i*2),3.7+.2*Math.sin(i),.36,.1,.09,[0xd9b45a,0xb98f3c,0xe8cc7a][i%3],{turn:i*1.3,roll:.4*Math.sin(i*5),a:[undefined,1.75,4.25]});
+  if(b!==0)kraDeerHead(p,x,2.75,3.75,.92,[x,2.75,4.25],{turn:-b*.3,rib:b<0?red:0x2c7a59,fur:b<0?0xa87449:0x8f6242});
+  else{p(x,2.95,3.1,.62,.62,.62,0xffc86a,{geo:s,g:1.1,a:[0,2.75,4.25]});p(x,3.45,3.1,.05,.6,.05,KRA_C.ink,{a:[0,3.25,4.25]});}
+  for(const e of [-1,1]){p(x+e*1.7,3.35,4.65,.2,.28,.2,0xffb950,{geo:s,g:1.15,a:[undefined,3.25,4.25]});p(x+e*1.7,3.62,4.65,.24,.08,.24,KRA_C.brass,{geo:cyl,a:[undefined,3.25,4.25]});}}
+ // szczyty i dach
+ for(const e of [-1,1])for(let j=0;j<8;j++)p(e*6.8,4.25+j*.5,0,.3,.5,8.6-j,j%2?w:l,{tile:5});for(const e of [-1,1]){p(e*7,5.6,0,.1,1.5,1.5,0xffbe5a,{g:1});p(e*7.05,5.6,0,.1,1.6,.12,d);p(e*7.05,5.6,0,.1,.12,1.6,d);}
+ kraSnowRoof(p,14,9,4.3,4.0,6,0x7a3a30);
+ // podwójna wstążka: Maszyna zaczęła pakować stajnię
+ for(const e of [-1,1])for(let i=0;i<9;i++){const u=i/9+.05;p(0,4.75+4.05*u,e*(4.75*(1-u)+.1),1,1,1,red,{geo:kraTilt(1.05,.1,.82,e*.727),a:[undefined,Math.min(8.2,4.3+4*u),e*Math.max(.25,4.3*(1-u))],g:5.04});}
+ p(0,2.2,-4.62,1.05,4.6,.1,red,{cut:1,g:5.04});p(0,4.0,4.85,1.05,1.3,.1,red,{g:5.04,a:[0,3.75,4.25]});kraBow(p,0,8.9,0,2.5,red,[undefined,8.25,undefined],{turn:.25});
+ // szyld: podkowa z gwiazdą
+ p(0,4.95,4.9,1,1,1,0xf4ead6,{geo:wigExt('szyld',wigDisc(1.05),.16,.05,'F',11),a:[0,4.25,4.25]});p(0,4.95,5.02,1,1,1,gold,{geo:wigGeo('podk',()=>new THREE.TorusGeometry(.62,.14,7,18,4.6).rotateZ(-.73+Math.PI/2+.0)),g:5.1,a:[0,4.25,4.25]});p(0,4.95,5.03,1,1,1,red,{geo:wigExt('szg',wigStar(5,.34,.15),.08,.02),a:[0,4.25,4.25]});
+ kraDrip(p,-7,7,4.25,4.95,20,[undefined,4.25,4.25]);
+ // bele siana, wiadro, zaspy
+ for(const [x,z,t] of [[-6.2,5.3,.2],[5.9,5.4,-.3]]){p(x,.5,z,1,1,1,0xd2ab55,{geo:wigBev(1.8,1,1.1,.14),turn:t,a:[undefined,.25,4.25]});for(const e of [-1,1])p(x+e*.45,.51,z,.07,1.03,1.14,red,{turn:t,a:[undefined,.25,4.25]});kraCap(p,x,.96,z,.75,.18,.5,{turn:t,a:[undefined,.25,4.25]});}
+ for(const [x,z,r] of [[-7,-2,1.3],[7.1,1,1.4],[-3,-4.7,1.6],[4,-4.8,1.5],[-7,4,1.1],[7,-4,1.2]])kraCap(p,x,-.05,z,r,.6,r*.6,{turn:x,v:2});
+ });}
+const kraBeltModel=ns=>(p0)=>{ // rysowany wzdłuż X; ns obraca na oś Z
+ const p=ns?(x,y,z,w,h,d,c,q={})=>p0(z,y,-x,w,h,d,c,{...q,turn:(q.turn||0)+Math.PI/2}):p0,cyl=wigG0(),s=wigBall(9,6),brass=0xc8923a,L=11.95;
+ for(let i=0;i<6;i++){const x=-10.95+i*4.5-.05;for(const e of [-1,1]){p(x,.85,e*1.2,.32,1.7,.32,0x46557a);p(x,.1,e*1.2,.62,.2,.62,0x2d3752);p(x,1.55,e*1.2,.5,.16,.5,brass,{g:5.06});}p(x,.75,0,.16,.16,2.2,0x5d6d92);for(const e of [-1,1])p(x+1.1,1.25,e*1.2,2.6,.12,.12,0x5d6d92,{roll:e*.28});}
+ for(let i=0;i<8;i++){const x=(i-3.5)*3;for(const e of [-1,1]){p(x,1.98,e*1.32,2.98,.62,.26,0x35466e);p(x,2.72,e*1.36,2.98,.28,.24,i%2?0xcf3230:0xeebb45,{g:5.03});p(x,2.32,e*1.47,2.98,.07,.05,brass);}}
+ for(let i=0;i<24;i++){const x=(i-11.5);for(const e of [-1,1])p(x,1.98,e*1.47,.13,.13,.06,brass,{roll:.785});}
+ for(let i=0;i<48;i++)p((i-23.5)*.5,2.43,0,.44,.12,2.36,i%4===0?0xb23a34:0x39456a);
+ for(const e of [-1,1]){p(e*11.9,2.2,0,.5,.56,2.5,0x5d6d92,{geo:wigGeo('wal',()=>new THREE.CylinderGeometry(.5,.5,1,9).rotateX(Math.PI/2)),g:5.05});p(e*11.6,3.1,1.36,.2,.8,.2,0x2d3752);p(e*11.6,3.6,1.36,.22,.26,.22,e<0?0x7fe8a8:0xff8f5a,{geo:s,g:3.2+.4*e});}
+ // skrzynka silnika z zębatkami i wajchą
+ p(3.2,1.2,1.62,1,1,1,0xb4382f,{geo:wigBev(1.9,1.5,.7,.14),g:5.03});p(2.75,1.25,2.02,1,1,1,brass,{geo:kraGear(9,.48,.12),g:5.06});p(3.62,1.45,2.02,1,1,1,0xd9dfe8,{geo:kraGear(7,.32,.12),g:5.06});p(4.0,2.0,1.75,.08,.7,.08,0x2d3752,{roll:-.5});p(4.18,2.32,1.75,.15,.15,.15,0xeebb45,{geo:s});
+ for(let i=0;i<9;i++)kraCap(p,-10+i*2.6,2.84,(i%2?1:-1)*1.37,.55,.12,.16,{v:i%3});for(let i=0;i<8;i++)kraCap(p,-10.6+i*3,-.05,(i%2?1:-1)*1.3,.9,.34,.6,{v:i%3,turn:i});};
+function kraConveyor(o,api){const ns=o.z1-o.z0>o.x1-o.x0||Math.abs(o.cx-22)<1;return wigTall(o,api,ns?'z':'x',(p,b,c)=>kraBeltModel(ns)(p),{floors:1});}
+function kraWorkshopModel(o,api){return wigTall(o,api,'',(p,ball,cyl)=>{
+ const t=0x2f7468,l=0x3a8a7a,cr=0xf4ead6,red=0xb8362f,d=0x5d3a24,s=wigBall(10,7),gold=0xeebb45,X=4.9,Z=3.9;
+ p(0,2.6,0,9.8,5.2,7.8,t,{cut:1});p(0,.16,0,10.4,.32,8.4,0x7d86a8);
+ for(let j=0;j<11;j++){for(const e of [-1,1]){p(0,.55+j*.44,e*Z,9.8,.36,.12,j%2?t:l,{tile:5});p(e*X,.55+j*.44,0,.12,.36,7.8,j%2?t:l,{tile:5});}}
+ for(const a of [-1,1])for(const b of [-1,1])p(a*4.85,2.6,b*3.85,.42,5.2,.42,cr,{cut:1});for(const e of [-1,1]){p(0,5.22,e*4.05,10.6,.34,.5,cr,{a:[undefined,5.25,undefined]});p(e*5.05,5.22,0,.5,.34,8.4,cr,{a:[undefined,5.25,undefined]});}
+ // brama z przeszkleniem i ladą, nad nią młotek i pędzel
+ p(0,1.75,Z+.06,3.3,3.3,.1,cr);for(const e of [-1,1]){p(e*.74,1.65,Z+.13,1.4,2.95,.1,red,{tile:5});p(e*.74,2.35,Z+.2,1.0,1.1,.05,0xffbe5a,{g:1.05});p(e*.74,2.35,Z+.24,.08,1.1,.05,red);p(e*.74,.95,Z+.2,1,1,.05,0x9c2a28);p(e*.18,1.6,Z+.24,.1,.3,.1,gold,{geo:s,g:5.1});}
+ p(0,3.45,Z+.55,1,1,1,red,{geo:kraTilt(3.9,.14,1.35,.3),a:[undefined,3.25,3.75]});kraCap(p,0,3.5,Z+.55,1.9,.34,.62,{a:[undefined,3.25,3.75]});kraDrip(p,-1.9,1.9,3.26,Z+1.15,8,[undefined,3.25,3.75]);
+ const win=(x,z,f)=>{const S=f==='R'||f==='F'?1:-1,side=f==='R'||f==='L',q=(u,Y,o2,a,b,c,col,t2)=>side?p(x+S*o2,2.95+Y,z+u,c,b,a,col,t2):p(x+u,2.95+Y,z+S*o2,a,b,c,col,t2);q(0,0,.08,1.5,1.9,.1,cr);q(0,0,.14,1.24,1.62,.06,0xffbe5a,{g:1.1});q(0,0,.18,.08,1.62,.05,cr);q(0,0,.18,1.24,.08,.05,cr);q(0,-1.0,.25,1.7,.16,.36,KRA_C.snow,{geo:wigBev(1,1,1,.24)});for(const e of [-1,1])q(e*1.0,0,.1,.42,1.9,.08,red,{tile:5});};
+ for(const e of [-1,1]){win(e*3.25,Z,'F');for(const x of [-3.2,0,3.2])if(e>0)win(x,-Z,'B');for(const z of [-1.9,1.9])win(e*X,z,e>0?'R':'L');}
+ // dach: śnieg, szyld z wielkim trybem i młotkiem, komin
+ p(0,5.4,0,1,1,1,KRA_C.snow,{geo:wigGeo('wdach',()=>kraSheet('wdach',(u,v)=>{const a=v*Math.PI/2,r=Math.cos(a)**.5,[x,z]=kraRing(u,5.25*r,4.25*r,.35);return [x,.62*Math.sin(a)+.07*Math.sin(u*6.283*5)*(1-v)-.12,z];},40,6,undefined,0,true)),a:[undefined,5.25,undefined]});
+ const G=[-1.5,7,.2];p(-1.5,7.35,.25,1,1,1,gold,{geo:kraGear(12,1.75,.5),g:5.06,a:G});p(-1.5,7.35,.55,1,1,1,0x9a6a2a,{geo:wigExt('osd',wigDisc(.42),.24,.06,'F',11),g:5.06,a:G});p(.5,7.0,.35,1,1,1,0xd9dfe8,{geo:kraGear(8,.85,.4),g:5.08,a:[.5,7,.2]});for(const e of [-1,1])p(-1.5+e*1.3,5.95,.2,.22,1.4,.3,d,{a:[-1.5,5.75,.2]});
+ p(-1.5,7.4,.72,.24,3.3,.2,0xa9713f,{roll:.8,a:G});p(-2.65,8.5,.72,1.1,.6,.55,0xb8c4d6,{roll:.8,g:5.08,a:G});kraCap(p,-1.5,9.0,.25,.7,.2,.34,{a:[-1.5,8.75,.2]});
+ for(let j=0;j<6;j++)for(let i=0;i<4;i++){const a=i*Math.PI/2,u=j%2?.3:-.3;p(3.0+.85*Math.sin(a)+u*Math.cos(a),5.75+j*.5,-2+.85*Math.cos(a)-u*Math.sin(a),1.4,.45,.2,[0x9a4d3b,0xa95c45,0x86402f][(i+j)%3],{turn:a});}p(3,7.3,-2,1.6,3.2,1.6,0x5b2c22,{cut:1});p(3,8.72,-2,2.1,.24,2.1,0x9aa0b5);kraCap(p,3,8.8,-2,1,.34,1);
+ kraLights(p,Array.from({length:21},(_,i)=>[(i-10)*.5,4.98-.18*Math.sin((i%5)/4*3.14),Z+.32]),.13);kraDrip(p,-5,5,5.05,Z+.42,14,[undefined,5.25,undefined]);
+ // przed warsztatem: koń na biegunach bez farby i deski
+ {const A=[-3.2,.75,3.75],x=-3.3,z=5.0;for(const e of [-1,1])p(x,.42,z+e*.32,1,1,1,red,{geo:wigGeo('bieg',()=>new THREE.TorusGeometry(1.2,.08,6,14,1.7).rotateZ(-Math.PI/2-.85).translate(0,.95,0)),a:A});p(x,1.15,z,.72,.36,.34,0xd9a866,{geo:s,a:A});p(x+.62,1.7,z,.22,.6,.22,0xd9a866,{geo:s,roll:-.5,a:A});p(x+.92,2.05,z,.36,.2,.19,0xd9a866,{geo:s,roll:-.3,a:A});for(const a of [-.4,.4])for(const e of [-1,1])p(x+a,.65,z+e*.24,.12,.8,.12,0xc08f50,{roll:a*.6,a:A});p(x-.7,1.2,z,.1,.6,.12,cr,{roll:-.6,a:A});p(x,1.5,z,.5,.1,.5,red,{geo:s,a:A});}
+ for(let i=0;i<5;i++)p(4.0+.06*i,.2+i*.16,4.8-.05*i,1.9,.13,.3,i%2?0xc08f50:0xa9713f,{tile:5,turn:.2+.1*(i%3)});
+ for(const [x,z,r] of [[-5,1,1.2],[5.1,-1,1.3],[-4.6,-3.9,1.2],[2,-4.1,1.4]])kraCap(p,x,-.05,z,r,.55,r*.6,{turn:x,v:1});
+ });}
+function kraCraneModel(o,api){return wigTall(o,api,'',(p,ball,cyl,J)=>{
+ const y1=0xe2ab3c,y2=0xc98a2c,red=0xc42f30,cr=0xf4ead6,ink=0x2d3752,mx=-5.5,s=wigBall(12,8),b=1.25; // maszt w x=-5.5
+ p(-5,.45,0,1,1,1,0x4a5878,{geo:wigBev(4.1,.9,3.9,.14)});for(const a of [-1,1])for(const e of [-1,1])p(-5+a*1.7,.98,e*1.6,.18,.14,.18,0xd9dfe8,{geo:wigCone(1,1,6)});
+ for(const a of [-1,1])for(const e of [-1,1])p(mx+a*b,10.9,e*b,.34,19.9,.34,y1,{cut:1,g:5.03});
+ for(let k=0;k<8;k++){const y=1.1+k*2.45;for(const e of [-1,1]){p(mx,y,e*b,2.6,.2,.2,y2);p(mx+e*b,y,0,.2,.2,2.6,y2);p(mx,y+1.2,e*b,.15,3.45,.12,y1,{roll:(k%2?1:-1)*.78});p(mx+e*b,y+1.2,0,1,1,1,y1,{geo:kraTilt(.12,3.45,.15,(k%2?1:-1)*.78)});}}
+ // kabina z ciepłym światłem, wysięgnik, przeciwwaga z paczek
+ p(mx,20.4,0,1,1,1,0x35466e,{geo:wigBev(3.2,1.1,3.2,.16),a:[mx,20.25,0]});kraCap(p,mx,20.95,0,1.5,.42,1.5,{a:[mx,20.75,0]});
+ p(mx+.2,17.1,1.7,1,1,1,red,{geo:wigBev(2.4,2.2,1.6,.18),g:5.04,a:[mx,17.25,1.25]});p(mx+.2,17.35,2.52,1.9,1.1,.08,0xffc05c,{g:1.05,a:[mx,17.25,1.25]});p(mx+.2,17.35,2.58,.1,1.1,.06,red,{a:[mx,17.25,1.25]});p(mx+1.42,17.35,1.7,.08,1.1,1.1,0xffc05c,{g:1.05,a:[mx+1,17.25,1.25]});kraCap(p,mx+.2,18.2,1.7,1.15,.3,.8,{a:[mx,17.75,1.25]});
+ for(const e of [-1,1]){p(1.4,18.2,e*.85,11.2,.24,.24,y1,{g:5.03,a:[undefined,18.25,undefined]});}p(1.4,19.75,0,11.2,.26,.3,y1,{g:5.03,a:[undefined,19.75,undefined]});
+ for(let i=0;i<10;i++){const x=-3.6+i*1.1;for(const e of [-1,1])p(x,19,e*.42,.12,1.75,.12,i%2?red:cr,{roll:i%2?.55:-.55,a:[undefined,18.75,undefined]});p(x,18.2,0,.12,.12,1.7,y2,{a:[undefined,18.25,undefined]});}for(let i=0;i<5;i++)kraCap(p,-2.6+i*2.2,19.86,0,.8,.16,.24,{v:i%3,a:[undefined,19.75,undefined]});
+ p(7.0,19,0,.6,2,2,red,{a:[6.75,18.75,0]});p(7.05,20.1,0,.22,.3,.22,0xff7a5a,{geo:s,g:3.1,a:[6.75,19.75,0]});
+ for(const e of [-1,1])p(-1.6,20.35,e*.1,9.4,.07,.07,ink,{roll:-.13,a:[undefined,19.75,undefined]});
+ // liny, hak i wielka szpula wstążki
+ const x=4,Y=10;for(const e of [-1,1])p(x+e*.18,15.3,0,.08,6,.08,ink,{cut:1});p(x,18,0,.8,.5,.8,ink,{a:[x,18.25,0]});p(x,12.9,0,1,1,1,0x5d6d92,{geo:wigBev(.9,.7,2.9,.12)});for(const e of [-1,1])p(x,11.5,e*1.62,.26,3,.14,0x5d6d92,{a:[x,11.75,e*1.4]});
+ const rot=g=>g.rotateX(Math.PI/2);
+ for(const e of [-1,1]){p(x,Y,e*1.62,1,1,1,0xa86f3c,{geo:wigGeo('szpkr',()=>rot(new THREE.CylinderGeometry(2.7,2.7,.3,30))),a:[undefined,Y,e*1.6]});p(x,Y,e*1.8,1,1,1,cr,{geo:wigExt('szpgw',wigStar(8,1.7,.8),.1,.03,e>0?'F':'B'),a:[undefined,Y,e*1.6]});p(x,Y,e*1.9,.5,.5,.2,KRA_C.brass,{geo:s,g:5.1});p(x,Y,e*1.78,1,1,1,y1,{geo:wigTorus(2.5,.1,'F',6.283,30,6),g:5.05});}
+ for(let i=0;i<7;i++)p(x,Y,(i-3)*.42,1,1,1,i%2?red:0xd9453f,{geo:wigGeo('szpw'+i%2,()=>rot(new THREE.CylinderGeometry(2.18+.06*(i%2),2.18+.06*(i%2),.4,28,1,true))),g:5.05});
+ for(let i=0;i<9;i++)p(x+2.2+.22*Math.sin(i*.8),9.4-i*.98,.35*Math.sin(i*.6),.08,1.05,1.0,i%2?red:0xd9453f,{roll:-.22*Math.cos(i*.8),g:5.04,a:[x+1.8,Math.max(7.75,9.4-i),0]});
+ for(let i=0;i<5;i++)p(x+2.2+.5*i,.12+.03*i,.4*Math.sin(i*1.3),.72,.06,1.0,red,{turn:.4*Math.sin(i),roll:.12*Math.sin(i*2),g:5.04,a:[x+1.8,7.75,0]});
+ kraBow(p,x,12.7,1.5,1.3,0xeebb45,[x,12.25,1],{turn:.2});
+ kraLights(p,Array.from({length:14},(_,i)=>[mx+(i%2?1:-1)*1.45,2.4+i*1.25,1.5]),.15);
+ for(const [a,z,r] of [[-7.1,1,1.1],[-3.2,1.6,1],[-5,-2,1.2]])kraCap(p,a,-.05,z,r,.5,r*.7,{turn:a});
+ });}
+// Magazyn: niedokończone pakowanie. Wschodnia połowa w papierze, zachodnia z desek, rolka wisi na szczycie.
+function kraDepotModel(o,api){return wigTall(o,api,'',(p,ball,cyl)=>{
+ const X=6.45,Z=5.45,blue=0x35588f,l=0x4069a6,cr=0xf4ead6,red=0xc42f30,gold=0xeebb45,s=wigBall(10,7),[paper,ink,rib]=KRA_PAPER[3],SP=1.4,W=X-SP;
+ p(0,3.5,0,12.9,7,10.9,blue,{cut:1});p(0,.16,0,13.6,.32,11.6,0x7d86a8);
+ for(let i=0;i<12;i++)for(const e of [-1,1])p(-X+.33+i*.66,3.6,e*Z,.58,6.8,.14,i%2?blue:l,{cut:1,tile:5});for(let i=0;i<16;i++)p(-X,3.6,(i-7.5)*.68,.14,6.8,.6,i%2?blue:l,{cut:1,tile:5});
+ // papier: południowa, północna i wschodnia ściana, brzeg postrzępiony
+ for(const e of [-1,1])p(SP+W/2+.1,3.5,e*(Z+.09),W,7,.14,paper,{cut:1});p(X+.09,3.5,0,.14,7,11.1,paper,{cut:1});
+ for(let i=0;i<14;i++)for(const e of [-1,1])p(SP+.05,.25+i*.5,e*(Z+.13),.5+.3*((i*7)%3)/2,.5,.07,i%2?0xf2ece0:paper,{roll:.785,geo:wigGeo('rwij',()=>new THREE.BoxGeometry(.8,.8,1))});
+ const at=(f,F)=>Object.assign(F,{f});kraPaperWall(p,3,W-.3,6.6,.2,at('F',(u,y)=>[SP+W/2+.25+u,y,Z+.17]),1.5);kraPaperWall(p,3,W-.3,6.6,.2,at('B',(u,y)=>[SP+W/2+.25+u,y,-Z-.17]),1.5);kraPaperWall(p,3,10.8,6.6,.2,at('R',(u,y)=>[X+.17,y,u]),1.5);
+ p(SP+W*.55,3.5,Z+.24,.95,7,.1,rib,{cut:1,g:5.04});p(X+.24,3.5,0,.1,7,.95,rib,{cut:1,g:5.04});kraBow(p,SP+W*.55,4.1,Z+.3,1.7,rib,[SP+W*.55,4.25,5.25],{loops:2,top:false});
+ // rolka papieru na szynie: dopiero co ciągnęła Maszyna
+ p(SP-.35,5.7,Z+.75,.55,4.6,.55,paper,{geo:cyl,a:[SP,5.25,5.25]});p(SP-.35,8.1,Z+.75,.3,.3,.3,KRA_C.brass,{geo:cyl,g:5.1,a:[SP,5.75,5.25]});for(let i=0;i<4;i++)p(SP-.35,4.0+i*1.1,Z+.75,.575,.12,.575,ink,{geo:cyl,a:[SP,5.25,5.25]});p(SP-.35,3.3,Z+.75,.3,.3,.3,KRA_C.brass,{geo:cyl,a:[SP,5.25,5.25]});
+ // brama w pasy od zachodu i drzwi od południa
+ p(-X-.12,2.3,.0,.14,4.6,5.2,cr,{cut:1});for(let i=0;i<9;i++)p(-X-.2,.28+i*.5,0,.1,.46,4.7,i%2?cr:red);for(const e of [-1,1])p(-X-.25,2.3,e*2.55,.3,4.6,.34,gold,{cut:1,g:5.05});p(-X-.25,4.75,0,.34,.4,5.5,gold,{g:5.05});p(-X-.35,5.4,0,.4,.5,.5,0xffbe5a,{geo:s,g:1.1});
+ p(-3.6,1.8,Z+.1,3.0,3.5,.12,cr);p(-3.6,1.7,Z+.17,2.6,3.2,.1,red,{tile:5});for(const e of [-1,1])p(-3.6,1.7,Z+.24,.18,3.8,.05,cr,{roll:e*.68});p(-3.6,1.7,Z+.24,.12,3.2,.06,cr);
+ for(const [x,z,f] of [[-5.4,5.45,0],[-.35,5.45,0]]){p(x,5.0,z+.1,1.4,1.4,.1,cr);p(x,5.0,z+.16,1.1,1.1,.06,0xffbe5a,{g:1.1});p(x,5.0,z+.2,.09,1.1,.05,cr);p(x,5.0,z+.2,1.1,.09,.05,cr);p(x,4.25,z+.26,1.6,.16,.36,KRA_C.snow,{geo:wigBev(1,1,1,.24)});}
+ for(const z of [-4,4]){p(-X-.12,5.0,z,.1,1.3,1.3,cr);p(-X-.18,5.0,z,.06,1.05,1.05,0xffbe5a,{g:1.1});}
+ kraWindow(p,X-.7,5.1,Z+.16,1.1,1.2,'F',{eyes:1});for(const z of [-3,3])kraWindow(p,X+.16,4.6,z,1.3,1.4,'R');
+ // szczyty, dach, szyld z misiem
+ for(const e of [-1,1])for(let j=0;j<6;j++)p(e*6.25,7.25+j*.5,0,.4,.5,10.6-j*1.7,e>0?paper:j%2?blue:l,{});kraSnowRoof(p,13,11,7.05,3.0,5,0x2b4576);
+ p(-3.2,7.4,Z+.55,1,1,1,gold,{geo:wigExt('szmg',wigDisc(1.35),.2,.06,'F',11),g:5.05,a:[-3.2,6.75,5.25]});p(-3.2,7.4,Z+.68,1,1,1,0x24406e,{geo:wigExt('szmg2',wigDisc(1.12),.1,.03,'F',11),a:[-3.2,6.75,5.25]});
+ {const A=[-3.2,6.75,5.25];p(-3.2,7.3,Z+.78,.62,.58,.2,0xc48848,{geo:s,a:A});for(const e of [-1,1]){p(-3.2+e*.5,7.85,Z+.76,.24,.24,.14,0xc48848,{geo:s,a:A});p(-3.2+e*.22,7.42,Z+.97,.07,.09,.05,0x20160f,{geo:s,a:A});}p(-3.2,7.12,Z+.94,.27,.2,.12,0xecd0a0,{geo:s,a:A});p(-3.2,7.2,Z+1.05,.08,.06,.05,0x20160f,{geo:s,a:A});}
+ kraDrip(p,-6.6,1,6.95,Z+.55,14,[undefined,6.75,undefined]);kraLights(p,Array.from({length:16},(_,i)=>[-6.3+i*.5,6.5-.2*Math.sin((i%5)/4*3.14),Z+.34]),.14);
+ kraPack(p,0,-6.0,0,6.25,1.3,1.1,1.2,{turn:.3,bow:.6,a:[-6,.75,5.25]});kraPack(p,4,-1.0,0,6.3,1.5,.9,1.1,{turn:-.2,bow:.55,a:[-1,.75,5.25]});
+ for(const [x,z,r] of [[-6.4,-5,1.5],[6.7,3,1.5],[3,5.9,1.4],[6.7,-4.4,1.5],[0,-5.8,1.6]])kraCap(p,x,-.05,z,r,.62,r*.6,{turn:x,v:2});
+ });}
+
+// Maszyna do pakowania. Gęba z przodu: oczy-lampy w zębatkach, wąsy z rur, paszcza z zębami i językiem z papieru, na czole zegar, na czapce szpula.
+// Ruchome (kraParts): zębatki wokół oczu i na kotle, wskazówka, para. Reszta jest w sektorach.
+const KRA_MACH={x:6,z:-32,clock:[0,19.5,4.95],eye:[4.5,9.25,5.35]};
+function kraMachineModel(o,api){return wigTall(o,api,'',(p,ball,cyl,J)=>{
+ const navy=0x2f4d80,n2=0x3a5c96,cop=0xb9683a,brass=0xd6a03e,red=0xc42f30,cr=0xf6ecd8,ink=0x1b2238,s=wigBall(12,8),c=wigG0(),mi=wigBall(5,4),X=6.9,Z=4.9;
+ const rivets=(x0,y0,z0,x1,y1,z1,n,k=.09)=>{for(let i=0;i<n;i++){const u=(i+.5)/n;p(x0+(x1-x0)*u,y0+(y1-y0)*u,z0+(z1-z0)*u,k,k,k,brass,{geo:mi,g:5.08});}};
+ // cokół i korpus z blach
+ p(0,.4,0,14.6,.8,10.6,0x414e70);p(0,6.6,0,13.8,12.4,9.8,navy,{cut:1});
+ for(let i=0;i<4;i++)for(const y of [3.4,9.4])for(const e of [-1,1])p(e*X,y,(i-1.5)*2.3,1,1,1,(i+(y>5))%2?navy:n2,{geo:wigBev(.24,5.2,2.12,.1),g:5.02});
+ for(let i=0;i<6;i++)for(const y of [3.4,9.4])p((i-2.5)*2.25,y,-Z,1,1,1,(i+(y>5))%2?navy:n2,{geo:wigBev(2.1,5.2,.24,.1),g:5.02});
+ for(const e of [-1,1])for(const y of [3.4,9.5])p(e*4.85,y,Z,1,1,1,y>5?n2:navy,{geo:wigBev(3.9,5.4,.3,.12),g:5.02});p(0,9.5,Z,1,1,1,n2,{geo:wigBev(5.4,5.4,.3,.12),g:5.02});
+ for(const a of [-1,1])for(const b of [-1,1]){for(let j=0;j<4;j++)p(a*6.75,2+j*3.1,b*4.75,1,1,1,brass,{geo:wigBev(.72,2.95,.72,.14),g:5.05});p(a*6.75,.5,b*4.75,1,1,1,0x9a6a2a,{geo:wigBev(1.2,1,1.2,.16)});}
+ for(const y of [6.3,12.8]){for(const e of [-1,1]){p(0,y,e*5.05,14.2,.42,.32,brass,{g:5.05,a:[undefined,y===6.3?6.25:12.75,undefined]});p(e*7.05,y,0,.32,.42,10.2,brass,{g:5.05,a:[undefined,y===6.3?6.25:12.75,undefined]});}rivets(-6.8,y,5.24,6.8,y,5.24,22);for(const e of [-1,1])rivets(e*7.24,y,-4.6,e*7.24,y,4.6,14);}
+ // paszcza: gardło ze światłem, wargi z miedzi, zęby-nożyki, wałki
+ p(0,3.3,5.0,7.0,4.3,.16,0x1a0d14,{a:[undefined,3.25,4.75]});p(0,2.9,5.09,5.6,2.9,.05,0x7a1a18,{g:.35,a:[undefined,2.75,4.75]});p(0,2.6,5.13,3.9,2.0,.05,0xc9431f,{g:.55,a:[undefined,2.25,4.75]});p(0,2.4,5.17,2.2,1.2,.05,0xffa040,{g:.8,a:[undefined,2.25,4.75]});
+ const lip=(y,r,up)=>{for(let i=0;i<13;i++){const t=(i-6)/6,x=t*3.75,q=y+up*(1-t*t)*.55;p(x,q,5.35,.42,r,.5,i%2?cop:0xc97a48,{geo:s,g:5.09,a:[undefined,up>0?5.75:1.25,4.75]});}};lip(5.15,.46,1);lip(1.15,.44,-1);
+ for(const e of [-1,1]){p(e*3.75,3.15,5.3,.5,2.0,.5,cop,{geo:s,g:5.09,a:[e*3.5,3.25,4.75]});p(e*4.35,4.6,5.3,.62,.46,.3,0xe08a5c,{geo:s,g:5.06,roll:e*.5,a:[e*4.25,4.75,4.75]});}
+ for(let i=0;i<9;i++){const x=(i-4)*.74;p(x,4.62-.06*Math.abs(i-4),5.25,.35,.95,.14,cr,{geo:wigCone(1,.12,4),g:5.07,turn:Math.PI/4,a:[undefined,4.75,4.75]});if(i<8)p(x+.37,1.75,5.25,.3,.62,.14,cr,{geo:wigCone(.12,1,4),g:5.07,turn:Math.PI/4,a:[undefined,1.75,4.75]});}
+ // język: pasek papieru z wzorem i niedopakowana paczka
+ const tn=[[1.95,4.9,-.1],[1.8,5.7,-.3],[1.25,6.5,-.75],[.62,7.2,-.62],[.28,8.0,-.25],[.16,8.9,-.08],[.2,9.7,.1]];tn.forEach(([y,z,a],i)=>{p(0,y,z,1,1,1,i%2?0xb5342f:0xc43c36,{geo:kraTilt(3.1,.1,1.08,-a),a:[undefined,1.25,4.75]});for(const e of [-1,0,1])p(e*.95,y+.07,z,1,1,1,0xf6e2ae,{geo:wigFlat('jz',wigStar(5,.3,.13),'T'),a:[undefined,1.25,4.75]});});
+ kraPack(p,1,.1,.28,9.0,1.7,1.35,1.5,{turn:.3,bow:.85,a:[undefined,1.25,4.75],faces:['F','R','L','T']});
+ // oczy: gniazdo, szkło, źrenica, powieka gniewno-przejęta
+ for(const e of [-1,1]){const x=e*4.5,y=9.25,A=[x,9.25,4.75];p(x,y,5.42,1,1,1,0x3a2a22,{geo:wigExt('oczo',wigDisc(2.05),.3,.08,'F',11),a:A});p(x,y,5.75,1.42,1.42,.62,0xffa93a,{geo:s,g:1.0,a:A});p(x-e*.32,y-.18,6.33,.6,.72,.16,ink,{geo:s,a:A});p(x-e*.12,y+.18,6.48,.18,.2,.05,0xffffff,{geo:s,g:.6,a:A});
+  p(x,y+.12,5.77,1.62,1.62,.86,cop,{geo:wigGeo('powieka',()=>new THREE.SphereGeometry(1,20,8,0,Math.PI*2,0,Math.PI*.36)),roll:e*.34,g:5.1,a:A});p(x-e*.1,y+1.98,6.05,3.2,.46,.42,0x7d4526,{geo:wigBev(1,1,1,.3),roll:e*.36,g:5.03,a:[x,10.75,4.75]});
+  // wąsy z rur zakręconych do góry, zakończone gwizdkami
+  p(0,0,0,1,1,1,brass,{geo:wigTube('wasy'+e,[[e*.5,6.95,5.6],[e*1.6,6.5,6.2],[e*3.2,6.55,6.35],[e*4.7,7.2,6.05],[e*5.5,8.0,5.7],[e*5.2,8.5,5.6]],.34,26,9),g:5.1,a:[undefined,6.75,4.75]});p(e*5.12,8.6,5.6,.45,.42,.45,0xe9c064,{geo:s,g:5.12,a:[e*5,8.25,4.75]});}
+ // nos: manometr
+ {const A=[0,7.75,4.75];p(0,7.75,5.35,1,1,1,cop,{geo:wigExt('nos',wigDisc(1.15),.9,.2,'F',11),g:5.09,a:A});p(0,7.75,5.86,1,1,1,cr,{geo:wigExt('nos2',wigDisc(.84),.08,.02,'F',11),g:.1,a:A});for(let i=0;i<7;i++){const a=-2.1+i*.7;p(.62*Math.sin(a),7.75+.62*Math.cos(a),5.93,.06,.18,.04,i>4?red:ink,{roll:-a,a:A});}p(.2,7.93,5.96,.09,.66,.04,red,{roll:-.85,a:A});p(0,7.75,5.98,.13,.13,.08,brass,{geo:s,a:A});}
+ // tabliczki, zawory, plakat z listą
+ p(0,11.4,5.12,1,1,1,brass,{geo:wigBev(4.4,1.3,.16,.05),g:5.05,a:[undefined,11.25,4.75]});for(let i=0;i<3;i++){const x=(i-1)*1.25,A=[undefined,11.25,4.75];p(x,11.4,5.24,.82,.82,.08,[red,0x2c7a59,0x2c62ab][i],{a:A});p(x,11.4,5.3,.14,.84,.06,0xf6e2ae,{a:A});p(x,11.4,5.3,.84,.14,.06,0xf6e2ae,{a:A});}
+ // boki: otwory taśm, wielkie zębatki stałe, ramiona z nożycami i kokardą
+ for(const e of [-1,1]){const S=e>0?'R':'L';p(e*6.95,2.9,1,.1,3.4,4.2,0x140f18,{a:[undefined,2.75,1]});for(const b of [-1,1])p(e*7.1,2.9,1+b*2.2,.3,3.8,.36,brass,{g:5.05,a:[undefined,2.75,1+b*2]});p(e*7.1,4.75,1,.3,.36,4.7,brass,{g:5.05,a:[undefined,4.75,1]});p(e*7.05,9.4,-1.6,1,1,1,cop,{geo:kraGear(14,1.9,.3,S),g:5.08});p(e*7.2,9.4,-1.6,.3,.5,.5,brass,{geo:s,g:5.1});
+  const A=[e*6.75,9.75,2.75],P=(...q)=>p(q[0]*e,q[1],q[2],q[3],q[4],q[5],q[6],{...q[7],roll:(q[7]?.roll||0)*e,a:A});P(7.4,9.6,2.7,.8,.8,.8,cop,{geo:s,g:5.1});P(8.3,10.6,3.0,.5,2.7,.5,0x5d6d92,{geo:c,roll:-.75});P(9.2,11.5,3.3,.56,.56,.56,brass,{geo:s,g:5.1});P(9.35,12.9,3.9,.4,2.6,.4,0x5d6d92,{geo:c,roll:.1});P(9.2,14.2,4.2,.62,.4,.62,cop,{geo:c,g:5.1});
+  if(e<0){for(const q of [-1,1]){P(9.2+q*.45,15.7,4.3,.34,2.9,.12,0xdbe4ee,{geo:wigCone(.1,1,4),roll:-q*.26,g:5.12});P(9.2-q*.5,14.4,4.3,1,1,1,red,{geo:wigTorus(.42,.12,'F',6.283,14,6)});}P(9.2,14.9,4.42,.14,.14,.1,brass,{geo:s});}
+  else{P(9.2,14.9,4.2,.9,.2,.9,0x5d6d92,{geo:c});kraBow(p,9.2,15.1,4.2,1.5,0xeebb45,A,{turn:.4});}}
+ // pomost z barierką i dwa miedziane kotły z manometrami
+ p(0,13.05,0,14.4,.22,10.4,0x55648a,{a:[undefined,12.75,undefined]});for(let i=0;i<15;i++)for(const e of [-1,1]){p((i-7)*.96,13.7,e*5.0,.09,1.2,.09,brass,{a:[undefined,12.75,undefined]});}for(const e of [-1,1]){p(0,14.3,e*5.0,13.8,.14,.14,brass,{g:5.05,a:[undefined,12.75,undefined]});}
+ for(const e of [-1,1]){const x=e*5.55,A=[e*5.25,12.75,3];p(x,13,2.6,1,1,1,cop,{geo:wigLathe('kotlik',[[1.25,0],[1.3,.2],[1.15,.4],[1.42,1.1],[1.38,2.0],[.9,2.7],[.35,2.95],[.4,3.2],[.22,3.45],[0,3.5]],20),g:5.12,a:A});for(const y of [14.05,15.05])p(x,y,2.6,1.43,.12,1.43,brass,{geo:c,g:5.08,a:A});p(x,14.6,3.95,1,1,1,cr,{geo:wigExt('kman',wigDisc(.42),.1,.03,'F',11),g:.12,a:A});p(x+.1,14.7,4.03,.06,.36,.04,red,{roll:-.6,a:A});kraCap(p,x-.3,15.65,2.4,.72,.24,.62,{a:A});
+  p(0,0,0,1,1,1,cop,{geo:wigTube('rura'+e,[[x,16.3,2.6],[x,17.6,2.5],[e*5.2,18.3,1.6],[e*4.3,18.4,.8]],.26,16,8),g:5.1,a:[e*4.25,16.75,1]});}
+ // kocioł
+ p.lathe('kociol',[[4.75,13],[4.75,13.5],[4.4,13.6],[4.46,18.5],[4.4,23.3],[4.75,23.4],[4.75,24]],0,0,0,cop,{g:5.07},28);
+ for(const y of [15.6,18.1,20.6,22.9])p(0,y,0,1,1,1,brass,{geo:wigTorus(4.5,.13,'T',6.283,36,6),g:5.06});for(let i=0;i<28;i++){const a=i*Math.PI/14;for(const y of [13.3,23.7])p(4.8*Math.sin(a),y,4.8*Math.cos(a),.13,.13,.13,brass,{geo:mi,g:5.1});}
+ for(const [a,y] of [[-1.25,15.2],[1.25,15.2],[-1.5,21.8],[1.5,21.8]]){const x=4.45*Math.sin(a),z=4.45*Math.cos(a);p(x,y,z,1,1,1,brass,{geo:wigExt('ill',wigDisc(.95),.4,.1,'F',11),turn:a,g:5.08});p(x*1.05,y,z*1.05,1,1,1,0xffa63c,{geo:wigExt('ill2',wigDisc(.7),.24,.08,'F',11),turn:a,g:.95});}
+ // zegar do północy: tarcza, kreski, XII na czerwono, lampki wokół
+ {const [,y,z]=KRA_MACH.clock,A=[undefined,y,4.25];p(0,y,z-.35,1,1,1,brass,{geo:wigExt('zegr',wigDisc(3.35),.7,.18,'F',11),g:5.08,a:A});p(0,y,z+.05,1,1,1,0xfff0c8,{geo:wigExt('zegt',wigDisc(2.85),.12,.03,'F',11),g:.42,a:A});p(0,y,z+.13,1,1,1,0xe9cf94,{geo:wigTorus(1.9,.05,'F',6.283,36,5),a:A});
+  for(let i=0;i<12;i++){const a=i*Math.PI/6,q=i%3?.16:.26;p(2.35*Math.sin(a),y+2.35*Math.cos(a),z+.16,q,i%3?.5:.8,.07,i?ink:red,{roll:-a,a:A});}for(let i=0;i<60;i+=1)if(i%5)p(2.62*Math.sin(i*.10472),y+2.62*Math.cos(i*.10472),z+.14,.05,.14,.05,ink,{roll:-i*.10472,a:A});
+  p(0,y+1.05,z+.16,1,1,1,red,{geo:wigExt('zegw',wigStar(8,.55,.24),.06,.02),a:A});
+  for(let i=0;i<16;i++){const a=i*Math.PI/8;p(3.1*Math.sin(a),y+3.1*Math.cos(a),z+.08,.17,.17,.14,i%2?0xffd27a:0xff8f6a,{geo:mi,g:3+(i%2)*.5,a:A});}}
+ // kopuła, dzwon, jarzmo szpuli
+ p.lathe('kopula',[[4.6,24],[4.5,24.5],[4.0,25.4],[3.0,26.3],[1.9,26.9],[1.9,27.3],[0,27.4]],0,0,0,brass,{g:5.12},28);for(let i=0;i<8;i++){const a=i*Math.PI/4+.2;p(4.2*Math.sin(a),25.2,4.2*Math.cos(a),.16,.16,.16,0xf2d48a,{geo:mi,g:5.1});}
+ for(let i=0;i<5;i++){const a=-.8+i*.42;kraCap(p,3.1*Math.sin(a+Math.PI),25.9,3.1*Math.cos(a+Math.PI),1.1,.4,.9,{turn:a});}
+ for(const e of [-1,1]){p(e*3.15,29,0,.34,4.6,1.3,0x5d6d92,{cut:1});p(e*3.15,29.75,0,1,1,1,brass,{geo:wigTurnGear(),g:5.08});p(e*3.4,29.75,0,.4,.6,.6,red,{geo:s,g:5.08});}
+ // szpula: czerwona wstążka i złote kołnierze; pasek zbiega po kotle do paszczy
+ const rot=g=>g.rotateZ(Math.PI/2);for(let i=0;i<9;i++)p((i-4)*.6,29.75,0,1,1,1,i%2?red:0xdb4a42,{geo:wigGeo('wst'+i%2,()=>rot(new THREE.CylinderGeometry(2.25+.07*(i%2),2.25+.07*(i%2),.58,30,1,true))),g:5.06});for(let i=0;i<4;i++)kraCap(p,-1.9+i*1.25,31.95,-.1,.72,.24,.62,{v:i%3});
+ const band=[[31.0,1.95],[29.6,2.4],[28.0,2.62],[26.7,3.2],[25.4,4.3],[24.0,4.98],[23.0,4.98]];for(let i=0;i<band.length-1;i++){const [a,b]=band[i],[q,d]=band[i+1],L=Math.hypot(a-q,b-d)+.08;p(-1.6,(a+q)/2,(b+d)/2+.08,1,1,1,i%2?red:0xdb4a42,{geo:kraTilt(1.15,L,.09,Math.atan2(b-d,a-q)),g:5.05});}
+ for(let i=0;i<8;i++){const y=22.6-i*1.2,a=-.36-.78*Math.sin(Math.min(1,i/3.2)*Math.PI/2),q=i>7?5:4.72;p(q*Math.sin(a),y,q*Math.cos(a),1.1,1.26,.09,i%2?red:0xdb4a42,{turn:a,g:5.05});}
+ // kominy w pasy cukrowej laski, korony ze śniegiem i iskrochronem
+ for(const e of [-1,1]){const x=e*5.25,z=-2.75;for(let i=0;i<21;i++)p(x,13.5+i,z,1.05,1.0,1.05,i%2?cr:red,{geo:wigGeo('kmn',()=>new THREE.CylinderGeometry(1,1,1,18,1,true)),g:5.05});for(const y of [13.4,20.9,27.4])p(x,y,z,1.24,.36,1.24,brass,{geo:c,g:5.08});p(x,33.6,z,1,1,1,brass,{geo:wigLathe('korona',[[1.05,-.4],[1.15,0],[1.62,.8],[1.7,1.1],[1.45,1.15],[1.3,.8]],20),g:5.08});p(x,34.5,z,1.3,.06,1.3,0xff8a3a,{geo:c,g:.8});for(let i=0;i<5;i++){const a=i*1.2566;kraCap(p,x+1.5*Math.sin(a),34.6,z+1.5*Math.cos(a),.6,.3,.5,{turn:a});}
+  p(e*4.7,21,-1.6,1.6,.3,.3,0x5d6d92,{turn:e*.6});p(e*4.7,26,-1.8,2.0,.22,.22,0x5d6d92,{turn:e*.6});}
+ // lampki po krawędziach, śnieg, sople
+ kraLights(p,Array.from({length:27},(_,i)=>[(i-13)*.51,12.42-.24*Math.sin((i%6)/5*3.14),5.34]),.16,[undefined,12.25,undefined]);kraDrip(p,-6.8,6.8,12.55,5.3,12,[undefined,12.25,undefined]);
+ for(const [x,z,r] of [[-6,4.4,.9],[6.1,-4.2,1.1],[-3.6,-4.4,1.2],[3,4.5,.8]])kraCap(p,x,13.1,z,r,.36,r*.6,{turn:x,a:[undefined,12.75,undefined]});
+ for(const [x,z,r] of [[-7.1,3,1.7],[7.2,-2,1.8],[-6.6,-4.6,1.8],[4.6,5.4,1.2],[-4.9,5.5,1.3],[1,-5.3,2]])kraCap(p,x,-.05,z,r,.8,r*.55,{turn:x,v:1});
+ });}
+const wigTurnGear=()=>kraGear(10,1.15,.36,'R');
+const KRA_MAKE={'Paczka':kraGiftModel,'Zapakowany elf':kraElfModel,'Cukrowa latarnia':kraLampModel,'Bałwan':kraSnowmanModel,'Sanki':kraSledModel,'Ośnieżony komin':kraChimneyModel,'Stos prezentów':kraPile,'Worek listów':kraMailSack,'Świerk':kraSpruceModel,'Budka z kakao':kraCocoa,
+ 'Skrzynia zabawek':kraToyBox,'Lodowa rzeźba':kraIceArt,'Domek elfa':kraHouseModel,'Zapakowany renifer':kraDeerModel,'Stajnia reniferów':kraStableModel,'Taśmociąg':kraConveyor,'Warsztat elfów':kraWorkshopModel,'Dźwig ze szpulą':kraCraneModel,'Magazyn zabawek':kraDepotModel,'Maszyna do pakowania':kraMachineModel};
+function kraModel(o,api,gfx){
+ if(o===objs[0])wigCut.x=wigCut.y=wigCut.h=0;
+ const f=KRA_MAKE[o.name];return f?f(o,api,gfx):false;}
+
+// ===== Kraina: części ruchome i dekoracje =====
+// Mikołaj własnego projektu: długi płaszcz w kolorze wina z haftowanym pasem, warkoczyki w brodzie, okulary, wysoka czapa z gwiazdą.
+function kraSantaModel(){
+ const G=new THREE.Group(),wine=0x9c2434,dark=0x74192a,cr=0xf6ecd8,gold=0xeebb45,teal=0x2c7a86,A=undefined;
+ wigDecor('mikolaj',(p,ball,cyl)=>{const s=wigBall(16,11),mi=wigBall(9,6);
+  for(const e of [-1,1]){p(e*.38,.22,.12,.3,.24,.46,0x5b3826,{geo:s});p(e*.38,.5,0,.27,.4,.28,0x5b3826,{geo:cyl});p(e*.38,.68,0,.31,.12,.31,cr,{geo:kraLump(2)});}
+  p(0,.6,0,1,1,1,wine,{geo:wigLathe('plaszcz',[[1.02,0],[1.0,.12],[.98,.6],[.86,1.15],[.62,1.72],[.36,1.95],[0,2]],24)});p(0,.72,0,1.05,.15,1.05,cr,{geo:kraLump(1)});
+  p(0,1.12,0,1,1,1,gold,{geo:wigTorus(.97,.04,'T',6.283,26,5)});for(let i=0;i<14;i++){const a=i*.4488;p(.99*Math.sin(a),.95,.99*Math.cos(a),1,1,1,i%2?gold:cr,{geo:wigExt('hafm',wigStar(4,.12,.05),.06,.01),turn:a});}
+  p(0,1.45,0,.93,.24,.93,teal,{geo:cyl});p(0,1.45,.9,.42,.36,.12,gold,{geo:wigBev(1,1,1,.2),g:.1});for(const e of [-1,1])p(e*.12,2.0,.62,.1,.7,.1,cr,{roll:e*.2});
+  p(-.92,1.75,.1,.27,.62,.3,wine,{geo:s,roll:-.5});p(-1.12,1.32,.3,.24,.42,.27,wine,{geo:s,roll:-.2,turn:.3});p(-1.15,1.02,.4,.26,.12,.26,cr,{geo:mi});p(-1.15,.82,.44,.22,.24,.24,teal,{geo:s});
+  // dzwonek w dłoni
+  p(-1.15,.6,.6,1,1,1,gold,{geo:wigLathe('dzwonek',[[.24,-.22],[.2,-.1],[.14,.1],[0,.16]],14),g:.15});
+  p(0,2.75,.05,.6,.6,.56,KRA_C.skin,{geo:s});for(const e of [-1,1]){p(e*.55,2.72,0,.12,.16,.1,KRA_C.skin,{geo:mi});p(e*.21,2.82,.55,.09,.11,.06,0x2b3a4a,{geo:mi});p(e*.2,2.85,.6,.025,.03,.02,0xffffff,{geo:mi});p(e*.22,2.82,.6,1,1,1,gold,{geo:wigTorus(.17,.022,'F',6.283,14,4)});p(e*.23,3.05,.55,.2,.07,.1,0xffffff,{geo:mi,roll:e*.25});p(e*.36,2.62,.46,.14,.1,.08,0xe88a78,{geo:mi});p(e*.27,2.52,.58,.3,.13,.16,0xffffff,{geo:s,roll:-e*.35});}
+  p(0,2.66,.64,.13,.12,.13,0xe28a72,{geo:mi});p(0,2.38,.6,.12,.07,.05,0x7a2b2b,{geo:mi});
+  // broda z trzech fal i dwa warkoczyki z kokardkami
+  p(0,2.25,.42,.62,.5,.36,0xf4f4f4,{geo:kraLump(3)});p(0,1.95,.58,.44,.46,.28,0xffffff,{geo:kraLump(4)});p(0,1.62,.68,.22,.34,.2,0xf0f2f6,{geo:kraLump(5)});for(const e of [-1,1]){for(let i=0;i<4;i++)p(e*(.42+.02*i),2.12-i*.2,.66,.12,.13,.12,i%2?0xffffff:0xe8ecf4,{geo:mi});p(e*.48,1.36,.68,.1,.06,.1,0xcf3230,{geo:mi});}
+  p(0,3.08,-.02,.68,.2,.64,cr,{geo:kraLump(1)});p(0,3.4,-.05,1,1,1,wine,{geo:wigLathe('czapam',[[.6,-.3],[.56,0],[.42,.45],[.24,.85],[.12,1.0]],18)});p(.18,4.42,-.12,.34,.13,.14,wine,{geo:s,roll:-.4});p(.46,4.28,-.14,.2,.12,.12,dark,{geo:s,roll:-1});p(.6,4.05,-.14,1,1,1,gold,{geo:wigExt('mgw',wigStar(6,.26,.11),.1,.03),g:.35});p(0,3.24,.6,1,1,1,gold,{geo:wigExt('mgw2',wigStar(5,.17,.07),.06,.02),g:.2});
+ },G);
+ const arm=new THREE.Group();arm.position.set(.78,2.12,.06);G.add(arm);
+ wigDecor('mikolajreka',(p,ball,cyl)=>{const s=wigBall(12,8);p(.12,-.4,.0,.25,.6,.28,wine,{geo:s,roll:.16});p(.26,-.86,.08,.23,.4,.25,wine,{geo:s,roll:.2});p(.33,-1.16,.1,.25,.11,.25,cr,{geo:s});p(.37,-1.36,.12,.22,.25,.22,teal,{geo:s});p(.2,-1.32,.2,.09,.14,.09,teal,{geo:s,roll:.7});},arm);
+ G.userData.ramie=arm;G.userData.ramieKat=2.5;return G;}
+// Paczka z Mikołajem: cztery ściany na zawiasach (userData.sciany N,E,S,W) i wieko (userData.wieko), z którego wystaje czubek czapy.
+function kraSantaBoxModel(){
+ const G=new THREE.Group(),a=2.0,H=4.1,paper=0x8f2036,ink=0xf0cf8a,rib=0xeebb45;G.userData.sciany=[];
+ for(let n=0;n<4;n++){const W=new THREE.Group(),t=[Math.PI,Math.PI/2,0,-Math.PI/2][n];W.position.set([0,a,0,-a][n],0,[-a,0,a,0][n]);W.name='sciana'+'NESW'[n];
+  const w=wigDecor('sciana_m',(p,ball)=>{p(0,H/2,-.06,2*a-.04,H,.12,paper,{});p(0,H/2,-.13,2*a-.2,H-.1,.04,0xf2e6cc);
+   for(let r=0;r<4;r++)for(let c=0;c<4;c++){const x=(c-1.5)*1.0+(r%2?.12:-.12);if(Math.abs(x)<.42&&c>0&&c<3&&0)continue;p(x,.55+r*1.0,.01,1,1,1,ink,{geo:(r+c)%2?wigFlat('msn',wigStar(6,.32,.08),'F'):wigFlat('mgi',wigStar(4,.24,.09),'F')});}
+   p(0,H/2,.04,.62,H,.07,rib,{g:.08});p(0,.18,.02,2*a,.36,.05,kraDim(paper,.75));for(const e of [-1,1])p(e*(a-.05),H/2,-.02,.1,H,.12,kraDim(paper,.8));},W);w.rotation.y=t;G.add(W);G.userData.sciany.push(W);}
+ const L=new THREE.Group();L.position.y=H;L.name='wieko';G.add(L);G.userData.wieko=L;
+ wigDecor('wieko_m',(p,ball)=>{p(0,.12,0,1,1,1,0xa32a42,{geo:wigBev(2*a+.3,.62,2*a+.3,.1)});for(const [x,z] of [[-1.3,-1.3],[1.3,1.3],[-1.3,1.2],[1.2,-1.3]])p(x,.44,z,1,1,1,ink,{geo:wigFlat('msn',wigStar(6,.32,.08),'T')});
+  p(0,.44,0,.62,.06,2*a+.4,rib,{g:.08});p(0,.45,0,2*a+.4,.06,.62,rib,{g:.08});for(const [x,z,w,d] of [[0,a+.16,.62,.06],[0,-a-.16,.62,.06],[a+.16,0,.06,.62],[-a-.16,0,.06,.62]])p(x,.12,z,w,.62,d,rib,{g:.08});
+  // czapa przebiła wieko, obok kokarda i śnieg
+  p(-.75,.44,.75,.62,.62,.62,0xf2e6cc,{geo:kraHole(1,'T')});p(-.75,.9,.75,1,1,1,0x9c2434,{geo:wigLathe('czm2',[[.44,-.5],[.36,0],[.2,.55],[.1,.75]],14)});p(-.6,1.68,.75,.28,.12,.12,0x9c2434,{geo:ball,roll:-.5});p(-.38,1.5,.78,1,1,1,rib,{geo:wigExt('mgw',wigStar(6,.26,.11),.1,.03),g:.35});
+  kraBow(p,.35,.46,-.3,1.7,rib,undefined,{turn:.5});kraCap(p,1.3,.42,1.25,.8,.24,.7);kraCap(p,-1.3,.42,-1.3,.8,.28,.8,{v:1});
+  p(1.5,.25,2.28,.9,.55,.05,0xfff8ea,{roll:.1});p(1.5,.25,2.31,1,1,1,0xcf3230,{geo:wigFlat('msc',wigStar(5,.2,.09),'F')});},L);
+ return G;}
+// Sanie: gięte płozy, burty z falą i gwiazdami, latarnie, kopiasty wór prezentów. Przód +Z.
+function kraSleighModel(){
+ const G=new THREE.Group(),red=0xb52b34,dark=0x7f1c28,gold=0xeebb45,cr=0xf6ecd8,wood=0x9a6636;
+ wigDecor('sanie',(p,ball,cyl)=>{const s=wigBall(12,8),mi=wigBall(8,6);
+  const side=wigPath(q=>{q.moveTo(-2.3,.0);q.lineTo(1.75,0);q.bezierCurveTo(2.5,.05,2.75,.7,2.35,1.15);q.bezierCurveTo(2.15,1.4,1.8,1.2,1.95,.95);q.bezierCurveTo(1.7,1.0,1.2,.62,.35,.62);q.bezierCurveTo(-.6,.62,-.9,1.1,-1.35,1.6);q.bezierCurveTo(-1.8,2.05,-2.55,2.1,-2.75,1.75);q.bezierCurveTo(-2.35,1.6,-2.5,.9,-2.3,0);});
+  for(const e of [-1,1]){p(e*1.12,.72,0,1,1,1,red,{geo:wigGeo('burta',()=>wigExt('burta0',side,.2,.05).clone().rotateY(-Math.PI/2))});
+   for(const [z,y] of [[-1.7,.75],[-.6,.42],[.5,.32],[1.55,.42]])p(e*1.25,.72+y,z,1,1,1,gold,{geo:wigExt('sgw',wigStar(6,.2,.09),.05,.01,e>0?'R':'L'),g:.15});p(e*1.24,.8,-.2,.05,.09,3.9,gold,{g:.12});
+   p(e*1.05,0,0,1,1,1,gold,{geo:wigTube('plozas',[[0,1.15,2.55],[0,1.5,2.95],[0,1.2,3.25],[0,.5,2.85],[0,.12,2.0],[0,.1,0],[0,.12,-2.0],[0,.4,-2.7]],.09,34,8),g:.12});for(const z of [-1.5,0,1.4])p(e*1.05,.42,z,.11,.66,.11,gold,{geo:cyl,g:.1});
+   p(e*1.15,2.35,1.95,.06,.9,.06,gold,{geo:cyl});p(e*1.15,2.75,1.95,.2,.28,.2,0xffbe5a,{geo:s,g:1.3});p(e*1.15,3.05,1.95,.24,.12,.24,dark,{geo:cyl});}
+  p(0,.78,-.2,2.2,.16,4.1,wood,{tile:5});p(0,1.05,1.85,2.2,.66,.2,red);p(0,1.55,-2.2,2.3,1.7,.24,red);p(0,2.42,-2.36,2.5,.24,.34,gold,{g:.1});p(0,1.55,-2.36,1,1,1,gold,{geo:wigExt('sgw3',wigStar(8,.55,.24),.08,.02,'B'),g:.15});
+  p(0,1.12,.35,2.0,.5,.8,dark,{geo:wigBev(1,1,1,.2)});p(0,1.45,.0,2.0,.7,.24,dark,{geo:wigBev(1,1,1,.2)});kraCap(p,0,1.36,.4,.8,.1,.3);
+  // wór i prezenty
+  p(-.1,1.75,-1.15,1.15,1.15,.98,0x3d7a5e,{geo:kraLump(2)});p(-.2,2.75,-1.2,.5,.3,.46,0x3d7a5e,{geo:kraLump(1)});p(-.2,2.62,-1.2,.44,.08,.44,gold,{geo:cyl});p(-.2,3.0,-1.2,.62,.16,.58,0x4a8f70,{geo:kraLump(4)});
+  p(.3,1.8,-.22,.62,.6,.05,gold,{roll:.2});
+ },G);
+ const w=wigDecor('sanie_prez',p=>{kraPack(p,2,.75,1.0,-1.55,.95,1.5,.95,{turn:.2,bow:.5,fold:false,faces:['F','R','T']});kraPack(p,3,-.2,3.05,-1.2,.72,.62,.72,{turn:.5,bow:.42,fold:false,faces:['F','R','T']});kraPack(p,4,.72,2.5,-1.5,.7,.6,.7,{turn:-.3,bow:.4,fold:false,faces:['F','R','T']});},G);
+ G.userData.siedzenie=1.3;return G;}
+function kraBuildParts(){
+ const loose=(key,draw,post)=>wigDecor(key,draw,new THREE.Group(),post);
+ // elf do tłumu: stopy na y=0, przód +Z, ok. 2 j. wysokości
+ kraParts.elf=loose('elfik',(p,ball,cyl)=>{const s=wigBall(8,6),c=wigGeo('cyl8',()=>new THREE.CylinderGeometry(1,1,1,8)),g=0x2f8a56,d=0x246c44;
+  for(const e of [-1,1]){p(e*.17,.3,0,.11,.4,.11,0xf2e6cc,{geo:c});p(e*.17,.12,.09,.14,.13,.26,0x7a3a28,{geo:s});p(e*.17,.24,.34,.06,.09,.06,0x7a3a28,{geo:s});p(e*.44,.92,.05,.1,.34,.11,g,{geo:s,roll:e*.75});p(e*.62,1.1,.08,.1,.1,.1,0xf2c39a,{geo:s});}
+  p(0,.78,0,1,1,1,g,{geo:wigLathe('elfkor',[[.46,-.34],[.42,-.05],[.3,.3],[.14,.42],[0,.44]],10)});p(0,.72,0,.45,.1,.45,0x7a3a28,{geo:c});p(0,.72,.43,.14,.13,.06,0xeebb45);for(let i=0;i<6;i++){const a=i*1.047;p(.4*Math.sin(a),.44,.4*Math.cos(a),.14,.16,.08,d,{geo:s,turn:a});}
+  p(0,1.17,0,.3,.09,.3,0xcf3230,{geo:c});kraElfFace(p,s,0,1.55,.02,.62,undefined,{mood:1,lo:true});});
+ kraParts.deer=loose('renifer',(p,ball)=>{const s=wigBall(9,7),c=wigGeo('cyl7',()=>new THREE.CylinderGeometry(1,.8,1,7)),f=0xa87449,l=0xe2c39c;
+  p(0,1.35,-.1,.56,.56,1.05,f,{geo:s});p(0,1.2,-.05,.46,.48,.85,l,{geo:s});p(0,1.42,-.05,.585,.5,.4,0xb5342f,{geo:s});p(0,1.42,-.05,.6,.44,.09,0xeebb45,{geo:s});
+  for(const e of [-1,1])for(const z of [-.72,.52]){p(e*.3,.98,z,.19,.42,.23,f,{geo:s});p(e*.3,.5,z,.1,.8,.1,0x8a5a38,{geo:c});p(e*.3,.1,z+.02,.13,.2,.15,0x33241f,{geo:c});}
+  p(0,1.68,-1.08,.16,.18,.2,0xf2e4cf,{geo:s,roll:0});p(0,1.85,.72,.27,.6,.32,f,{geo:s});p(0,1.75,.92,.22,.48,.2,l,{geo:s});p(0,1.7,.76,.36,.12,.38,0xb5342f,{geo:c});p(0,1.52,1.12,.11,.12,.11,0xeebb45,{geo:s,g:.2});kraDeerHead(p,0,2.4,.98,.68,undefined,{bow:false,lo:true});});
+ // wielka kula: bryła ze śladami toczenia, w śniegu utknęły patyk, laska, szyszki i czyjaś czapka
+ kraParts.ball=loose('kula',(p,ball)=>{const s=wigBall(8,6);p(0,0,0,.985,.985,.985,KRA_C.snow,{geo:wigGeo('kulag',()=>{const g=new THREE.IcosahedronGeometry(1,6),q=g.attributes.position;for(let i=0;i<q.count;i++){const x=q.getX(i),y=q.getY(i),z=q.getZ(i),k=1+.05*(kraNoise(x*3+9,y*3+z*2)-.5)+.03*(kraNoise(z*6+20,x*6+y*5)-.5)-.03*Math.exp(-((Math.abs(y)-.35)**2)/.01);q.setXYZ(i,x*k,y*k,z*k);}return g;})});
+  for(let i=0;i<26;i++){const t=i*2.399,y=1-2*(i+.5)/26,q=Math.sqrt(1-y*y),x=q*Math.cos(t),z=q*Math.sin(t);p(x*.93,y*.93,z*.93,.12+.05*(i%3),.1+.04*(i%4),.12+.05*(i%2),i%3?0xc6d5f3:0xf2f7ff,{geo:s,turn:t});}
+  for(const [x,y,z] of [[.55,.6,.55],[-.7,.2,-.66],[.1,-.75,.65],[-.3,.85,.35]])p(x,y,z,.12,.16,.12,0x7a4f2e,{geo:wigIco(),roll:x});
+  p(-.75,.35,.62,.05,.7,.05,0x5a3c26,{roll:.9});p(-.95,.55,.62,.035,.3,.035,0x5a3c26,{roll:-.2});for(let i=0;i<5;i++)p(.62+i*.085,-.12+i*.1,.72,.1,.13,.1,i%2?0xf6ecd8:0xcf3230,{geo:s});
+  p(.72,.62,-.4,.26,.12,.26,0xf2e6cc,{geo:s,roll:-.8});p(.84,.76,-.42,.2,.32,.2,0x2f8a56,{geo:wigCone(.1,1,8),roll:-.8});for(const [x,y,z] of [[-.5,-.5,.72],[.2,.35,.94],[-.2,.1,-.99]])p(x,y,z,1,1,1,0x3d8a63,{geo:wigGeo('igla',()=>new THREE.ConeGeometry(.09,.36,5)),roll:x*3});});
+ // Pakowarka: pudełko na płozach z jednym okiem, rolką wstążki na głowie i chwytakami. Mała kuzynka Maszyny.
+ {const G=new THREE.Group();wigDecor('pakowarka',(p,ball,cyl)=>{const s=wigBall(14,10),mi=wigBall(8,6),red=0xc23a36,cop=0xb9683a,brass=0xd6a03e,navy=0x35508a;
+   for(const e of [-1,1]){p(e*.82,.2,0,1,1,1,brass,{geo:wigTube('plozap',[[0,.5,1.35],[0,.42,1.55],[0,.05,1.25],[0,0,.6],[0,0,-1.2]],.09,16,6),g:.1});for(const z of [-.6,.5])p(e*.82,.36,z,.1,.3,.1,brass);p(e*.95,.72,-.1,1,1,1,navy,{geo:wigBev(.3,.6,1.5,.1)});}
+   p(0,.98,0,1,1,1,red,{geo:wigBev(1.75,1.15,1.9,.2),g:.04});p(0,.98,0,1.79,.2,1.94,0xf2e6cc);p(0,1.58,0,1.5,.12,1.6,brass,{geo:wigBev(1,1,1,.2)});
+   p(0,1.12,.98,1,1,1,0x2a2230,{geo:wigExt('pok',wigDisc(.52),.16,.05,'F',11)});p(0,1.12,1.08,.4,.4,.2,0xffab3c,{geo:s,g:1.1});p(0,1.1,1.26,.17,.22,.06,0x1b2238,{geo:s});p(-.08,1.2,1.3,.05,.06,.03,0xffffff,{geo:mi,g:.6});p(0,1.24,1.02,.47,.46,.27,cop,{geo:wigGeo('powieka',()=>new THREE.SphereGeometry(1,20,8,0,Math.PI*2,0,Math.PI*.36)),roll:.18});
+   for(let i=0;i<6;i++)p((i-2.5)*.2,.6,.99,.13,.2,.08,0xf6ecd8,{geo:wigCone(1,.15,4),turn:Math.PI/4});
+   // rolka wstążki na głowie z ogonem wijącym się za robotem
+   for(const e of [-1,1])p(e*.5,2.12,-.1,1,1,1,brass,{geo:wigExt('kolr',wigDisc(.56),.1,.03,'R'),g:.1});p(0,2.12,-.1,.42,.42,.42,0xeebb45,{geo:wigGeo('rolk',()=>new THREE.CylinderGeometry(1,1,2.2,18).rotateZ(Math.PI/2)),g:.06});for(let i=0;i<9;i++)p(.1*Math.sin(i),2.2-.12*i+.16*Math.sin(i*1.1),-.6-i*.26,1,1,1,i%2?0xeebb45:0xd9a636,{geo:kraTilt(.6,.05,.3,.35*Math.cos(i*1.1)),g:.05});
+   for(const e of [-1,1]){p(e*1.12,1.2,.35,.16,.16,.16,brass,{geo:mi});p(e*1.25,1.0,.8,.11,.13,.55,navy,{geo:s,turn:-e*.15});p(e*1.2,.95,1.32,.16,.16,.16,cop,{geo:mi});for(const q of [-1,1])p(e*1.2+q*.13,.95,1.55,.07,.12,.24,0xdbe4ee,{geo:mi,turn:-q*.4});}
+   kraBow(p,0,1.62,.62,.5,0x2c7a59,undefined,{loops:2,tails:0,top:false});},G);G.userData.krazek='rolka';kraParts.packer=G;}
+ kraParts.belts=loose('paczkatasmy',p=>kraPack(p,5,0,0,0,1.25,1.1,1.25,{bow:.55}));
+ // części wpięte w krainę
+ const S=kraParts.santa=kraSantaModel();S.position.set(KRA_SANTA.x,0,KRA_SANTA.z);S.visible=false;
+ const B=kraParts.santaBox=kraSantaBoxModel();B.position.set(KRA_SANTA.x,0,KRA_SANTA.z);
+ const Z=kraParts.sleigh=kraSleighModel();Z.position.set(KRA_SLEIGH.x,.42,KRA_SLEIGH.z);Z.rotation.y=Math.PI;
+ kraLand.add(S,B,Z);
+ // zębatki Maszyny (obrót wokół własnej osi Z) i wskazówki (0 = dwunasta)
+ const M=KRA_MACH,put=(n,R,x,y,z,tempo,c=0xd6a03e)=>{const g=wigDecor('zeb'+n+'_'+R,p=>{p(0,0,0,1,1,1,c,{geo:kraGear(n,R,.26),g:.12});p(0,0,.12,1,1,1,kraDim(c,.7),{geo:wigExt('osz'+R,wigDisc(R*.3),.16,.04,'F',11),g:.06});},kraLand);g.position.set(M.x+x,y,M.z+z);g.userData.tempo=tempo;g.castShadow=false;return g;};
+ kraParts.gears=[put(16,2.6,-4.5,9.25,5.24,.55),put(16,2.6,4.5,9.25,5.24,.55),put(12,1.5,-2.75,14.75,5.3,1,0xb9683a),put(8,.95,-.45,14.45,5.35,1.5,0xdbe4ee),put(10,1.2,3.0,14.55,5.3,1.2)];
+ const hand=(key,L,w)=>{const g=wigDecor('wsk'+key,p=>{p(0,L*.36,0,w,L*.9,.09,0x1b2238);p(0,L*.86,0,w*1.5,L*.3,.09,0x1b2238,{geo:wigCone(.02,1,4)});p(0,L*.55,0,1,1,1,0x1b2238,{geo:wigTorus(w*1.05,.05,'F',6.283,14,4)});p(0,0,.05,.26,.26,.12,0xeebb45,{geo:wigBall(12,8),g:.2});},kraLand);g.position.set(M.x,M.clock[1],M.z+M.clock[2]+(key==='duza'?.36:.28));g.castShadow=false;return g;};
+ kraParts.clockHand=[hand('duza',2.3,.17),hand('mala',1.45,.24)];
+ kraParts.smoke=[[M.x-5.25,35.2,M.z-2.75],[M.x+5.25,35.2,M.z-2.75]];
+}
+function kraBuildDecor(){
+ kraBuildParts();const P=KRA_SLEIGH;
+ // podest startowy: okrągła scena z desek, rozbieg na północ, lampki i cukrowe słupy
+ wigDecor('podest',(p,ball,cyl)=>{const s=wigBall(9,6),x=P.x,z=P.z,red=0xc42f30,cr=0xf6ecd8;
+  p(x,.14,z,4.1,.28,4.1,0x6b4630,{geo:wigGeo('scena',()=>new THREE.CylinderGeometry(1,1.04,1,36))});p(x,.31,z,3.9,.1,3.9,0x9c6b41,{geo:wigGeo('scena',()=>new THREE.CylinderGeometry(1,1.04,1,36))});for(let i=-7;i<=7;i++){const q=i*.5,l=2*Math.sqrt(3.8*3.8-q*q);p(x+q,.37,z,.44,.03,l,i%2?0xa87548:0x94633a,{tile:5});}
+  for(const r of [3.95,2.9])p(x,.385,z,1,1,1,r>3?0xeebb45:cr,{geo:wigTorus(r,.05,'T',6.283,40,5),g:.1});p(x,.39,z,1,1,1,red,{geo:wigFlat('sgwp',wigStar(8,2.6,1.2),'T')});p(x,.4,z,1,1,1,cr,{geo:wigFlat('sgwp2',wigStar(8,1.6,.75),'T')});
+  for(let i=0;i<18;i++){const a=i*Math.PI/9+.17;if(Math.cos(a)<-.86)continue;p(x+4.0*Math.sin(a),.52,z+4.0*Math.cos(a),.16,.24,.16,[0xffd27a,0xff8f6a,0x8fe6c8][i%3],{geo:s,g:3+(i/18)});p(x+4.0*Math.sin(a),.34,z+4.0*Math.cos(a),.13,.14,.13,0x2d3752,{geo:cyl});}
+  // rampa z desek prosto w zorzę
+  for(let i=0;i<13;i++){const u=i/12,Z=z-4.2-i*.62,y=.3+2.3*u*u;p(x,y,Z,1,1,1,i%2?0xa87548:0x94633a,{tile:5,geo:kraTilt(3.4,.14,.6,.62*u)});for(const e of [-1,1]){p(x+e*1.75,y+.22,Z,1,1,1,i%2?red:cr,{geo:kraTilt(.2,.3,.64,.62*u)});if(i%2===0){p(x+e*1.75,y+.55,Z,.13,.18,.13,0xffd27a,{geo:s,g:3+u});}if(i>4&&i%3===0)p(x+e*1.5,y/2,Z,.2,y,.2,0x6b4630);}}
+  for(const [X,Q] of [[x-4.9,z+2.2],[x+4.9,z+2.2]]){for(let i=0;i<9;i++)p(X,.3+i*.42,Q,.2,.42,.2,i%2?cr:red,{geo:cyl});p(X,4.2,Q,.4,.4,.4,0xffc968,{geo:s,g:1.2});p(X,4.58,Q,.3,.16,.3,0x2d3752,{geo:wigCone(.2,1,8)});kraBow(p,X,3.4,Q+.2,.6,0x2c7a59,undefined,{loops:2,top:false});kraCap(p,X,-.05,Q,.9,.4,.8);}
+  // dywan od paczki Mikołaja do sań
+  for(let i=0;i<6;i++)p(x+4.6+i*.62,.05,z-.35-.05*i,.6,.06,1.7,i%2?0xa32a3a:0xb5323f);for(const e of [-1,1])p(x+6.2,.07,z-.45+e*.8,3.7,.05,.1,0xeebb45);
+ },kraLand);
+ // daleka wioska w dolinie i igloo; ciepłe okna mrugają na horyzoncie
+ wigDecor('wioska',(p,ball,cyl)=>{const R=wigRand(77);for(let i=0;i<13;i++){const x=-68+(i%5)*8.2+R()*3+(i>9?4:0),z=-66-Math.floor(i/5)*10-R()*4,y=kraRise(x,z)-.2,w=3.6+R()*1.6,h=2.4+R(),c=[0x8a4638,0x3a5f7a,0x9a6b3e,0x3f6a58][i%4];
+   p(x,y+h/2,z,w,h,w*.86,c);for(const s of [-1,1]){p(x+s*w*.29,y+h+w*.23,z,w*.86,.34,w*1.05,0xd5e2f8,{roll:-s*.72});for(const q of [-.24,.24])p(x+q*w*(s>0?1:1),y+h*.52,z+w*.44,w*.2,h*.34,.1,0xffbe5a,{g:3+R()*.99>3.9?1:1.1});}
+   for(let j=0;j<4;j++)p(x,y+h+j*w*.115,z+w*.4,w*(.86-j*.24),w*.12,.2,c);p(x+w*.25,y+h+w*.5,z-w*.2,.6,1.4,.6,0x7a4438);kraCap(p,x+w*.25,y+h+w*.5+.7,z-w*.2,.5,.3,.5);}
+  {const x=-49,z=-74,y=kraRise(x,z);p(x,y+4.5,z,2.6,9,2.6,0x5a6d92);p(x,y+10.4,z,2.3,3.6,2.3,0xd5e2f8,{geo:wigCone(.02,1,4),turn:Math.PI/4});p(x,y+7.4,z+1.35,1,1,1,0xffdf9a,{geo:wigExt('wz',wigDisc(.85),.1,.02,'F',11),g:1});p(x,y+12.6,z,.9,.9,.9,0xffd45e,{geo:wigFlat('wgw',wigStar(8,1,.4),'F'),g:1.4});}
+ },kraLand).castShadow=false;
+ // drobiazgi między obiektami: drogowskaz, płotek przy lodowisku, porzucone rolki papieru, łyżwy
+ wigDecor('drobiazgi',(p,ball,cyl)=>{const s=wigBall(9,6),red=0xc42f30,cr=0xf6ecd8,wood=0x9a6636;
+  {const x=-4.3,z=26.6,y=0;p(x,1.5,z,.22,3,.22,0x6b4630,{tile:5});for(const [h,t,c,e] of [[2.6,.15,red,1],[2.05,-.2,0x2c7a59,-1],[1.5,.1,0x2c62ab,1]]){p(x+e*.35,h,z+.14,1.5,.42,.1,c,{turn:t,tile:5});p(x+e*1.16,h,z+.14-e*t,.3,.3,.1,c,{turn:t,roll:.785});p(x+e*.3,h,z+.21,1,1,1,cr,{geo:wigFlat('drg'+h,h>2.5?wigStar(5,.15,.07):h>2?wigFir(.17):wigStar(6,.17,.05),'F'),turn:t});}kraCap(p,x,2.96,z,.26,.16,.26);kraCap(p,x,-.05,z,.7,.3,.6);}
+  for(let i=0;i<30;i++){const a=i*Math.PI/15+.105;if([3,4,5,11,12,18,19,26,27].includes(i))continue;const x=KRA_LAKE.x+14.1*Math.sin(a),z=KRA_LAKE.z+14.1*Math.cos(a);p(x,.45,z,.17,.9,.17,i%2?red:cr,{geo:cyl});p(x,.96,z,.2,.14,.2,0xdce9fb,{geo:s});p(x,.62,z,1,1,1,0xb98a52,{geo:wigGeo('lina',()=>new THREE.TorusGeometry(1.62,.035,4,8,1.3).rotateZ(-Math.PI/2-.65).translate(1.47,1.3,0)),turn:a});}
+  for(const [x,z,t,c,w] of [[-7,-27.5,.4,0xb5342f,2.2],[-10.6,-29,1.4,0x2c7a59,1.8],[17.8,-20,-.6,0x744a9c,2],[13.6,-19,.9,0x2c62ab,1.7],[-24.6,-17.6,.2,0x238a90,1.8]]){p(x,.36,z,w/2,.34,.34,c,{geo:wigGeo('rolpap',()=>new THREE.CylinderGeometry(1,1,2,14).rotateZ(Math.PI/2)),turn:t});for(const e of [-1,1])p(x+Math.cos(t)*e*w*.51,.36,z-Math.sin(t)*e*w*.51,.03,.2,.2,0xe9d9b6,{geo:wigGeo('rolpap',()=>new THREE.CylinderGeometry(1,1,2,14).rotateZ(Math.PI/2)),turn:t});for(let i=0;i<4;i++)p(x+Math.sin(t)*(.5+i*.5),.06+.03*(i%2),z+Math.cos(t)*(.5+i*.5),w*.96,.04,.54,i%2?c:kraDim(c,.88),{turn:t});}
+  for(const [x,z] of [[9.6,24.6],[10.3,24.9]]){p(x,.34,z,.2,.3,.42,cr,{geo:s});p(x,.55,z-.16,.17,.3,.17,cr,{geo:cyl});p(x,.08,z+.05,.05,.1,1.0,0xb8c8de);p(x,.58,z,.19,.06,.2,red);}
+ },kraLand);
 }
 // ===== Kraina: mechanika =====
 // Haczyki innych ról wołamy tylko wtedy, gdy istnieją: kraSound(nazwa,x,z), kraEvent(nazwa,dane), kraUpdateAnim(dt), kraModel(o,api,gfx).
