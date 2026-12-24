@@ -435,9 +435,10 @@ html[lang=en] #act.dzik{background-image:url(ui/round.png);color:var(--cream);te
 #story{z-index:60;background:rgba(10,10,16,.78)}
 .story-card img{display:block;width:100%;max-height:36vh;object-fit:cover;object-position:center 35%;border-radius:10px;border:3px solid #f2b705;margin:0 0 8px}
 .story-card .tut-text{font-size:15px;line-height:1.45;min-height:88px}
-#storyText span{opacity:0;animation:storyLine .6s ease-out forwards}#storyText.all span{animation:none;opacity:1}
+#storyText span{opacity:0;animation:storyLine .6s ease-out forwards}#storyText.voice span{animation:none;opacity:0;transition:opacity .35s ease-out}#storyText.voice span.on{opacity:1}#storyText.all span,#storyText.voice.all span{animation:none;opacity:1}
 @keyframes storyLine{to{opacity:1}}
 @media(prefers-reduced-motion:reduce){#storyText span{animation:none;opacity:1}}
+@media(max-height:780px) and (orientation:portrait){#story .story-card img{max-height:20vh}#story .story-card #storyTitle{font-size:21px;margin:2px 0}#story .story-card .tut-step{margin:0}#story .story-card .tut-text{font-size:14px;line-height:1.35;min-height:0;margin:4px 2px 8px}#story .story-card .btn{min-height:44px;margin:3px 0;padding-block:6px}}
 #showRoute{display:block;position:relative;margin:4px auto 6px;padding:0;border:3px solid #f2b705;border-radius:12px;background:#1a1b20;cursor:pointer;overflow:hidden;line-height:0}
 #showRoute.hide{display:none}
 #endRoute{display:block;position:static;width:min(40vw,19vh);height:auto}
@@ -17887,6 +17888,10 @@ function updateDust(dt){
  if(dustChanged){dustTint.needsUpdate=dustShape.needsUpdate=true;dustChanged=false;}
 }
 
+// Głos bacy (ElevenLabs), ognisko i kliknięcia: pliki z audio/. Bez pliku gra działa jak dawniej.
+var baca={src:null,gain:null,fire:null,fireGain:null,run:0,tick:0};
+const clips={};
+function clip(name){return clips[name]||=fetch('audio/'+name+'.mp3').then(r=>{if(!r.ok)throw new Error(name+' '+r.status);return r.arrayBuffer();}).then(b=>AC.decodeAudioData(b)).then(b=>clips[name].buffer=b).catch(e=>{console.warn('Brak dźwięku',e);return null;});}
 let AC=null,audioOut=null,noiseBuf=null,wind=null,sdkMuted=false;
 const nextMaterialSound=new Float64Array(materials.length);
 function canHear(){return prefs.sound&&!sdkMuted&&!adPending&&state==='play';}
@@ -17935,7 +17940,7 @@ function themeId(){
 }
 function musicLevel(){
  if(!prefs.sound||!prefs.music||sdkMuted||adPending||document.hidden)return 0;
- return (state==='menu' ? .55 : state==='play' ? .31 : 0)*prefs.vol.master/100*prefs.vol.music/100;
+ return (state==='menu' ? .55 : state==='play' ? .31 : 0)*(baca.src?.22:1)*prefs.vol.master/100*prefs.vol.music/100;
 }
 // Utwory (po ok. 0,5 MB) pobieramy dopiero, gdy mają zagrać, żeby nie opóźniały startu gry.
 async function themeData(id){
@@ -31545,6 +31550,8 @@ function refreshSamples(){
  const level=enabled?prefs.vol.master/100:0;
  if(sampleGain)sampleGain.gain.value=level*.45*prefs.vol.break/100;
  if(uiGain)uiGain.gain.value=level*.45*prefs.vol.sfx/100;
+ if(baca.gain)baca.gain.gain.value=level;
+ if(baca.fireGain)baca.fireGain.gain.value=level*.16*prefs.vol.sfx/100;
  if(!enabled)stopSample();
 }
 function stopSample(){
@@ -31566,8 +31573,11 @@ function menuTap(event){
  activateAudio();if(!AC||AC.currentTime-uiAt<.07)return;
  if(!uiGain){uiGain=AC.createGain();uiGain.connect(AC.destination);}
  refreshSamples();
- const t=uiAt=AC.currentTime,osc=AC.createOscillator(),env=AC.createGain();
- const back=event.target.closest('.alt,.nav-back');
+ const t=uiAt=AC.currentTime,back=event.target.closest('.alt,.nav-back');
+ clip('klik');clip('start');
+ const sound=clips[event.target.closest('#startBtn,#continueCampaign,#demoCity3')?'start':'klik'].buffer;
+ if(sound){const s=AC.createBufferSource();s.buffer=sound;s.playbackRate.value=back?.84:1;s.connect(uiGain);s.start(t);return;}
+ const osc=AC.createOscillator(),env=AC.createGain();
  osc.frequency.setValueAtTime(back?340:520,t);
  osc.frequency.exponentialRampToValueAtTime(back?120:235,t+.045);
  env.gain.setValueAtTime(0,t);env.gain.linearRampToValueAtTime(.17,t+.003);
@@ -32570,11 +32580,52 @@ function storyLines(text){
   const s=document.createElement('span');s.textContent=line+' ';s.style.animationDelay=wait.toFixed(2)+'s';box.append(s);wait+=.5+line.length*.04;
  }
 }
+// Nagrania: plik i chwile, w których baca zaczyna kolejne zdania.
+const BACA_VOICE={
+ intro:[{f:'baca-intro',t:[0.29,4.08,6.56,8.96,13.52,17.6,26.64]}],
+ outro:[{f:'baca-outro',t:[0.08,5.84,11.6,13.92]}],
+ egipt:[{f:'baca-egipt',t:[0.23,5.04,7.36,14.72]}],
+ ufo:[{f:'baca-ufo1',t:[0.24,4.88,8.64,13.36,16.08]},{f:'baca-ufo2',t:[0.31,8.24,14.87]}],
+ przyszlosc:[{f:'baca-przyszlosc',t:[0.51,5.84,10.88,16.24]}],
+ sen:[{f:'baca-sen',t:[0.24,5.95,9.68,14.96,18.0]}]
+};
+const bacaOn=()=>prefs.sound&&!sdkMuted&&!adPending&&prefs.vol.master>0;
+function bacaStop(fire){
+ baca.run++;clearInterval(baca.tick);
+ if(baca.src){const s=baca.src;baca.src=null;s.onended=null;try{s.stop();}catch(e){}s.disconnect();syncTheme();}
+ if(fire&&baca.fire){try{baca.fire.stop();}catch(e){}baca.fire.disconnect();baca.fire=null;}
+}
+async function bacaFire(run){
+ if(baca.fire)return;const b=await clip('ognisko');
+ if(!b||run!==baca.run||baca.fire)return;
+ if(!baca.fireGain){baca.fireGain=AC.createGain();baca.fireGain.connect(AC.destination);}
+ const s=baca.fire=AC.createBufferSource();s.buffer=b;s.loop=true;s.connect(baca.fireGain);refreshSamples();s.start();
+}
+async function storyTell(text){
+ bacaStop(false);const run=baca.run,box=$('storyText'),key=storyK.replace(/_t$/,'');box.classList.remove('voice');
+ if(!BACA[key]||!bacaOn()){storyLines(text);return;}
+ activateAudio();if(!AC){storyLines(text);return;}
+ bacaFire(run);
+ const list=window.GAME_LANG==='en'?null:BACA_VOICE[key],v=list?.[storyI];
+ if(!v){storyLines(text);return;}
+ if(list[storyI+1])clip(list[storyI+1].f);
+ storyLines(text);box.classList.add('voice');
+ const b=await Promise.race([clip(v.f),new Promise(ok=>setTimeout(ok,2500,null))]);
+ if(run!==baca.run)return;
+ if(!b||!bacaOn()||AC.state!=='running'){box.classList.remove('voice');storyLines(text);return;}
+ if(!baca.gain){baca.gain=AC.createGain();baca.gain.connect(AC.destination);}
+ const s=baca.src=AC.createBufferSource();s.buffer=b;s.connect(baca.gain);refreshSamples();
+ const t0=AC.currentTime+.25;s.start(t0);syncTheme();
+ // Napisy idą za zegarem dźwięku, więc po powrocie z innej aplikacji nadal pasują do głosu.
+ const lines=[...box.children],show=()=>lines.forEach((l,i)=>l.classList.toggle('on',AC.currentTime-t0>=(v.t[i]??0)-.12));
+ show();baca.tick=setInterval(show,60);
+ s.onended=()=>{if(run!==baca.run)return;clearInterval(baca.tick);box.classList.add('all');baca.src=null;syncTheme();};
+}
 $('storyText').onclick=()=>$('storyText').classList.add('all');
 let storyK=null,storyI=0,storyCb=null;
-function storyShow(){const S=STORY[storyK],pg=S.pages[storyI];$('storyStep').textContent=S.pages.length>1?(storyI+1)+'/'+S.pages.length:'';$('storyTitle').textContent=pg[0];storyLines(pg[1]);$('storyNext').textContent=storyI<S.pages.length-1?'Dalej':((storyK==='intro'||storyK==='egipt'||storyK==='intro_t'||storyK==='egipt_t'||storyCb&&!storyK.startsWith('kraina_end'))?'Zaczynamy!':'Zamknij');}
+function storyShow(){const S=STORY[storyK],pg=S.pages[storyI];$('storyStep').textContent=S.pages.length>1?(storyI+1)+'/'+S.pages.length:'';$('storyTitle').textContent=pg[0];storyTell(pg[1]);$('storyNext').textContent=storyI<S.pages.length-1?'Dalej':((storyK==='intro'||storyK==='egipt'||storyK==='intro_t'||storyK==='egipt_t'||storyCb&&!storyK.startsWith('kraina_end'))?'Zaczynamy!':'Zamknij');}
 function showStory(k,cb){storyK=k;storyI=0;storyCb=cb||null;const im=$('storyImg');im.style.display='';im.src=STORY[k].img;storyShow();$('story').classList.remove('hide');menuTransition($('story').firstElementChild);try{$('storyTitle').focus({preventScroll:true});}catch(e){}}
-function closeStory(){$('story').classList.add('hide');try{localStorage.setItem('rozwalka_'+storyKey(storyK),'1');}catch(e){}const cb=storyCb;storyCb=null;if(cb)cb();}
+function closeStory(){bacaStop(true);$('story').classList.add('hide');try{localStorage.setItem('rozwalka_'+storyKey(storyK),'1');}catch(e){}const cb=storyCb;storyCb=null;if(cb)cb();}
 $('storyNext').onclick=()=>{if(storyI<STORY[storyK].pages.length-1){storyI++;storyShow();menuTransition($('storyText'));}else closeStory();};
 $('storySkip').onclick=closeStory;
 // Opowieść bacy ma własny znacznik, wspólny dla obu postaci, więc nową wersję każdy zobaczy raz.
