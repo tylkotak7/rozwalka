@@ -51,6 +51,9 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #arrow{position:fixed;width:0;height:0;margin:-14px 0 0 -11px;border-left:11px solid transparent;border-right:11px solid transparent;border-bottom:26px solid #ffd35a;filter:drop-shadow(0 2px 0 rgba(0,0,0,.5));pointer-events:none;transform-origin:50% 60%}
 #toast{position:fixed;left:50%;top:30%;transform:translate(-50%,-50%) scale(.6);font-size:26px;font-weight:800;text-align:center;opacity:0;transition:all .25s;pointer-events:none;text-shadow:0 3px 0 rgba(0,0,0,.45);width:90%}
 #toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  .zakSay{position:fixed;z-index:6;max-width:176px;transform:translate(-50%,-100%);padding:7px 11px;border-radius:12px;background:#fffaf0;color:#3a2016;border:2px solid #5c3022;font:700 13px/1.2 Rubik,sans-serif;text-align:center;pointer-events:none;animation:zakSay 2.1s both}
+  .zakSay::after{content:'';position:absolute;left:50%;bottom:-8px;width:10px;height:10px;margin-left:-6px;background:#fffaf0;border:solid #5c3022;border-width:0 2px 2px 0;transform:rotate(45deg)}
+  @keyframes zakSay{0%{opacity:0;scale:.7}9%{opacity:1;scale:1.06}15%,80%{opacity:1;scale:1}100%{opacity:0;translate:0 -14px}}
 .pop{position:fixed;font-weight:800;font-size:18px;pointer-events:none;color:#fff;text-shadow:0 2px 0 #000;animation:up 1.1s ease-out forwards;white-space:nowrap;transform:translateX(-50%)}
 .pop.gold{color:#ffd35a;font-size:22px}.pop.red{color:#ff6b5a;font-size:28px}
 @keyframes up{0%{opacity:0;margin-top:10px}15%{opacity:1}100%{opacity:0;margin-top:-70px}}
@@ -1902,14 +1905,14 @@ function paintHorizon(id){
   let prev;
   for(let x=0;x<=W;x+=4){
    const a=x*2*Math.PI/W+layer*2;
-   let h=(alps?173:desert?66:village?80:47)*(1-layer*.29)*(1+.22*Math.cos(9*a)+.14*Math.sin(23*a)+.08*Math.sin(41*a));
+   let h=(alps?104:desert?66:village?80:47)*(1-layer*.29)*(1+.22*Math.cos(9*a)+.14*Math.sin(23*a)+.08*Math.sin(41*a));
    if(alps)h+=10*Math.sin(52*a)+5*Math.cos(103*a)+2*Math.sin(201*a);
    if(coast)h*=Math.max(0,Math.min(1,-Math.cos(x*2*Math.PI/W)*5));
    if(x&&h>0){
     poly(palette[layer],x-4,-52,x-4,prev,x,h,x,-52);
     if(alps&&layer<2){
-     const snow=Math.max(0,h-125+layer*33+12*Math.sin(a*67));
-     rect(x-4,h-snow,4.2,snow,h>prev?'#fff2e1':'#cbd7eb');
+     const saw=k=>Math.abs((a*k/Math.PI%2+2)%2-1),snow=Math.max(0,h-92+layer*30+44*saw(31)+17*saw(83));
+     rect(x-4,h-snow,4.2,snow,(a*31/Math.PI%2+2)%2<1?'#fff2e1':'#cbd7eb');
     }
    }
    prev=h;
@@ -2828,14 +2831,20 @@ function shadeStreet(shader){
   `);
  }else if(this.defines?.DRIFTS||this.defines?.DUNES){
   shader.uniforms.bladeMap={value:terrainTexture('grass')};
-  shader.fragmentShader='uniform sampler2D bladeMap;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+  if(this.defines.DRIFTS)shader.uniforms.snowPaint={value:zakSnowPaint()};
+  shader.fragmentShader='uniform sampler2D bladeMap;\n'+(this.defines.DRIFTS?'uniform sampler2D snowPaint;\n':'')+shader.fragmentShader.replace('#include <map_fragment>',`
    #include <map_fragment>
    vec3 blade=texture2D(bladeMap,worldXZ/11.).rgb;
    float margin=texture2D(bladeMap,worldXZ/28.).g+.44*blade.g;
    #ifdef DRIFTS
     float amount=smoothstep(.65,.94,margin)*.59;
-    diffuseColor.rgb=mix(diffuseColor.rgb,blade*vec3(.8,.72,.92),amount);
-   #else
+    // Malowane ślady: 0,5 to śnieg bez zmian. Trawa prześwituje tylko poza planszą.
+    vec2 spot=worldXZ/104.+.5;
+    float board=step(max(abs(worldXZ.x),abs(worldXZ.y)),51.8);
+    diffuseColor.rgb=mix(diffuseColor.rgb,blade*vec3(.8,.72,.92),amount*mix(1.,.16,board));
+    diffuseColor.rgb*=mix(vec3(1.),texture2D(snowPaint,vec2(spot.x,1.-spot.y)).rgb*2.,board);
+   #endif
+   #ifdef DUNES
     float amount=smoothstep(-6.3,-4.05,worldXZ.y+margin*1.35);
     diffuseColor.rgb=mix(diffuseColor.rgb,blade,amount);
    #endif
@@ -2943,6 +2952,82 @@ function renderMirror(){
  }finally{
   renderer.setRenderTarget(rt);renderer.setClearColor(oldClear,alpha);scene.background=bg;scene.overrideMaterial=override;renderer.shadowMap.autoUpdate=auto;
  }
+}
+// Zakopane: wydeptane ścieżki, ślady nart i sanek, zaspy oraz zamarznięty staw. 1 j. = 20 pikseli.
+const ZPOND=[2,-30,8.2,5.4];
+let zakPaint=null;
+function zakSnowPaint(){
+ if(zakPaint)return zakPaint;
+ const N=2080,cv=document.createElement('canvas'),g=cv.getContext('2d');cv.width=cv.height=N;
+ let seed=77;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+ const X=v=>(v+52)*20;
+ g.fillStyle='rgb(128,128,128)';g.fillRect(0,0,N,N);
+ // Zaspy: chłodny cień i ciepły grzbiet, wszystkie ustawione z wiatrem.
+ for(let i=0;i<230;i++){
+  const x=rnd()*N,y=rnd()*N,r=40+rnd()*130;
+  for(const [off,c] of [[.3,'104,118,143'],[-.16,'147,142,134']]){
+   g.save();g.translate(x,y);g.rotate(-.5+rnd()*.12);g.scale(1,.24);g.translate(0,off*r);
+   const f=g.createRadialGradient(0,0,0,0,0,r);f.addColorStop(0,'rgba('+c+',.8)');f.addColorStop(1,'rgba('+c+',0)');
+   g.fillStyle=f;g.fillRect(-r,-r,2*r,2*r);g.restore();
+  }
+ }
+ const route=(pts,off=0)=>{
+  g.beginPath();
+  pts.forEach(([a,b],i)=>{
+   if(!i){g.moveTo(X(a)+off,X(b));return;}
+   const [c,d]=pts[i-1];g.quadraticCurveTo(X(c)+off,X(d),(X(a)+X(c))/2+off,(X(b)+X(d))/2);
+   if(i===pts.length-1)g.lineTo(X(a)+off,X(b));
+  });
+ };
+ g.lineCap=g.lineJoin='round';
+ // Wydeptane ścieżki z odciskami butów.
+ const paths=[[[-7,4.6],[-12,8],[-17,12],[-20,22],[-19,34],[-14,44]],[[-27,-4.6],[-29,-10],[-33,-16],[-33,-22]],[[-33,-22],[-27,-26],[-26,-33],[-29,-37]],
+  [[27,-4.6],[25,-7],[24.4,-13],[25,-19]],[[8,-4.6],[7,-13],[4,-22],[3,-26]],[[12,5],[13,12],[14,19],[15,30],[16,42]],[[16,20],[24,19],[31,24],[38,33]],[[-6,-4.6],[-11,-14],[-20,-19],[-28,-21]],[[5,-29],[14,-24],[20,-19],[25,-17]]];
+ for(const path of paths){
+  for(const [w,a] of [[70,.2],[48,.36],[28,.42]]){g.strokeStyle='rgba(101,110,130,'+a+')';g.lineWidth=w;route(path);g.stroke();}
+  for(let i=1;i<path.length;i++){
+   const [a,b]=path[i-1],[c,d]=path[i],n=Math.hypot(c-a,d-b)*3.2,t=Math.atan2(d-b,c-a);
+   for(let k=0;k<n;k++){
+    const u=k/n,o=(k%2?1:-1)*(3+rnd()*13);
+    g.save();g.translate(X(a+(c-a)*u)-Math.sin(t)*o,X(b+(d-b)*u)+Math.cos(t)*o);g.rotate(t);
+    g.fillStyle='rgba(66,78,106,.72)';g.fillRect(-4,-2,7,4);g.fillStyle='rgba(160,158,152,.45)';g.fillRect(-4,2,7,1.5);g.restore();
+   }
+  }
+ }
+ // Pary śladów nart i sanek.
+ for(const path of [[[-46,-34],[-38,-16],[-44,-7]],[[-18,-46],[-10,-37],[-16,-28],[-9,-18],[-15,-8]],[[-15,-47],[-7,-40],[-12,-30],[-5,-20],[-10,-8]],[[14,-46],[20,-38],[13,-30],[19,-20],[14,-8]],
+  [[-46,22],[-37,28],[-41,37],[-33,46]],[[47,10],[37,17],[43,27],[33,37],[39,47]],[[26,46],[22,40],[30,30],[27,18]],[[46,-38],[43,-26],[47,-14]]])for(const o of [-5,5]){
+   g.strokeStyle='rgba(58,76,114,.8)';g.lineWidth=3;route(path,o);g.stroke();
+   g.strokeStyle='rgba(176,171,160,.6)';g.lineWidth=1.4;route(path,o+2.6);g.stroke();
+  }
+ // Plac przy dolnej stacji i pod skocznią: ubity śnieg z piaskiem.
+ for(const [x,z,w,d] of [[-32.5,-22,9,4.6],[27.5,-11,13,6]])for(let i=0;i<8;i++){
+  g.fillStyle='rgba(121,113,107,.13)';g.beginPath();g.ellipse(X(x),X(z),w*20*(1.06-i*.045)+rnd()*16,d*20*(1.08-i*.05)+rnd()*12,0,0,7);g.fill();
+ }
+ for(let i=0;i<1500;i++){const a=rnd()*6.3,r=Math.sqrt(rnd());g.fillStyle=i%3?'rgba(90,82,80,.4)':'rgba(166,160,150,.5)';g.fillRect(X(-32.5+9*r*Math.cos(a)),X(-22+4.6*r*Math.sin(a)),3,2.4);}
+ // Trop małego dzika: wyszedł z lasu od południa i pobiegł prosto na Krupówki.
+ {const g2=(x,z)=>{for(const o of [-1,1]){g.fillStyle='rgba(52,64,98,.85)';g.beginPath();g.ellipse(X(x)+o*2.4,X(z),1.9,4.4,o*.2,0,7);g.fill();}};
+  for(let i=0;i<13;i++)g2(3.6-i*.17+.55*Math.sin(i*.6)+(i%2?.3:-.3),51.6-i*.42);
+  g.fillStyle='rgba(101,110,130,.3)';for(let i=0;i<7;i++){g.beginPath();g.ellipse(X(0),X(47.4),(70+i*13),(20+i*7),0,0,7);g.fill();}
+ }
+ // Pryzmy odgarnięte z jezdni.
+ for(const s of [-1,1])for(let x=0;x<N;x+=9){
+  if(Math.abs(x/20-52)<5.5&&s>0)continue;
+  const y=X(s*(4.75+.3*Math.sin(x*.021)+.22*Math.sin(x*.067))),r=9+5*Math.abs(Math.sin(x*.043));
+  g.fillStyle='rgba(88,104,136,.5)';g.beginPath();g.ellipse(x,y+s*5,14,r,0,0,7);g.fill();
+  g.fillStyle='rgba(154,150,143,.6)';g.beginPath();g.ellipse(x,y-s*3,13,r*.6,0,0,7);g.fill();
+ }
+ // Zamarznięty staw z rysami po łyżwach.
+ {const [x,z,w,d]=ZPOND;
+  const shore=k=>{g.beginPath();for(let i=0;i<=64;i++){const a=i/64*Math.PI*2,r=k*(1+.07*Math.sin(3*a+1)+.05*Math.sin(5*a));g.lineTo(X(x+w*r*Math.cos(a)),X(z+d*r*Math.sin(a)));}g.closePath();};
+  shore(1.09);g.fillStyle='rgba(160,157,151,.85)';g.fill();shore(1);g.fillStyle='rgb(58,86,114)';g.fill();
+  shore(.93);g.fillStyle='rgb(68,106,134)';g.fill();shore(.93);g.save();g.clip();
+  for(let i=0;i<26;i++){g.fillStyle=i%2?'rgba(120,146,160,.28)':'rgba(58,84,112,.25)';g.beginPath();g.ellipse(X(x+(rnd()*2-1)*w),X(z+(rnd()*2-1)*d),30+rnd()*50,8+rnd()*14,-.5,0,7);g.fill();}
+  g.strokeStyle='rgba(188,200,206,.62)';g.lineWidth=1.8;
+  for(let i=0;i<38;i++){const a=rnd()*6.3;g.beginPath();g.ellipse(X(x+(rnd()-.5)*w),X(z+(rnd()-.5)*d),20+rnd()*66,12+rnd()*38,rnd()*3,a,a+1+rnd()*3);g.stroke();}
+  g.restore();
+ }
+ zakPaint=new THREE.CanvasTexture(cv);zakPaint.anisotropy=4;return zakPaint;
 }
 const surfacePlanes=[],plainGroundCovers=[];
 function makeGroundPlane(w,d,x,z,c,y,kind,finish=kind){
@@ -3255,11 +3340,10 @@ plane(13,10,52.5,10.5,0x8f8f8a,0.007,'asphalt');plane(14,6,53,-14,0x9a9890,0.007
 for(let i=-84;i<84;i+=4){plane(0.25,1.8,0,i+1,0xf1efe8,0.016);plane(1.8,0.25,i+1,0,0xf1efe8,0.017);}
 // ===== Zakopane: podłoże i Tatry w tle =====
 groundTarget=groundZak;
-plane(260,260,0,0,0xf2f5f9,0,'snow','drifts');
+plane(260,260,0,0,0xfaf8f6,0,'snow','drifts');
 plane(8,44,0,25,0xbdb3a3,0.008,'stone','sidewalk');plane(1,44,-4.5,25,0xe4e7ec,0.009,'snow');plane(1,44,4.5,25,0xe4e7ec,0.009,'snow');
 plane(100,8,0,0,0xc9cdd3,0.008,'stone');plane(100,6,0,0,0x6e6e6a,0.012,'asphalt');
 for(let i=-48;i<48;i+=4)plane(1.8,0.25,i+1,0,0xf1efe8,0.017);
-plane(17,9,-32,-22,0xa07850,0.007,null,'soil');
 function zakTrack(){
  const parts=[],steel=0x748391;
  const add=(...args)=>parts.push(args);
@@ -3358,16 +3442,38 @@ function decorRing(group,opt){
   geo.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));geo.computeVertexNormals();
   const near=new THREE.InstancedMesh(geo,new THREE.MeshLambertMaterial({vertexColors:true}),opt.trees);
   near.count=caps.count=0;
+  if(opt.lift)for(const m of [hm,rm,km])for(let n=0;n<m.count;n++){
+   m.getMatrixAt(n,d.matrix);const e=d.matrix.elements,y=opt.lift(e[12],e[14],m===km);
+   if(y===null)d.matrix.makeScale(0,0,0);else e[13]+=y;
+   m.setMatrixAt(n,d.matrix);
+  }
   for(let n=0;n<opt.trees;n++){
    tm.getMatrixAt(n,d.matrix);d.matrix.decompose(d.position,d.quaternion,d.scale);
+   const rise=opt.lift?opt.lift(d.position.x,d.position.z,true):0;
+   if(rise===null)continue;
+   if(rise){d.position.y+=rise;d.updateMatrix();d.matrix.compose(d.position,d.quaternion,d.scale);}
    if(Math.max(Math.abs(d.position.x),Math.abs(d.position.z))<62){
     near.setMatrixAt(near.count++,d.matrix);continue;
    }
    const i=caps.count++;
    tm.getColorAt(n,c);tm.setColorAt(i,c);tm.setMatrixAt(i,d.matrix);
-   d.position.y+=d.scale.y*.19;d.scale.multiplyScalar(.67);d.updateMatrix();caps.setMatrixAt(i,d.matrix);
+   caps.setMatrixAt(i,d.matrix);
   }
-  tm.count=caps.count;group.add(caps,near);return;
+  // Dalszy las: trzy piętra gałęzi z czapami śniegu zamiast jednego białego stożka.
+  const tiers=[],tint=[];
+  for(let k=0;k<3;k++)for(const white of [0,1]){
+   const y=-.45+k*.25+white*.1,r=(1-k*.24)*(white?.72:1),H=.42;
+   c.setHex(white?0xeef5ff:[0x1d4a43,0x235349,0x2b5f52][k]);
+   for(let i=0;i<6;i++){
+    const a=i*Math.PI/3+k*.5,b=a+Math.PI/3,shade=.82+.18*Math.cos(a-.7);
+    tiers.push(0,y+H,0,r*Math.cos(b),y,r*Math.sin(b),r*Math.cos(a),y,r*Math.sin(a));
+    for(let j=0;j<3;j++)tint.push(c.r*shade,c.g*shade,c.b*shade);
+   }
+  }
+  const far=new THREE.BufferGeometry();
+  far.setAttribute('position',new THREE.Float32BufferAttribute(tiers,3));far.setAttribute('color',new THREE.Float32BufferAttribute(tint,3));far.computeVertexNormals();
+  caps.geometry=far;caps.material.dispose();caps.material=new THREE.MeshLambertMaterial({vertexColors:true});
+  group.remove(tm);group.add(caps,near);return;
  }
  group.add(hm,rm);
  const grove=[];
@@ -4202,7 +4308,7 @@ function buildZakopane(){
  car(-18,-14,true);car(12,-9,false);car(-34,10,false);
  // Więcej świerków: małe zagajniki w wolnych miejscach (bez drogi, Krupówek i skoczni)
  {const cells=new Set();for(let i=0;i<NV;i++)cells.add(Math.floor(vx[i])+','+Math.floor(vz[i]));
-  const free=(x,z)=>{if(Math.abs(z)<6.5||Math.abs(x)>45||Math.abs(z)>45)return false;if(Math.abs(x)<7&&z>3)return false;if(x>26&&z<-30)return false;
+  const free=(x,z)=>{if(Math.abs(z)<6.5||Math.abs(x)>45||Math.abs(z)>45)return false;if(Math.abs(x)<7&&z>3)return false;if(x>26&&z<-30)return false;if(x>-25&&x<-20&&z<-4||x<-25&&x>-34.5&&z<-25&&z>-37||x>23&&x<39&&z<-4)return false;if(Math.hypot((x-ZPOND[0])/(ZPOND[2]+2),(z-ZPOND[1])/(ZPOND[3]+2))<1)return false;
    for(let a=Math.floor(x-3);a<=Math.floor(x+3);a++)for(let b=Math.floor(z-3);b<=Math.floor(z+3);b++)if(cells.has(a+','+b))return false;return true;};
   let made=0;for(let g=0;g<540&&made<52;g++){ // 73 świerki + 24 pozostałe modele kruszone
   const cx=(Math.random()*2-1)*42,cz=(Math.random()*2-1)*42;if(!free(cx,cz))continue;
@@ -8568,6 +8674,7 @@ function fitSkins(){
  };
  for(const o of objs)kit.fit(o,api);
  if(fxMap())zakFx.reset();
+ if(mapId==='zakopane')zakLights.reset();
  // Jeden draw call dla każdego typu, niezależnie od liczby kopii.
  for(const [geometry,skins] of batches){
   const pool=new THREE.InstancedMesh(geometry,cityMaterial(),skins.length);
@@ -8992,28 +9099,59 @@ STYLE3_KITS.nowyjork=cityKit({
 });
 
 STYLE3_KITS.nydemo=STYLE3_KITS.nowyjork;
-// Tatry – osobna grań z krzyżem na Giewoncie, bez wpisów w siatce kolizji.
+// Wysokość zbocza Gubałówki za północną granicą planszy.
+const gubalowka=(x,z)=>21*THREE.MathUtils.smoothstep(-z,53,96)*Math.exp(-(((x+30)/33)**2));
+// Drzewa i chaty stoją na zboczu; trasa kolejki, stok i wyciąg pozostają puste.
+function zakLift(x,z,tree){
+ if(z>-52.5)return 0;
+ if(Math.abs(x+30)<(tree?3.4:7)||z<-93&&Math.abs(x+30)<10)return null;
+ const run=-15+4*Math.sin(z*.13);
+ if(z>-100&&(Math.abs(x-run)<(tree?4.4:8)||Math.abs(x+7)<(tree?2.4:5)))return null;
+ return gubalowka(x,z);
+}
+// Tatry z Giewontem i krzyżem oraz Gubałówka, bez wpisów w siatce kolizji.
 function zakBackground(group){
- decorRing(group,{winter:true,seed:11,houses:54,trees:680,treeH:7,walls:[0x8c572f,0xa1683c,0x7a4e2a],roofs:[0xebf5fc,0xdfe9f2],leaves:[0x234d41,0x284f43,0x377769],hedge:0x2f5f3a});
- const vertices=[],colors=[];
- function tri(a,b,c,col){
+ decorRing(group,{winter:true,seed:11,houses:54,trees:680,treeH:7,walls:[0x8c572f,0xa1683c,0x7a4e2a],roofs:[0xebf5fc,0xdfe9f2],leaves:[0x234d41,0x284f43,0x377769],hedge:0x2f5f3a,lift:zakLift});
+ const vertices=[],colors=[],A=new THREE.Vector3(),B=new THREE.Vector3(),C=new THREE.Vector3(),tone=new THREE.Color(),cold=new THREE.Color();
+ const beam=new THREE.Vector3(.65,.61,.45).normalize();
+ // Światło zapisane w kolorze ściany: ciepły śnieg od słońca, niebieski w cieniu.
+ function tri(a,b,c,lit,dark){
   vertices.push(...a,...b,...c);
-  const tone=new THREE.Color(col);
+  A.set(...a);B.set(...b).sub(A);C.set(...c).sub(A);B.cross(C).normalize();if(B.y<0)B.negate();
+  tone.setHex(dark).lerp(cold.setHex(lit),THREE.MathUtils.smoothstep(B.dot(beam),.3,.86));
   for(let n=0;n<3;n++)colors.push(tone.r,tone.g,tone.b);
  }
+ const noise=(i,k)=>{const v=Math.sin(i*127.1+k*311.7)*43758.5453;return v-Math.floor(v);};
+ // Giewont: od lewej nogi, tors, broda, nos i czoło śpiącego rycerza.
+ const knight=[[-62,0],[-50,7],[-41,12],[-33,9],[-22,17],[-8,23],[2,24],[8,21],[11,13],[14,18],[17,27],[20,24],[24,31],[31,32],[36,25],[42,10],[50,0]];
+ const giewont=x=>{for(let i=1;i<knight.length;i++)if(x<knight[i][0]){const [a,h]=knight[i-1],[b,H]=knight[i];return x<a?0:h+(H-h)*(x-a)/(b-a);}return 0;};
+ let summit=[0,0,0];
  for(const side of [-1,1]){
-  const ridge=[34,39,26,38,44,32,28,30,39,37,44,48,53,52,40,33,35,29,44,51,38,33,46,37,34];
   let prev;
-  ridge.forEach((h,i)=>{
-   const x=(i-12)*12,z=side*(108+6*Math.sin(i*2));
-   const row=[[x,-2,side*71],[x+5*Math.sin(i),h*(.57+.18*Math.cos(4*i)),z-side*14],[x,h,z]];
-   if(prev)for(let k=0;k<2;k++){
-    tri(prev[k],row[k],row[k+1],k?0xcedeed:0x71819b);
-    tri(prev[k],row[k+1],prev[k+1],k?0xf9fcff:0x52667f);
+  for(let i=0;i<=104;i++){
+   const x=(i-52)*3,peak=side<0?giewont(x):0;
+   const h=(peak?24:27+8*Math.sin(i*.37+side)+5*Math.sin(i*.93)+(noise(i,side)-.5)*9)+peak;
+   const z=side*(108+5*Math.sin(i*.8));
+   const at=(t,out)=>[x+(noise(i,t*7+side)-.5)*4,h*t+(noise(i,t*13)-.5)*3,z-side*out*(1+.3*(noise(i,t*5)-.5))];
+   const row=[[x,-3,side*66],at(.24,30),at(.52,17),at(.8,6),[x,h,z]];
+   if(peak&&h>summit[1])summit=row[4];
+   if(prev)for(let k=0;k<4;k++)for(const flip of [0,1]){
+    const rock=k>1&&noise(i*2+flip,k*3+side)<(k===3?.56:.38)||peak&&k===2&&noise(i+flip,9)<.4;
+    const wood=!k&&noise(i+flip,4)<.75;
+    const lit=wood?0x3f6b63:rock?0x8d8c9f:0xfff3e4,dark=wood?0x23484c:rock?0x4a5b82:0x86a6d8;
+    flip?tri(prev[k],row[k+1],prev[k+1],lit,dark):tri(prev[k],row[k],row[k+1],lit,dark);
    }
    prev=row;
-  });
+  }
  }
+ // Gubałówka: zbocze za stacją, wycięta trasa i restauracja na szczycie.
+ {const X=i=>-96+i*4.4,Z=k=>-52.5-k*3.6;
+  for(let i=0;i<30;i++)for(let k=0;k<15;k++){
+   const q=(a,b)=>[X(a)+(noise(a,b)-.5)*1.6,gubalowka(X(a),Z(b))-.12-(b===0||a===0||a===30?.9:0),Z(b)];
+   const a=q(i,k),b=q(i+1,k),c=q(i+1,k+1),d=q(i,k+1);
+   if(Math.max(a[1],b[1],c[1],d[1])<.1)continue;
+   tri(a,b,c,0xfffaf2,0xb0c8ea);tri(a,c,d,0xfdf7ef,0xa9c3e8);
+  }}
  const geo=new THREE.BufferGeometry();
  geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
  geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
@@ -9021,17 +9159,46 @@ function zakBackground(group){
  const rock=new THREE.MeshBasicMaterial({side:THREE.DoubleSide,vertexColors:true});
  rock.onBeforeCompile=shader=>{
   shader.uniforms.edgeSight=edgeSight;
-  shader.vertexShader='varying vec3 rockPoint;\n'+shader.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nrockPoint=(modelMatrix*vec4(transformed,1.)).xyz;');
+  shader.vertexShader='varying vec3 rockPoint;\n'+shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+   #ifdef USE_INSTANCING
+    rockPoint=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
+   #else
+    rockPoint=(modelMatrix*vec4(transformed,1.)).xyz;
+   #endif`);
   shader.fragmentShader='varying vec3 rockPoint;uniform vec3 edgeSight;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
    vec3 sight=edgeSight-cameraPosition;
-   if(dot(rockPoint-cameraPosition,sight)<dot(sight,sight)*.95)discard;`);
+   if(dot(rockPoint-cameraPosition,sight)<dot(sight,sight)*.95)discard;`)
+   // Mgła gęstsza w dolinie, grań zostaje wyraźna.
+   .replace('#include <fog_fragment>',`float haze=smoothstep(fogNear,fogFar,vFogDepth)*mix(.8,.2,smoothstep(1.,22.,rockPoint.y));
+   gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(fogColor,vec3(.72,.8,.93),.45),haze);`);
  };
  const ridge=new THREE.Mesh(geo,rock);ridge.onBeforeRender=followSight;group.add(ridge);
- const iron=new THREE.MeshLambertMaterial({color:0x28364a});
- for(const [y,w,h] of [[56,.55,7],[57.5,4,.5]]){
-  const beam=new THREE.Mesh(new THREE.BoxGeometry(w,h,.55),iron);
-  beam.position.set(0,y,-108-6*Math.sin(24));group.add(beam);
+ // Krzyż, tor z podkładami, restauracja z tarasem i wyciąg: jedna partia pudełek.
+ const parts=[],add=(...v)=>parts.push(v),[sx,sy,sz]=summit;
+ add(sx,sy+2.6,sz,.55,6.4,.55,0x28364a);add(sx,sy+3.9,sz,3.2,.5,.5,0x28364a);
+ for(let k=0;k<44;k++){
+  const z=-53.5-k,y=gubalowka(-30,z),up=Math.atan(gubalowka(-30,z-.5)-gubalowka(-30,z+.5));
+  add(-30,y+.16,z,1.9,.12,.3,0x5d4335,up);
+  for(const s of [-1,1])add(-30+s*.56,y+.3,z,.11,.12,1.12,0x748391,up);
  }
+ {const x=-30,z=-101,y=gubalowka(x,-98);
+  add(x,y+1,z,13,2.4,6,0x8a8885);add(x,y+3.3,z,12,2.6,5.4,0x9a5f38);add(x,y+3.5,z+2.75,10.6,1.1,.1,0xffc46b);
+  for(let i=0;i<8;i++)add(x-5.2+i*1.5,y+3.5,z+2.85,.24,1.3,.12,0x5c3022);
+  for(const s of [-1,1])for(let i=0;i<5;i++)add(x+s*(i+.5)*1.36,y+7.1-i*.62,z,1.5,.5,6.8,i%2?0xf5fbff:0xe6effb,0,-s*.44);
+  add(x+3.4,y+7.5,z,.9,2,.9,0x755449);add(x,y+2.2,z+4.4,13,.25,3,0x7a4e2a);for(let i=0;i<9;i++)add(x-6+i*1.5,y+2.8,z+5.8,.12,1.1,.12,0x5c3022);add(x,y+3.3,z+5.8,12.4,.12,.16,0xc8202f);
+ }
+ for(let k=0;k<6;k++){const z=-57-k*7,y=gubalowka(-7,z);add(-7,y+1.9,z,.22,3.8,.22,0x45596b);add(-7,y+3.8,z,1.9,.16,.2,0x45596b);
+  if(k<5){const Y=gubalowka(-7,z-7),t=Math.atan((Y-y)/7);for(const s of [-1,1]){add(-7+s*.85,(y+Y)/2+3.75,z-3.5,.05,.05,7.2,0x22303f,t);add(-7+s*.85,(y+Y)/2+2.9,z-3.5,.8,.12,.5,s<0?0xc8202f:0x183955);add(-7+s*.85,(y+Y)/2+3.3,z-3.5,.06,.9,.06,0x22303f);}}}
+ const detail=new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshLambertMaterial(),parts.length),d=new THREE.Object3D();
+ parts.forEach(([x,y,z,w,h,l,c,rx=0,rz=0],i)=>{d.position.set(x,y,z);d.rotation.set(rx,0,rz);d.scale.set(w,h,l);d.updateMatrix();detail.setMatrixAt(i,d.matrix);detail.setColorAt(i,tone.setHex(c));});
+ detail.material.onBeforeCompile=rock.onBeforeCompile;detail.onBeforeRender=followSight;group.add(detail);
+ // Wagonik jeździ po zboczu tam i z powrotem, z postojem na końcach.
+ const car=new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshLambertMaterial(),8);
+ [[0,1.1,0,1.7,1.5,4.6,0xc8202f],[0,1.75,0,1.76,.55,4,0xffd58a],[0,2.25,0,1.9,.22,4.9,0xf5fbff],[0,.35,0,1.4,.4,4.2,0x202c3b],[0,1.75,-1.1,1.8,.6,.16,0xc8202f],[0,1.75,0,1.8,.6,.16,0xc8202f],[0,1.75,1.1,1.8,.6,.16,0xc8202f],[0,1.7,2.31,1.4,.6,.06,0x35506a]].forEach(([x,y,z,w,h,l,c],i)=>{d.position.set(x,y,z);d.rotation.set(0,0,0);d.scale.set(w,h,l);d.updateMatrix();car.setMatrixAt(i,d.matrix);car.setColorAt(i,tone.setHex(c));});
+ car.frustumCulled=false;car.onBeforeRender=()=>{
+  const u=reducedMotion.matches?.35:THREE.MathUtils.smoothstep(Math.abs(clock/19%2-1),.06,.94),z=-56-u*38;
+  car.position.set(-30,gubalowka(-30,z)+.25,z);car.rotation.x=Math.atan(gubalowka(-30,z-.5)-gubalowka(-30,z+.5));car.updateMatrixWorld();car.modelViewMatrix.multiplyMatrices(camera.matrixWorldInverse,car.matrixWorld);
+ };group.add(car);
 }
 
 // Wymiary ścian bez wystających okapów. Oś X chaty przesunięta o pół klocka
@@ -9171,6 +9338,25 @@ function zakStation(p,j){
     p(x,y*.45,2.22,.49,y*.9,.22,0x984f2b,wood);
    }
   }
+  // Lukarny z ciepłymi oknami na obu połaciach.
+  for(const s of [-1,1])for(const z of [-1.25,1.25]){
+   const x=s*2.25,a=[x,.75,z],y=.95-.183*2.25;
+   p(x,y+.3,z,.95,.72,.92,0x8a4a2a,wood,0,undefined,0,a);p(x+s*.49,y+.32,z,.05,.46,.62,0xffc46b,CITY_TILE.glass,0,undefined,0,[...a,.7]);
+   p(x+s*.53,y+.32,z,.05,.48,.06,beam,0,0,undefined,0,a);p(x+s*.53,y+.32,z,.05,.06,.64,beam,0,0,undefined,0,a);
+   for(const t of [-1,1])p(x+s*.06,y+.8,z+t*.29,1.2,.16,.72,snow,0,0,undefined,0,a);
+   p(x+s*.06,y+.92,z,1.22,.14,.42,0xffffff,0,0,undefined,0,a);p(x+s*.62,y+.68,z,.08,.12,1.2,0xc8202f,0,0,undefined,0,a);
+  }
+  // Wieżyczka na kalenicy: widać ją z góry i z daleka.
+  {const a=[.25,.75,.25];
+   p(0,1.15,0,1.7,.8,1.7,0x8a4a2a,wood,0,undefined,0,a);p(0,1.62,0,1.95,.16,1.95,beam,wood,0,undefined,0,a);
+   for(const u of [-1,1])for(const v of [-1,1])p(u*.66,2.1,v*.66,.18,.85,.18,beam,wood,0,undefined,0,a);
+   p(0,2.05,0,.62,.66,.62,0xffc46b,0,0,undefined,0,[...a,.9]);
+   for(let i=0;i<4;i++)p(0,2.62+i*.27,0,2.1-i*.52,.28,2.1-i*.52,i?0xc8202f:0xa21429,0,0,undefined,0,a);
+   p(0,3.95,0,.08,.9,.08,0x28364a,0,0,undefined,0,a);p(.2,4.2,0,.56,.2,.05,0xffc46b,0,0,undefined,0,a);
+   p(0,2.53,0,2.2,.1,2.2,snow,0,0,undefined,0,a);
+  }
+  {const a=[-1.25,.75,-1.75];p(-1.25,1.2,-1.75,.7,1.5,.7,0x7d7a78,CITY_TILE.concrete,0,undefined,0,a);p(-1.25,2,-1.75,.86,.16,.86,snow,0,0,undefined,0,a);}
+  for(let i=0;i<16;i++){const x=(i-7.5)*.5;p(x,.6-.183*Math.abs(x),2.66,.11,.11,.1,i%2?0xffd27a:0xffb04a,0,0,undefined,0,[x,.75,2.25,.9]);}
   // Czoło zegara i wskazówki.
   const a=[.25,.25,2.25];
   for(let n=0;n<4;n++)p(0,.38,2.36,.63,.3,.1,cream,0,0,undefined,n*Math.PI/4,a);
@@ -9316,6 +9502,49 @@ function zakChristmas(o,api,gfx){
   return {mesh,width:5,face:0};
  }});
 }
+// Girlandy między latarniami na Krupówkach. Sznur spada, gdy padnie jedna z latarni.
+const zakLights=(()=>{
+ const N=16,spans=[],d=new THREE.Object3D(),c=new THREE.Color(),tints=[0xffd07a,0xff5a4a,0xffe9b8,0x7fd0ff];
+ let bulb,cord,sag=-1;
+ function draw(){
+  let n=0,m=0;
+  for(const s of spans){
+   if(s.fall>1)continue;
+   const point=u=>[s.a[0]+(s.b[0]-s.a[0])*u,Math.max(.1,4.25-.85*4*u*(1-u)-4.4*s.fall*s.fall)+(s.fall?0:.05*Math.sin(clock*1.3+u*5+s.a[1])),s.a[1]+(s.b[1]-s.a[1])*u];
+   let p=point(0);
+   for(let i=1;i<=N;i++){
+    const q=point(i/N),dx=q[0]-p[0],dy=q[1]-p[1],dz=q[2]-p[2],len=Math.hypot(dx,dy,dz);
+    d.position.set((p[0]+q[0])/2,(p[1]+q[1])/2,(p[2]+q[2])/2);d.lookAt(q[0],q[1],q[2]);d.scale.set(.045,.045,len);d.updateMatrix();cord.setMatrixAt(m++,d.matrix);
+    if(i<N){
+     const on=.72+.28*Math.sin(clock*2.1+i*1.9+s.a[1]);
+     d.position.set(q[0],q[1]-.13,q[2]);d.rotation.set(0,.6,0);d.scale.set(.2,.24,.2);d.updateMatrix();
+     bulb.setMatrixAt(n,d.matrix);bulb.setColorAt(n++,c.setHex(tints[i%4]).multiplyScalar(1.35*on));
+    }
+    p=q;
+   }
+  }
+  bulb.count=n;cord.count=m;bulb.instanceMatrix.needsUpdate=cord.instanceMatrix.needsUpdate=true;if(bulb.instanceColor)bulb.instanceColor.needsUpdate=true;
+ }
+ return {
+  reset(){
+   if(!bulb){
+    const box=new THREE.BoxGeometry();
+    bulb=new THREE.InstancedMesh(box,new THREE.MeshBasicMaterial(),7*N);cord=new THREE.InstancedMesh(box,new THREE.MeshLambertMaterial({color:0x1c2a33}),7*N);
+    bulb.frustumCulled=cord.frustumCulled=false;groundZak.add(bulb,cord);
+   }
+   const posts=objs.filter(o=>o.name==='Latarnia'&&o.ids.length&&Math.abs(vx[o.ids[0]])<5&&vz[o.ids[0]]>8).map(o=>[o,vx[o.ids[0]],vz[o.ids[0]]]).sort((a,b)=>a[2]-b[2]);
+   spans.length=0;
+   for(let i=1;i<posts.length;i++)spans.push({p:posts[i-1][0],q:posts[i][0],a:posts[i-1].slice(1),b:posts[i].slice(1),fall:0});
+   sag=-1;draw();
+  },
+  update(dt){
+   if(!bulb||mapId!=='zakopane')return;
+   for(const s of spans)if(s.fall<=1&&(s.fall||s.p.broken||s.q.broken||s.p.collapsed||s.q.collapsed))s.fall=Math.max(.02,s.fall)+dt*1.5;
+   if(quality===0||reducedMotion.matches){if(clock-sag<.4&&clock>=sag)return;sag=clock;}
+   draw();
+  }
+ };
+})();
 function zakStreet(o,api,gfx){
  const wagon=o.name==='Wagonik kolejki';
  if(wagon||o.name==='Trybuna'){
@@ -14177,6 +14406,30 @@ function popup(text,x,y,z,cls=''){
   if(text.startsWith('Dzik')&&(mode==='tornado'||eater))text='Uciekać!';
  }
  const v=new THREE.Vector3(x,y,z).project(camera);if(v.z>1)return;const el=document.createElement('div');el.className='pop '+cls;el.textContent=text;el.style.left=((v.x+1)/2*innerWidth)+'px';el.style.top=((1-v.y)/2*innerHeight)+'px';document.body.appendChild(el);setTimeout(()=>el.remove(),1150);}
+// Zakopane komentuje to, co właśnie padło. Kolejne sztuki dostają inny tekst, a dymek nie częściej niż co 2,8 s.
+const ZAK_SHOUTS={
+ 'Stragan z oscypkami':[['Moje oscypki!','My cheese!'],['Cały tydzień wędziłem!','I smoked it all week!'],['Hej! Promocja była do jutra!','Hey! The sale ends tomorrow!'],['Biorę wolne. Na zawsze.','I quit. For good.']],
+ 'Bałwan':[['Mamo, bałwan się zepsuł!','Mum, the snowman broke!'],['Lepiliśmy go trzy godziny…','That took us three hours…'],['Oddajcie chociaż marchewkę!','At least give back the carrot!']],
+ 'Choinka':[['Miała stać do Trzech Króli!','It had to last till January!']],
+ 'Auto':[['A parking opłacony!','And I paid for parking!'],['Ubezpieczyciel nie uwierzy…','My insurer won’t buy this…']],
+ 'Chata góralska':[['Dziadek stawiał bez gwoździ!','Grandpa used no nails!'],['I gdzie ja ceprów położę?','Where will my guests sleep?'],['Miała widok na Giewont!','It had a mountain view!'],['Kredyt został…','The mortgage survived…']],
+ 'Pensjonat':[['Śniadanie było w cenie!','Breakfast was included!'],['Doba hotelowa do jedenastej!','Checkout is at eleven!']],
+ 'Wagonik kolejki':[['Biletów nie zwracamy!','No refunds on tickets!']],
+ 'Stacja kolejki':[['No to na piechotę…','Walking it is, then…']],
+ 'Trybuna':[['Siedziałem tu od piątej!','I’ve been here since five!'],['Najlepsze miejsca!','Those were the best seats!']],
+ 'Wieża sędziowska':[['Za styl: dwadzieścia!','Style points: twenty!']]
+};
+let zakSaid=-9;
+function zakShout(o){
+ const lines=ZAK_SHOUTS[o.name];
+ if(!lines||state!=='play'||clock>=zakSaid&&clock<zakSaid+2.8)return;
+ const v=new THREE.Vector3(o.cx,2.4,o.cz).project(camera);if(v.z>1||Math.abs(v.x)>.95||Math.abs(v.y)>.8)return;
+ zakSaid=clock;
+ const el=document.createElement('div');el.className='zakSay';
+ el.textContent=lines[(destroyedBy[o.name]||0)%lines.length][window.GAME_LANG==='en'?1:0];
+ el.style.left=Math.max(96,Math.min(innerWidth-96,(v.x+1)/2*innerWidth))+'px';el.style.top=Math.max(190,(1-v.y)/2*innerHeight-30)+'px';
+ document.body.appendChild(el);setTimeout(()=>el.remove(),2100);
+}
 let toastT=null;function toast(t){if(flyover){flyover.notice=t;return;}const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('show'),1500);}
 
 // ===== Życie na ulicach: przechodnie, gołębie, ruch uliczny =====
@@ -14712,6 +14965,7 @@ function streetPart(pool,x,y,z,w,h,d,yaw=0,color=0,roll=0){
 }
 const litterColors=[0xd78b31,0xb35426,0xe5ae42,0x899632,0xf3ecd1];
 function updateStreet(dt){
+ zakLights.update(dt);
  contacts.count=beams.count=bulbs.count=accents.count=0;
  const motion=!reducedMotion.matches,play=state==='play',winter=mapId==='poznan'||mapId==='zakopane';
  if(play&&!inWater(P.x,P.z))streetPart(contacts,P.x,.075,P.z,1.95*P.scale,1,2.7*P.scale,P.dir);
@@ -15705,7 +15959,7 @@ function scoreVoxel(i,w=1){
  if(mine){earnGrowth(w*xpMul*xpBoost,o);if(o.broken===1){combo++;if(combo>maxCombo)maxCombo=combo;}comboT=2.5;
  const g=o.val*comboMult()*(1+MUT_BONUS*mut.power)*eatMul;score+=g;o.earned+=g;}
  if(o.explode&&!o.exploded&&o.broken>=Math.max(1,o.total*o.explode.at)){o.exploded=true;queueBoom(o.cx,o.cy||1,o.cz,o.explode.r,o.explode.p,0.12+Math.random()*0.22);}
- if(!o.done&&o.broken>=o.total*Math.min(0.5,o.collapseAt+0.15)){o.done=true;destroyed++;if(mapId==='zakopane'&&o.facade)ruinSmoke(o,o.cx,o.cz);if(!(mapId==='dino'&&o.hitBy==='opp'))destroyedBy[o.name]=(destroyedBy[o.name]||0)+1;if(mine)gainPoints(o.earned);}
+ if(!o.done&&o.broken>=o.total*Math.min(0.5,o.collapseAt+0.15)){o.done=true;destroyed++;if(mapId==='zakopane'&&o.facade)ruinSmoke(o,o.cx,o.cz);if(mapId==='zakopane'&&mine)zakShout(o);if(!(mapId==='dino'&&o.hitBy==='opp'))destroyedBy[o.name]=(destroyedBy[o.name]||0)+1;if(mine)gainPoints(o.earned);}
 }
 let netRemote=false;
 // Jedna pula dla zwisających płyt i odsłoniętego zbrojenia.
@@ -23227,6 +23481,10 @@ function beginFlyover(){
  if(inAurora()){
   flyover.origin.set(20,49,12);flyover.start.set(-5,12,-22);
   flyover.side=0; // Przelot środkiem alei, bez przecinania fasad.
+ }
+ if(mapId==='zakopane'){
+  // Nisko nad Krupówkami: lampki, choinka, Krokiew i Giewont w jednym kadrze.
+  flyover.origin.set(-2,10.5,49);flyover.start.set(15,14.5,-40);flyover.side=0;
  }
  if(isNY()){
   flyover.origin.set(54,34,innerWidth<innerHeight?102:96);
