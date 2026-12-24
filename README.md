@@ -680,5 +680,9 @@ Wejście w kominek zapisuje odkrycie (`rozwalka_odkryta_kraina`, wspólne dla ob
 
 ## Opowieść bacy (karty fabuły)
 - Teksty: `BACA` w `index.html` (polski i angielski obok siebie, bez słownika i18n). Jeden tekst dla Dzika i Tornada. `ufo` ma dwie strony: koniec Świata i początek Podróży w czasie.
-- `storyLines()` pokazuje tekst zdanie po zdaniu, dotknięcie odsłania całość. Docelowo dojdzie nagranie lektora.
-- Obejrzenie zapisuje `rozwalka_baca_<karta>`, wspólnie dla obu postaci.
+- `storyLines()` pokazuje tekst zdanie po zdaniu, dotknięcie odsłania całość. Bez nagrania zdania idą w tempie czytania, z nagraniem wchodzą razem z głosem.
+- Obejrzenie zapisuje `rozwalka_baca2_<karta>`, wspólnie dla obu postaci.
+- Głos: `audio/baca-*.mp3` (ElevenLabs v4, „Dziadek Wiktor”, plan Starter), tylko po polsku. `BACA_VOICE` trzyma plik i chwile startu zdań, więc po zmianie tekstu trzeba nagrać stronę od nowa i poprawić czasy.
+- `storyTell()` puszcza głos, ognisko (`audio/ognisko.mp3`) i napisy, `bacaStop()` je zatrzymuje. Głos słucha „Dźwięku” i głośności ogólnej, ognisko także suwaka efektów. Muzyka pod głosem cichnie. Gdy pliku brakuje, zostają same napisy.
+- Kliknięcia: `audio/klik.mp3` i `audio/start.mp3` (duże przyciski startu) w `menuTap()`.
+- Początki rozdziałów (`intro`, `egipt`, `przyszlosc`) baca opowiada już w grze: `taleStart()` pokazuje pasek `#tale` na dole, po jednym zdaniu, z „Pomiń”. Karta ze slajdem została tylko na zakończenia (`outro`, `ufo`, `sen`), bo wtedy nie ma mapy pod spodem.

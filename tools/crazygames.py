@@ -16,7 +16,7 @@ cut(r'<link rel="apple-touch-icon"[^>]*>\n','',1)
 cut(r'<meta name="claude:search"[^>]*>\n','',1)
 files={'index.html':html.encode('utf8')}
 for name in ['i18n.js','three.module.min.js','music-menu.js','music-aurora.js','music-swiat.js','music-2050.js','icons/dzik-192.png']:files[name]=(root/name).read_bytes()
-for folder in ['ui','fonts']:
+for folder in ['ui','fonts','audio']:
     for f in sorted((root/folder).rglob('*')):
         if f.is_file():files[f.relative_to(root).as_posix()]=f.read_bytes()
 # Każdy plik wskazany w grze musi być w paczce, a ścieżki muszą być względne.

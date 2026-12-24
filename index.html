@@ -435,9 +435,10 @@ html[lang=en] #act.dzik{background-image:url(ui/round.png);color:var(--cream);te
 #story{z-index:60;background:rgba(10,10,16,.78)}
 .story-card img{display:block;width:100%;max-height:36vh;object-fit:cover;object-position:center 35%;border-radius:10px;border:3px solid #f2b705;margin:0 0 8px}
 .story-card .tut-text{font-size:15px;line-height:1.45;min-height:88px}
-#storyText span{opacity:0;animation:storyLine .6s ease-out forwards}#storyText.all span{animation:none;opacity:1}
+#storyText span{opacity:0;animation:storyLine .6s ease-out forwards}#storyText.voice span{animation:none;opacity:0;transition:opacity .35s ease-out}#storyText.voice span.on{opacity:1}#storyText.all span,#storyText.voice.all span{animation:none;opacity:1}
 @keyframes storyLine{to{opacity:1}}
 @media(prefers-reduced-motion:reduce){#storyText span{animation:none;opacity:1}}
+@media(max-height:780px) and (orientation:portrait){#story .story-card img{max-height:20vh}#story .story-card #storyTitle{font-size:21px;margin:2px 0}#story .story-card .tut-step{margin:0}#story .story-card .tut-text{font-size:14px;line-height:1.35;min-height:0;margin:4px 2px 8px}#story .story-card .btn{min-height:44px;margin:3px 0;padding-block:6px}}
 #showRoute{display:block;position:relative;margin:4px auto 6px;padding:0;border:3px solid #f2b705;border-radius:12px;background:#1a1b20;cursor:pointer;overflow:hidden;line-height:0}
 #showRoute.hide{display:none}
 #endRoute{display:block;position:static;width:min(40vw,19vh);height:auto}
@@ -684,6 +685,13 @@ body #toast{top:auto!important;bottom:calc(max(18px,env(safe-area-inset-bottom))
 #coach{position:fixed;left:50%;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 175px);transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:10px;width:min(320px,84vw);box-sizing:border-box;padding:10px 14px;border-radius:14px;background:rgba(20,16,12,.82);border:3px solid #f2b705;color:#fff;font:800 15px/1.25 Rubik,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.45);pointer-events:none;animation:coachIn .35s ease-out}
 @media(max-height:510px){#coach{bottom:calc(150px + env(safe-area-inset-bottom))}}
 #coach.hide{display:none}
+/* Baca opowiada na starcie mapy: jedno zdanie naraz i „Pomiń” */
+#tale{position:fixed;left:50%;bottom:calc(max(22px,env(safe-area-inset-bottom)) + 104px);transform:translateX(-50%);z-index:31;box-sizing:border-box;width:min(540px,94vw);display:flex;align-items:center;gap:10px;padding:9px 9px 9px 14px;border-radius:10px;border-left:4px solid #f2b705;background:rgba(18,15,12,.84);box-shadow:0 5px 16px rgba(0,0,0,.45);pointer-events:none}
+#tale.hide{display:none}
+#taleText{flex:1;margin:0;color:#fff3d8;font:600 15px/1.35 Rubik,sans-serif;text-shadow:0 1px 2px #000}
+#taleSkip{flex:none;min-width:72px;min-height:44px;padding:6px 10px;border:2px solid #8d8478;border-radius:8px;background:#37322c;color:#f6e7c8;font:800 13px Rubik,sans-serif;pointer-events:auto;cursor:pointer}
+body.telling #coach{visibility:hidden}
+@media(orientation:landscape) and (max-height:510px){#tale{bottom:max(12px,env(safe-area-inset-bottom));width:min(520px,calc(100vw - 300px))}#taleText{font-size:13px}}
 #windLesson,#windTarget{position:fixed;pointer-events:none;z-index:29}
 #windLesson[hidden],#windTarget[hidden],.arriving #windLesson,.arriving #windTarget{display:none}
 #windLesson{
@@ -1425,6 +1433,7 @@ html #act.dzik,html[lang=en] #act.dzik{
  <div><small id="windStep"></small><strong id="windTitle"></strong><span id="windHint"></span></div>
 </div>
 <div id="windTarget" hidden aria-hidden="true"></div>
+<div id="tale" class="hide"><p id="taleText"></p><button type="button" id="taleSkip">Pomiń</button></div>
 <div id="coach" class="hide" role="status" aria-live="polite"><span id="coachIcon"></span><span id="coachText"></span></div>
 <div id="cameraTools">
   <button id="mini" class="hide" type="button" aria-label="Minimapa, dotknij aby powiększyć"><canvas id="miniC" width="200" height="200"></canvas><span id="mapPct" aria-live="off"><span id="mapPctN">0%</span></span></button>
@@ -17908,6 +17917,10 @@ function updateDust(dt){
  if(dustChanged){dustTint.needsUpdate=dustShape.needsUpdate=true;dustChanged=false;}
 }
 
+// Głos bacy (ElevenLabs), ognisko i kliknięcia: pliki z audio/. Bez pliku gra działa jak dawniej.
+var baca={src:null,gain:null,fire:null,fireGain:null,run:0,tick:0};
+const clips={};
+function clip(name){return clips[name]||=fetch('audio/'+name+'.mp3').then(r=>{if(!r.ok)throw new Error(name+' '+r.status);return r.arrayBuffer();}).then(b=>AC.decodeAudioData(b)).then(b=>clips[name].buffer=b).catch(e=>{console.warn('Brak dźwięku',e);return null;});}
 let AC=null,audioOut=null,noiseBuf=null,wind=null,sdkMuted=false;
 const nextMaterialSound=new Float64Array(materials.length);
 function canHear(){return prefs.sound&&!sdkMuted&&!adPending&&state==='play';}
@@ -17943,7 +17956,7 @@ function initAudio(){
 // Jedna pętla Web Audio. Dekodowanie dopiero po odblokowaniu audio przez użytkownika.
 let sfxBus=null,breakBus=null,windBus=null,theme=null,pendingTheme=null;
 // Suwaki w Opcjach: osobna głośność muzyki, efektów, dźwięków rozwałki i wiatru tornada.
-function applyVolumes(){if(!AC)return;const v=prefs.vol;sfxBus.gain.value=.45*v.sfx/100;if(breakBus)breakBus.gain.value=.45*v.break/100;if(windBus)windBus.gain.value=.45*v.wind/100;}
+function applyVolumes(){if(!AC)return;const v=prefs.vol,q=baca.src?.45:1;sfxBus.gain.value=.45*q*v.sfx/100;if(breakBus)breakBus.gain.value=.45*q*v.break/100;if(windBus)windBus.gain.value=.45*v.wind/100;}
 function themeId(){
  if(state!=='play')return 'menu';
  if(mapId==='krakow'&&!KRK_MUSIC.blad)return 'krakow';
@@ -17956,7 +17969,7 @@ function themeId(){
 }
 function musicLevel(){
  if(!prefs.sound||!prefs.music||sdkMuted||adPending||document.hidden)return 0;
- return (state==='menu' ? .55 : state==='play' ? .31 : 0)*prefs.vol.master/100*prefs.vol.music/100;
+ return (state==='menu' ? .55 : state==='play' ? .31 : 0)*(baca.src?.22:1)*prefs.vol.master/100*prefs.vol.music/100;
 }
 // Utwory (po ok. 0,5 MB) pobieramy dopiero, gdy mają zagrać, żeby nie opóźniały startu gry.
 async function themeData(id){
@@ -31406,7 +31419,7 @@ const egg=(()=>{
   reveal(){if(!pending)return false;open();return true;}
  };
 })();
-const BUILD='1224235733';
+const BUILD='1225002207';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -31596,6 +31609,8 @@ function refreshSamples(){
  const level=enabled?prefs.vol.master/100:0;
  if(sampleGain)sampleGain.gain.value=level*.45*prefs.vol.break/100;
  if(uiGain)uiGain.gain.value=level*.45*prefs.vol.sfx/100;
+ if(baca.gain)baca.gain.gain.value=level;
+ if(baca.fireGain)baca.fireGain.gain.value=level*.16*prefs.vol.sfx/100;
  if(!enabled)stopSample();
 }
 function stopSample(){
@@ -31617,8 +31632,11 @@ function menuTap(event){
  activateAudio();if(!AC||AC.currentTime-uiAt<.07)return;
  if(!uiGain){uiGain=AC.createGain();uiGain.connect(AC.destination);}
  refreshSamples();
- const t=uiAt=AC.currentTime,osc=AC.createOscillator(),env=AC.createGain();
- const back=event.target.closest('.alt,.nav-back');
+ const t=uiAt=AC.currentTime,back=event.target.closest('.alt,.nav-back');
+ clip('klik');clip('start');
+ const sound=clips[event.target.closest('#startBtn,#continueCampaign,#demoCity3')?'start':'klik'].buffer;
+ if(sound){const s=AC.createBufferSource();s.buffer=sound;s.playbackRate.value=back?.84:1;s.connect(uiGain);s.start(t);return;}
+ const osc=AC.createOscillator(),env=AC.createGain();
  osc.frequency.setValueAtTime(back?340:520,t);
  osc.frequency.exponentialRampToValueAtTime(back?120:235,t+.045);
  env.gain.setValueAtTime(0,t);env.gain.linearRampToValueAtTime(.17,t+.003);
@@ -31715,7 +31733,7 @@ function hideRoundUi(){heatLast=heatNext=0;delete $('hud').dataset.heat;if(typeo
 let roundFree=false,auroraVisit=false;
 function startGame(m,free=false,auroraIntro=false,asEater=false){
  coach.aurora=auroraIntro&&m==='tornado'&&mapId==='city3'&&!free&&!NET.on;
- clearImpact();xmasStart(m,free);
+ clearImpact();bacaStop(true);xmasStart(m,free);
  duelLost=false;
  clearLinerFilm();
  activateAudio();stopInput();
@@ -32605,31 +32623,105 @@ const STORY={
 // Opowieść bacy o dziku i wietrzyku: jeden tekst dla obu postaci (klucz z „_t” wskazuje tę samą kartę).
 const bacaCard=(img,...pages)=>({img,pages:pages.map(([t1,t2,a,b])=>[careerT(t1,t2),careerT(a,b)])});
 const BACA={
- intro:bacaCard('ui/intro.webp',['Rozdział I · Dzik i wietrzyk','Chapter I · The Boar and the Breeze','Siadajcie bliżej, coś wam opowiem. Pod Giewontem żył sobie dzik, a obok niego hulał mały wietrzyk. Pewnego dnia z auta wypadł jakiś napój. Dzik wypił, wietrzyk powąchał i nagle obaj poczuli wielką siłę. Najpierw poszli na Krupówki.','Come closer, I’ll tell you a story. Below Mount Giewont lived a boar, and beside him played a little breeze. One day a drink fell out of a passing car. The boar drank it, the breeze took a sniff, and suddenly both felt a mighty strength. First they headed for Krupówki Street.']),
- outro:bacaCard('ui/outro.webp',['Koniec rozdziału I · Polska zdobyta','End of Chapter I · Poland Conquered','Tak przeszli całą Polskę, od gór aż po morze. Dzik już nie był mały, a wietrzyk już nie był wietrzykiem. Myślicie, że im wystarczyło? Skąd! Spojrzeli za granicę i ruszyli dalej.','And so they crossed all of Poland, from the mountains to the sea. The boar was no longer small, and the breeze was no longer a breeze. You think that was enough for them? Not at all! They looked across the border and moved on.']),
- egipt:bacaCard('ui/egipt.webp',['Rozdział II · W wielki świat','Chapter II · Into the Wide World','Świat jest wielki, ale oni też już byli niemali. Tam nikt o nich nie słyszał. Ludzie spokojnie pili kawę i robili zdjęcia. Jeszcze nie wiedzieli, kto do nich idzie.','The world is big, but by now so were they. Out there, nobody had heard of them. People calmly sipped coffee and took photos. They didn’t know yet who was coming.']),
- ufo:bacaCard('ui/nevada.webp',['Koniec rozdziału II · Napój UFO','End of Chapter II · UFO Drink','Dotarli nawet na Księżyc. Kosmici uciekali, aż się kurzyło! Został po nich jeden napój, zielony i świecący. Co zrobił dzik? Oczywiście wypił. Niczego się nie nauczył.','They even made it to the Moon. The aliens ran so fast the dust flew! They left one drink behind, green and glowing. What did the boar do? He drank it, of course. He had learned nothing.'],
-  ['Rozdział III · Podróż w czasie','Chapter III · Journey Through Time','Zakręciło nimi, zahuczało i nagle znaleźli się w dawnych czasach. Ziemia drży, wulkan dymi, a dalej czekają gady wielkie jak kościół. Pierwszy raz to oni musieli uciekać.','Everything spun and roared, and suddenly they were in ancient times. The ground shakes, the volcano smokes, and beyond it wait reptiles as big as a church. For the first time, they were the ones who had to run.']),
- przyszlosc:bacaCard('ui/2050.webp?v=2',['Rozdział III · O jeden portal za daleko','Chapter III · One portal too far','Portal miał ich zabrać do domu, a wyrzucił w roku 2050. Auta latają, wszystko świeci, a żołędzi ani śladu. Prąd na powrót był tylko w jednej wieży. Pilnowały jej trzy generatory. No to już wiecie, co było dalej.','The portal was meant to take them home, but it dropped them in the year 2050. Cars fly, everything glows, and there’s not an acorn in sight. Only one tower had enough power for the trip back. Three generators guarded it. Well, you can guess what happened next.']),
- sen:bacaCard('ui/intro.webp',['Koniec · To był tylko sen?','The End · Was it just a dream?','Ostatnia wieża gaśnie, skaczą w portal i... cisza. Gubałówka, owce, poranek. Dzik chrapie pod moją chatą, a wietrzyk kręci mi się koło kapelusza. Wszystko mu się śniło. Tylko dlaczego ta butelka nadal świeci?','The last tower goes dark, they leap into the portal and... silence. Gubałówka hill, sheep, morning. The boar is snoring by my hut, and the breeze is playing around my hat. He dreamed it all. So why is that bottle still glowing?'])
+ intro:bacaCard('ui/intro.webp',['Rozdział I · Dzik i wietrzyk','Chapter I · The Boar and the Breeze','Siadajcie bliżej, coś wam opowiem. Pod Giewontem mieszkał dzik. Nieduży, ale ciekawski. Kręcił się przy nim wietrzyk, taki, co ledwo czapkę zrzuci. Aż raz z przejeżdżającego auta wypadła butelka. Dzik wypił, wietrzyk powąchał i nagle obaj poczuli taką siłę, że pod Giewontem zrobiło im się ciasno. Poszli więc na Krupówki.','Come closer, I’ll tell you a story. Below Mount Giewont lived a boar. Not a big one, but a curious one. Around him played a little breeze, the kind that can barely lift a hat. Then one day a bottle fell out of a passing car. The boar drank it, the breeze took a sniff, and suddenly both felt so strong that Giewont was too small for them. So off they went to Krupówki Street.']),
+ outro:bacaCard('ui/outro.webp',['Koniec rozdziału I · Polska zdobyta','End of Chapter I · Poland Conquered','I tak przeszli całą Polskę, od gór po samo morze. Dzik urósł jak stodoła, a wietrzyka nikt już wietrzykiem nie nazywał. Mogli wrócić do domu. Ale dzik spojrzał za granicę, wietrzyk dmuchnął mu w plecy i tyle ich widzieli.','And so they crossed all of Poland, from the mountains down to the sea. The boar had grown as big as a barn, and nobody called the breeze a breeze anymore. They could have gone home. But the boar looked across the border, the breeze gave him a push, and off they went.']),
+ egipt:bacaCard('ui/egipt.webp',['Rozdział II · W wielki świat','Chapter II · Into the Wide World','Świat jest wielki, ale oni też już nie byli mali. Tam nikt o nich nie słyszał. Ludzie pili kawę, robili zdjęcia, a piramidy stały spokojnie od tysięcy lat. No, stały do wtorku.','The world is big, but by now so were they. Out there, nobody had heard of them. People sipped coffee and took photos, and the pyramids had stood in peace for thousands of years. Well, until Tuesday.']),
+ ufo:bacaCard('ui/nevada.webp',['Koniec rozdziału II · Napój UFO','End of Chapter II · UFO Drink','Zaszli tak daleko, że skończyła im się Ziemia. Na Księżycu kosmici uciekali, aż się kurzyło. W pośpiechu zostawili jedną butelkę, zieloną i świecącą. Rozsądny dzik by jej nie ruszył. Nasz wypił do dna.','They went so far that they ran out of Earth. On the Moon, the aliens fled so fast the dust flew. In their hurry they left one bottle behind, green and glowing. A sensible boar would have left it alone. Ours drank every drop.'],
+  ['Rozdział III · Podróż w czasie','Chapter III · Journey Through Time','Zakręciło, zahuczało i wyrzuciło ich w czasach, kiedy nikt jeszcze nie słyszał o zegarku. Ziemia drży, wulkan dymi, a dalej czekają gady wielkie jak kościół. I pierwszy raz w tej opowieści to oni musieli uciekać.','Everything spun and roared, and it dropped them in an age when nobody had heard of a wristwatch. The ground shakes, the volcano smokes, and beyond it wait reptiles as big as a church. And for the first time in this story, they were the ones who had to run.']),
+ przyszlosc:bacaCard('ui/2050.webp?v=2',['Rozdział III · O jeden portal za daleko','Chapter III · One portal too far','Portal miał ich zabrać do domu, a wyrzucił w roku 2050. Auta latają, wszystko świeci, a żołędzia ani jednego. Prąd na powrót był tylko w jednej wieży i pilnowały go trzy generatory. Myślicie, że grzecznie poprosili?','The portal was meant to take them home, but it dropped them in the year 2050. Cars fly, everything glows, and there’s not a single acorn. Only one tower had enough power for the trip back, and three generators guarded it. Do you think they asked nicely?']),
+ sen:bacaCard('ui/intro.webp',['Koniec · To był tylko sen?','The End · Was it just a dream?','Wieża gaśnie, skaczą w portal i... cisza. Poranek na Gubałówce, owce, rosa. Dzik chrapie pod moją chatą, a wietrzyk kręci mi się koło kapelusza. Przyśniło mu się, myślę sobie. Tylko czemu ta butelka obok niego wciąż świeci?','The tower goes dark, they leap into the portal and... silence. Morning on Gubałówka hill, sheep, dew. The boar is snoring by my hut, and the breeze is playing around my hat. He dreamed it all, I tell myself. So why is that bottle beside him still glowing?'])
 };
 for(const k in BACA)STORY[k]=STORY[k+'_t']=BACA[k];
 // Napisy: zdanie po zdaniu, w tempie czytania. Dotknięcie tekstu pokazuje całość.
+const storySplit=text=>text.replace(/([.!?…”]) (?=[A-ZĄĆĘŁŃÓŚŹŻ„“])/g,'$1\n').split('\n');
 function storyLines(text){
  const box=$('storyText');box.textContent='';box.classList.remove('all');let wait=.3;
- for(const line of text.replace(/([.!?…”]) (?=[A-ZĄĆĘŁŃÓŚŹŻ„“])/g,'$1\n').split('\n')){
+ for(const line of storySplit(text)){
   const s=document.createElement('span');s.textContent=line+' ';s.style.animationDelay=wait.toFixed(2)+'s';box.append(s);wait+=.5+line.length*.04;
  }
 }
+// Nagrania: plik i chwile, w których baca zaczyna kolejne zdania.
+const BACA_VOICE={
+ intro:[{f:'baca-intro',t:[0.29,4.08,6.56,8.96,13.52,17.6,26.64]}],
+ outro:[{f:'baca-outro',t:[0.08,5.84,11.6,13.92]}],
+ egipt:[{f:'baca-egipt',t:[0.23,5.04,7.36,14.72]}],
+ ufo:[{f:'baca-ufo1',t:[0.24,4.88,8.64,13.36,16.08]},{f:'baca-ufo2',t:[0.31,8.24,14.87]}],
+ przyszlosc:[{f:'baca-przyszlosc',t:[0.51,5.84,10.88,16.24]}],
+ sen:[{f:'baca-sen',t:[0.24,5.95,9.68,14.96,18.0]}]
+};
+const bacaOn=()=>prefs.sound&&!sdkMuted&&!adPending&&prefs.vol.master>0;
+function bacaStop(fire){
+ baca.run++;clearInterval(baca.tick);
+ if(baca.src){const s=baca.src;baca.src=null;s.onended=null;try{s.stop();}catch(e){}s.disconnect();syncTheme();applyVolumes();}
+ $('tale').classList.add('hide');document.body.classList.remove('telling');
+ if(fire&&baca.fire){try{baca.fire.stop();}catch(e){}baca.fire.disconnect();baca.fire=null;}
+}
+async function bacaFire(run){
+ if(baca.fire)return;const b=await clip('ognisko');
+ if(!b||run!==baca.run||baca.fire)return;
+ if(!baca.fireGain){baca.fireGain=AC.createGain();baca.fireGain.connect(AC.destination);}
+ const s=baca.fire=AC.createBufferSource();s.buffer=b;s.loop=true;s.connect(baca.fireGain);refreshSamples();s.start();
+}
+async function storyTell(text){
+ bacaStop(false);const run=baca.run,box=$('storyText'),key=storyK.replace(/_t$/,'');box.classList.remove('voice');
+ if(!BACA[key]||!bacaOn()){storyLines(text);return;}
+ activateAudio();if(!AC){storyLines(text);return;}
+ bacaFire(run);
+ const list=window.GAME_LANG==='en'?null:BACA_VOICE[key],v=list?.[storyI];
+ if(!v){storyLines(text);return;}
+ if(list[storyI+1])clip(list[storyI+1].f);
+ storyLines(text);box.classList.add('voice');
+ const b=await Promise.race([clip(v.f),new Promise(ok=>setTimeout(ok,2500,null))]);
+ if(run!==baca.run)return;
+ if(!b||!bacaOn()||AC.state!=='running'){box.classList.remove('voice');storyLines(text);return;}
+ if(!baca.gain){baca.gain=AC.createGain();baca.gain.connect(AC.destination);}
+ const s=baca.src=AC.createBufferSource();s.buffer=b;s.connect(baca.gain);refreshSamples();
+ const t0=AC.currentTime+.25;s.start(t0);syncTheme();
+ // Napisy idą za zegarem dźwięku, więc po powrocie z innej aplikacji nadal pasują do głosu.
+ const lines=[...box.children],show=()=>lines.forEach((l,i)=>l.classList.toggle('on',AC.currentTime-t0>=(v.t[i]??0)-.12));
+ show();baca.tick=setInterval(show,60);
+ s.onended=()=>{if(run!==baca.run)return;clearInterval(baca.tick);box.classList.add('all');baca.src=null;syncTheme();};
+}
+// Ta sama opowieść w grze: rusza razem z mapą, pauza ją wstrzymuje, koniec rundy ucina.
+async function taleStart(key){
+ const page=key==='ufo'?1:0,text=BACA[key].pages[page][1];bacaStop(true);const run=baca.run;
+ try{localStorage.setItem('rozwalka_'+storyKey(key),'1');}catch(e){}
+ const lines=storySplit(text),v=window.GAME_LANG==='en'?null:BACA_VOICE[key]?.[page];
+ let b=null;
+ if(bacaOn()&&AC){bacaFire(run);if(v)b=await Promise.race([clip(v.f),new Promise(ok=>setTimeout(ok,3000,null))]);}
+ if(run!==baca.run||state!=='play'&&state!=='paused')return;
+ let starts=v?.t,end=b?.duration;
+ if(!b){let t=0;starts=lines.map(l=>{const at=t;t+=1.2+l.length*.055;return at;});end=t;}
+ else{
+  if(!baca.gain){baca.gain=AC.createGain();baca.gain.connect(AC.destination);}
+  const s=baca.src=AC.createBufferSource();s.buffer=b;s.connect(baca.gain);refreshSamples();s.start();syncTheme();applyVolumes();
+ }
+ // Z głosem liczy zegar dźwięku, bez głosu zwykły.
+ const now=()=>b?AC.currentTime:performance.now()/1000;
+ let age=0,at=now(),shown=-1;
+ $('taleText').textContent='';$('tale').classList.remove('hide');document.body.classList.add('telling');
+ const tick=()=>{
+  const t=now(),go=state==='play';
+  if(!go&&state!=='paused'){bacaStop(true);return;}
+  if(go)age+=t-at;at=t;
+  if(baca.src)baca.src.playbackRate.value=go?1:0;
+  let i=0;while(i<lines.length-1&&age>=starts[i+1]-.08)i++;
+  if(i!==shown){shown=i;$('taleText').textContent=lines[i];}
+  if(age>=end+.4)bacaStop(true);
+ };
+ tick();baca.tick=setInterval(tick,60);
+}
+function taleAfterIntro(key){const run=baca.run,wait=()=>{if(run!==baca.run||state!=='play'&&state!=='paused')return;if(flyover)requestAnimationFrame(wait);else taleStart(key);};wait();}
+$('taleSkip').onclick=()=>bacaStop(true);
 $('storyText').onclick=()=>$('storyText').classList.add('all');
 let storyK=null,storyI=0,storyCb=null;
-function storyShow(){const S=STORY[storyK],pg=S.pages[storyI];$('storyStep').textContent=S.pages.length>1?(storyI+1)+'/'+S.pages.length:'';$('storyTitle').textContent=pg[0];storyLines(pg[1]);$('storyNext').textContent=storyI<S.pages.length-1?'Dalej':((storyK==='intro'||storyK==='egipt'||storyK==='intro_t'||storyK==='egipt_t'||storyCb&&!storyK.startsWith('kraina_end'))?'Zaczynamy!':'Zamknij');}
+function storyShow(){const S=STORY[storyK],pg=S.pages[storyI];$('storyStep').textContent=S.pages.length>1?(storyI+1)+'/'+S.pages.length:'';$('storyTitle').textContent=pg[0];storyTell(pg[1]);$('storyNext').textContent=storyI<S.pages.length-1?'Dalej':((storyK==='intro'||storyK==='egipt'||storyK==='intro_t'||storyK==='egipt_t'||storyCb&&!storyK.startsWith('kraina_end'))?'Zaczynamy!':'Zamknij');}
 function showStory(k,cb){storyK=k;storyI=0;storyCb=cb||null;const im=$('storyImg');im.style.display='';im.src=STORY[k].img;storyShow();$('story').classList.remove('hide');menuTransition($('story').firstElementChild);try{$('storyTitle').focus({preventScroll:true});}catch(e){}}
-function closeStory(){$('story').classList.add('hide');try{localStorage.setItem('rozwalka_'+storyKey(storyK),'1');}catch(e){}const cb=storyCb;storyCb=null;if(cb)cb();}
+function closeStory(){bacaStop(true);$('story').classList.add('hide');try{localStorage.setItem('rozwalka_'+storyKey(storyK),'1');}catch(e){}const cb=storyCb;storyCb=null;if(cb)cb();}
 $('storyNext').onclick=()=>{if(storyI<STORY[storyK].pages.length-1){storyI++;storyShow();menuTransition($('storyText'));}else closeStory();};
 $('storySkip').onclick=closeStory;
 // Opowieść bacy ma własny znacznik, wspólny dla obu postaci, więc nową wersję każdy zobaczy raz.
-function storyKey(k){const b=k.replace(/_t$/,'');return BACA[b]?'baca_'+b:k;}
+function storyKey(k){const b=k.replace(/_t$/,'');return BACA[b]?'baca2_'+b:k;}
 function storySeen(k){try{return localStorage.getItem('rozwalka_'+storyKey(k))==='1';}catch(e){return true;}}
 // ===== Kraina: karty fabuły =====
 const kraCard=(t1,t2,a,b)=>({get img(){return kraPost();},pages:[[careerT(t1,t2),careerT(a,b)]]});
@@ -32738,11 +32830,12 @@ function renderStart(){
 // ===== Wczytywanie mapy =====
 // Pierwsze wejście na mapę buduje modele i programy graficzne (na telefonie kilka sekund). Zamiast zamrożonego ekranu
 // widać pocztówkę, a intro rusza dopiero, gdy gra rysuje już płynnie. Pętla czeka na loadMap.on.
-const loadMap={on:false,seen:new Set(),t:0};
-function openRound(run){
+const loadMap={on:false,seen:new Set(),after:null};
+function openRound(run,after){
  const id=mapId;
- if(NET.on||loadMap.on||loadMap.seen.has(id)){run();return;}
- loadMap.seen.add(id);
+ if(loadMap.on)return; // drugie dotknięcie w czasie wczytywania
+ if(NET.on||loadMap.seen.has(id)){run();after?.();return;}
+ loadMap.seen.add(id);loadMap.after=after;
  const card=document.querySelector('#'+(MAP_BTN[id]||'none')+' .postcard-view'),css=card&&getComputedStyle(card),post=$('loadMap').querySelector('.load-post');
  post.hidden=!css||css.backgroundImage==='none';if(css){post.style.backgroundImage=css.backgroundImage;post.style.backgroundPosition=css.backgroundPosition;post.style.backgroundSize=css.backgroundSize;}
  $('loadName').textContent=MAPS[id].name;$('loadText').textContent=careerT('Wczytuję mapę…','Loading the map…');
@@ -32753,7 +32846,7 @@ function openRound(run){
   warmMap(performance.now());};
  requestAnimationFrame(go);
 }
-function endLoad(){loadMap.on=false;if(flyover)flyover.age=0;$('loadMap').classList.add('out');setTimeout(()=>{if(!loadMap.on)$('loadMap').hidden=true;},380);}
+function endLoad(){loadMap.on=false;if(flyover)flyover.age=0;$('loadMap').classList.add('out');setTimeout(()=>{if(!loadMap.on)$('loadMap').hidden=true;},380);const after=loadMap.after;loadMap.after=null;after?.();}
 function warmMap(t0){
  // Kompilujemy tylko to, co widać na tej mapie. Bez wsparcia przeglądarki skończy się zwykłym, dłuższym pierwszym rysowaniem pod planszą.
  const seen={traverse:f=>scene.traverseVisible(f),traverseVisible:()=>{}};let done=false;
@@ -32772,8 +32865,9 @@ function startChosen(){
  if(freeSelect){openRound(()=>startGame(player,true));return;}
  // Karty fabuły przed rozdziałami; Tornado ma własne wersje (klucz z „_t”).
  const tail=player==='tornado'?'_t':'',pre=CAMPAIGN_MAPS.includes(mapId)&&regionForMap(mapId)==='polska'?'intro':mapId==='egipt'?'egipt':mapId==='rzym'?'ufo':mapId==='grunwald'?'bitwa':mapId==='rok2050'?'przyszlosc':mapId==='wigilia'?'wigilia':mapId==='kraina'?'kraina':null;
- const go=()=>openRound(()=>player==='tornado'?startGame(player):mapId==='zakopane'?playWithTut('dzik'):startGame(player));
- if(pre&&!storySeen(pre+tail)){showStory(pre+tail,go);return;}
+ const go=after=>openRound(()=>player==='tornado'?startGame(player):mapId==='zakopane'?playWithTut('dzik'):startGame(player),after);
+ // Baca zaczyna mówić dopiero po planszy ładowania i przelocie kamery, żeby napisy się nie nakładały.
+ if(pre&&!storySeen(pre+tail)){if(BACA[pre])go(()=>taleAfterIntro(pre));else showStory(pre+tail,()=>go());return;}
  openRound(()=>player==='tornado'?startGame(player):playWithTut('dzik'));
 }
 $('startBtn').onclick=()=>{if(mapUnlocked(mapId))startChosen();};
