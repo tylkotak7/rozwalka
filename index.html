@@ -15405,18 +15405,13 @@ function pozFinale(dt,roundDt){
  filmGuard(poz,o,roundDt);}
 // Kamera toczącego się młyna i zbliżenie zegara przed upadkiem Ratusza. Resztę filmu prowadzi zwykłe ujęcie finału.
 const pozCam=new THREE.Vector3(),pozAim=new THREE.Vector3(),pozEye=new THREE.Vector3(),pozLook=new THREE.Vector3();
-// Gracz za wysokim budynkiem: kamera płynnie unosi się nad niego, budynek zostaje pełny. Wspólne dla Poznania i Krakowa; sprawdza zwykłe miejsce kamery, więc nie drga.
-const roofCam={u:0,t:0,on:0,hold:0};
-function roofLift(dt){const q=roofCam,go=state==='play'&&cine<=0&&!P.jump&&!flyover;if((q.t-=dt)<=0){q.t=.1;if(go&&wigHidden())q.hold=.7;}q.hold=Math.max(0,q.hold-dt);
- q.u+=((go&&q.hold>0?1:0)-q.u)*(1-Math.exp(-dt*(q.hold>0?4.5:2.6)));if(q.u<.01)return;
- const d=Math.hypot(camera.position.x-P.x,camera.position.y,camera.position.z-P.z),k=q.u*.8;camTarget.set(P.x+(camera.position.x-P.x)*.3,d*1.12,P.z+(camera.position.z-P.z)*.3);camera.position.lerp(camTarget,k);camera.lookAt(camLook);}
 function pozCamera(dt){
  const w=poz.wheel,tall=innerWidth<innerHeight?1.35:1;
  if((pozRolling()||w.hold>0)&&!NET.on){const u=w.mode==='kladzie'?THREE.MathUtils.smoothstep(w.t,.1,.9):w.mode==='brak'?1:0; // na końcu patrzy na leżące koło
   pozCam.set(w.x*.72+1-4*u,15+7*u,POZ_WHEEL.z+27*tall+9*u);pozAim.set(w.x-2+2*u,5.5-4*u,POZ_WHEEL.z+7*u);}
  else if(poz.strike&&cine>0){const u=THREE.MathUtils.smoothstep(poz.strike.t,3.9,5.4); // zegar i koziołki, a gdy wieża leci: rynek, na którym wylądują
   pozCam.set(4+18*u,26-9*u,-32+24*tall+(48-8*tall)*u);pozAim.set(2-2*u,23-16*u,-32+12*u);}
- else{pozEye.copy(camPos);pozLook.copy(camLook);roofLift(dt);return;}
+ else{pozEye.copy(camPos);pozLook.copy(camLook);return;}
  const k=1-Math.exp(-dt*7);pozEye.lerp(pozCam,k);pozLook.lerp(pozAim,k);camPos.copy(pozEye);camLook.copy(pozLook);camera.position.copy(camPos);camera.lookAt(camLook);}
 // ===== Światła, cel strzałki, rysowanie, pętla =====
 function pozLights(){ // co klatkę kilka lamp: zgasła = zdarzenie i iskry
@@ -16130,7 +16125,7 @@ function krkModel(o,api,gfx){
  const f=KRK_MAKE[o.name],ok=f?f(o,api,gfx):false;if(ok&&(o.name==='Kamienica'))for(const k of o.skins||[])krkShadeless.push(k);return ok;}
 const krkShadeless=[],krkFlat=new Set();
 // Paleta czerwonego zmierzchu; krk.dusk 0..1 miesza ją z dzienną (skyColors.krakow).
-const KRK_DUSK={horizon:0xe2583a,zenith:0x2c2350,sun:0xff8a4a,hemi:0x7a78c4,ground:0x6a4452,light:0xff6e3c,hemiI:1.12,sunI:2.15,dir:[-.86,.27,.42],exp:1.12},krkMixC=new THREE.Color(),krkLamp=()=>1.2+9*krkDuskU.value;
+const KRK_DUSK={horizon:0xe2583a,zenith:0x2c2350,sun:0xff8a4a,hemi:0x9c98e0,ground:0x8c6470,light:0xff8450,hemiI:2.1,sunI:2.6,dir:[-.8,.4,.5],exp:1.22},krkMixC=new THREE.Color(),krkLamp=()=>1.2+9*krkDuskU.value;
 let krkSkyAt=-1;
 function krkSky(){const d=Math.max(0,Math.min(1,krk.dusk||0));krkDuskU.value=d;if(krkSkyAt===d&&d===0&&sun.color.getHex()===skyColors.krakow.light)return;krkSkyAt=d;
  const a=skyColors.krakow,b=KRK_DUSK,mix=(t,k)=>t.setHex(a[k]).lerp(krkMixC.setHex(b[k]),d),u=skyUniforms;mix(u.horizon.value,'horizon');mix(u.zenith.value,'zenith');mix(u.sunTint.value,'sun');mix(scene.background,'horizon');mix(scene.fog.color,'horizon');mix(hemi.color,'hemi');mix(hemi.groundColor,'ground');mix(sun.color,'light');
@@ -16711,8 +16706,8 @@ const krkCam=new THREE.Vector3(),krkAim=new THREE.Vector3(),krkEye=new THREE.Vec
 function krkCamera(dt){
  const D=krk.dragon,tall=innerWidth<innerHeight?1.35:1;
  if(krk.film===1){const p=krkBalloonPose(krk.fall);krkCam.set(p.cx,p.cy,p.cz);krkAim.set(p.lx,p.ly,p.lz);} // kamera goni balon, na końcu nisko nad pustą Wisłą
- else if(krk.show>0&&cine>0){krkCam.set(3,15.5,47+8.5*tall);krkAim.set(-5.5,1,tall>1?30.5:28);} // od strony rzeki: widać minę smoka, słomkę i opadającą Wisłę
- else{krkEye.copy(camPos);krkLook.copy(camLook);roofLift(dt);return;}
+ else if(krk.show>0&&cine>0){krkCam.set(-20,15.5,46+8.5*tall);krkAim.set(-11,1.5,tall>1?29.5:27);} // od strony rzeki: widać minę smoka, słomkę i opadającą Wisłę
+ else{krkEye.copy(camPos);krkLook.copy(camLook);return;}
  const k=1-Math.exp(-dt*(krk.film===1?8+30*Math.min(1,krk.fall):krk.show>0?9:10));krkEye.lerp(krkCam,k);krkLook.lerp(krkAim,k);camPos.copy(krkEye);camLook.copy(krkLook);camera.position.copy(camPos);camera.lookAt(camLook);}
 function krkTarget(){ // undefined = zwykły wybór po nazwie
  if(krk.film||krk.show>0)return null;
