@@ -12332,6 +12332,7 @@ function buildWigilia(){
   if(name==='Domek-zabawka')nightLight(o,x,2.4,z,0xffc878,false);
  }
  wig.fireLight={o:{broken:0,total:1},x:WIG_GATE.x,y:3.5,z:WIG_GATE.z+2,color:0xff8a3a,fire:true,ph:0};nightSrc.push(wig.fireLight);
+ if(typeof AC!=='undefined'&&prefs.sound)setTimeout(wigAudioReady,400); // efekty i muzyka liczą się w tle
 }
 // ===== Wigilia: pokój =====
 // Podłoga, dywan, trzy ściany i kominek. Bez kolizji. Ściany są jednostronne, więc z zewnątrz ich nie widać.
@@ -12509,14 +12510,14 @@ function wigMissionText(){
  $('mText').textContent=wig.suck?careerT('Wskakujesz do kominka!','Into the fireplace!'):wig.portal?careerT('Kominek otwarty! Wskakuj!','The fireplace is open! Jump in!'):careerT('Wszystkie misje zaliczone!','All missions complete!');
  $('mProg').textContent=wig.portal&&!wig.suck&&finishT<=5?careerT('Zamyka się za ','Closing in ')+Math.max(1,Math.ceil(finishT))+' s':wig.portal?'+5000 zł':'';}
 function wigUpdate(dt,roundDt){
- const see=wigSightU().value;
+ const see=wigSightU().value;wigMusicUpdate();
  if(state!=='play'){see.w=0;if(typeof wigUpdateAnim==='function')wigUpdateAnim(dt);return;}
  wigTrainStep(roundDt);
  // Prześwit: sprawdzenie co 0,1 s, płynne wejście i zejście.
  if((wig.check-=dt)<=0){wig.check=.1;wig.hidden=wigHidden()?1:0;}
  see.set(P.x,1.05*P.scale,P.z,see.w+((wig.hidden&&cine<=0?3.4+P.scale*1.5:0)-see.w)*Math.min(1,dt*9));if(see.w<.05&&!wig.hidden)see.w=0;
  for(const w of wig.watch)if(!w[2]&&w[0]&&(w[0].collapsed||w[0].done)){w[2]=true;const o=w[0];
-  wigFx(w[1]==='treeFall'?'choinka':w[1]==='tableFall'?'porcelana':'iskra',o.cx,o.cz);wigEmit(w[1],{x:o.cx,z:o.cz,dx:cineDX,dz:cineDZ});}
+  wigFx(w[1]==='treeFall'?'choinka':w[1]==='tableFall'?'porcelana':'lampa',o.cx,o.cz);wigEmit(w[1],{x:o.cx,z:o.cz,dx:cineDX,dz:cineDZ});}
  const tree=wig.watch[0]?.[0];
  if(tree&&!roundFree&&!NET.on){
   if(!wig.warned&&!tree.cracking&&!tree.collapsed&&tree.broken>120){ // podcięta w jednej trzeciej: podpowiedź
@@ -13617,6 +13618,7 @@ let sfxBus=null,breakBus=null,windBus=null,theme=null,pendingTheme=null;
 function applyVolumes(){if(!AC)return;const v=prefs.vol;sfxBus.gain.value=.45*v.sfx/100;if(breakBus)breakBus.gain.value=.45*v.break/100;if(windBus)windBus.gain.value=.45*v.wind/100;}
 function themeId(){
  if(state!=='play')return 'menu';
+ if(mapId==='wigilia'&&!WIG_MUSIC.blad)return 'wigilia'; // liczona w telefonie, po błędzie gra zwykła
  if(mapId==='city3')return 'aurora';
  if(in2050())return '2050';
  return CAMPAIGN_MAPS.includes(mapId)&&regionForMap(mapId)!=='polska'?'swiat':'menu';
@@ -13684,13 +13686,17 @@ async function syncTheme(){
  if(!level||theme?.id===id||pendingTheme===id)return;
  pendingTheme=id;
  try{
-  const raw=atob(await themeData(id));
-  const bytes=new Uint8Array(raw.length);
-  for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
-  const buffer=await AC.decodeAudioData(bytes.buffer);
+  let source;
+  if(id==='wigilia')source=await WIG_MUSIC.zrodlo(AC);
+  else{
+   const raw=atob(await themeData(id));
+   const bytes=new Uint8Array(raw.length);
+   for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+   const buffer=await AC.decodeAudioData(bytes.buffer);
+   source=AC.createBufferSource();source.buffer=buffer;source.loop=true;source.loopEnd=buffer.duration;
+  }
   if(!musicLevel()||themeId()!==id||theme?.id===id)return;
-  const source=AC.createBufferSource(),gain=AC.createGain();
-  source.buffer=buffer;source.loop=true;source.loopEnd=buffer.duration;
+  const gain=AC.createGain();
   gain.gain.value=0;source.connect(gain);gain.connect(AC.destination);
   source.onended=()=>{source.disconnect();gain.disconnect();};
   source.start();
@@ -17348,7 +17354,7 @@ const BITS=260,bits=new THREE.InstancedMesh(new THREE.BoxGeometry(0.1,0.1,0.1),n
 const bitP0=[],bitV=[];
 CHASE_LOOK.nydemo=CHASE_LOOK.nowyjork;
 function resetChase(){chaseOn=false;chaseFled=false;chaseBreak=0;hitsTaken=0;hitCd=0;slowT=0;scatterT=0;invulnT=0;bits.count=0;for(const c of chasers){c.on=false;c.dead=0;c.g.visible=false;}}
-function sirenSound(){for(let k=0;k<3;k++)setTimeout(()=>{ring(720,0.06,0.28);setTimeout(()=>ring(560,0.06,0.28),300);},k*600);}
+function sirenSound(){if(mapId==='wigilia'){wigSound('robot');return;}for(let k=0;k<3;k++)setTimeout(()=>{ring(720,0.06,0.28);setTimeout(()=>ring(560,0.06,0.28),300);},k*600);}
 function spawnChaser(c){const L=CHASE_LOOK[mapId]||CHASE_LOOK.miasto,lim=isDemo()?74*DX():43;
  const a=Math.random()*6.283;c.x=Math.max(-lim,Math.min(lim,P.x+Math.cos(a)*26));c.z=Math.max(-lim,Math.min(lim,P.z+Math.sin(a)*26));
  c.dir=Math.atan2(P.x-c.x,P.z-c.z);c.spd=0;c.stun=0;c.kx=c.kz=0;c.on=true;c.dead=0;c.g.visible=true;
@@ -21827,6 +21833,221 @@ function y50Play(name,k=0){
  }catch(e){}
 }
 const y50Snd={tarcza(){y50Play('tarcza');},tarczaPeka(){y50Play('tarczaPeka');},rdzen(k){y50Play('rdzen',k);},emp(){y50Play('emp');},autolot(){y50Play('autolot');},pociag(){y50Play('pociag');},grom(){y50Play('grom');},hologram(){y50Play('hologram');}};
+
+// ===== Wigilia: dźwięk =====
+const WIG_HZ=32000;
+// [wersje, długość s, szczyt, najwięcej naraz, najmniejszy odstęp s, rozrzut wysokości, najcichsza głośność z daleka, zawsze (poza wspólnym limitem)]
+const WIG_SND={
+ bombka:[4,.75,.62,4,.05,.03,0,0],piernik:[3,.36,.72,3,.06,.16,0,0],porcelana:[3,.95,.6,3,.09,.1,0,0],prezent:[3,.62,.66,3,.09,.14,0,0],
+ gwizdek:[1,1.25,.6,1,1.2,.03,.3,1],iskra:[2,1.15,.7,2,.18,.12,.1,0],choinka:[1,4.8,.95,1,4,0,.7,1],portal:[1,3.2,.8,1,3,0,.6,1],
+ robot:[1,1,.5,2,.85,.05,0,0],lampa:[1,.42,.7,1,.3,.04,.35,1]};
+const WIG_VOICE_MAX=9,wigPlaying=[],wigLast={};let wigBank=null,wigBankJob=null;
+const wigR=(a=0,b=1)=>a+soundRand()*(b-a);
+// Ton f0→f1: szybkie narastanie, zanik do ciszy w t+dur. hold: część czasu z pełną głośnością.
+function wigTon(ac,out,t,type,f0,f1,dur,vol,att=.003,hold=0){
+ const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);if(f1!==f0)o.frequency.exponentialRampToValueAtTime(f1,t+dur);
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+att);if(hold)g.gain.setValueAtTime(vol,t+Math.max(att,dur*hold));g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+ o.connect(g).connect(out);o.start(t);o.stop(t+dur+.01);return o;
+}
+function wigSzum(ac,out,t,type,f0,f1,q,dur,vol,att=.002){
+ let b=ac.wigNoise;if(!b){b=ac.wigNoise=ac.createBuffer(1,WIG_HZ,WIG_HZ);const d=b.getChannelData(0);let s=77123;for(let i=0;i<d.length;i++){s=(Math.imul(1664525,s)+1013904223)>>>0;d[i]=s/2147483648-1;}}
+ const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;s.loop=true;f.type=type;f.Q.value=q;
+ f.frequency.setValueAtTime(f0,t);if(f1!==f0)f.frequency.exponentialRampToValueAtTime(f1,t+dur);
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+att);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+ s.connect(f).connect(g).connect(out);s.start(t,wigR(0,.9));s.stop(t+dur+.01);
+}
+function wigFiltr(ac,out,type,f,q=.7){const n=ac.createBiquadFilter();n.type=type;n.frequency.value=f;n.Q.value=q;n.connect(out);return n;}
+// Drżenie głośności.
+function wigDrz(ac,out,t,dur,hz0,hz1,depth,type='sine'){
+ const g=ac.createGain(),l=ac.createOscillator(),d=ac.createGain();g.gain.value=1-depth;d.gain.value=depth;l.type=type;l.frequency.setValueAtTime(hz0,t);l.frequency.linearRampToValueAtTime(hz1,t+dur);
+ l.connect(d).connect(g.gain);g.connect(out);l.start(t);l.stop(t+dur);return g;
+}
+const WIG_VOICES={
+ // Bombka: suchy pęk szkła i czysty dźwięk D, Fis, A albo D, zgodny z muzyką.
+ bombka(ac,out,t,v){
+  const f=[1174.7,1480,1760,2349.3][v];
+  wigSzum(ac,out,t,'highpass',3800,5200,.7,.07,.75,.001);wigTon(ac,out,t,'triangle',f*.5,f*.42,.09,.3,.001);
+  for(const [r,a,d] of [[1,.5,.5],[2.32,.2,.3],[4.1,.08,.16]])wigTon(ac,out,t+.004,'sine',f*r,f*r,d,a,.002);
+  for(let i=0;i<8;i++){const u=i/8;wigTon(ac,out,t+.05+.42*u*u+wigR(0,.03),'sine',wigR(2600,6200),2600,wigR(.05,.14),.17*(1-.7*u),.001);}
+ },
+ // Piernik: nieregularne chrupnięcia i miękkie pęknięcie środka.
+ piernik(ac,out,t){
+  wigTon(ac,out,t,'triangle',430,250,.09,.5,.002);
+  for(let i=0;i<9;i++){const u=i/9,f=wigR(850,2900);wigSzum(ac,out,t+.23*u+wigR(0,.016),'bandpass',f,f*.7,1.6,wigR(.018,.05),wigR(.8,1.5)*(1-.6*u),.001);}
+  wigSzum(ac,out,t+.02,'bandpass',4200,3000,.8,.28,.13,.02);
+ },
+ // Porcelana: brzęk talerza i podskakujące skorupy.
+ porcelana(ac,out,t,v){
+  const f=[1680,1910,2140][v];wigSzum(ac,out,t,'bandpass',2600,1500,.8,.09,.9,.001);
+  for(const [r,a,d] of [[1,.38,.34],[1.58,.3,.26],[2.41,.2,.2],[.5,.2,.1]])wigTon(ac,out,t,'sine',f*r,f*r*.995,d,a,.001);
+  for(let i=0;i<12;i++){const u=i/12,at=t+.07+.66*u*u+wigR(0,.04),g=wigR(1500,4300),a=.3*(1-.75*u);wigTon(ac,out,at,'triangle',g,g*.99,wigR(.03,.1),a,.001);wigSzum(ac,out,at,'bandpass',g,g,3,.025,a,.001);}
+ },
+ // Prezent: zgniatany papier, strzał wstążki, głuche pudełko.
+ prezent(ac,out,t){
+  wigTon(ac,out,t,'triangle',360,230,.12,.42,.002);
+  for(let i=0;i<20;i++){const u=i/20,f=wigR(1700,6200);wigSzum(ac,out,t+.46*u+wigR(0,.025),'bandpass',f,f*wigR(.7,1.4),1.1,wigR(.02,.075),wigR(.25,.95)*(1-.65*u),.004);}
+  wigSzum(ac,out,t+.02,'bandpass',2400,5200,.6,.5,.2,.08);wigTon(ac,out,t+.05,'sine',900,2100,.07,.16,.004);
+ },
+ // Gwizdek ciuchci-zabawki: krótko i długo, trzy piszczałki z oddechem.
+ gwizdek(ac,out,t){
+  for(const [at,d] of [[0,.24],[.33,.85]]){const w=wigDrz(ac,out,t+at,d+.02,7,6,.1);
+   for(const [f,a] of [[740,.3],[880,.26],[1174.7,.2]]){wigTon(ac,w,t+at,'triangle',f*.985,f,d,a,.03,.72);wigTon(ac,w,t+at,'sine',f*2.003,f*2.01,d*.9,a*.3,.03,.72);}
+   wigSzum(ac,w,t+at,'bandpass',2300,2600,1.2,d,.16,.02);}
+ },
+ // Wykolejenie: zgrzyt koła, blaszane stuki i strzelające iskry.
+ iskra(ac,out,t){
+  const w=wigDrz(ac,out,t,.6,52,19,.4,'triangle');wigTon(ac,w,t,'sawtooth',2300,820,.5,.13,.01);wigTon(ac,w,t,'triangle',1460,560,.55,.26,.01);
+  for(let i=0;i<6;i++){const at=t+.02+i*.13+wigR(0,.05),a=.5*Math.pow(.78,i),f=wigR(520,900);wigTon(ac,out,at,'triangle',f,f*.8,.1,a,.001);wigTon(ac,out,at,'sine',f*2.76,f*2.7,.16,a*.5,.001);wigSzum(ac,out,at,'bandpass',1800,1200,1.2,.04,a*1.2,.001);}
+  for(let i=0;i<26;i++)wigSzum(ac,out,t+1.05*Math.pow(i/26,1.4),'highpass',wigR(3200,6500),5000,.9,wigR(.006,.02),wigR(.2,.75)*(1-.7*i/26),.001);
+ },
+ // Choinka: pień trzeszczy i pęka, igły szumią coraz mocniej, a po gałęziach sypie się 260 dzwoneczków.
+ choinka(ac,out,t){
+  const body=wigFiltr(ac,out,'bandpass',620,.8);
+  for(let i=0;i<34;i++){const u=i/34,at=t+.04+1.25*Math.pow(u,.8)+wigR(0,.02);wigTon(ac,body,at,'sawtooth',wigR(300,430)*(1-.25*u),240,.035,.55+.4*u,.002);}
+  for(const [d,a] of [[0,.9],[.5,.6],[.86,.75],[1.28,1.5]]){wigSzum(ac,out,t+d,'bandpass',1500,520,.7,.13,a,.001);wigSzum(ac,out,t+d,'highpass',2600,3600,.7,.035,a*.55,.001);wigTon(ac,out,t+d,'triangle',420,215,.16,a*.4,.001);}
+  const s=wigDrz(ac,out,t+.7,3.9,9,17,.25);wigSzum(ac,s,t+.7,'bandpass',1900,4300,.6,3.7,.55,2.1);wigSzum(ac,s,t+1,'bandpass',900,2300,.7,2.9,.5,1.8);
+  wigSzum(ac,out,t+2.95,'lowpass',1500,420,.6,.8,.75,.02);wigTon(ac,out,t+2.95,'triangle',330,205,.4,.45,.004);
+  const N=[1174.7,1318.5,1480,1760,1975.5,2349.3,2637,2960,3520,3951];
+  for(let i=0;i<260;i++){const c=i<150,at=c?.9+2.1*Math.sqrt(i/150):2.95+1.45*Math.pow((i-150)/110,1.5),f=N[Math.floor(wigR(0,10))]*(soundRand()<.4?2:1)*wigR(.997,1.003);
+   wigTon(ac,out,t+at+wigR(0,.05),'sine',f,f,wigR(.1,.36),wigR(.03,.1)*(c?.5+at/3:1.35*(1-(at-2.95)/1.9)),.001);}
+ },
+ // Portal: ciepły akord D-dur otwiera się jak drzwi, nad nim biegną dzwoneczki.
+ portal(ac,out,t){
+  const lp=ac.createBiquadFilter(),g=ac.createGain();lp.type='lowpass';lp.Q.value=1.1;lp.frequency.setValueAtTime(420,t);lp.frequency.exponentialRampToValueAtTime(3600,t+1.5);lp.frequency.exponentialRampToValueAtTime(700,t+3.15);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(1,t+1.35);g.gain.setValueAtTime(1,t+1.7);g.gain.exponentialRampToValueAtTime(.0001,t+3.15);lp.connect(g).connect(out);
+  for(const [f,a] of [[220,.1],[293.7,.11],[370,.1],[440,.08],[587.3,.07],[740,.05]])for(const d of [.996,1.004]){const o=ac.createOscillator(),v=ac.createGain();o.type='sawtooth';o.frequency.value=f*d;v.gain.value=a;o.connect(v).connect(lp);o.start(t);o.stop(t+3.16);}
+  wigSzum(ac,out,t,'bandpass',500,3200,.8,2.4,.3,1.3);
+  [587.3,740,880,1174.7,1480,1760,2349.3,2960].forEach((f,i)=>{for(const [r,a] of [[1,.26],[2,.09],[3.01,.04]])wigTon(ac,out,t+.35+i*.125,'sine',f*r,f*r,1.1/r,a,.003);});
+  for(let i=0;i<18;i++){const f=[2349.3,2960,3520,4699][i%4];wigTon(ac,out,t+1.4+i*.075,'sine',f,f,.3,.05*(1-i/22),.003);}
+ },
+ // Robot sprzątający: brzęczenie silniczka i dwa pytające piknięcia.
+ robot(ac,out,t){
+  const w=wigDrz(ac,wigFiltr(ac,out,'bandpass',950,.6),t,.98,27,31,.35);
+  for(const [f,a] of [[233,.5],[236,.4],[466,.3],[702,.18]]){const o=wigTon(ac,w,t,'sawtooth',f,f,.98,a,.12,.8);o.frequency.setValueAtTime(f,t+.3);o.frequency.linearRampToValueAtTime(f*1.12,t+.55);o.frequency.linearRampToValueAtTime(f*.97,t+.95);}
+  wigSzum(ac,out,t,'bandpass',1700,1900,1,.95,.13,.15);
+  wigTon(ac,out,t+.12,'triangle',988,988,.09,.26,.006);wigTon(ac,out,t+.24,'triangle',1318,1400,.13,.26,.006);
+ },
+ // Lampa: podwójny pstryk łańcuszka i gasnący żarnik.
+ lampa(ac,out,t){
+  for(const [d,f,a] of [[0,2300,1],[.055,1450,.8]]){wigSzum(ac,out,t+d,'bandpass',f,f*.8,1.4,.022,a*1.5,.001);wigTon(ac,out,t+d,'triangle',f*.42,f*.3,.03,a*.55,.001);}
+  wigTon(ac,out,t+.07,'sine',1100,420,.32,.16,.01);wigTon(ac,out,t+.06,'sine',3300,3250,.2,.07,.002);
+ }
+};
+async function wigRender(len,paintFn){const ac=new OfflineAudioContext(1,Math.ceil(len),WIG_HZ);paintFn(ac,ac.destination);return ac.startRendering();}
+function wigNorm(buf,peak){const d=buf.getChannelData(0),n=d.length;let p=.001;for(const v of d)p=Math.max(p,Math.abs(v));for(let i=0;i<n;i++)d[i]*=peak/p*Math.min(1,(n-i)/320);return buf;}
+function wigEffects(){
+ return wigBankJob||(wigBankJob=(async()=>{const bank={};
+  for(const name in WIG_SND){const [n,len,peak]=WIG_SND[name];bank[name]=[];for(let v=0;v<n;v++)bank[name].push(wigNorm(await wigRender(len*WIG_HZ,(ac,out)=>WIG_VOICES[name](ac,out,.002,v)),peak));}
+  return wigBank=bank;})().catch(e=>console.warn('Błąd efektów Wigilii',e)));
+}
+// Gotowe klipy: w chwili zawalenia choinki gra jeden bufor, a nie setki oscylatorów.
+function wigSound(name,x,z){
+ if(!AC||!canHear()||AC.state!=='running'||!wigBank?.[name])return;
+ const [n,,,max,gap,spread,floor,always]=WIG_SND[name],t=AC.currentTime;
+ if(t-(wigLast[name]??-9)<gap)return;
+ for(let i=wigPlaying.length;i--;)if(wigPlaying[i].end<=t)wigPlaying.splice(i,1);
+ if(!always&&wigPlaying.length>=WIG_VOICE_MAX||wigPlaying.filter(p=>p.name===name).length>=max)return;
+ const d=x===undefined?0:Math.hypot(x-P.x,z-P.z),vol=Math.max(floor,d>55?0:1/(1+Math.pow(d/15,2)));if(vol<.04)return;
+ try{
+  const s=AC.createBufferSource(),g=AC.createGain(),tuned=name==='bombka'||name==='portal'||name==='gwizdek';
+  s.buffer=wigBank[name][Math.floor(soundRand()*n)];s.playbackRate.value=(1+(soundRand()-.5)*spread)*(tuned?WIG_MUSIC.rate:1);
+  g.gain.value=vol*(.88+soundRand()*.12);s.connect(g).connect(sfxBus||audioOut);s.onended=()=>{s.disconnect();g.disconnect();};
+  s.start(t);wigLast[name]=t;wigPlaying.push({name,end:t+s.buffer.duration/s.playbackRate.value});
+ }catch(e){}
+}
+// ===== Wigilia: muzyka =====
+// D-dur, 4/4, 112 uderzeń na minutę, 16 taktów w pętli (34,3 s). Takty 1-4 i 9-12: początek tradycyjnej kolędy „Przybieżeli do Betlejem”
+// (melodia w śpiewniku Mioduszewskiego z 1843 r., domena publiczna). Takty 5-8, 13-16 i cała aranżacja: własne.
+// Trzy pętle tej samej długości startują razem: [0] pozytywka i ciepłe akordy, [1] dzwonki sań, bas i bębenek, [2] finał: smyczki, dzwony, blask.
+// W finale wszystko idzie o pół tonu w górę i 6% szybciej.
+const WIG_MUSIC={
+ id:'wigilia',beat:17150/WIG_HZ,beats:64,rate:1,blad:false,job:null,src:null,levels:[1,.3,0],
+ // [stopień gamy, długość w uderzeniach]; 8 = D oktawę wyżej, 0 = Cis pod D.
+ melody:[
+  [1,.5],[0,.5],[1,.5],[2,.5],[3,.5],[2,.5],[3,.5],[4,.5],[5,1],[6,1],[5,2],
+  [1,.5],[0,.5],[1,.5],[2,.5],[3,.5],[2,.5],[3,.5],[4,.5],[5,1],[6,1],[5,2],
+  [8,1],[8,.5],[7,.5],[6,1],[8,1],[6,1],[7,.5],[6,.5],[5,2],[4,.5],[5,.5],[6,.5],[7,.5],[8,1],[6,1],[5,1],[7,1],[5,2],
+  [1,.5],[0,.5],[1,.5],[2,.5],[3,.5],[2,.5],[3,.5],[4,.5],[5,1],[6,1],[5,2],
+  [1,.5],[0,.5],[1,.5],[2,.5],[3,.5],[2,.5],[3,.5],[4,.5],[5,1],[6,1],[5,2],
+  [10,1],[9,.5],[8,.5],[9,1],[5,1],[8,1],[7,.5],[8,.5],[6,2],[4,.5],[6,.5],[8,.5],[6,.5],[5,1],[3,1],[2,.5],[3,.5],[2,.5],[0,.5],[1,2]],
+ chords:('D D D D D G D D D D D D D G A A D D G G G G D D G A h h A A A A '+'D D D D D G D D D D h h D G A A D D A A h h G G G G D D A A D D').split(' '),
+ tones:{D:[57,62,66],G:[59,62,67],A:[57,61,64],h:[59,62,66]},bass:{D:50,G:55,A:57,h:47},
+ hz:m=>440*Math.pow(2,(m-69)/12),
+ note(deg){const s=[0,2,4,5,7,9,11],i=deg-1;return 74+12*Math.floor(i/7)+s[(i%7+7)%7];},
+ // Warstwy opisują nuty: T(tor,t,...) jak wigTon, S(tor,t,...) jak wigSzum. Tor 0: wprost, 1: przez filtr warstwy.
+ cut:[1500,8000,2600],
+ paint:[
+  function(T){ // Pozytywka, ciepłe akordy, ciche przebiegi między nutami.
+   const B=this.beat;let b=0;
+   for(const [d,l] of this.melody){const f=this.hz(this.note(d)),t=b*B,a=b%1?.2:.26;for(const [r,v,k] of [[1,1,1.5],[2,.42,.9],[4.02,.16,.4],[6.3,.07,.14]])T(0,t,'sine',f*r,f*r,Math.min(2,k*(.55+l*.5)),a*v,.003);b+=l;}
+   for(let i=0;i<64;i+=2){const c=this.chords[i],e=this.chords[i+1],two=c===e;for(let q=0;q<(two?1:2);q++)for(const m of this.tones[q?e:c])for(const x of [.998,1.002])T(1,(i+q)*B,'triangle',this.hz(m)*x,this.hz(m)*x,B*(two?2.4:1.3),.07,.09,.6);}
+   for(let i=0;i<64;i++){const f=this.hz(this.tones[this.chords[i]][i%3]+12);T(0,(i+.5)*B,'sine',f,f,.42,.06,.004);}
+  },
+  function(T,S){ // Dzwonki sań w ósemkach, bas z alikwotami dla małego głośnika, bębenek na 2 i 4.
+   const B=this.beat;
+   for(let i=0;i<128;i++){const t=i*B/2,a=i%4===0?1:i%2?.42:.7;S(0,t,'highpass',5200,6000,.8,.12,.3*a,.004);for(const f of [3730,4610,5870])T(0,t+(i%3)*.002,'sine',f,f,.15,.055*a,.003);}
+   for(let i=0;i<64;i++){const c=this.chords[i],f=this.hz(this.bass[c]+(i%4===2?7-(c==='A'?12:0):0)),t=i*B;
+    if(i%2===0){T(0,t,'triangle',f,f,.5,.13,.005,.2);T(0,t,'sine',f*2,f*2,.45,.2,.004,.2);T(0,t,'sine',f*4,f*4,.2,.08,.003);}
+    else{T(0,t,'triangle',360,225,.14,.26,.002);S(0,t,'bandpass',1500,1100,.8,.1,.34,.002);}
+    for(const m of this.tones[c])T(1,t+B/2,'triangle',this.hz(m+12),this.hz(m+12),.24,.11,.004);}
+   for(const b of [31,63])for(let q=0;q<4;q++)S(0,(b+q/4)*B,'bandpass',1900,1500,.8,.08,.2+.08*q,.002);
+  },
+  function(T,S){ // Smyczki z melodią i drugim głosem, dzwony co takt, szesnastkowy blask.
+   const B=this.beat;let b=0;
+   for(const [d,l] of this.melody){const t=b*B;
+    for(const [m,a] of [[this.note(d),.085],[this.note(d-2),.05]])for(const x of [.996,1.004])T(1,t,'sawtooth',this.hz(m)*x,this.hz(m)*x,l*B*1.2,a,.03,.7);
+    const f=this.hz(this.note(d)+12);T(0,t,'sine',f,f,.5,.12,.003);T(0,t,'sine',f*2.76,f*2.76,.14,.03,.002);b+=l;}
+   for(let i=0;i<64;i+=4){const f=this.hz(this.tones[this.chords[i]][1]+(i%8?0:12));for(const [r,a,k] of [[1,.15,2],[1.19,.05,1.4],[2,.1,1.3],[2.99,.05,.8]])T(0,i*B,'sine',f*r,f*r,k,a,.004);}
+   for(let i=0;i<256;i++){const f=this.hz(this.tones[this.chords[i>>2]][[0,1,2,1][i&3]]+(i&4?36:24));T(0,i*B/4,'sine',f,f,.16,i&3?.035:.055,.002);}
+   for(const s of [15,31,47,63])for(let q=0;q<6;q++)S(0,(s+q/6)*B,'bandpass',2300,2000,.7,.07,.1+.045*q,.002);
+  }],
+ // Liczy trzy pętle w tle, takt po takcie: tysiąc nut w jednym długim renderze trwałby kilka razy dłużej.
+ // Ogony nut dodają się do następnych taktów, a na końcu wracają na początek, więc szew pętli jest gładki.
+ przygotuj(){
+  return this.job||(this.job=(async()=>{
+   const bar=Math.round(this.beat*4*WIG_HZ),n=bar*this.beats/4,out=[];
+   for(let j=0;j<3;j++){
+    const ev=Array.from({length:this.beats/4},()=>[]),put=fn=>(bus,t,...a)=>{const k=Math.floor(t*WIG_HZ/bar+1e-6);ev[k].push([fn,bus,t-k*bar/WIG_HZ,a]);};
+    this.paint[j].call(this,put(wigTon),put(wigSzum));
+    const buf=new AudioBuffer({length:n,sampleRate:WIG_HZ,numberOfChannels:1}),d=buf.getChannelData(0);
+    for(let k=0;k<ev.length;k++){
+     const raw=(await wigRender(bar+2.2*WIG_HZ,(ac,dest)=>{const f=wigFiltr(ac,dest,'lowpass',this.cut[j],.5);for(const [fn,bus,t,a] of ev[k])fn(ac,bus?f:dest,Math.max(0,t),...a);})).getChannelData(0);
+     for(let i=0,q=k*bar;i<raw.length;i++,q++){if(q>=n)q-=n;d[q]+=raw[i];}
+    }
+    out.push(buf);}
+   // Miękkie zaokrąglenie szczytów i wspólny poziom. Szczyt 2 jest celowy: musicLevel() mnoży w grze najwyżej przez 0,31,
+   // a dzwonki mają krótkie szczyty, więc dopiero tak utwór jest równie głośny jak pozostałe (ok. -13 LUFS). Nie puszczać bufora bez tego ściszenia.
+   const D=out.map(b=>b.getChannelData(0)),mix=[.62,.9,.62];let p=.001;
+   for(let j=0;j<3;j++)for(let i=0;i<n;i++)D[j][i]=mix[j]*Math.tanh(D[j][i]*1.7);
+   for(let i=0;i<n;i++)p=Math.max(p,Math.abs(D[0][i]+D[1][i]+D[2][i]),Math.abs(D[0][i]+D[1][i]),Math.abs(D[0][i]));
+   for(const d of D)for(let i=0;i<n;i++)d[i]*=2/p;
+   return out;
+  })().catch(e=>{this.blad=true;this.job=null;throw e;}));
+ },
+ // Udaje AudioBufferSourceNode na tyle, ile używa syncTheme: connect, disconnect, start, stop, onended.
+ async zrodlo(ac){
+  const bufs=await this.przygotuj(),out=ac.createGain(),me=this;
+  const list=bufs.map((b,i)=>{const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.loop=true;s.playbackRate.value=me.rate;g.gain.value=me.levels[i];s.connect(g).connect(out);return {s,g:g.gain};});
+  const api={onended:null,connect:n=>out.connect(n),disconnect(){out.disconnect();},
+   start(){const t=ac.currentTime+.03;for(const l of list)l.s.start(t);me.src=list;me.ac=ac;},
+   stop(t){for(const l of list)l.s.stop(t);if(me.src===list)me.src=null;}};
+  list[0].s.onended=()=>api.onended?.();return api;
+ },
+ // ruch 0..1: druga warstwa; final 0 albo 1: trzecia warstwa i pół tonu w górę.
+ nastroj(ruch,final){
+  const to=[1,Math.max(0,Math.min(1,ruch)),final?1:0],rate=final?1.0595:1;
+  if(rate===this.rate&&to.every((v,i)=>Math.abs(v-this.levels[i])<.04))return;
+  this.levels=to;this.rate=rate;if(!this.src)return;
+  const t=this.ac.currentTime;this.src.forEach((l,i)=>{l.g.setTargetAtTime(to[i],t,.5);l.s.playbackRate.setTargetAtTime(rate,t,.25);});
+ },
+ zwolnij(){if(!this.src)this.job=null;}
+};
+function wigAudioReady(){wigEffects();WIG_MUSIC.przygotuj().catch(e=>console.warn('Błąd muzyki Wigilii',e));}
+// Seria i kolejne misje dokładają ruch, a misja z choinką uruchamia finał. Bez misji (swobodny, online) liczy się sama seria.
+function wigMusicUpdate(){
+ const all=MISSIONS.length,done=all?mDone/all:.35;
+ WIG_MUSIC.nastroj(.25+.5*done+.07*comboHeat(),all>0&&mDone>=all-1);
+}
 
 // ===== Rok 2050: podłoże, tarcza Wieży Rdzeń i finał z impulsem EMP =====
 // [x, z, szerokość, głębokość] jezdni. Te same dane czyta minimapa, ruch i niebo.
