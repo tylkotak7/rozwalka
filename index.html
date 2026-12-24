@@ -13522,7 +13522,7 @@ const KRA_OBJ=[
 function buildKraina(){
  for(const [name,lvl,val,at,topple,[w,h,d],spots,f,kinds] of KRA_OBJ)for(let n=0;n<spots.length;n+=2){
   const x=spots[n],z=spots[n+1],x0=Math.round((x-w*S/2)*2)/2,z0=Math.round((z-d*S/2)*2)/2;
-  const o=obj(name,lvl,val,at),c=kinds&&pick(kinds);o.wigC=c;if(topple)o.toppleAt=topple;o.finale=o.filmFall=name==='Maszyna do pakowania';
+  const o=obj(name,lvl,val,at),c=kinds&&pick(kinds);o.wigC=c;if(topple)o.toppleAt=topple;o.finale=o.filmFall=name==='Maszyna do pakowania';if(o.finale)o.filmMin=600;
   for(let i=0;i<w;i++)for(let j=0;j<h;j++)for(let k=0;k<d;k++)put(o,x0,z0,i,j,k,f(i,j,k,c));
   if(name==='Cukrowa latarnia')nightLight(o,x+.6,4,z,0xffc878,false);
   if(name==='Domek elfa')nightLight(o,x,3,z+4,0xffbe6a,false);
@@ -18547,7 +18547,7 @@ function topple(o,comp,cx,cy,cz,sx,sz,ground,noSplit){
    tipWarsaw10(o,comp,pivot,axis,cy);
   else makeChunk(o,comp,'tip',{pivot,axis,omega:.12});
  }
- if(o.finale&&!o.collapsed&&!(o.liberty&&reducedMotion.matches)&&!(mapId==='kraina'&&comp.length<=600)){ // w Krainie odłamek Maszyny nie uruchamia filmu, tylko jej główna częśćconst l=Math.hypot(cx-sx,cz-sz)||1;cineDX=(cx-sx)/l;cineDZ=(cz-sz)/l;if(l<0.15){const h=Math.hypot(o.hx,o.hz)||1;cineDX=o.hx/h;cineDZ=o.hz/h;}
+ if(o.finale&&!o.collapsed&&!(o.liberty&&reducedMotion.matches)&&comp.length>(o.filmMin||0)){ // odłamek Maszyny nie uruchamia filmu, tylko jej główna częśćconst l=Math.hypot(cx-sx,cz-sz)||1;cineDX=(cx-sx)/l;cineDZ=(cz-sz)/l;if(l<0.15){const h=Math.hypot(o.hx,o.hz)||1;cineDX=o.hx/h;cineDZ=o.hz/h;}
   if(isDemo()){toast(o.name.toUpperCase()+' SIĘ WALI!');}else{cineSide=((P.x-cx)*-cineDZ+(P.z-cz)*cineDX)>=0?1:-1;cine=7.5;cineX=cx;cineZ=cz;slowMotion=3.2;$('film').classList.remove('hide');toast(o.name.toUpperCase()+' SIĘ PRZECHYLA!');}}
  if(comp.length>120){creak(comp.length>400);if(!o.collapsed){o.collapsed=true;hitStop=0.06;collapseEffects(o,cx,cz);popup('WALI SIĘ!',cx,cy*2+1,cz,'red');}}
 }
