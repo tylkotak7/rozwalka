@@ -15234,7 +15234,7 @@ const pozShadeless=[],pozFlat=new Set();
 // Co klatkę przed rysowaniem: czas shaderów, prześwit nad graczem i pule poza kadrem.
 function pozArt(){
  pozTime.value=nyRoomTime.value=reducedMotion.matches?0:clock+(flyover?.age||0);
- const tall=Math.max(1,P.scale||1);wigSight.value.set(P.x,(P.y||0)+.75*tall,P.z,state==='play'&&!flyover&&cine<=0?(.55+.6*tall):0);
+ wigSight.value.w=0;
  for(const k of statChunks)if(k.hi>=k.lo||k.wig===undefined){k.wig=1;const a=k.mesh.instanceMatrix.array;let on=false;for(let i=0;i<a.length;i+=16)if(a[i]||a[i+5]){on=true;break;}k.mesh.visible=on;}
  kraCull();while(pozShadeless.length)pozFlat.add(pozShadeless.pop().pool?.geometry);
  // Cień rzucają tylko pule, które mają sztukę w zasięgu mapy cienia; w przelocie i filmie same duże bryły. Kamienice rzucałyby go za mapę.
@@ -15450,7 +15450,7 @@ function pozUpdate(dt,roundDt){
    if(q.name==='Koksownik'){pozFx('syk',q.cx,q.cz);dustBurst(q.cx,1,q.cz,SNOW,8,.9,true);}else if(q.name==='Karuzela wenecka')pozFx('karuzela',q.cx,q.cz);else{pozFx('choinka',q.cx,q.cz);pozEmit('choinka',{x:q.cx,z:q.cz,dx:q.hx,dz:q.hz});}}
   if(MISSIONS.length&&mi>=MISSIONS.length&&!roundFree)pozMissionText();
  }
- wigPeek(state==='play'&&!pozRolling()&&!(poz.wheel.hold>0)&&!poz.strike,dt);
+ wigPeek(false,dt); // bez prześwitu: budynki zostają pełne, gracza pokazuje kółko
  pozDraw(dt);
  if(typeof pozUpdateAnim==='function')pozUpdateAnim(dt);
 }
@@ -15936,7 +15936,7 @@ function krkUpdate(dt,roundDt){
  }
  if(W.level!==W.to){W.level+=Math.max(-dt*.95,Math.min(dt*.95,W.to-W.level));}
  {const b=krk.boat,bed=krkBed(b.x,b.z),fl=W.level-.35;if(fl>bed+.05){b.x+=dt*1.1;if(b.x>66)b.x=-66;b.y=fl;b.tilt=reducedMotion.matches?0:Math.sin(clock*1.1)*.02;}else{b.y+=(bed-b.y)*Math.min(1,dt*3);b.tilt+=(.16-b.tilt)*Math.min(1,dt*2);}}
- wigPeek(state==='play'&&!krk.film&&!(krk.show>0),dt);
+ wigPeek(false,dt); // bez prześwitu: budynki zostają pełne, gracza pokazuje kółko
  krkDraw(dt);
  if(typeof krkUpdateAnim==='function')krkUpdateAnim(dt);
 }
