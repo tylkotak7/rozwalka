@@ -6862,7 +6862,7 @@ function goMoon(){
  nev.earthBroken=objs.reduce((a,o)=>a+Math.min(o.broken,o.total),0);nev.earthTotal=demoTotal;
  nev.phase='moon';gravMul=.4;nev.jam=0;ufoBeam.visible=true;nvJars.length=0;
  applyMapLook();genWorld();buildStatic();resetBoarGroundFx();resetRoofSnow();clearDebris();clearDust();
- collapseQ.length=0;chunks.length=0;dirtyObjs.clear();resetBooms();cracking.length=0;resetLife();resetChase();chaseFled=true;
+ collapseQ.length=0;chunks.length=0;resetTorn();dirtyObjs.clear();resetBooms();cracking.length=0;resetLife();resetChase();chaseFled=true;
  demoTotal=Math.max(1,objs.reduce((a,o)=>a+o.total,0));
  Object.assign(P,{x:0,z:40,px:0,pz:40,dir:Math.PI,spd:0,dash:0,jump:null});
  rocketPose(0,true);rocketG.position.set(9,0,48);rocketG.rotation.set(0,0,0);rocketFlame.visible=false;
@@ -8086,6 +8086,15 @@ function chipPane(s,i){
  if(!s.visible)return;
  if(s.prop&&!s.keepModel&&5*(s.left-1)<=s.ids.length){s.left--;revealProp(s);return}
  if(!s.prop&&s.left<=s.ids.length*.42)splitSlab(s,Math.min(1,1.4-2*s.left/s.ids.length));
+ const at=paneCell(s,i);
+ paneCuts.image.data[at>>3]|=1<<(at&7);
+ paneCuts.needsUpdate=true;
+ if(--s.left===0){
+  s.visible=false;s.pool.setMatrixAt(s.index,ZERO);s.pool.instanceMatrix.needsUpdate=true;
+ }
+}
+// Adres klocka w masce modelu: bajt*8 + bit.
+function paneCell(s,i){
  const [u,v,r]=s.tile,m=s.matrix.elements;
  const cell=d=>Math.max(-r,Math.min(r-1,Math.floor(d*2)));
  const dx=vx[i]-m[12],dz=vz[i]-m[14];
@@ -8095,11 +8104,7 @@ function chipPane(s,i){
   x=cell(dx*m[0]+dz*m[2]+s.tile[3]/2);
   z=cell(dx*m[8]+dz*m[10]+s.tile[3]/2)+12*Math.floor(row/6);
  }
- paneCuts.image.data[(v+z)*paneCuts.image.width+u+x]|=1<<(row%6);
- paneCuts.needsUpdate=true;
- if(--s.left===0){
-  s.visible=false;s.pool.setMatrixAt(s.index,ZERO);s.pool.instanceMatrix.needsUpdate=true;
- }
+ return ((v+z)*paneCuts.image.width+u+x)*8+row%6;
 }
 // Zachowaj model odrywającego się piętra. Drobne odłamki korzystają z normalnej fizyki klocków.
 function cityPiece(o,i){if(o.raw?.has(i))return;if(o.sectorSkins)return o.sectorSkins.get(i);return o.skin?.prop?(o.skin.visible?o.skin:undefined):o.skins?.[Math.floor(vy[i]/3)];}
@@ -22424,9 +22429,9 @@ function checkObject(o){
   const comp=[];flood(i,++visitId,start,comp);
   let cx=0,cy=0,cz=0,sx=0,sz=0,minx=1e9,maxx=-1e9,minz=1e9,maxz=-1e9;const ground=[];
   for(const j of comp){cx+=vx[j];cy+=vy[j];cz+=vz[j];if(ciy[j]===0){ground.push(j);sx+=vx[j];sz+=vz[j];minx=Math.min(minx,vx[j]);maxx=Math.max(maxx,vx[j]);minz=Math.min(minz,vz[j]);maxz=Math.max(maxz,vz[j]);}}
-  const m=comp.length,g=ground.length;cx/=m;cy/=m;cz/=m;sx/=g;sz/=g;
+  const m=comp.length,g=ground.length,M0=m*(1+(o.torn||0)/live.length);cx/=m;cy/=m;cz/=m;sx/=g;sz/=g;
   const pad=S*0.6,outside=cx<minx-pad||cx>maxx+pad||cz<minz-pad||cz>maxz+pad;
-  if(m>=6&&((o.split?g/o.ground0:(g/m)/base)<supportLimit(o)||outside))topple(o,comp,cx,cy,cz,sx,sz,ground);
+  if(m>=6&&((o.split?g/o.ground0:(g/M0)/base)<supportLimit(o)||outside))topple(o,comp,cx,cy,cz,sx,sz,ground);
  }
  for(const i of live){
   if(visit[i]>=start)continue;
@@ -22804,7 +22809,7 @@ function shatter(c,n){
   const low=c.wy[k]<1.4;
   const ax=vT2.x*0.55+(Math.random()-0.5)*3,az=vT2.z*0.55+(Math.random()-0.5)*3;
   const ay=low?1.5+Math.random()*4.5:vT2.y*0.6+Math.random()*2;
-  stat.setMatrixAt(i,ZERO);if(size<1500||k%2===0)spawn(i,ax,ay,az,lim);scoreVoxel(i,0.4);
+  stat.setMatrixAt(i,ZERO);if(size<1500||k%2===0)spawn(i,ax,ay,az,lim);if(!c.scored)scoreVoxel(i,0.4);
   if(low){ix+=c.wx[k];iz+=c.wz[k];cnt++;}
  }
  statDirty=true;
@@ -24332,6 +24337,133 @@ function mutMini(RZ){
  }
 }
 // W stylu 3.0 parter i trzy piętra mają łącznie 12 jednostek wysokości.
+// ===== Oderwane kawały: lecą i leżą jako kawałek prawdziwego modelu =====
+// Budynek dostaje w masce dziurę, a kawał ten sam model z maską odwrotną, więc nic nie widać dwa razy.
+const tornView=new THREE.Group(),tornFly=[],tornSlots=[],TORN_SLOTS=4,TORN_MAX=12;scene.add(tornView);
+const tornM=new THREE.Matrix4(),tornM2=new THREE.Matrix4(),tornAxis=new THREE.Vector3(),tornUp=new THREE.Vector3(0,1,0);
+let tornGeo=new Map(),tearAt=0;
+const tearHit=[];
+function resetTorn(){
+ tornFly.length=0;tornView.clear();tornGeo=new Map();tearAt=0;
+ for(let k=0;k<TORN_SLOTS;k++){
+  const t=tornSlots[k]??={map:{value:null},mats:new Map()};t.used=new Set();
+  if(t.map.value){t.map.value.image.data.fill(255);t.map.value.needsUpdate=true;}
+ }
+}
+function tornMaterial(t,base){
+ let m=t.mats.get(base);
+ if(!m){
+  m=base.clone();const cut=base.onBeforeCompile;
+  m.onBeforeCompile=shader=>{cut(shader);shader.uniforms.paneCuts=t.map;};
+  m.customProgramCacheKey=()=>cut.toString();
+  t.mats.set(base,m);
+ }
+ return m;
+}
+function tornModel(c,s,ids){ // wycina z modelu s klocki ids i oddaje je kawałowi c
+ const t=tornSlots.find(t=>!t.used.has(s));if(!t)return false;
+ const {width,height}=paneCuts.image; // atlas ma inną wielkość na różnych mapach
+ if(t.map.value?.image.width!==width||t.map.value.image.height!==height){t.map.value?.dispose();t.map.value=paneAtlas(width,height);t.map.value.image.data.fill(255);}
+ const data=t.map.value.image.data,cells=[];
+ for(const i of ids){const at=paneCell(s,i);data[at>>3]&=~(1<<(at&7));cells.push(at>>3);}
+ t.map.value.needsUpdate=true;t.used.add(s);
+ const src=s.pool.geometry;
+ let per=tornGeo.get(src);if(!per)tornGeo.set(src,per=[]);
+ let geo=per.pop();
+ if(!geo){geo=new THREE.BufferGeometry();geo.setIndex(src.index);
+  for(const n in src.attributes)if(n!=='floorTile'&&n!=='slabDamage')geo.setAttribute(n,src.attributes[n]);
+  geo.setAttribute('floorTile',new THREE.InstancedBufferAttribute(new Float32Array(4),4));
+  geo.setAttribute('slabDamage',new THREE.InstancedBufferAttribute(new Float32Array(1),1));}
+ geo.attributes.floorTile.array.set(s.tile);geo.attributes.floorTile.needsUpdate=true;
+ const mesh=new THREE.InstancedMesh(geo,tornMaterial(t,s.pool.material),1);
+ mesh.setMatrixAt(0,s.matrix);mesh.frustumCulled=false;mesh.receiveShadow=true;mesh.matrixAutoUpdate=false;
+ tornView.add(mesh);c.models.push({mesh,s,t,cells,per});
+ for(const i of ids)chipPane(s,i);
+ return true;
+}
+function smashTorn(n,x=0,z=0){ // dopiero uderzony (albo najstarszy, gdy leży ich za dużo) kawał rozsypuje się na klocki
+ const c=tornFly[n];tornFly.splice(n,1);
+ for(const {mesh,s,t,cells,per} of c.models){
+  tornView.remove(mesh);mesh.dispose();per.push(mesh.geometry);t.used.delete(s);
+  for(const k of cells)t.map.value.image.data[k]=255;t.map.value.needsUpdate=true;
+ }
+ placeTorn(c,false);c.vel.set(x,2,z);c.w.set(0,0,0);c.mode='free';c.hit=true;chunks.push(c);shatter(c,chunks.length-1);
+}
+function placeTorn(c,draw=true){
+ let low=1e9;
+ for(let k=0;k<c.ids.length;k++){
+  vT.set(c.lx[k],c.ly[k],c.lz[k]).applyQuaternion(c.q).add(c.pos);
+  c.wx[k]=vT.x;c.wy[k]=vT.y;c.wz[k]=vT.z;if(vT.y<low)low=vT.y;
+  if(draw&&!c.inModel.has(c.ids[k])){stat.setMatrixAt(c.ids[k],M.compose(vT,c.q,ONE));statDirty=true;}
+ }
+ if(draw&&c.models.length){
+  tornM.compose(c.pos,c.q,ONE).multiply(tornM2.makeTranslation(-c.com0.x,-c.com0.y,-c.com0.z));
+  for(const {mesh} of c.models){mesh.matrix.copy(tornM);mesh.matrixWorldNeedsUpdate=true;}
+ }
+ return low;
+}
+function updTorn(dt){
+ const nx=P.x+Math.sin(P.dir)*.6*P.scale,nz=P.z+Math.cos(P.dir)*.6*P.scale;
+ for(let n=tornFly.length-1;n>=0;n--){const c=tornFly[n];c.age+=dt;
+  if(c.lies){
+   if(P.spd>1&&!P.jump&&c.age>.5&&Math.hypot(nx-c.pos.x,nz-c.pos.z)<c.size*.7+.5*P.scale){haptic(35);smashTorn(n,Math.sin(P.dir)*P.spd*.9,Math.cos(P.dir)*P.spd*.9);}
+   continue;}
+  if(c.flat){ // dosiada na najbliższej płaskiej ścianie zamiast stać na rogu
+   c.settle=Math.min(1,c.settle+dt/.28);c.q.slerpQuaternions(c.from,c.flat,c.settle*c.settle*(3-2*c.settle));
+   c.pos.addScaledVector(c.vel,dt);c.vel.multiplyScalar(Math.max(0,1-6*dt));c.pos.y+=S*.5-placeTorn(c,false);placeTorn(c);
+   if(c.settle>=1){c.lies=true;c.age=0;shake=Math.max(shake,.2);dustBurst(c.pos.x,.2,c.pos.z,PLASTER,quality?10:5,c.size*.6,true);
+    for(let k=0;k<c.ids.length;k++){const i=c.ids[k];vx[i]=c.wx[k];vy[i]=c.wy[k];vz[i]=c.wz[k];scoreVoxel(i,.4);}
+    c.scored=true;dirtyObjs.add(c.o.id);}
+   continue;}
+  c.vel.y-=24*gravMul*dt;c.pos.addScaledVector(c.vel,dt);
+  const wl=c.w.length();if(wl>1e-4)c.q.premultiply(qT.setFromAxisAngle(vT.copy(c.w).divideScalar(wl),wl*dt));
+  const low=placeTorn(c);
+  if(low>=S*.5&&c.age<8)continue;
+  const mat=vmat[c.ids[0]];c.pos.y+=S*.5-low;placeTorn(c);materialSound(mat);dustBurst(c.pos.x,.2,c.pos.z,mat,quality?9:5,c.size*.5,true);
+  if(inWater(c.pos.x,c.pos.z)){smashTorn(n);continue;}
+  c.jumps=(c.jumps||0)+1;
+  if(c.vel.y<-5&&c.jumps<=2&&c.age<8){c.vel.y*=-.3;c.vel.x*=.6;c.vel.z*=.6;c.w.multiplyScalar(.5);shake=Math.max(shake,.25);continue;}
+  // Oś lokalna najbliższa pionu, z przewagą dla cienkiej strony kawału.
+  const side=a=>tornAxis.set(+(a===0),+(a===1),+(a===2)).applyQuaternion(c.q);
+  let best=-1,axis=0;
+  for(let a=0;a<3;a++){const v=Math.abs(side(a).y)/Math.sqrt(c.ext[a]);if(v>best){best=v;axis=a;}}
+  if(side(axis).y<0)tornAxis.negate();
+  c.from=c.q.clone();c.flat=new THREE.Quaternion().setFromUnitVectors(tornAxis,tornUp).multiply(c.q);c.settle=0;c.vel.y=0;c.vel.multiplyScalar(.4);
+ }
+ while(tornFly.length>TORN_MAX)smashTorn(0);
+}
+// Uderzenie odrywa kawał ściany albo dachu nad wyłomem. Przyziemie zostaje, więc budynek
+// wali się w dawnym tempie (o.torn wyrównuje rachunek podparcia).
+function tearPiece(o,x,y,z,power,wind){
+ if(NET.on||clock<tearAt||tornFly.length>TORN_MAX+3||o.total<40||o.cracking||o.dam||o.liberty||o.eiffel||o.pyramid||o.robot||o.goldBoar||o.pozMill||o.split||o.filmFall||in2050())return false;
+ const R=(1.2+.5*P.scale)*power,near=i=>{const a=vx[i]-x,b=(vy[i]-y)*.72,c=vz[i]-z;return Math.sqrt(a*a+b*b+c*c)<R*(.8+.2*Math.sin(o.id*1.7+cix[i]*1.9+ciy[i]*2.3+ciz[i]*1.3));};
+ let seed=-1,best=1e9;
+ query(x,z,R,i=>{if(vobj[i]!==o.id||vy[i]<1)return;const d=(vx[i]-x)**2+(vz[i]-z)**2+(vy[i]-y)**2;if(d<best){best=d;seed=i;}});
+ if(seed<0)return false;
+ const cap=Math.min(quality?170:95,Math.max(24,o.total*.22)),out=[seed],start=++visitId;visit[seed]=start;
+ for(let h=0;h<out.length&&out.length<cap;h++){const i=out[h];
+  for(const n of NB){const j=cellMap.get(cellKey(o.id,cix[i]+n[0],ciy[i]+n[1],ciz[i]+n[2]));
+   if(j!==undefined&&alive[j]&&visit[j]!==start&&ciy[j]>1&&near(j)){visit[j]=start;out.push(j);}}}
+ if(out.length<8)return false;
+ tearAt=clock+(wind?.6:.38);o.hitBy='me';o.torn=(o.torn||0)+out.length;
+ const n=out.length;let cx=0,cy=0,cz=0;const lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];
+ for(const i of out){cx+=vx[i];cy+=vy[i];cz+=vz[i];alive[i]=0;[vx[i],vy[i],vz[i]].forEach((v,a)=>{lo[a]=Math.min(lo[a],v);hi[a]=Math.max(hi[a],v);});}
+ cx/=n;cy/=n;cz/=n;fieldDirty=true;
+ const list=()=>new Float32Array(n),com=new THREE.Vector3(cx,cy,cz),fx=Math.sin(P.dir),fz=Math.cos(P.dir),light=Math.min(1,Math.sqrt(60/n)+.4),out9=(cx-o.cx)*fz-(cz-o.cz)*fx,turn=Math.abs(out9)>.4?Math.sign(out9):Math.random()<.5?1:-1; // na bok, na zewnątrz budynku
+ const go=1+P.spd*.22,side=4.5+P.scale*.7;
+ let ax=fx*go+fz*turn*side,az=fz*go-fx*turn*side,up=5.5+P.spd*.2;
+ if(wind){const dx=cx-P.x,dz=cz-P.z,d=Math.hypot(dx,dz)||1;ax=-dz/d*7+dx/d*2;az=dx/d*7+dz/d*2;up=10;}
+ const c={o,ids:out,lx:list(),ly:list(),lz:list(),wx:list(),wy:list(),wz:list(),com0:com,pos:com.clone(),q:new THREE.Quaternion(),
+  vel:new THREE.Vector3(ax*light,up*light,az*light),w:new THREE.Vector3(fz*1.6,turn*(.6+Math.random()),-fx*1.6),mode:'torn',age:0,
+  models:[],inModel:new Set(),ext:lo.map((v,a)=>hi[a]-v+S),size:Math.max(hi[0]-lo[0],hi[1]-lo[1],hi[2]-lo[2])/2+S};
+ const by=new Map();
+ out.forEach((i,k)=>{c.lx[k]=vx[i]-cx;c.ly[k]=vy[i]-cy;c.lz[k]=vz[i]-cz;const m=cityPiece(o,i);
+  if(m?.visible&&m.tile&&!m.moving){if(!by.has(m))by.set(m,[]);by.get(m).push(i);}else if(o.skin&&!m)exposeCity(o,i);});
+ for(const [m,ids] of by){if(tornModel(c,m,ids))for(const i of ids){c.inModel.add(i);stat.setMatrixAt(i,ZERO);}else for(const i of ids)chipPane(m,i);}
+ statDirty=true;tornFly.push(c);placeTorn(c);
+ dirtyObjs.add(o.id);dustBurst(cx,y,cz,PLASTER,quality?12:6,R*.7,true);creak(false);shake=Math.max(shake,.34);haptic(45);
+ return true;
+}
 function facadeReach(normal){
  if(!style3())return normal;
  const growth=Math.min(1,Math.max(0,(P.scale-1)/(mode==='dzik'?2.5:TORNADO_SCALE_MAX-1)));
@@ -24384,6 +24516,10 @@ function updPlayer(dt){
    }else if(strike)hits.push(i);
   });
   for(const i of hits){const dx=vx[i]-P.x,dz=vz[i]-P.z,d=Math.hypot(dx,dz)||1,sp=2.5+P.spd*0.7;boarImpact(i);breakV(i,fx*sp+dx/d*2.5+(Math.random()-0.5)*2,2+Math.random()*5+P.spd*0.3,fz*sp+dz/d*2.5+(Math.random()-0.5)*2,true);}
+  if(hits.length&&P.spd>2.5&&clock>=tearAt){tearHit.length=0;for(const i of hits)if(!alive[i]&&!tearHit.includes(vobj[i]))tearHit.push(vobj[i]);for(const n of tearHit)if(tearPiece(objs[n],hx+fx*.5*P.scale,hmax+.7,hz+fz*.5*P.scale,P.dash>0?1.3:1,false))break;}
+  // Nadłamana rzecz nie zostaje szkieletem: słupki, daszek i strop też można zahaczyć w przejeździe.
+  if(P.spd>1.2&&clock>=tearAt){let low=null,by=1e9;query(hx,hz,r*1.15,i=>{const o=objs[vobj[i]];if(o.broken>0&&o.minLevel<=P.level&&vy[i]>hmax&&vy[i]<hmax+2.6+.9*P.scale&&vy[i]<by){by=vy[i];low=o;}});
+   if(low)tearPiece(low,hx,by+.4,hz,P.dash>0?1.2:.9,false);}
   if(mutIs('boom')&&P.dash>0&&mut.tick<=0&&(hits.length>2||blocked)){mut.tick=.55;mutBoom(hx,1.1*P.scale,hz,2.4+.34*P.scale+.5*(mut.power-1),10);mutFx.wave(hx,hz,5+P.scale,mut.now.color);}
   if(blocked){
    if(ramT<=0&&tough.length){ramT=0.28;const pw=P.dash>0?0.95:0.4,spF=1;
@@ -24398,11 +24534,12 @@ function updPlayer(dt){
   const rr=r*1.5;if(P.spd>1)for(let i=0;i<deb.count;i++){if(dsize[i]===0||dpy[i]>hmax||clock-dkick[i]<0.45)continue;const dx=dpx[i]-hx,dz=dpz[i]-hz;if(dx*dx+dz*dz<rr*rr){const ms=materials[dmat[i]].mass,kh=Math.pow(1/ms,0.55),pw=P.dash>0?1.25:0.8;dkick[i]=clock;dsl[i]=0;dvx[i]=(fx*P.spd*0.55*pw+dx*1.4)*kh;dvz[i]=(fz*P.spd*0.55*pw+dz*1.4)*kh;dvy[i]=Math.max(dvy[i],(1.5+Math.random()*2.5)*pw/Math.sqrt(ms));dwx[i]=(Math.random()-0.5)*10;dwy[i]=(Math.random()-0.5)*10;}}
   if(P.spd>1){let nw=0;queryRubble(hx,hz,rr,q=>{if(nw>30||rby[q]>hmax)return;nw++;const dx=rbx[q]-hx,dz=rbz[q]-hz,ms=materials[rbm[q]].mass,kh=Math.pow(1/ms,0.55),pw=P.dash>0?1.25:0.8;wakeRubble(q,(fx*P.spd*0.55*pw+dx*1.4)*kh,(1.5+Math.random()*2.5)*pw/Math.sqrt(ms),(fz*P.spd*0.55*pw+dz*1.4)*kh);});}
  }else{
-  const r=(0.7+P.scale*0.65*(P.dash>0?1.4:1))*upgradeRange,hmax=2+P.scale*2.5,wall=facadeReach(hmax),power=destructionLevel();let weak=null;
+  const r=(0.7+P.scale*0.65*(P.dash>0?1.4:1))*upgradeRange,hmax=2+P.scale*2.5,wall=facadeReach(hmax),power=destructionLevel();let weak=null,torn9=null;
   query(P.x,P.z,r,i=>{const dx=vx[i]-P.x,dz=vz[i]-P.z,d2=dx*dx+dz*dz;if(d2>r*r)return;const o=objs[vobj[i]];if(vy[i]>(o.facade?wall:hmax))return;
    if(o.parked&&!o.broken&&canLift9()){liftParked9(o);return;}
    if(o.minLevel>power){weak=o;if(Math.random()<dt*10){const d=Math.sqrt(d2)||0.1;damageVoxel(i,(P.dash>0?0.95:0.22)/Math.pow(o.minLevel-power,1.2),-dz/d*6-dx/d,4+Math.random()*4,dx/d*6-dz/d);}return;}
-   if(Math.random()<dt*10){const d=Math.sqrt(d2)||0.1;breakV(i,-dz/d*6-dx/d,4+Math.random()*4,dx/d*6-dz/d,true);}});
+   if(Math.random()<dt*10){const d=Math.sqrt(d2)||0.1;breakV(i,-dz/d*6-dx/d,4+Math.random()*4,dx/d*6-dz/d,true);if(!torn9&&!alive[i])torn9=o;}});
+  if(torn9)tearPiece(torn9,P.x,hmax*.8,P.z,P.dash>0?1.35:1.05,true);
   {let nw=0;queryRubble(P.x,P.z,r*1.6,q=>{if(nw>=(P.dash>0?14:7))return false;nw++;const dx=rbx[q]-P.x,dz=rbz[q]-P.z,d=Math.hypot(dx,dz)||1;wakeRubble(q,-dz/d*5,4+Math.random()*3,dx/d*5);});}
   if(weak&&blockMsgT<=0){toast(P.dash>0?'Wir kruszy twarde obiekty':'Twarde! Użyj wiru');blockMsgT=4;}
  }
@@ -31489,7 +31626,7 @@ function startGame(m,free=false,auroraIntro=false,asEater=false){
  roundFree=free;
  eater=(eaterLink||(asEater&&egg.unlocked&&!free))&&m==='dzik'&&mapId==='city3'&&!NET.on;
  mode=m;if(!eater)selChar=m;MISSIONS=free?[]:MAPS[mapId].m();
- if(m==='tornado')MISSIONS=MISSIONS.map(mission=>({...mission,t:mission.name==='Metro'?'Porwij pociąg metra':mission.boss?'BOSS: czołg (3 trafienia) i 2 śmigłowce':mission.t}));if(mapId==='nevada')resetNevada();else gravMul=1;applyMapLook();resetWeather();netGenWorld();buildStatic();resetPoznanNeons();nightT=0;nightPick.length=0;footDepth=0;resetBoarGroundFx();resetRoofSnow();clearDebris();clearDust();collapseQ.length=0;chunks.length=0;dirtyObjs.clear();resetBooms();$('damProgress').hidden=true;resetLife();xp=growthBank=0;playT=0;cine=0;
+ if(m==='tornado')MISSIONS=MISSIONS.map(mission=>({...mission,t:mission.name==='Metro'?'Porwij pociąg metra':mission.boss?'BOSS: czołg (3 trafienia) i 2 śmigłowce':mission.t}));if(mapId==='nevada')resetNevada();else gravMul=1;applyMapLook();resetWeather();netGenWorld();buildStatic();resetPoznanNeons();nightT=0;nightPick.length=0;footDepth=0;resetBoarGroundFx();resetRoofSnow();clearDebris();clearDust();collapseQ.length=0;chunks.length=0;resetTorn();dirtyObjs.clear();resetBooms();$('damProgress').hidden=true;resetLife();xp=growthBank=0;playT=0;cine=0;
  shake=shakePhase=hitStop=slowMotion=0;lastSlowAt=-9;
  Object.assign(P,{x:0,z:10,px:0,pz:10,dir:Math.PI,spd:0,level:1,scale:1,dash:0,cd:0,y:0,jump:null});jumpCd=0;
  if(mapId==='zakopane'||mapId==='grunwald'||mapId==='wigilia'||mapId==='kraina'){P.x=P.px=0;P.z=P.pz=42;}
@@ -32602,7 +32739,7 @@ function frame(now){requestAnimationFrame(frame);fpsTick(now);
  if(state==='play'){if(!roundFree&&!(mapId==='dino'&&dino.won)&&!((mapId==='wigilia'||mapId==='kraina')&&finishT>0))timeLeft-=roundDt;comboT-=roundDt;if(comboT<=-roundUpgrades.combo)combo=0;updPlayer(cine>0?dt:roundDt);if(tuskCars.length)tickToss(roundDt);if(skyCars.length)flyCars9(roundDt);if(mapId==='grunwald'&&cine<=0)grBattle.update(roundDt);if(mapId==='rejs')linerMotion(dt);if(mapId==='rzym')updPompeii(dt);if(mapId==='dino')updDino(dt);if(in2050())upd2050(dt);if(mapId==='nevada')updNevada(dt,roundDt);if(mapId==='magia')updateMagic(roundDt);if(mapId==='chiny')updateChina(roundDt);releaseGrowth(roundDt);playT+=roundDt;cine=Math.max(0,cine-realDt);while(P.level<roundLevelLimit()&&xp>=roundThresholds()[P.level])levelUp();if(!roundFree&&finishT>0){finishT-=realDt;if(finishT<=0&&state==='play')finishWithTimeBonus();}if(duelLost||(mapId==='dino'&&dino.ast?.boom&&dino.ast.t>=10.9)||(!roundFree&&timeLeft<=0&&!eatBusy()&&!(mapId==='dino'&&dino.won&&pomp.suck)))endGame();}
  for(let n=collapseQ.length-1;n>=0;n--){const q=collapseQ[n];if(q[1]<=clock){const i=q[0];collapseQ.splice(n,1);if(alive[i])breakV(i,(Math.random()-0.5)*2,-0.5-Math.random(),(Math.random()-0.5)*2);}}
  processDirty();
- updChunks(dt);
+ updChunks(dt);updTorn(dt);
  updRoofSnow(dt);updateRooms(dt);
  if(statDirty){flushStat();statDirty=false;}
  if(mapId!=='grunwald'&&mapId!=='wigilia'&&mapId!=='kraina'&&mapId!=='magia'&&mapId!=='chiny'&&mapId!=='rejs'&&mapId!=='dino'&&!(mapId==='nevada'&&nev.phase==='moon')){updLife(dt);updateStreet(dt);}updBooms(dt);if(state==='play'&&!roundFree)updMissions();if(mapId==='wigilia')wigUpdate(dt,roundDt);if(mapId==='kraina')kraUpdate(dt,roundDt);if(mapId==='poznan')pozUpdate(dt,roundDt);if(mapId==='krakow')krkUpdate(dt,roundDt);updCoach(dt);updBarrier(dt);fx2050(dt);updEater(dt);updMut(dt);updDebris(dt);updCracks(dt);fracture8.update();updMetro(dt);updBoss(dt);updBoarEffects(dt);updNight(dt);environment7.update(dt);updateDust(dt);updChase(dt);if(reportRun)reportCamera(reportRun);else updCamera(realDt);updModels(dt);chaseVisual();if(mapId==='kraina')kraLate();updNet(dt);updArrow();if(state==='play')updMini(realDt);{const f=cine>0;$('film').classList.toggle('hide',!f);document.body.classList.toggle('filming',f&&(mapId==='wigilia'||mapId==='kraina'||mapId==='poznan'||mapId==='krakow'));if(f){$('mission').style.visibility=$('arrow').style.visibility='hidden';}else if($('mission').style.visibility){$('mission').style.visibility=$('arrow').style.visibility='';}}if(state==='play')updHud();
