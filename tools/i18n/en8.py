@@ -3,8 +3,6 @@ D={
  'Kraina Mikołaja':'Santa’s Land','KRAINA MIKOŁAJA':'SANTA’S LAND',
  'Znajdź przejście w salonie':'Find the way in the living room',
  'Salon i kraina Mikołaja':'The living room and Santa’s land',
- 'Od krainy':'From Santa’s land',
- 'Od początku':'From the start',
  'Maszyna i zamarznięte jezioro':'The Machine and the frozen lake',
  'Mapa świąteczna · Maszyna zapakowała wszystko. Rozpakuj święta na czas.':'Christmas map · The Machine wrapped everything. Unwrap Christmas in time.',
  'Rozpakuj 8 paczek':'Unwrap 8 parcels',
