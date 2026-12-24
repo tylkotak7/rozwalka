@@ -1,0 +1,10 @@
+# Kraków „Smok jest głodny”
+D={
+ 'Rozdział 5. Złota godzina na krakowskim Rynku. Smok Wawelski spał 700 lat i obudził się głodny: zjada obwarzanki z całego miasta. Szewc Skuba wypchał barany siarką. Ktoś musi je tylko wkopać do paszczy. Najlepiej z rozbiegu.':'Chapter 5. Golden hour on Kraków’s Main Square. The Wawel Dragon slept for 700 years and woke up hungry: he is eating every bagel in town. Skuba the cobbler stuffed rams with sulphur. Somebody just has to kick them into his mouth. Preferably at a run.',
+ 'Rozwal 5 stoisk z obwarzankami':'Smash 5 bagel stalls','Rozwal 3 kwiaciarnie':'Smash 3 flower stalls','Rozpędź 2 dorożki':'Send 2 carriages rolling','Wkop barana w 5 rzeczy':'Kick rams into 5 things','Przewróć pomnik Adasia':'Topple Adaś’s statue','Rozwal Barbakan':'Smash the Barbican',
+ 'Przewróć Wieżę ratuszową':'Topple the Town Hall Tower','Zawal Sukiennice':'Bring down the Cloth Hall','Otwórz Smoczą Jamę':'Open the Dragon’s Den','FINAŁ: nakarm Smoka 3 baranami':'FINALE: feed the Dragon 3 rams',
+ 'Smok zjada obwarzanki! Rozwal stoiska przed nim':'The dragon is eating the bagels! Smash the stalls first',
+ 'barany z siarką i pomnik Adasia':'sulphur rams and Adaś’s statue','Barbakan, baszty i warsztat Skuby':'Barbican, towers and Skuba’s workshop','Sukiennice, Wieża ratuszowa i kamienice':'Cloth Hall, Town Hall Tower and townhouses','Wawel, katedra i Smocza Jama':'Wawel Castle, cathedral and the Dragon’s Den','KOŚCIÓŁ MARIACKI! Premia dla chętnych':'ST. MARY’S CHURCH! A bonus if you dare',
+ 'Smok, barany i Wawel':'Dragon, rams and Wawel',
+ 'Obwarzanki':'Bagel stall','Kwiaciarnia':'Flower stall','Dorożka':'Carriage','Baran z siarką':'Sulphur ram','Pomnik Adasia':'Adaś’s statue','Wieża ratuszowa':'Town Hall Tower','Smocza Jama':'Dragon’s Den','Parasol':'Parasol','Drzewo z Plant':'Planty tree','Obrazy':'Paintings','Beczka z siarką':'Sulphur barrel','Budka z lodami':'Ice cream kiosk','Kamienny lew':'Stone lion','Kościółek św. Wojciecha':'St. Adalbert’s Church','Warsztat Skuby':'Skuba’s workshop','Barka':'Barge','Baszta':'Tower','Katedra':'Cathedral',
+}
