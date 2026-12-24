@@ -3612,33 +3612,6 @@ const groundPort=new THREE.Group();scene.add(groundPort);groundPort.visible=fals
  waterPlane({shore:-22,direction:-1,shallowWidth:4.7,shallow:0x528c91,deep:0x23495d,bottomColor:0x7d7a64,bottomTexture:'stone',flow:[0.15,0.11],foamStrength:0});
  groundTarget=groundTown;}
 decorRing(groundPort,{seed:21,houses:90,trees:90,treeH:5,minZ:-21,walls:[0x8d9aa6,0x6f7d8a,0xb5452f,0xa9a49a,0x3c6e9e],roofs:[0x5a5a62,0x7a3a2a],leaves:[0x4f8a42,0x3f7a3a],hedge:0x6b6b66,tall:true});
-const groundKrk=new THREE.Group();scene.add(groundKrk);groundKrk.visible=false;
-{groundTarget=groundKrk;
- plane(260,260,0,0,0x7fae55,0,'grass');
- plane(48,44,22,-24,0xb9a68e,0.006,'stone');
- plane(100,8,0,0,0xbdb8ae,0.007,'stone');plane(100,5,0,0,0x5d5d59,0.012,'asphalt');for(let i=-48;i<48;i+=4)plane(1.8,0.25,i+1,0,0xf1efe8,0.017);
- plane(32,22,-30,16,0x6f9a48,0.006,'grass','trails');plane(100,3,0,31,0xc9c0ae,0.008,'stone');
- waterPlane({shore:33,direction:1,shallowWidth:6.1,shallow:0x759d9a,deep:0x355d6a,bottomColor:0x8e8368,bottomTexture:'sand',flow:[0.55,-0.06],foamStrength:0});
- groundTarget=groundTown;}
-applyWaterQuality();
-{
- const rows=[],line=(...r)=>rows.push(r);
- for(let i=0;i<=12;i++)line(-2+i*4,-24,.059,44,0x887061);
- for(let i=0;i<=11;i++)line(22,-46+i*4,48,.059,0x887061);
- for(const s of [-1,1]){
-  line(0,2.54*s,99,.13,0xe3d3b9);
-  line(0,31+s*1.35,100,.13,0x90745c);
-  line(22,-24+s*20,44,.32,0xded1b4);
- }
- for(let i=0;i<24;i++){
-  const a=i*Math.PI/12;
-  for(const r of [2.4,3.05])line(35.5+r*Math.cos(a),-19.5+r*Math.sin(a),.25,r*.27,i%2?0x764739:0xffe2a2,-a);
- }
- const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshLambertMaterial(),rows.length),pose=new THREE.Object3D();
- rows.forEach(([x,z,w,d,c,a=0],i)=>{pose.position.set(x,.023,z);pose.scale.set(w,.009,d);pose.rotation.y=a;pose.updateMatrix();mesh.setMatrixAt(i,pose.matrix);mesh.setColorAt(i,new THREE.Color(c));});
- mesh.receiveShadow=true;groundKrk.add(mesh);
-}
-decorRing(groundKrk,{seed:41,houses:100,trees:150,treeH:5,maxZ:33,walls:[0xe8c890,0xd8a080,0xe0b8a0,0xc8b090,0xf0d8b0],roofs:[0x9a3c28,0x7a3a2a],leaves:[0x4f8a42,0x3f7a3a],hedge:0x3f7a3a});
 decorRing(groundSea,{seed:5,houses:70,trees:200,treeH:6,minZ:-21,walls:[0xf7e3b5,0xcfe8e0,0xf6d0c8,0xdfe6f5,0xffffff],roofs:[0xb5452f,0x3c6e9e],leaves:[0x3f7a3a,0x4f8a42],hedge:0xd9c995});
 const groundEgypt=new THREE.Group();groundEgypt.visible=false;scene.add(groundEgypt);
 {
@@ -4133,12 +4106,12 @@ applyWaterQuality();
 const terrainTail=new THREE.Mesh(new THREE.CircleGeometry(430,80),new THREE.MeshLambertMaterial({color:0x566859}));
 terrainTail.rotation.x=-Math.PI/2;terrainTail.position.y=-1.8;scene.add(terrainTail);
 function applyMapLook(){
- grLand.visible=mapId==='grunwald';look2050();wigRoom.visible=mapId==='wigilia';if(mapId==='wigilia')wigBuildRoom();kraLand.visible=mapId==='kraina';if(mapId==='kraina')kraBuildLand();if(mapId==='poznan')pozBuildLand();pozPeople();
+ grLand.visible=mapId==='grunwald';look2050();wigRoom.visible=mapId==='wigilia';if(mapId==='wigilia')wigBuildRoom();kraLand.visible=mapId==='kraina';if(mapId==='kraina')kraBuildLand();if(mapId==='poznan')pozBuildLand();if(mapId==='krakow')krkBuildLand();pozPeople();
  liner.visible=mapId==='rejs';terrainTail.visible=!liner.visible;terrainTail.position.y=deepDig()?-4.6:-1.8;
  terrainTail.material.color.setHex(mapId==='nevada'&&nev.phase==='moon'?0x7a7a80:({kraina:0x8796c4,wigilia:0x140d0b,rok2050:0x1a1830,city3:0x75797d,city2:0x75797d,nevada:0xc48656,nydemo:0x6a6872,nowyjork:0x6a6872,japonia:0x646079,chiny:0x69905a,egipt:0xe3b678,francja:0xc5b79e,rzym:0xb9a27a,dino:0x4a6a30,zakopane:0xe4efff,magia:0x789080,port:0x286783,morze:0x3479a1})[mapId]||0x678069);
 
  china.visible=mapId==='chiny';groundTokyo.visible=mapId==='japonia';groundEgypt.visible=mapId==='egipt';groundRome.visible=mapId==='rzym';groundDino.visible=mapId==='dino';groundFrance.visible=mapId==='francja';groundNY.visible=isNY();groundNev.visible=mapId==='nevada'&&nev.phase!=='moon';groundMoon.visible=mapId==='nevada'&&nev.phase==='moon';earthBall.visible=groundMoon.visible;rocketG.visible=mapId==='nevada';if(mapId!=='nevada')ufoG.visible=false;
- const z=mapId==='zakopane',pt=mapId==='port',m=mapId==='morze'||pt;pozLand.visible=mapId==='poznan';groundKrk.visible=mapId==='krakow';snowFx.visible=mapId==='poznan'||mapId==='kraina';for(const L of nightPool)L.visible=mapId==='grunwald'||mapId==='wigilia'||mapId==='kraina'||(mapId==='krakow'&&nightPool.indexOf(L)<4)||mapId==='poznan'||mapId==='warszawa'||mapId==='japonia'||mapId==='rok2050'||mapId==='magia'||isNY();groundWaw.visible=mapId==='warszawa';metro.g.visible=mapId==='warszawa';district.visible=inAurora();groundTown.visible=!district.visible&&!isNY()&&isDemo()&&mapId!=='magia';academy.visible=mapId==='magia';for(const m of townDecor)m.visible=mapId==='miasto';groundMega.visible=mapId==='mega';groundZak.visible=z;groundSea.visible=mapId==='morze';groundPort.visible=pt;
+ const z=mapId==='zakopane',pt=mapId==='port',m=mapId==='morze'||pt;pozLand.visible=mapId==='poznan';krkLand.visible=mapId==='krakow';snowFx.visible=mapId==='poznan'||mapId==='kraina';for(const L of nightPool)L.visible=mapId==='grunwald'||mapId==='wigilia'||mapId==='kraina'||(mapId==='krakow'&&nightPool.indexOf(L)<4)||mapId==='poznan'||mapId==='warszawa'||mapId==='japonia'||mapId==='rok2050'||mapId==='magia'||isNY();groundWaw.visible=mapId==='warszawa';metro.g.visible=mapId==='warszawa';district.visible=inAurora();groundTown.visible=!district.visible&&!isNY()&&isDemo()&&mapId!=='magia';academy.visible=mapId==='magia';for(const m of townDecor)m.visible=mapId==='miasto';groundMega.visible=mapId==='mega';groundZak.visible=z;groundSea.visible=mapId==='morze';groundPort.visible=pt;
  setSkyLook(mapId==='nevada'&&nev.phase==='moon'?'ksiezyc':isNY()?'nowyjork':mapId);nightOn=mapId==='wigilia'||mapId==='kraina'||mapId==='rok2050'||mapId==='poznan'||mapId==='warszawa'||mapId==='japonia'||mapId==='magia'||isNY();applyGlow();scene.fog.far=mapId==='chiny'?246:z||m?220:mapId==='poznan'?153:182;scene.fog.near=scene.fog.far*0.6;
  if(typeof birdMesh!=='undefined')birdMesh.material.color.setHex(m?0xf4f4f4:0x8a8f98);
 }
@@ -4523,34 +4496,7 @@ function kram(x0,z0,name='Kram',c=0x8a5a32){const o=obj(name,1,8,0.4);
  for(let i=0;i<6;i++)put(o,x0,z0,i,4,4,paint(i%3===0?0xffbe5b:bulb,LIGHT));
  return o;}
 function latarniaNoc(x,z){lamp(x,z);const o=objs[objs.length-1];nightLight(o,x,4.3,z,0xffd890,false);}
-// ===== Kraków: Rynek, Sukiennice, Mariacki, Wawel i Smok Wawelski =====
-function sukiennice(x0,z0){const W=48,D=14,H=10,o=obj('Sukiennice',4,4,0.3);
- box(o,x0,z0,W,H,D,(i,j,k)=>{if(j===0)return paint(0xb8ad98,BRICK);const side=(k===0||k===D-1);if(side&&j>=1&&j<=4&&i%4!==0)return j===4?paint(0xe8dcc0,PLASTER):paint(0x5a4a3a,BRICK);
-  if(j===H-1)return paint(0x9a3c28,BRICK);return paint(j%2?0xeadfc6:0xe2d6b8,PLASTER);},true);
- for(let i=0;i<W;i++)for(const k of[0,D-1]){put(o,x0,z0,i,H,k,paint(0xeadfc6,PLASTER));if(i%3!==1){put(o,x0,z0,i,H+1,k,paint(0xeadfc6,PLASTER));if(i%6===0)put(o,x0,z0,i,H+2,k,paint(0xe2d6b8,PLASTER));}}
- for(let k=1;k<D-1;k++)for(const i of[0,W-1])put(o,x0,z0,i,H,k,paint(0xeadfc6,PLASTER));
- for(let l=0;l<4;l++)for(let i=2;i<W-2;i++)for(let k=1+l;k<D-1-l;k++)put(o,x0,z0,i,H+l,k,paint((i+k)%3?0xa9442c:0xc96038,BRICK));}
-function kosciolMariacki(x0,z0){const w=16,d=26,h=20,o=obj('Kościół Mariacki',6,5,0.3);o.toppleAt=0.55;o.finale=true;
- box(o,x0,z0,w,h,d,(i,j,k)=>{if(j===0)return paint(0x8c857a,BRICK);const e=(i===0||i===w-1);if(e&&k%5===2&&j>3&&j<16)return paint(0x6a8ab0,GLASS);return paint(j%3===0?0x8a3424:0x9a3c28,BRICK);},true);
- for(let l=0;l<8;l++)for(let i=l;i<w-l;i++)for(let k=0;k<d;k++)put(o,x0,z0,i,h+l,k,paint(0x4f8f7a,METAL));
- for(const[ti,H]of[[0,46],[10,40]])for(let j=0;j<H;j++)for(let i=0;i<6;i++)for(let k=0;k<6;k++){if(i>0&&i<5&&k>0&&k<5&&j<H-1)continue;const win=(k===5||i===0||i===5)&&j%8===4&&(i===2||i===3||k===2||k===3);put(o,x0,z0,ti+i,j,d+k,win?paint(0xffc56a,GLASS):paint(j%3===0?0x8a3424:0x9a3c28,BRICK));}
- for(let l=0;l<8;l++){const r=Math.max(0,2-Math.floor(l/3));for(let i=-r;i<=r;i++)for(let k=-r;k<=r;k++)put(o,x0,z0,2+i,46+l,d+2+k,paint(l===7?0xffd24a:0x4f8f7a,METAL));}
- for(let l=0;l<5;l++)put(o,x0,z0,12,40+l,d+2,paint(l===4?0xffd24a:0x4f8f7a,METAL));}
-function wiezaRatuszowa(x0,z0){const o=obj('Wieża ratuszowa',4,4,0.3);o.toppleAt=0.5;
- for(let j=0;j<30;j++)for(let i=0;i<8;i++)for(let k=0;k<8;k++){if(i>0&&i<7&&k>0&&k<7&&j<29)continue;let c=paint(j%2?0x9a3c28:0xa4442e,BRICK);if(j>=22&&j<=24&&k===7&&i>=3&&i<=4)c=paint(0xf2f2f2,PLASTER);put(o,x0,z0,i,j,k,c);}
- for(let l=0;l<6;l++){const r=Math.max(0,3-l);for(let i=3-r;i<=4+r;i++)for(let k=3-r;k<=4+r;k++)put(o,x0,z0,i,30+l,k,paint(l===5?0xffd24a:0x2f5a4a,METAL));}}
-function barbakan(cx,cz){const o=obj('Barbakan',3,4,0.3),R=7;
- for(let j=0;j<11;j++)for(let i=-R;i<=R;i++)for(let k=-R;k<=R;k++){const d=Math.hypot(i,k);if(d>R+0.4||d<R-1.2)continue;put(o,cx-0.25,cz-0.25,i,j,k,paint(j===4&&Math.abs(i)<1?0x2a2420:(j%2?0x9a3c28:0xa4442e),BRICK));}
- for(let n=0;n<7;n++){const a=n/7*6.283,ti=Math.round(Math.cos(a)*(R-0.5)),tk=Math.round(Math.sin(a)*(R-0.5));for(let l=1;l<5;l++)put(o,cx-0.25,cz-0.25,ti,10+l,tk,paint(l===4?0xffd24a:0x4f5a4a,METAL));}}
-function bramaFlorianska(x0,z0){const o=obj('Brama Floriańska',4,4,0.3);
- for(let j=0;j<22;j++)for(let i=0;i<8;i++)for(let k=0;k<6;k++){if(j<6&&i>=3&&i<=4)continue;if(i>0&&i<7&&k>0&&k<5&&j<21)continue;put(o,x0,z0,i,j,k,paint(j%2?0x9a3c28:0xa4442e,BRICK));}
- for(let l=0;l<6;l++){const r=Math.max(0,3-l);for(let i=3-r;i<=4+r;i++)for(let k=2-Math.min(r,2);k<=3+Math.min(r,2);k++)put(o,x0,z0,i,22+l,k,paint(0x2f5a4a,METAL));}
- for(const[a,b]of[[-16,0],[8,24]])for(let i=a;i<b;i++)for(let j=0;j<8;j++)for(let k=1;k<4;k++)if(j<7||(i%2===0&&k===1))put(o,x0,z0,i,j,k,paint(j%2?0x9a3c28:0xa4442e,BRICK));}
-function wawel(x0,z0){const W=40,D=24,H=10,o=obj('Wawel',5,4,0.3);
- box(o,x0,z0,W,H,D,(i,j,k)=>{if(j===0)return paint(0x8c857a,BRICK);const e=(i===0||i===W-1)?k:i;if(j%3===2&&e%4===1)return paint(0xffd27a,GLASS);return paint(j%2?0xe0c8a0:0xd8bf94,PLASTER);},true);
- for(let i=0;i<W;i++)for(let k=0;k<D;k++){const edge=i===0||i===W-1||k===0||k===D-1;if(!edge)continue;put(o,x0,z0,i,H,k,paint(0xb5603a,BRICK));}
- for(const[a,b]of[[0,0],[W-6,0],[0,D-6],[W-6,D-6]])for(let j=H;j<H+8;j++)for(let i=0;i<6;i++)for(let k=0;k<6;k++){if(i>0&&i<5&&k>0&&k<5&&j<H+7)continue;if(j===H&&(i===0||i===5||k===0||k===5)&&((a===0||a===W-6)&&(b===0||b===D-6))&&((i===0&&a===0)||(i===5&&a===W-6)||(k===0&&b===0)||(k===5&&b===D-6)))continue;put(o,x0,z0,a+i,j,b+k,paint(j===H+7?0x7a3a2a:0xb5603a,BRICK));}
- for(let l=0;l<5;l++){const r=3-Math.min(3,Math.floor(l*0.8));for(let i=-r;i<=r;i++)for(let k=-r;k<=r;k++)if(Math.hypot(i,k)<=r+0.4)put(o,x0,z0,20+i,H+l,12+k,paint(0xffd24a,METAL));}}
+// ===== Złoty smok (Akademia Zaćmienia) =====
 function smokWawelski(x0,z0,golden=false){const o=obj(golden?'Złoty smok':'Smok Wawelski',5,6,0.3),g=golden?0xffbe27:0x3c8c3a,g2=golden?0xd7750e:0x2f6b2e,y=0xf0c040;
  for(let i=0;i<12;i++)for(let k=0;k<5;k++)for(let j=1;j<5;j++){if((k===0||k===4)&&(j===1||j===4))continue;put(o,x0,z0,i,j,k,paint(j===1?y:(i+j)%2?g:g2,PLASTER));}
  for(const[i,k]of[[1,1],[1,3],[9,1],[9,3]])put(o,x0,z0,i,0,k,paint(g2,PLASTER));
@@ -4561,57 +4507,6 @@ function smokWawelski(x0,z0,golden=false){const o=obj(golden?'Złoty smok':'Smok
  for(const k of[-1,5])for(let i=3;i<9;i++)for(let j=3;j<8;j++)if(j<7||i%2===0)put(o,x0,z0,i,j,k,paint(j>=6?0xe23b2b:g2,PLASTER));
  for(let i=0;i<12;i+=2)put(o,x0,z0,i,5,2,paint(0xe23b2b,PLASTER));
  o.dragon={hx:x0+18.5*S,hz:z0+2.5*S,hy:11*S,t:3};}
-function obwarzanki(x0,z0){const o=obj('Obwarzanki',1,8,0.4);for(let i=0;i<4;i++)for(let k=0;k<3;k++)for(let j=0;j<3;j++){if(j===0&&(i===1||i===2))continue;put(o,x0,z0,i,j,k,paint(j===2?0xd8a868:0x2f6fa8,j===2?PLASTER:METAL));}
- for(let i=0;i<4;i++)put(o,x0,z0,i,3,1,paint(0xc89050,PLASTER));for(let j=3;j<6;j++)put(o,x0,z0,0,j,0,paint(0x3a3f45,METAL));for(let i=0;i<4;i++)for(let k=0;k<3;k++)put(o,x0,z0,i,6,k,paint((i+k)%2?0xf2f2f2:0xe23b2b,PLASTER));
- for(let j=3;j<6;j++)put(o,x0,z0,3,j,2,paint(0x3a3f45,METAL));}
-function kwiaciarnia(x0,z0){const o=obj('Kwiaciarnia',1,8,0.4),fl=[0xe23b2b,0xf0c040,0xe76fa3,0x8c5ac8,0xffffff,0xff8c3a];
- for(let i=0;i<5;i++)for(let k=0;k<3;k++){put(o,x0,z0,i,0,k,paint(0x6a4a2a,WOOD));put(o,x0,z0,i,1,k,paint(0x3c8c3a,LEAVES));if((i+k)%2===0)put(o,x0,z0,i,2,k,paint(pick(fl),PLASTER));}
- for(let j=3;j<5;j++){put(o,x0,z0,0,j,0,paint(0x4a2e1a,WOOD));put(o,x0,z0,4,j,0,paint(0x4a2e1a,WOOD));}for(let i=0;i<5;i++)for(let k=0;k<3;k++)put(o,x0,z0,i,5,k,paint(i%2?0x3c8c3a:0xf2f2f2,PLASTER));}
-function dorozka(x0,z0){const o=obj('Dorożka',2,9,0.4),hc=pick([0xf2f2f2,0x6a4a2a,0x2a2a2a]);
- for(let i=0;i<5;i++)for(let k=0;k<4;k++)for(let j=1;j<4;j++){if(j===3&&i>0&&i<4&&k>0&&k<3)continue;put(o,x0,z0,i,j,k,paint(j===1?0x1e1e1e:0x2a2a30,METAL));}
- for(const[i,k]of[[0,0],[0,3],[4,0],[4,3]])put(o,x0,z0,i,0,k,paint(0xd8b030,METAL));for(let i=0;i<5;i++)for(let k=0;k<4;k++)put(o,x0,z0,i,4,k,paint(0x1e1e1e,METAL));
- for(let i=5;i<7;i++)put(o,x0,z0,i,1,1,paint(0x5a3a1e,WOOD));
- for(let i=7;i<11;i++)for(let k=1;k<3;k++)put(o,x0,z0,i,2,k,paint(hc,PLASTER));for(const i of[7,10])for(const k of[1,2])for(let j=0;j<2;j++)put(o,x0,z0,i,j,k,paint(hc,PLASTER));
- for(let j=2;j<5;j++)for(let k=1;k<3;k++)put(o,x0,z0,11,j,k,paint(hc,PLASTER));put(o,x0,z0,11,5,1,paint(0xe23b2b,PLASTER));}
-function pomnikMickiewicza(x0,z0){const o=obj('Pomnik Mickiewicza',2,7,0.35),br=0x4f7a6a;
- for(let i=0;i<6;i++)for(let k=0;k<6;k++)for(let j=0;j<4;j++)put(o,x0,z0,i,j,k,paint(j===3?0xc8c0b0:0xb0a898,BRICK));
- for(let j=4;j<11;j++)for(let i=2;i<4;i++)for(let k=2;k<4;k++)put(o,x0,z0,i,j,k,paint(j===10?0x5a8a7a:br,METAL));
- for(const[i,k]of[[0,0],[5,0],[0,5],[5,5]])for(let j=4;j<6;j++)put(o,x0,z0,i,j,k,paint(br,METAL));}
-let dragonT=4;
-function updDragon(dt){if(mapId!=='krakow'||state!=='play')return;const o=objs.find(q=>q.dragon);if(!o||o.broken>o.total*0.4)return;const D=o.dragon;
- const dx=P.x-D.hx,dz=P.z-D.hz,d=Math.hypot(dx,dz);dragonT-=dt;if(d>24||dragonT>0)return;dragonT=3.2+Math.random()*1.5;
- const n=5;for(let k=1;k<=n;k++){const t=k/n,x=D.hx+dx*t*0.9,z=D.hz+dz*t*0.9;queueBoom(x,0.8+(1-t)*D.hy,z,1.6+t*0.6,6,0.08*k,true);}
- noise(0.4,260,0.9,'lowpass');popup('SMOK ZIEJE OGNIEM!',D.hx,D.hy+2,D.hz,'red');}
-function buildKrakow(){
- // Rynek Główny
- sukiennice(8,-22);kosciolMariacki(28,-47);wiezaRatuszowa(1,-30);pomnikMickiewicza(34,-21);
- for(let x=2;x<22;x+=5.4)kamienica(x,-46);for(let z=-28;z<-8;z+=5.2)kamienica(41,z);
- for(const[x,z]of[[10,-12],[18,-12],[26,-12],[4,-14]])obwarzanki(x,z);
- for(const[x,z]of[[36,-12],[12,-30],[19,-30],[37,-26]])kwiaciarnia(x,z);
- dorozka(8,-8.5);dorozka(22,-8.5);
- // Planty, Barbakan i Brama Floriańska
- barbakan(-30,-34);bramaFlorianska(-14,-44);
- for(const[x,z]of[[-40,-44],[-44,-30],[-40,-20],[-22,-24],[-10,-30],[-36,-10],[-20,-12],[-6,-18],[-44,-10]])tree(x,z);
- kwiaciarnia(-26,-22);obwarzanki(-14,-10);obwarzanki(-30,-8);
- // Wawel i smok nad Wisłą
- wawel(-42,10);smokWawelski(-16,26.5);
- for(const[x,z]of[[-44,26],[-4,14],[-2,24]])tree(x,z);
- // Kazimierz (południowy wschód)
- for(let x=8;x<42;x+=5.4)kamienica(x,10);for(let x=8;x<40;x+=6.5)kamienica(x,21);
- obwarzanki(4,16);kwiaciarnia(42,30);dorozka(20,28.5);
- holownik(6,38);objs[objs.length-1].name='Statek wycieczkowy';
- for(const x of[-42,-30,-18,-6,6,18,30,42]){lamp(x,-4.3);lamp(x,4.3);}
- for(const[x,z]of[[2,-20],[6,-26]])bench(x,z);
- car(-26,6.5,false);
- dragonT=4;
- for(const o of objs){
-  const add=(x,y,z,color)=>nightSrc.push({o,x,y,z,color,fire:false,ph:0});
-  const i=o.ids[0];
-  if(o.name==='Latarnia')add(vx[i],4.29,vz[i],0xffc262);
-  if(o.name==='Sukiennice')for(const z of [-14.45,-22.55])for(const x of [10,16,22,28])add(x,2.22,z,0xff9d3e);
-  if(o.dragon)add(o.dragon.hx+.6,o.dragon.hy,o.dragon.hz,0xff6a14);
- }
-}
 // ===== Warszawa (finał kampanii): PKiN, metro, Okęcie, Stadion Narodowy, Zamek i Kolumna Zygmunta =====
 function palacKultury(cx,cz){const o=obj('Pałac Kultury',6,5,0.3);o.toppleAt=0.55;o.finale=true;
  const wall=(j,e)=>{if(j%4===2&&e%3===1)return Math.random()<0.6?paint(0xffd27a,LIGHT):paint(0x2a3550,GLASS);return paint(j%4===0?0xc8bca0:0xdcd0b4,PLASTER);};
@@ -8607,7 +8502,7 @@ function fitSkins(){
  }
  const metro=isNY();
  // Bambus ma do 18 warstw, po 6 bitów na piksel maski.
- const tiers=mapId==='chiny'||mapId==='port'||mapId==='wigilia'||mapId==='kraina'||mapId==='poznan'?3:2;
+ const tiers=mapId==='chiny'||mapId==='port'||mapId==='wigilia'||mapId==='kraina'||mapId==='poznan'||mapId==='krakow'?3:2;
  paneCuts=tiers===3?(chinaCuts??=paneAtlas(768,384)):metro?(metroCuts??=paneAtlas(512,640)):compactCuts;
  cutMap.value=paneCuts;cutSize.value.set(paneCuts.image.width,paneCuts.image.height);
  paneCuts.image.data.fill(0);paneCuts.needsUpdate=true;
@@ -10102,7 +9997,6 @@ function krkStreet(o,api,gfx){
  });
  api.prop(o,mesh,f.x,f.z,false,i=>vcol[i]);return true;
 }
-STYLE3_KITS.krakow=cityKit({object:krkStreet,clouds:false});
 
 // Warszawa 5.0. Skład zachowuje trzy sekcje 6 m w rozstawie 6,4 m.
 function setupCityMetro(){
@@ -15559,12 +15453,237 @@ function pozUpdate(dt,roundDt){
  if(typeof pozUpdateAnim==='function')pozUpdateAnim(dt);
 }
 STYLE3_KITS.poznan=cityKit({object:(o,api,gfx)=>typeof pozModel==='function'&&pozModel(o,api,gfx)||poznanDetail(o,api),clouds:false});
+// ===== Kraków: dane i klocki =====
+// Rozdział 5 kampanii: „Smok jest głodny”. 1 j. gry, teren 100×100 j., północ = -Z. KRK_OBJ trzyma ŚRODKI obrysu (x,z) jak POZ_OBJ; narożnik liczy buildKrakow2.
+// Kontrola układu i mechaniki: node tools/krakow.mjs (z -v tabela i plan mapy). Północ: Rynek, środek: Planty i ulica, południe: Wawel, bulwar i Wisła.
+const KRK_START={x:0,z:-8.5},KRK_LANES=[{ax:'x',c:6.6,d:-1},{ax:'x',c:9.2,d:1}],KRK_CENTER={x:-3,z:-27};
+// Wisła: brzeg z, środek nurtu, głębokość; poziomy lustra po 0..3 karmieniach. Dno to miska, a pod barkami i brzegiem jest y=0.
+const KRK_RIVER={z0:36,z1:58,mid:46,deep:1.55,levels:[.3,-.42,-.95,-1.75]},KRK_BOATS=[[-27,38.8],[20,38.8],[37,38.8]];
+const krkStepS=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t);};
+function krkBed(x,z){ // wysokość dna; poza korytem 0
+ if(z<=KRK_RIVER.z0||z>=KRK_RIVER.z1)return 0;let d=krkStepS(KRK_RIVER.z0,44,z)*(1-krkStepS(50,KRK_RIVER.z1,z));
+ for(const [a,b] of KRK_BOATS)d*=1-(1-krkStepS(5.2,8.5,Math.abs(x-a)))*(1-krkStepS(2.2,4.6,Math.abs(z-b)));
+ return -KRK_RIVER.deep*d;}
+// Smok: Smocza Jama (dom i miejsce finału), paszcza w układzie modelu, plac karmienia.
+const KRK_LAIR={x:-9,z:20},KRK_MOUTH={y:2.6,z:4.4},KRK_HILL={x0:-47,x1:-4,z0:11.8,z1:35};
+// Miejsca baranów: najpierw po mapie, od KRK_ARENA_I plac przed smokiem (świeży baran zawsze blisko paszczy).
+const KRK_RAMS=[[7.5,-13.5],[-11.5,-10.5],[-1,-17.5],[20.5,-19],[-21,-18.5],[-33,-13.5],[32.8,-12.3],[13,3.2],[-14,3.2],[1,23],[7,15],[8,27],[1.5,31.5],[13.5,21],[-1,14]],KRK_ARENA_I=9;
+// Dorożki: postój i kierunek jazdy (przód +Z modelu).
+const KRK_CARTS=[[20,-10.5,Math.PI/2],[-14,-14.5,-Math.PI/2],[23.5,-25,0],[-21,-22.5,0]];
+const KRK_LAMPS=[-42,4.6,-29,4.6,-16,4.6,-3.2,4.6,10,4.6,23,4.6,36,4.6,-19.5,-20.5,14.5,-20.5,-10,-12.6,8.5,-9,27,-14,-33,-19,1,34.6,14,34.6,27,34.6,40,34.6,-6,34.6],
+ KRK_CARS=[-36,11,-24,11,27,11],KRK_BENCH=[-37,-1,-24.5,-1,-9,.6,5,.6,18,-1,30.5,-1,4,33.4,17,33.4,30,33.4,-34.5,-8];
+const KRK_BRICK=[0x8f4634,0x9c5340,0x7e3d31,0xa86048,0x93503a],KRK_STONE=[0xb9ac94,0xa79a83,0xc6b99f],krkBrick=(i,j,k)=>paint(KRK_BRICK[(i*3+j*5+k*7+(i*j>>2))%5],BRICK),krkStone=(i,j,k)=>paint(KRK_STONE[(i+j*2+k)%3],BRICK);
+const krkCopper=(i,j,k)=>paint((i+j*2+k)%4?0x5b9583:0x4b8272,METAL),krkRoof=(i,j,k)=>paint([0xa85436,0x964830,0xb7633f][(i+j+k*2)%3],BRICK);
+const krkGlow=lit=>paint(lit?0xffc873:0x51647e,GLASS); // okna: szkło, o zmierzchu rozjaśnia je światło lamp
+// Dach stożkowy nad kołem albo kwadratem (środek a,b): y od 0, promień R, wysokość H.
+const krkCone=(i,k,y,a,b,R,H,mat,top)=>{const r=Math.hypot(i-a,k-b),q=R*(1-y/H);return y<0||y>=H?null:y>=H-1?r<1?top||mat:null:r<=q+.3&&r>q-1.7?mat:null;};
+// Stoiska: kolor pasów, towar. Kolejność wariantów stała, więc układ jest zawsze ten sam.
+const KRK_STALLS=[{kind:'obwarzanki',cloth:0x3c6ea5,trim:0xf0e6d2,goods:[0xc98b45,0xdba45c,0xa86a30]},{kind:'mak',cloth:0xb8493c,trim:0xf0e6d2,goods:[0xb97b3a,0x5a4636,0xd9a860]},{kind:'ser',cloth:0x4f7d5c,trim:0xf4e8c8,goods:[0xe0b04a,0xc98b45,0xf0d38a]}];
+const KRK_FLOWERS=[[0xd9527a,0xf2b8c6,0xf6efe2],[0xe2a83a,0xd9683a,0xf4d98a],[0x7d62b5,0xb79ad6,0xf0e6f4],[0xc23b4a,0xf2d36a,0xf6efe2]];
+const krkStall=(i,j,k,c)=>{const side=i===0||i===5;
+ if(j<3)return k>0&&k<4&&(k!==1||!j||side)?j===2?paint(c.trim,WOOD):paint((i+j)%2?c.cloth:0x8a5a34,WOOD):null;
+ if(j===3&&k===3)return paint(c.goods[i%3],PLASTER);if(j===3&&k===2&&!side)return paint(c.goods[(i+1)%3],PLASTER);
+ if(j<6)return side&&(k===1||k===3&&j>3)?paint(0x7a4a2c,WOOD):null;
+ return j===6?paint(i%2?c.trim:c.cloth,PLASTER):j===7&&k>0&&k<4&&i>0&&i<5?paint(i%2?c.trim:c.cloth,PLASTER):null;};
+const krkFlowers=(i,j,k,c)=>{const side=i===0||i===7,step=k<2?3:k<4?2:1; // schodki z wiadrami kwiatów
+ if(k<5&&j<step)return paint((i+j)%3?0x7a5a3a:0x64482e,WOOD);if(k<5&&j===step)return k%2===0||i%2?paint((i+k)%3?0x4f7a3c:0x3f6a34,LEAVES):null;
+ if(k<5&&j===step+1&&(i+k)%2===0&&(k%2===0||i%2))return paint(c[(i+k*2)%3],PLASTER);
+ if(side&&k===0&&j<7)return paint(0x5a3a24,WOOD);return j===7&&k<4?paint(i%2?0xf0e6d2:0x5f8a5a,PLASTER):null;};
+const krkUmbrella=(i,j,k,c)=>{const r=Math.hypot(i-2.5,k-2.5);if(r<1)return j<7?paint(j<6?0x6b4a30:c,WOOD):null;
+ if(j===2)return r<2.6?paint(0xb98a5a,WOOD):null;if(j<2)return (i===0||i===5)&&(k===2||k===3)?paint(0x5a4030,WOOD):null;
+ return j===5?r<3.4?paint((i+k)%3?c:0xf0e6d2,PLASTER):null:j===6&&r<2?paint(c,PLASTER):null;};
+const krkTree=(i,j,k,c)=>{if(j<7&&wigIn(i,3,5)&&wigIn(k,3,5))return paint((i+j)%2?0x5d4330:0x6e5039,WOOD);
+ const r=Math.hypot((i-3.5)/4.1,(j-8.6)/4.7,(k-3.5)/4.1);return (r<1&&r>.75||j===12&&r<.7)&&j<13?paint(c[(i*3+j*2+k)%c.length],LEAVES):null;};
+const KRK_GOLD=[[0xd9a03a,0xe8b850,0xc27f2c],[0xc97a2e,0xdd9a3c,0xb5602a],[0xb99a3e,0xd4b552,0x94813a],[0xb85a30,0xd07a3a,0xa04a2a]];
+const krkBarrel=(i,j,k)=>{const r=Math.hypot(i-1.5,k-1.5);return r<2.2&&j<5&&(r>1||j>3||!j)?j===4?r<1.6?paint((i+k)%2?0xe6cf3c:0xd2b52c,PLASTER):null:paint(j===1||j===3&&0?0x4a4a50:(i+k)%2?0x8a5e38:0x74492a,j===1?METAL:WOOD):null;};
+const krkKiosk=(i,j,k)=>{const q=j-7;if(q>=0)return q<2&&i>=q&&i<8-q&&k>=q&&k<6-q?paint((i+q)%2?0xf0e6d2:0xd98a9a,PLASTER):null;
+ if(!wigEdge(i,k,8,6))return j===0?paint(0x8a6a4a,WOOD):null;if(k===5&&j>2&&j<6&&i>0&&i<7)return j===3?paint(0xf0e6d2,WOOD):null;
+ return j<3?paint(i%2?0xe0b7a8:0xd9a598,WOOD):(i===0||i===7)&&(k===0||k===5)||k===0?paint(0xb87a6a,WOOD):j<5&&(i===0||i===7)?paint(0x9fc0c8,GLASS):paint(0xb87a6a,WOOD);};
+// Kamienice pierzei: cokół, trzy piętra, gzyms i attyka. Wariant: ściana, detal, wzór okien, attyka (0 zębata, 1 falista, 2 schodkowa), wysokość.
+const KRK_WALLS=[[0xc9a06a,0xeadcc0,0,0,15],[0xb87862,0xecdcc6,1,1,14],[0xa8a688,0xe6dfc8,2,2,16],[0xd0b184,0xf0e4cc,3,1,14],[0x9f8f9a,0xe4d8d0,1,0,16],[0xc08a58,0xeedfc4,2,2,15]];
+const krkHouse=(i,j,k,c)=>{const H=c[4],trim=paint(c[1],PLASTER),wall=paint((i*3+j*2+k)%7<2?c[0]-0x0a0a0a:c[0],PLASTER);
+ if(j>H){const q=j-H-1;if(k===9||k===0)return q<(c[3]===0?i%3<2?2:1:c[3]===1?1.6+1.4*Math.sin(i*.97):3.4-Math.abs(i-6.5)*.55)?trim:null;
+  return null;}
+ if(j===H)return wigEdge(i,k,14,10)?trim:krkRoof(i,j,k);if(!wigEdge(i,k,14,10))return null;if(!j||j===5)return k===9||!j?trim:wall;
+ if(k===9&&j<5)return wigIn(i,6,8)?j<4?paint(0x5a3a28,WOOD):trim:i%5>0&&i%5<4&&j>1&&j<4&&i<13?krkGlow((i+c[2])%3===0):wall;
+ const e=i===0||i===13?k:i,y=(j-6)%4;return j<H-1&&y>0&&y<3&&(e%4===1||e%4===2)?krkGlow(((e>>2)*5+((j-6)/4|0)*3+c[2])%4===0):wall;};
+// Sukiennice: podcienia (filar co 5 klocków), ściana hali, przejście na przestrzał, attyka z grzebieniem. 60×17×16.
+const krkCloth=(i,j,k)=>{const cream=paint((i+j*2+k)%8?0xe2cfa6:0xd2bd92,PLASTER),out=k===0||k===15,hall=k===3||k===12,end=i===0||i===59,mid=wigIn(i,26,34);
+ if(j<8){if(out)return j<5?i%5<2?krkStone(i,j,k):null:j===5&&i%5===3?null:j===7?krkStone(i,j,k):cream;
+  if(k>3&&k<12)return end?wigIn(k,6,10)&&j<6?null:cream:null;if(!hall)return end&&(j>5||k===3||k===12)?cream:null;
+  return mid&&j<6&&wigIn(i,27,33)?null:i%5===3&&j>1&&j<5?paint(0x6a4a34,WOOD):!j?krkStone(i,j,k):cream;}
+ if(j===8)return k<4||k>11||end?krkStone(i,j,k):null;
+ const bay=mid&&(k===2||k===13);if(k<3||k>12)return mid&&j<14&&(k===1||k===14)?j===13?krkRoof(i,j,k):i===26||i===33||j>11?cream:krkGlow(1):null;
+ if(j<12)return hall?i%5===2&&j===10?krkGlow(i%10===2):cream:end?cream:null;
+ if(j===12)return hall||end?krkStone(i,j,k):(k===4||k===11)?krkRoof(i,j,k):null;
+ if(hall||end){const u=(hall?i:k)%4;return j===13||j===14&&u<3||j===15&&u===1?cream:j===16&&u===1&&(hall?i%8===1:0)?paint(0xa8604a,PLASTER):null;}
+ return j===13&&(k===5||k===10||k===4||k===11)||j===14&&k>5&&k<10?krkRoof(i,j,k):null;};
+// Kościół Mariacki: korpus z dachem, wyższa wieża z iglicą i złotą koroną (zachód), niższa z hełmem (wschód). 20×68×28.
+const krkChurch=(i,j,k)=>{
+ for(const [a,H,hi] of [[0,44,1],[12,36,0]]){const x=i-a,z=k-20;if(!wigIn(x,0,8)||!wigIn(z,0,8))continue;
+  if(j<H){if(!wigEdge(x,z,8,8))return null;if(j%10===9||!j)return krkStone(i,j,k);const e=x===0||x===7?z:x;return (e===3||e===4)&&j>10&&j%10>2&&j%10<7?krkGlow(j%20>10):krkBrick(i,j,k);}
+  const y=j-H;if(hi){if(y===0)return krkStone(i,j,k);const cor=(x===0||x===7)&&(z===0||z===7);if(cor)return y<4?y===3?paint(0xd9a93c,METAL):krkCopper(i,j,k):null;
+   if(y===11&&Math.hypot(x-3.5,z-3.5)<2.6)return paint(0xe0b04a,METAL);return krkCone(x,z,y-1,3.5,3.5,3.6,17,krkCopper(i,j,k),paint(0xe0b04a,METAL));}
+  const r=Math.hypot(x-3.5,z-3.5),R=y<5?4.6-y*.35:y<7?1.8:y<9?1.3:.8;return y===0?krkStone(i,j,k):y<11&&r<=R+.2&&r>R-2?y===10?paint(0xe0b04a,METAL):krkCopper(i,j,k):null;}
+ if(k>=20){if(!wigIn(i,8,12))return null;if(k<25)return k===24&&j<20?j<7&&j<6?paint(0x5a3a28,WOOD):j>9&&j<16&&wigIn(i,9,11)?krkGlow(1):krkBrick(i,j,k):null;return null;}
+ if(!wigIn(i,2,18))return null;const x=i-2;
+ if(j<24){if(!(x===0||x===15||k===0))return null;const e=k===0?x:k;return !j||j===23?krkStone(i,j,k):e%5===2&&j>4&&j<19?paint(j%5?0x6f86a8:0xc98f5a,GLASS):krkBrick(i,j,k);}
+ const q=j-24;return q<8&&x>=q&&x<=15-q&&(x<q+2||x>13-q||k===0)?k===0?krkBrick(i,j,k):krkRoof(i,j,k):null;};
+// Wieża ratuszowa: ganek ze schodami i lwem robi Grafik; zegar na południowej ścianie, hełm z latarnią. 12×58×12.
+const krkTower=(i,j,k)=>{const x=i-1,z=k-1;if(j<2)return wigEdge(i,k,12,12)||j===1&&k>9&&wigIn(i,3,9)?krkStone(i,j,k):null;if(!wigIn(x,0,10)||!wigIn(z,0,10))return j<4&&k===11&&wigIn(i,4,8)?krkStone(i,j,k):null;
+ if(j<40){if(!wigEdge(x,z,10,10))return null;const r=Math.hypot(x-4.5,j-33.5);if(z===9&&r<3.2)return r<2.4?paint(0xf2e8cc,PLASTER):paint(0xd9a93c,METAL);
+  if(z===9&&wigIn(x,4,6)&&j<6)return paint(0x4f3424,WOOD);const e=x===0||x===9?z:x;return (e===4||e===5)&&j%10>4&&j%10<8&&j>8?krkGlow(j%20>10):(e===0||e===9)&&j%4<2||j%14===0?krkStone(i,j,k):krkBrick(i,j,k);}
+ if(j===40)return krkStone(i,j,k);if(j<44&&(x===0||x===9)&&(z===0||z===9))return krkStone(i,j,k);
+ const y=j-41,r=Math.hypot(x-4.5,z-4.5),R=y<6?4.9-y*.45:y<9?1.7:3-(y-9)*.8;return y<13&&r<=R+.2&&r>R-1.9||y>=12&&y<15&&r<1?y>12?paint(0xe0b04a,METAL):krkCopper(i,j,k):null;};
+const krkRotunda=(i,j,k)=>{const r=Math.hypot(i-5.5,k-6.5),y=j-8;if(j<8)return r<5.9&&r>4.5?wigIn(i,5,7)&&k>6&&j<4?paint(0x5a3a28,WOOD):j===0||j===7?krkStone(i,j,k):(i+k)%5===0&&j>2&&j<6?krkGlow(1):paint((i+j+k)%5?0xd8ccb2:0xc3b698,BRICK):null;
+ const R=6*Math.cos(y/5*1.35);return y<5&&r<=R&&r>R-2.4?krkCopper(i,j,k):y<8&&r<1.2?y>6?paint(0xe0b04a,METAL):krkCopper(i,j,k):null;};
+const krkPoet=(i,j,k)=>{const r=Math.max(Math.abs(i-3.5),Math.abs(k-3.5)),b=paint((i+j)%3?0x56806f:0x486f60,METAL);if(j<2)return r<4-j?krkStone(i,j,k):null;
+ if(j<4)return r<2?krkStone(i,j,k):(i===1||i===6)&&(k===1||k===6)?b:null;if(j<7)return r<2?krkStone(i,j,k):null;
+ return j<15&&wigIn(i,3,5)&&wigIn(k,3,5)?b:wigIn(k,3,5)&&(j===11||j===10&&i===2)&&(i===2||i===5)?b:null;};
+const krkBarbican=(i,j,k)=>{const x=i-10.5,z=k-10.5,r=Math.hypot(x,z),gate=Math.abs(x)<2&&Math.abs(z)>6&&j<6;
+ for(let n=0;n<7;n++){const a=(n+.5)/7*6.2832+Math.PI/2,u=x-9.2*Math.cos(a),v=z-9.2*Math.sin(a),q=Math.hypot(u,v);if(q<1.75&&j>=12){const y=j-15;return j<15?krkBrick(i,j,k):y<4&&q<1.9-y*.45?y===3?paint(0xd9a93c,METAL):paint(0x5a4a44,BRICK):null;}}
+ if(gate||r>10.7||r<9.1)return null;if(j<12)return !j||j===8&&r>9.9?krkStone(i,j,k):j===5&&(Math.round(Math.atan2(z,x)*8)%3===0)&&r>9.8?paint(0x3a2c26,BRICK):krkBrick(i,j,k);
+ return j===12&&r>9.8?Math.round(Math.atan2(z,x)*16)%2?krkBrick(i,j,k):null:null;};
+const krkGate=(i,j,k)=>{const x=i-15;if(wigIn(x,0,10)){if(wigIn(x,3,7)&&j<8-(x===3||x===6?1:0))return null;if(j<26)return wigEdge(x,k,10,8)?(x===0||x===9)&&j%4<2||!j||j===25?krkStone(i,j,k):(x===4||x===5)&&j>12&&j<17?krkGlow(1):krkBrick(i,j,k):null;
+  const y=j-26;return y===0?krkStone(i,j,k):krkCone(x,k,y-1,4.5,3.5,4.6,9,paint(0x4d6f66,METAL),paint(0xe0b04a,METAL));}
+ return wigIn(k,3,5)&&(j<9||j===9&&i%3<2&&k===4)?j===8&&k===3?paint(0x7a5a3a,WOOD):!j?krkStone(i,j,k):krkBrick(i,j,k):null;};
+const krkArt=(i,j,k,c)=>{if(j<2)return (i===1||i===6)?paint(0x6b4a30,WOOD):null;if(k)return null;if(i===0||i===7||j===2||j===6)return paint(0x7a5232,WOOD);return paint(c[(i*2+j*3+((i*j)>>1))%3],PLASTER);};
+// Wawel: czworobok zamku z krużgankami wokół dziedzińca (od południa niska brama, żeby dziedziniec było widać), dwie wieże narożne. 36×30×24.
+const krkCastle=(i,j,k)=>{const wall=paint((i+j*3+k)%7?0xd9c39a:0xc8b086,PLASTER),out=wigEdge(i,k,36,24);
+ if(k<6&&(i<6||i>29)){const x=i<6?i:i-30;if(j<24){if(j>14||out)return wigEdge(x,k,6,6)?j%8===7?krkStone(i,j,k):(x===2||x===3||k===2||k===3)&&j>16&&j<20?krkGlow(1):wall:null;}
+  else{const y=j-24;return y===0?krkStone(i,j,k):krkCone(x,k,y-1,2.5,2.5,3.2,6,i<6?krkCopper(i,j,k):krkRoof(i,j,k),paint(0xe0b04a,METAL));}}
+ const south=k>18,top=south?7:15;if(j>top+3)return null;
+ if(j<top){if(out){const e=i===0||i===35?k:i;if(k===23&&wigIn(i,15,21)&&j<6)return wigIn(i,16,20)?null:krkStone(i,j,k);return !j||j===7?krkStone(i,j,k):e%4===2&&j%5>1&&j%5<4?krkGlow(e%8===2):wall;}
+  const inn=(i===5||i===30)&&k>4&&k<19||(k===5||k===18)&&i>4&&i<31;if(!inn)return null;if(k===18&&wigIn(i,16,20)&&j<6)return null;const e=i===5||i===30?k:i,y=j%5;return y===4||j===0?krkStone(i,j,k):y===0&&j?paint(0xb5603a,PLASTER):e%3===0?paint(0xefe2c4,PLASTER):null;}
+ const ring=i<6||i>29||k<6||k>17;if(!ring)return null;const y=j-top;const d=Math.min(i,35-i,k,23-k);return y===0?d<6?(d===0||d===5)?krkStone(i,j,k):krkRoof(i,j,k):null:y===1&&(d===2||d===3)?krkRoof(i,j,k):null;};
+// Katedra: trzy różne wieże i złota kopuła kaplicy. 20×44×14.
+const krkCathedral=(i,j,k)=>{const wall=paint((i+j+k*2)%6?0xcbb894:0xb9a581,BRICK);
+ for(const [a,b,w,H,t] of [[0,0,6,26,0],[14,0,6,22,1],[8,0,5,31,2]]){const x=i-a,z=k-b,m=(w-1)/2;if(!wigIn(x,0,w)||!wigIn(z,0,w))continue;
+  if(j<H)return wigEdge(x,z,w,w)?j%8===7||!j?krkStone(i,j,k):(x===2||x===3)&&j>H-7&&j<H-3?krkGlow(1):t===2?krkBrick(i,j,k):wall:null;
+  const y=j-H;return y===0?krkStone(i,j,k):t===0?krkCone(x,z,y-1,m,m,3.2,7,krkCopper(i,j,k),paint(0xe0b04a,METAL)):t===1?y<5&&Math.hypot(x-m,z-m)<=3.3*Math.cos(y/5*1.4)?krkCopper(i,j,k):null:krkCone(x,z,y-1,m,m,2.8,10,krkCopper(i,j,k),paint(0xe0b04a,METAL));}
+ if(k>8){const x=i-12.5,z=k-10.5,r=Math.hypot(x,z);if(r<3.4){if(j<9)return r>2.1?j===8||!j?krkStone(i,j,k):wall:null;const y=j-9,R=3.5*Math.cos(y/5*1.4);return y<5&&r<=R?paint((i+j+k)%3?0xe6b23c:0xf2cc62,METAL):y<7&&r<1?paint(0xf2cc62,METAL):null;}}
+ if(k>10||k<2)return null;if(j<14)return wigEdge(i,k-2,20,9)?!j||j===13?krkStone(i,j,k):(i%5===2)&&j>3&&j<10&&k===10?paint(0x6f86a8,GLASS):wigIn(i,3,6)&&k===10&&j<5?paint(0x5a3a28,WOOD):wall:null;
+ const q=j-14;return q<4&&k-2>=q&&k-2<=8-q&&(k-2<q+2||k-2>6-q)?i===0||i===19?wall:krkRoof(i,j,k):null;};
+const krkBastion=(i,j,k)=>{const r=Math.hypot(i-3.5,k-3.5);if(j<14)return r<4.2&&r>2.9?!j||j===13?krkStone(i,j,k):j%6===3&&(i===3||k===3)?paint(0x3a2c26,BRICK):krkBrick(i,j,k):null;const y=j-14;return y===0?r<4.4&&r>2.4?krkStone(i,j,k):null:krkCone(i,k,y-1,3.5,3.5,4.4,8,krkRoof(i,j,k),paint(0xe0b04a,METAL));};
+const krkLair=(i,j,k)=>{const x=(i-8.5)/9,z=(k-6.5)/7.2,n=((i*7+k*5+j*3)%5)*.03,r=Math.hypot(x,z,j/11)+n;if(k>7&&Math.hypot((i-8.5)/4.6,(j)/6.6)<1)return null;
+ return r<1&&r>.74?paint(r>.9&&j>5&&(i+k)%3===0?0x7d8a52:[0x9a8f7c,0x867b6a,0xa89d88][(i+j+k*2)%3],r>.9&&j>5&&(i+k)%3===0?LEAVES:BRICK):null;};
+const krkShoe=(i,j,k)=>{const q=j-9;if(q>=0){if(k<q||k>11-q||q>5)return null;return i===0||i===13?(k<q+2||k>9-q)?krkRoof(i,j,k):paint(0xd8b27a,PLASTER):k<q+2||k>9-q?krkRoof(i,j,k):null;}
+ if(!wigEdge(i,k,14,12))return null;if(k===11&&wigIn(i,3,6)&&j<6)return paint(0x5a3a28,WOOD);if(k===11&&wigIn(i,8,12)&&j>2&&j<6)return krkGlow(1);return !j?krkStone(i,j,k):i%6===0&&k%11===0||j===8||j===4&&0?paint(0x6b4327,WOOD):paint((i+j)%6?0xd8b27a:0xc79e66,PLASTER);};
+const krkLion=(i,j,k)=>j<2?krkStone(i,j,k):j<4?i>0&&i<3&&k<5?krkStone(i,j+1,k):null:i>0&&i<3&&(k>2&&j<6||k===5&&0)?krkStone(i,j+2,k):null;
+const krkBarge=(i,j,k)=>{const nose=Math.max(0,i-15),in_=k>=nose&&k<8-nose;if(j<3)return in_&&(j===0||j===2&&i<7||k===nose||k===7-nose||i===0||i===19)?paint(j===2?0xd9c79a:(i+j)%4?0x5a3f34:0x6d4c3c,WOOD):null;
+ if(i>0&&i<6&&k>1&&k<6)return j<6?wigEdge(i-1,k-2,5,4)?j===4&&k===5?krkGlow(1):paint(0xb85a44,WOOD):null:j===6?paint(0xe8dcc0,PLASTER):null;
+ return null;};
+const krkBargeFull=(i,j,k)=>krkBarge(i,j,k)||(j===1||j===2)&&wigIn(i,8,14)&&wigIn(k,2,6)?krkBarge(i,j,k)||paint((i>>1)%2?0xe0c23c:0x9a6a3c,(i>>1)%2?PLASTER:WOOD):null;
+// nazwa, poziom, val, collapseAt, toppleAt, [szer,wys,głęb], środki, bryła, warianty (po kolei, bez losowania)
+const KRK_OBJ=[
+['Obwarzanki',1,8,.35,0,[6,8,5],[-5,-13,4,-12.5,-8.5,-17,7,-17.5,21,-14,-17.5,-10.5,-25,-14,25,-18,31.5,-16,-37,-12,-31,-31,20,-33,26.5,14.6,11.5,30.5,31,20,-2,28.5],krkStall,KRK_STALLS],
+['Kwiaciarnia',1,8,.35,0,[8,8,6],[-3,-20.5,3.5,-20.3,-14,-19.5,28.5,-10.5,-29.5,-9.5,37,-15,-24,-33.5,36,17,19,30,27,25],krkFlowers,KRK_FLOWERS],
+['Parasol',1,7,.4,0,[6,7,6],[-9,-6.8,6.5,-6.5,-13.5,-7.5,13.5,-6.4,-21.5,-7,21,-7,17.5,-16.5,-37.5,-17,-37,-21.5,36.5,-22,-17,-35.5,7.5,-36.5,1,-36.5,6,20.5,14.5,26,26.5,21.5,33,30],krkUmbrella,[0xb8493c,0xe0b04a,0x4f7d5c,0xd9b99a]],
+['Drzewo z Plant',1,5,.3,.5,[8,14,8],[-44,-3,-38,2.2,-33,-4,-27,2,-19.5,-3.4,-14.5,-1.5,15.5,-2,19.5,2.6,25,-3.6,31,2.2,37,-4,43,1.5,-45,-9.5,33.5,-7.8,-38.5,-7.5,40.5,13.5,44.5,33,-9,28.5],krkTree,KRK_GOLD],
+['Obrazy',1,8,.4,0,[8,7,2],[-26.5,-37.5,-22,-37.5,-17.5,-38.5,-8,-38.5,-4,-38.3],krkArt,[[0xc9553f,0x2f5f7a,0xe8c56a],[0x4f8a6a,0xf0dcae,0xb5703a],[0x5a4a8a,0xe39a5a,0xf0e6d2],[0x2f7f8f,0xd9b04a,0x8f3f4f]]],
+['Beczka z siarką',1,8,.4,0,[4,5,4],[14.5,17,26,18.5,16,23.5,22.5,23,-1,18.5,4.5,29,10.5,34,31,-20.5],krkBarrel],
+['Budka z lodami',2,8,.35,0,[8,9,6],[6.5,3,-6,-3.6,-30,12.6],krkKiosk],
+['Kamienny lew',2,7,.35,0,[4,6,6],[-30.8,-19.5,-23.6,-19.5],krkLion],
+['Pomnik Adasia',2,7,.35,.5,[8,15,8],[18.5,-25.5],krkPoet],
+['Kościółek św. Wojciecha',3,6,.35,0,[12,16,13],[12.5,-13],krkRotunda],
+['Warsztat Skuby',3,6,.35,0,[14,15,12],[20,17.5],krkShoe],
+['Barka',3,6,.35,0,[20,7,8],KRK_BOATS.flat(),krkBargeFull],
+['Baszta',3,6,.32,.5,[8,25,8],[-43.5,30.5,-15.8,31.5,-24.5,15.6],krkBastion],
+['Barbakan',3,5,.3,0,[22,20,22],[-39,-39],krkBarbican],
+['Kamienica',4,4,.32,0,[14,23,10],[-1,-44.5,6.5,-44.5,14,-44.5,21.5,-44.5,41.5,-44.5],krkHouse,KRK_WALLS],
+['Kamienica',4,4,.32,0,[10,23,14],[44.5,-34.5,44.5,-27,44.5,-19.5,44.5,20],(i,j,k,c)=>krkHouse(k,j,9-i,c),KRK_WALLS],
+['Kamienica',4,4,.32,0,[10,23,14],[-44.5,-25.5,-44.5,-18],(i,j,k,c)=>krkHouse(k,j,i,c),KRK_WALLS],
+['Brama Floriańska',4,5,.3,.5,[40,36,8],[-17,-42.5],krkGate],
+['Wieża ratuszowa',4,5,.3,.5,[12,58,12],[-27.5,-25.5],krkTower],
+['Sukiennice',4,4,.3,0,[60,17,16],[KRK_CENTER.x,KRK_CENTER.z],krkCloth],
+['Katedra',5,5,.3,0,[20,44,14],[-42,19],krkCathedral],
+['Wawel',5,4,.3,0,[36,31,24],[-28,24.5],krkCastle],
+['Smocza Jama',5,6,.3,0,[18,11,14],[KRK_LAIR.x,KRK_LAIR.z],krkLair],
+['Kościół Mariacki',6,6,.3,.5,[20,68,28],[31,-34],krkChurch]];
+function buildKrakow2(){
+ for(const [name,lvl,val,at,topple,[w,h,d],spots,f,kinds] of KRK_OBJ)for(let n=0;n<spots.length;n+=2){
+  const x=spots[n],z=spots[n+1],x0=Math.round((x-w*S/2)*2)/2,z0=Math.round((z-d*S/2)*2)/2;
+  const o=obj(name,lvl,val,at),c=kinds&&kinds[n/2%kinds.length];o.wigC=c;if(topple)o.toppleAt=topple;
+  for(let i=0;i<w;i++)for(let j=0;j<h;j++)for(let k=0;k<d;k++)put(o,x0,z0,i,j,k,f(i,j,k,c));
+  // Światła zapalają się o zmierzchu (krk.dusk) i gasną razem ze swoim obiektem.
+  if(name==='Sukiennice')for(const a of [-11,-4,4,11])nightLight(o,x+a,2.6,z+4.6,0xffb45a,false);
+  if(name==='Wieża ratuszowa')nightLight(o,x,17,z+4.5,0xffd080,false);
+  if(name==='Kościół Mariacki')nightLight(o,x,9,z+8.5,0xffc878,false);
+  if(name==='Wawel')nightLight(o,x,5,z,0xffc070,false);
+  if(name==='Smocza Jama')nightLight(o,x,2,z+3,0xff6a2a,true);
+  if(name==='Warsztat Skuby')nightLight(o,x,3,z+4,0xffb45a,false);
+ }
+ for(let n=0;n<KRK_LAMPS.length;n+=2)latarniaNoc(KRK_LAMPS[n],KRK_LAMPS[n+1]);
+ for(let n=0;n<KRK_CARS.length;n+=2)car(KRK_CARS[n],KRK_CARS[n+1],false);
+ for(let n=0;n<KRK_BENCH.length;n+=2)bench(KRK_BENCH[n],KRK_BENCH[n+1]);
+}
+// ===== Kraków: teren =====
+// Płaszczyzny gry: 'stone' (Rynek, bulwar, plac smoka), 'grass' (Planty, wzgórze), 'asphalt' (ulica). Reszta to dekoracja bez kolizji.
+const krkLand=new THREE.Group();krkLand.visible=false;scene.add(krkLand);
+// Wzory do klonowania (WIDOCZNE, dodaje je do sceny program) i gotowe części. Opis: studio, uklad.md.
+const krkParts={dragon:null,ram:null,water:null,horse:null,carriage:null,pigeon:null,baby:null,boat:null};
+let krkLandReady=false;
+// Koryto Wisły: siatka dna z kolorem wierzchołków (muł, mokry brzeg).
+function krkRiverBed(){
+ const X=130,W=130,D=44,pos=[],col=[],ix=[],c=new THREE.Color(),a=new THREE.Color(0x6a5844),b=new THREE.Color(0x40352c);
+ for(let j=0;j<=D;j++)for(let i=0;i<=W;i++){const x=-X+i*2*X/W,z=KRK_RIVER.z0+j*(KRK_RIVER.z1-KRK_RIVER.z0)/D,y=krkBed(x,z);pos.push(x,y-.02,z);c.copy(a).lerp(b,Math.min(1,-y/KRK_RIVER.deep)).multiplyScalar(.9+.2*kraNoise(x*.7,z*.7));col.push(c.r,c.g,c.b);}
+ for(let j=0;j<D;j++)for(let i=0;i<W;i++){const q=j*(W+1)+i;ix.push(q,q+W+1,q+1,q+1,q+W+1,q+W+2);}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(ix);g.computeVertexNormals();
+ const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true}));m.receiveShadow=true;return m;}
+function krkBuildLand(){ // dopiero przy pierwszym wejściu na mapę
+ if(krkLandReady)return;krkLandReady=true;
+ const prev=groundTarget,R=KRK_RIVER;groundTarget=krkLand;
+ // Podłoże ma przerwę na koryto, żeby było widać dno.
+ if(typeof krkBuildDecor!=='function'){
+  plane(260,R.z0+100,0,(R.z0-100)/2,0xb0a08a,0,'stone');plane(260,90,0,R.z1+45,0x8f9a56,0,'grass');
+  plane(100,9.6,0,-.2,0x9a9a4c,.008,'grass','trails');plane(260,5.4,0,7.9,0x5b5a58,.012,'asphalt');for(let i=-48;i<48;i+=4)plane(1.8,.2,i+1,7.9,0xe8e2d2,.018);
+  plane(KRK_HILL.x1-KRK_HILL.x0,KRK_HILL.z1-KRK_HILL.z0,(KRK_HILL.x0+KRK_HILL.x1)/2,(KRK_HILL.z0+KRK_HILL.z1)/2,0x8d9450,.01,'grass','trails');
+  decorRing(krkLand,{seed:41,houses:90,trees:120,treeH:5,maxZ:33,walls:[0xc9a578,0xb8806a,0xc0a090,0xb09a78,0xd4bd98],roofs:[0x964830,0x7a3a2a],leaves:[0xc9943a,0xb5692e,0x94813a],hedge:0x94813a});
+  const kerb=[];for(let x=-64;x<64;x+=2)kerb.push([x+1,.16,R.z0-.1,1.96,.42,.5,x%4?0xb5a890:0xa89a82],[x+1,.16,R.z1+.1,1.96,.42,.5,0xa89a82]);pozBoxes(kerb,krkLand);
+ }else krkBuildDecor();
+ krkLand.add(krkRiverBed());
+ groundTarget=prev;krkStubParts();
+}
+// Zastępcze części. Część wstawiona wcześniej przez Grafika ma pierwszeństwo.
+function krkStubParts(){
+ const boxes=(list,name)=>{const g=new THREE.Group();g.name=name||'';pozBoxes(list,g).castShadow=true;return g;},K=krkParts;
+ if(!K.water){const m=new THREE.Mesh(new THREE.PlaneGeometry(260,R0()),new THREE.MeshLambertMaterial({color:0x4d7f94,transparent:true,opacity:.86}));m.rotation.x=-Math.PI/2;const g=new THREE.Group();g.add(m);K.water=g;}
+ K.water.position.z=(KRK_RIVER.z0+KRK_RIVER.z1)/2;krkLand.add(K.water);
+ if(!K.dragon){const G=0x5f8f4a,D=0x4a753c,Y=0xe0c878,g=boxes([[0,1.9,-.4,3,2.6,4,G],[0,1.5,.2,2.5,2.1,3.5,Y],[-.95,.45,.9,.9,.9,1.5,D],[.95,.45,.9,.9,.9,1.5,D],[0,3.4,.9,1.5,1.6,1.4,G]]);
+  const part=(name,x,y,z,list)=>{const p=boxes(list,name);p.position.set(x,y,z);g.add(p);return p;};
+  const head=part('glowa',0,3.6,1.6,[[0,.35,1.1,2,1.1,2.6,G],[-.6,1,.5,.5,.6,.5,0xf4efe0],[.6,1,.5,.5,.6,.5,0xf4efe0],[-.6,1,.78,.2,.3,.1,0x2a2020],[.6,1,.78,.2,.3,.1,0x2a2020],[.6,-.25,2.2,.22,.4,.22,0xfff6e0]]),jaw=boxes([[0,-.2,1,1.8,.35,2.2,Y],[0,.0,1,1.4,.1,1.8,0xb8443a]],'szczeka');jaw.position.set(0,-.1,.2);head.add(jaw);
+  for(const e of [-1,1])part(e<0?'skrzydloL':'skrzydloP',e*1.4,2.9,-.6,[[e*1,.1,0,2,.16,1.6,D],[e*2.1,.1,-.3,.7,.12,1,0xc98a4a]]);
+  part('ogon',0,1.3,-2.3,[[0,0,-.9,1.4,1.2,2,G],[0,-.1,-2.5,.8,.8,1.6,D],[0,-.1,-3.6,.9,.3,.8,0xc98a4a]]);K.dragon=g;}
+ K.baby||=(()=>{const g=new THREE.Group(),m=K.dragon.clone();m.scale.setScalar(.2);g.add(m);return g;})();
+ K.ram||=boxes([[0,1.05,0,1.4,1.2,2,0xe9dfc8],[0,1.05,.2,1.44,.5,.5,0x5f8f8a],[.3,1.4,-.4,.9,.55,.6,0xc98a4a],[0,1.4,1.2,.8,.8,.7,0x6a5040],[-.5,1.6,1.15,.3,.6,.6,0xd2b46a],[.5,1.6,1.15,.3,.6,.6,0xd2b46a],[0,1.05,-1.05,.1,.8,.1,0x7a5a34],...[-.4,.4].flatMap(x=>[-.6,.6].map(z=>[x,.25,z,.28,.5,.28,0x6a5040]))]);
+ K.horse||=boxes([[0,1.35,0,.8,.9,2,0xece4d6],[0,2.1,1,.5,1.1,.6,0xece4d6],[0,2.5,1.4,.45,.45,.9,0xd8ccb8],[0,1.5,-1.1,.2,.8,.2,0x8a6a4a],[0,2.5,.7,.2,.9,.4,0x8a6a4a],[0,3.05,1.1,.2,.4,.2,0xc23b34],...[-.26,.26].flatMap(x=>[-.75,.75].map(z=>[x,.5,z,.22,1,.22,0xd8ccb8]))]);
+ K.carriage||=boxes([[0,.95,0,1.5,.5,2.3,0x2f3a4a],[0,1.5,-.8,1.5,.8,.7,0x7a2f34],[0,1.35,.7,1.3,.2,.7,0x7a2f34],[0,2.2,-.9,1.6,.12,1.2,0x23262f],...[-.85,.85].flatMap(x=>[-.8,.8].map(z=>[x,.5,z,.14,1,1,0xd9a93c])),[-.5,.8,2.2,.08,.08,2.2,0x5a3a24],[.5,.8,2.2,.08,.08,2.2,0x5a3a24]]);
+ K.pigeon||=boxes([[0,.2,0,.2,.2,.4,0x8d98a8],[0,.38,.2,.14,.16,.16,0x5f7a86],[0,.24,0,.6,.05,.2,0xb5bfca]]);
+ K.boat||=boxes([[0,.3,0,3,1,9,0x7a3f34],[0,.95,0,3.1,.2,9.1,0xf0e6d2],[0,1.7,-.4,2.4,1.3,5.6,0xf0e6d2],[0,1.75,-.4,2.46,.5,5.2,0x51647e],[0,2.45,-.4,2.7,.16,6,0xb8493c]]);
+}
+const R0=()=>KRK_RIVER.z1-KRK_RIVER.z0;
+// ===== Kraków: mechanika =====
+// Smok jest głodny. Trzy nowości: barany z siarką (rollStep), latający smok i dorożki z odbiegającym koniem. Opis stanu i zdarzeń: studio, uklad.md.
+const KRK_FINISH=6,KRK_FED=3;
+const krk={rams:[],carts:[],flock:[],dragon:{mode:'spi'},water:{level:KRK_RIVER.levels[0],to:KRK_RIVER.levels[0]},dusk:0,film:0,fall:0,fed:0,snd:{},pushed:[],rolling:false,lair:null,boat:{x:0},shown:{},misses:0};
+const krkObj=name=>objs.find(o=>o.name===name);
+const krkEmit=(name,data={})=>{if(typeof krkEvent==='function')krkEvent(name,data);};
+function krkReset(){}
+function krkHit(o,i){rollMark(krk,o);}
+const krkWet=(x,z)=>z>KRK_RIVER.z0&&z<KRK_RIVER.z1&&krk.water.level>krkBed(x,z)+.04;
+function krkCamera(dt){}
+function krkTarget(){}
+function krkMissionText(){$('mText').textContent=careerT('Smok najedzony!','The dragon is full!');$('mProg').textContent='';}
+function krkNote(){}
+function krkUpdate(dt,roundDt){if(!krkLandReady)return;krkParts.water.position.y=krk.water.level;if(typeof krkUpdateAnim==='function')krkUpdateAnim(dt);}
+const krkCalm=()=>false;
+STYLE3_KITS.krakow=cityKit({object:(o,api,gfx)=>typeof krkModel==='function'&&krkModel(o,api,gfx)||(o.name==='Latarnia'||o.name==='Ławka')&&krkStreet(o,api,gfx),clouds:false});
 function genWorld(){
  if(typeof wigAudioMap==='function')wigAudioMap(); // dźwięk świątecznych map
  fracture8.clear();
  libertyNY=null;
  eiffelTower=null;NV=0;objs.length=0;nightSrc.length=0;grid.clear();cols.clear();cellMap.clear();
- if(mapId==="grunwald")buildGrunwald();else if(mapId==='wigilia')buildWigilia();else if(mapId==='kraina')buildKraina();else if(in2050())build2050();else if(inAurora())buildDistrict();else if(mapId==='nevada'){if(nev.phase==='moon')buildMoon();else buildNevada();}else if(mapId==='rejs')buildLiner();else if(mapId==='rzym')buildRome();else if(mapId==='dino'){dinoProps=0;buildDino();}else if(isNY())buildNewYork();else if(mapId==='chiny')buildChina();else if(mapId==='magia')buildAcademy();else if(mapId==='japonia')buildTokyo();else if(mapId==='francja')buildFrance();else if(mapId==='egipt')buildEgypt();else if(mapId==='zakopane')buildZakopane();else if(mapId==='morze')buildSea();else if(mapId==='port')buildPort();else if(mapId==='poznan')buildPoznan();else if(mapId==='krakow')buildKrakow();else if(mapId==='warszawa')buildWarszawa();else if(mapId==='mega')buildMega();else buildTown();
+ if(mapId==="grunwald")buildGrunwald();else if(mapId==='wigilia')buildWigilia();else if(mapId==='kraina')buildKraina();else if(in2050())build2050();else if(inAurora())buildDistrict();else if(mapId==='nevada'){if(nev.phase==='moon')buildMoon();else buildNevada();}else if(mapId==='rejs')buildLiner();else if(mapId==='rzym')buildRome();else if(mapId==='dino'){dinoProps=0;buildDino();}else if(isNY())buildNewYork();else if(mapId==='chiny')buildChina();else if(mapId==='magia')buildAcademy();else if(mapId==='japonia')buildTokyo();else if(mapId==='francja')buildFrance();else if(mapId==='egipt')buildEgypt();else if(mapId==='zakopane')buildZakopane();else if(mapId==='morze')buildSea();else if(mapId==='port')buildPort();else if(mapId==='poznan')buildPoznan();else if(mapId==='krakow')buildKrakow2();else if(mapId==='warszawa')buildWarszawa();else if(mapId==='mega')buildMega();else buildTown();
  coachStarters();
  indexWorld();
 }
@@ -16287,7 +16406,7 @@ function inLab(x,z){
 }
 let rubbleCursor=0;
 // Słabsze telefony (niższa jakość) zostają przy mniejszym rumowisku.
-const rubbleLimit=()=>quality===0?14000:quality===1?20000:mapId==='kraina'?Math.min(RB,23000):mapId==='poznan'?Math.min(RB,11000):RB; // w Krainie i Poznaniu bogate modele zabierają część trójkątów
+const rubbleLimit=()=>quality===0?14000:quality===1?20000:mapId==='kraina'?Math.min(RB,23000):mapId==='poznan'||mapId==='krakow'?Math.min(RB,11000):RB; // w Krainie i Poznaniu bogate modele zabierają część trójkątów
 function lowerPile(r){
  const hk=hkey(rbx[r],rbz[r]);
  const height=(hmap.get(hk)||0)-rbs[r]*S*((rbm[r]===BRICK||rbm[r]===PLASTER)?1.05:.8);
@@ -18052,7 +18171,7 @@ const input={x:0,z:0};const keys={};const collapseQ=[];
 
 let nextCry=0;
 function popup(text,x,y,z,cls=''){
- if(cine>0&&(mapId==='poznan'||mapId==='wigilia'||mapId==='kraina'))return; // w filmie bez napisów nad obrazem
+ if(cine>0&&(mapId==='poznan'||mapId==='krakow'||mapId==='wigilia'||mapId==='kraina'))return; // w filmie bez napisów nad obrazem
  // Okrzyki przechodniów mają niższy priorytet niż komunikaty o zniszczeniach.
  if(/^(Aaa!|Dzik!!?|Auć!|Ratunku!|Uciekać!|Mój kręgosłup!)$/.test(text)){
   if(clock<nextCry||combo>=6)return;
@@ -18065,7 +18184,7 @@ let toastT=null;function toast(t){if(flyover){flyover.notice=t;return;}const el=
 // ===== Życie na ulicach: przechodnie, gołębie, ruch uliczny =====
 const destroyedBy={};let scared=0,aaaT=0;
 const ZONES_WAW=[[-44,44,-5,-3.5],[-46,46,-4,-3],[-46,46,3,4],[-44,-14,-12,-6],[14,44,-12,-6],[-40,40,12,16],[-20,20,-46,-42]];
-const ZONES_KRK=[[-44,44,-5,-3.5],[-46,46,-4,-3],[-46,46,3,4],[4,40,-14,-6],[2,40,-28,-23],[6,40,8,28],[-40,-8,4,8],[-20,20,28,31]];
+const ZONES_KRK=[[-46,46,11.4,12.6],[-24,24,-11.5,-6],[-46,46,3.4,5],[-18,12,-21.8,-19.6],[-34,24,-36.5,-32.5],[-4,34,31.8,34.2],[-3,15,14,31]];
 const ZONES_POZ=[[-40,40,40.5,43.5],[-46,46,7.6,9.8],[-46,46,-8,-6.5],[-24,24,24.5,27],[-28,38,-20,-10],[-12,10,-30,-15],[-46,-38,18,38]];
 const ZONES_PORT=[[-46,46,-21,-5],[-46,46,-4,-3],[-46,46,3,4],[-46,-10,5,44],[-8,46,20,44]];
 const ZONES_SEA=[[-44,44,-19,-6],[-46,46,-4,-3],[-46,46,3,4],[-44,44,8,44],[-3,3,-24,-8]];
@@ -18128,110 +18247,6 @@ const roofFixtures=streetPool(streetBox,new THREE.MeshLambertMaterial(),1800);
 trackInstances(roofFixtures,true);
 const roofSupports=[];
 // Ozdoby przypisane do konkretnych klocków odpadają razem z podporą.
-function krkTrim(o){
- if(!['Sukiennice','Wawel','Kościół Mariacki','Smok Wawelski','Barbakan','Wieża ratuszowa'].includes(o.name))return;
- const blocks=new Map(o.ids.map(i=>[[vx[i],vy[i],vz[i]].join(),i]));
- const ivory=0xffe6bc,patina=0x337365,gold=0xf5bd4b;
- function at(x,y,z,draw){
-  const id=blocks.get([x,y,z].join());if(id===undefined)return;
-  const start=roofFixtures.count;
-  draw((a,b,c,w,h,d,col,roll=0)=>streetPart(roofFixtures,x+a,y+b,z+c,w,h,d,0,col,roll));
-  if(roofFixtures.count>start)roofSupports.push({id,start,end:roofFixtures.count});
- }
- if(o.name==='Sukiennice'){
-  for(const s of [-1,1])for(let i=0;i<12;i++){
-   const x=8.25+2*i,z=s>0?-15.25:-21.75;
-   at(x,1.25,z,p=>{
-    p(0,.24,s*.41,.41,2.88,.5,ivory);
-    p(0,-.97,s*.41,.66,.5,.69,0xb6a084);
-    p(0,1.03,s*.44,.65,.25,.63,0xe9bb82);
-   });
-   at(x+1,2.75,z,p=>{
-    for(let j=-3;j<=3;j++){
-     const a=j*.415;
-     p(.93*Math.sin(a),-.52+.92*Math.cos(a),s*.48,.44,.28,.46,j===0?0xd89a54:ivory,-a);
-    }
-    p(0,.66,s*.42,2.03,.15,.57,0xa03b27);
-    p(0,1.35,s*.28,.63,.94,.13,0x344351);
-    p(0,1.36,s*.36,.07,.92,.07,gold);
-    p(0,1.22,s*.36,.64,.06,.07,gold);
-    p(0,2.16,s*.32,2.02,.16,.28,ivory);
-   });
-  }
- }else if(o.name==='Wawel'){
-  for(const x of [-40.5,-23.5])for(const z of [11.5,20.5])at(x-.25,8.75,z-.25,p=>{
-   for(let j=0;j<6;j++)p(.25,.36+j*.31,.25,3.55-j*.56,.33,3.55-j*.56,patina);
-   p(.25,2.41,.25,.13,1.18,.13,gold);p(.65,2.76,.25,.8,.39,.09,0xcc2720);
-  });
-  for(let i=0;i<7;i++)at(-37.75+i*2,3.25,21.75,p=>{
-   p(0,.09,.3,1.26,1.62,.17,ivory);p(0,.1,.4,.94,1.29,.1,0x365466);
-   p(0,.11,.5,.08,1.32,.08,gold);p(0,.21,.51,.96,.08,.08,gold);
-   p(0,-.75,.39,1.52,.17,.4,ivory);
-  });
- }else if(o.name==='Kościół Mariacki'){
-  // Portal i okno maswerkowe pomiędzy wieżami.
-  at(31.75,2.25,-34.25,p=>{
-   p(.25,-.28,.34,1.88,3.8,.22,0x542a22);
-   for(const s of [-1,1]){
-    p(.25+.91*s,-.38,.51,.21,3.7,.32,ivory);
-    p(.25+.46*s,1.96,.51,.22,1.48,.31,ivory,s*.72);
-    p(.25+.24*s,-.42,.51,.11,.14,.12,gold);
-   }
-   p(.25,-.27,.48,.083,3.75,.11,0x2d2726);
-  });
-  for(const x of [29.25,34.25]){
-   for(let j=0;j<5;j++)at(x,2.25+j*4,-31.25,p=>{
-    p(.25,0,.28,1.22,2.24,.15,0x53332d);
-    p(.25,0,.39,.78,1.88,.14,0xffcb76);
-    p(.25,0,.49,.09,2,.07,0x4c3730);
-    p(.25,-1.13,.37,1.54,.18,.36,ivory);
-    for(const s of [-1,1]){
-     p(.25+s*.55,0,.4,.14,2.12,.17,ivory);
-     p(.25+s*.29,1.32,.4,.15,.87,.17,ivory,s*.73);
-     p(.25+s*1.35,-.24,.39,.31,4,.34,0xbc6345);
-    }
-    p(.25,1.93,.36,3.25,.16,.29,ivory);
-   });
-  }
-  for(const x of [28.25,30.75])for(const z of [-33.75,-31.25])at(x,22.75,z,p=>{
-   p(0,.46,0,.68,1.22,.68,patina);p(0,1.36,0,.38,.77,.38,patina);p(0,1.96,0,.16,.57,.16,gold);
-  });
-  at(34.25,19.75,-32.75,p=>{
-   for(let k=0;k<6;k++)p(.25,.41+.32*k,.25,3.5-.55*k,.36,3.5-.55*k,patina);
-   p(.25,2.55,.25,.18,1.27,.18,gold);
-  });
- }else if(o.name==='Wieża ratuszowa'){
-  at(2.75,11.75,-26.25,p=>{
-   p(.25,0,.35,2.28,2.28,.16,0x15393e);
-   for(let i=0;i<12;i++){
-    const a=i*Math.PI/6;
-    p(.25+.9*Math.sin(a),.9*Math.cos(a),.49,.082,.24,.14,gold,-a);
-   }
-   p(.25,.36,.5,.075,.74,.15,ivory);p(.49,-.13,.51,.57,.1,.15,ivory,-.5);
-  });
- }else if(o.name==='Barbakan'){
-  for(const id of o.ids)if(vy[id]===7.25)at(vx[id],vy[id],vz[id],p=>{
-   p(0,.14,0,1.18,.25,1.18,patina);p(0,.49,0,.72,.47,.72,patina);p(0,.98,0,.19,.56,.19,gold);
-  });
- }else if(o.dragon){
-  for(const s of [-1,1]){
-   at(-7.75,6.25,27.75+s,p=>{
-    p(.08,-.13,s*.28,.59,.48,.14,0xffbd19);p(.13,-.13,s*.37,.12,.43,.09,0x231617);
-    p(-.12,.19,s*.29,1,.21,.31,0x25542c,-.28);
-    p(-.67,.67,0,.27,1.56,.34,ivory,.62);
-    p(.72,-.75,s*.06,.23,.25,.31,0x242323);
-    for(let j=0;j<5;j++)p(-.89+.39*j,-.97,s*.28,.24,.31,.16,ivory);
-   });
-   for(let i=0;i<6;i++)at(-14.25+i*.5,2.25,27.75+1.5*s,p=>{
-    const span=.8+i*.23;
-    p(0,.92,s*span*.5,.51,.37,span+.18,0x21623d);
-    p(0,1.11,s*span,.53,.26,.38,0xc53324);
-    p(0,.53,s*span,.51,.9,.29,0x952b23);
-    if(i%2===0)p(0,1.34,s*span,.22,.38,.26,gold);
-   });
-  }
- }
-}
 
 // Detale zabytków i pojazdów używają tych samych podpór co instalacje dachowe.
 function wawTrim(o){
@@ -18496,7 +18511,6 @@ function buildRoofFixtures(){
  roofFixtures.count=roofSupports.length=0;
  for(const o of objs){
   if(mapId==='nevada')nevadaTrim(o);
-  if(mapId==='krakow')krkTrim(o);
   if(mapId==='warszawa')wawTrim(o);
   const cottage=/^(Dom|Stodoła|Kamienica|Kamienica z cegły|Kamienica paryska|Pensjonat)$/.test(o.name);
   if(mapId==='egipt')egyptTrim(o);
@@ -19732,7 +19746,7 @@ function resetLife(){
  for(const mesh of [birdMesh,pplMesh,accents,bulbs,contacts,beams])mesh.visible=town;
  ppl.length=0;ppl.push(...peoplePool.slice(0,abroad()?48:PN));pplMesh.count=ppl.length*PK;
  ZONES=in2050()?Y50_ZONES:inAurora()?[[-45,45,5,7],[-45,45,-7,-5],[5,7,-45,45],[-7,-5,-45,45],[-44,-34,-44,-34],[34,44,34,44]]:mapId==='rzym'?[[-24,24,19,41],[-20,20,-35,-9],[-3,3,-60,60],[-60,60,10,14],[-30,-14,-50,-30],[40,58,20,50]]:mapId==='nevada'?[[-40,40,18,56],[-60,60,9,15],[-30,30,20,30],[-55,-10,-8,2],[8,55,-6,2],[-20,20,40,56]]:isNY()?[[-60,60,5,7.5],[-60,60,16.5,19],[-7.5,-4.5,-60,60],[4.5,7.5,-60,8],[-14,14,-3,3],[12,56,24,56]]:mapId==='japonia'?[[-6,6,18,53],[-12,12,-19,-3],[-14,14,-30,4],[-25,27,15,30],[-31,31,-40,-32],[-37,37,2,6]]:mapId==='francja'?ZONES_FRANCE:mapId==='egipt'?ZONES_EGYPT:mapId==='zakopane'?ZONES_ZAK:mapId==='morze'?ZONES_SEA:mapId==='port'?ZONES_PORT:mapId==='poznan'?ZONES_POZ:mapId==='krakow'?ZONES_KRK:mapId==='warszawa'?ZONES_WAW:ZONES_TOWN;
- traffic.forEach((c,n)=>{c.pitch=c.sink9=0;c.lane=in2050()?Y50_LANES[n%Y50_LANES.length]:inAurora()?(n%4<2?{...LANES[n%2],c:(n%8<4?26:-26)+LANES[n%2].c}:LANES[n%4]):mapId==='japonia'&&n<4?LANES[n%2]:abroad()?{ax:mapId==='francja'?'z':'x',c:(mapId==='francja'?23:12)+(n%2?1.4:-1.4),d:n%2?1:-1}:mapId==='poznan'?POZ_LANES[n%2]:!isDemo()?LANES[2+(n%2)]:LANES[n%4];c.t=(abroad()?-60:-46)+n*(abroad()?20:15)+Math.random()*6;});
+ traffic.forEach((c,n)=>{c.pitch=c.sink9=0;c.lane=in2050()?Y50_LANES[n%Y50_LANES.length]:inAurora()?(n%4<2?{...LANES[n%2],c:(n%8<4?26:-26)+LANES[n%2].c}:LANES[n%4]):mapId==='japonia'&&n<4?LANES[n%2]:abroad()?{ax:mapId==='francja'?'z':'x',c:(mapId==='francja'?23:12)+(n%2?1.4:-1.4),d:n%2?1:-1}:mapId==='poznan'?POZ_LANES[n%2]:mapId==='krakow'?KRK_LANES[n%2]:!isDemo()?LANES[2+(n%2)]:LANES[n%4];c.t=(abroad()?-60:-46)+n*(abroad()?20:15)+Math.random()*6;});
  resetStreet();dressPeople();for(const p of ppl){p.lift=p.rest=p.air=p.down=p.gone=0;p.y=0;p.tilt=0;const[a,b]=rz();p.x=a;p.z=b;const[c,d]=rz();p.tx=c;p.tz=d;p.flee=0;p.scaredT=0;}
  for(const b of birds){const z=mapId==='port'?pick([ZONES[0],ZONES[0],ZONES[4]]):mapId==='morze'?pick([ZONES[0],ZONES[0],ZONES[4]]):mapId==='zakopane'?pick([ZONES[0],ZONES[3],ZONES[4]]):pick([ZONES[4],ZONES[5],[-40,40,-44,-32]]);b.x=z[0]+Math.random()*(z[1]-z[0]);b.z=z[2]+Math.random()*(z[3]-z[2]);b.y=0.1;b.st=0;b.vx=b.vy=b.vz=0;}
  for(const c of traffic){const old=mapId==='rzym';c.dead=old?1e9:0;c.mesh.visible=town&&!old;c.cur=c.sp;}
@@ -19911,13 +19925,6 @@ const actionLights=(()=>{
    paint(29.5,39.7,39,7*f,8*f,0xff9d24,.96,1);
    if(!libertyLocked(libertyNY))paint(36,.15,38,17,17,0x51ffd1,.52);
   }
-  if(mapId==='krakow'&&dragonT<1.1&&dragonT>0){
-   const dragon=objs.find(o=>o.dragon);
-   if(dragon&&dragon.broken<=dragon.total*.4){
-    const d=dragon.dragon;
-    if(Math.hypot(P.x-d.hx,P.z-d.hz)<24)paint(d.hx+.56,d.hy,d.hz,4,4,0xff691f,1.1-dragonT,1);
-   }
-  }
   if(mapId==='nevada'&&nev.phase==='earth'){
    for(const o of nvJars)if(!o.done)paint(o.cx,2.64,o.cz,2.35,2.35,0x77ffb8,.48,1);
    if(nev.ufoOn&&ufoBeam.visible&&ufoG.visible)paint(ufoG.position.x,.12,ufoG.position.z,9,9,0x62ff95,.66);
@@ -20055,7 +20062,7 @@ function libertyWater(x,z){
  if(dz<0&&Math.abs(dx)<2.25||dx<0&&Math.abs(dz)<2.25)return false;
  return (dx/11.5)**2+(dz/11)**2<1;
 }
-function inWater(x,z){return (isNY()&&libertyWater(x,z))||(mapId==='dino'&&dinoWet(x,z))||(mapId==='rejs'&&linerWet(x,z))||(mapId==='chiny'&&cnWet(x,z))||(mapId==='morze'&&z<-20)||(mapId==='port'&&z<-22)||(mapId==='krakow'&&z>33);}
+function inWater(x,z){return (isNY()&&libertyWater(x,z))||(mapId==='dino'&&dinoWet(x,z))||(mapId==='rejs'&&linerWet(x,z))||(mapId==='chiny'&&cnWet(x,z))||(mapId==='morze'&&z<-20)||(mapId==='port'&&z<-22)||(mapId==='krakow'&&krkWet(x,z));}
 function wading(x,z){if(!inWater(x,z))return false;const ix=Math.floor(x/S),iz=Math.floor(z/S);for(let iy=0;iy<4;iy++)for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const j=occ.get(occKey(ix+a,iy,iz+b));if(j!==undefined&&alive[j])return false;}return true;}
 function splash(x,z,n,pow){for(let k=0;k<n&&splashBudget>0;k++){splashBudget--;const a=Math.random()*6.283,r=Math.random()*0.35;
  spawnRaw(x+Math.cos(a)*r,0.15,z+Math.sin(a)*r,pick(WATER_COLS),WATER,Math.cos(a)*pow*(0.15+Math.random()*0.25),pow*(0.55+Math.random()*0.6),Math.sin(a)*pow*(0.15+Math.random()*0.25));
@@ -20245,18 +20252,16 @@ const MISSIONS_WAW=[
  {t:'BOSS: czołg (3 szarże) i 2 śmigłowce',name:'Boss',boss:true,need:3,lvl:6}
 ];
 const MISSIONS_KRK=[
- {t:'Rozwal 4 stoiska z obwarzankami',name:'Obwarzanki',need:4,lvl:1},
- {t:'Przestrasz 12 turystów',scare:true,need:12,lvl:1},
+ {t:'Rozwal 5 stoisk z obwarzankami',name:'Obwarzanki',need:5,lvl:1},
  {t:'Rozwal 3 kwiaciarnie',name:'Kwiaciarnia',need:3,lvl:1},
- {t:'Rozwal 2 dorożki',name:'Dorożka',need:2,lvl:2},
- {t:'Przewróć pomnik Mickiewicza',name:'Pomnik Mickiewicza',need:1,lvl:2},
+ {t:'Rozpędź 2 dorożki',name:'Dorożka',need:2,lvl:1},
+ {t:'Wkop barana w 5 rzeczy',name:'Baran z siarką',need:5,lvl:2},
+ {t:'Przewróć pomnik Adasia',name:'Pomnik Adasia',need:1,lvl:2},
  {t:'Rozwal Barbakan',name:'Barbakan',need:1,lvl:3},
+ {t:'Przewróć Wieżę ratuszową',name:'Wieża ratuszowa',need:1,lvl:4},
  {t:'Zawal Sukiennice',name:'Sukiennice',need:1,lvl:4},
- {t:'Przewróć wieżę ratuszową',name:'Wieża ratuszowa',need:1,lvl:4},
- {t:'Zburz Bramę Floriańską',name:'Brama Floriańska',need:1,lvl:4},
- {t:'Pokonaj Smoka Wawelskiego',name:'Smok Wawelski',need:1,lvl:5},
- {t:'Rozwal Wawel',name:'Wawel',need:1,lvl:5},
- {t:'FINAŁ: przewróć Kościół Mariacki',name:'Kościół Mariacki',need:1,lvl:6}
+ {t:'Otwórz Smoczą Jamę',name:'Smocza Jama',need:1,lvl:5},
+ {t:'FINAŁ: nakarm Smoka 3 baranami',name:'Smok Wawelski',need:3,lvl:5}
 ];
 const MISSIONS_POZ=[
  {t:'Rozwal 5 kramów na jarmarku',name:'Kram',need:5,lvl:1},
@@ -20447,6 +20452,7 @@ function showMission(){const el=$('mission');
  if(mapId==='wigilia'&&mi>=MISSIONS.length){wigMissionText();return;}
  if(mapId==='kraina'&&mi>=MISSIONS.length){kraMissionText();return;}
  if(mapId==='poznan'&&mi>=MISSIONS.length){pozMissionText();return;}
+ if(mapId==='krakow'&&mi>=MISSIONS.length){krkMissionText();return;}
  if(mi>=MISSIONS.length){$('mText').textContent='Wszystkie misje zaliczone!';$('mProg').textContent='';return;}
  const m=MISSIONS[mi];$('mText').textContent=m.t;
  if(m.liberty){
@@ -20476,7 +20482,7 @@ function updMissions(){
   score+=bonus;timeLeft+=seconds;mDone++;mi++;if(m.xp)earnGrowth(m.xp);
   toast('Misja wykonana! +'+bonus+' zł, +'+seconds+' s');noise(0.3,1600,0.25,'highpass');ring(880,0.08,0.25);haptic(80);
   const el=$('mission');el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');
-  if(mi>=MISSIONS.length){score+=1500;finishT=mapId==='wigilia'?WIG_FINISH:mapId==='kraina'?KRA_FINISH:mapId==='poznan'?POZ_FINISH:mapId==='chiny'||mapId==='grunwald'?30:m.liberty||m.core?9:m.eiffel||m.name==='Robot'||m.name==='Złoty Dzik'?8:4.5;if(mapId==='grunwald'||m.core||m.liberty||m.eiffel||m.name==='Robot'||m.name==='Złoty Dzik')timeLeft=Math.max(timeLeft,finishT+.2);toast(mapId==='chiny'?'Powódź! 30 s na finał':mapId==='grunwald'?'Zamek zdobyty! 30 s na palenie wszystkiego':'Wszystkie misje! +1500 zł');}
+  if(mi>=MISSIONS.length){score+=1500;finishT=mapId==='wigilia'?WIG_FINISH:mapId==='kraina'?KRA_FINISH:mapId==='poznan'?POZ_FINISH:mapId==='krakow'?KRK_FINISH:mapId==='chiny'||mapId==='grunwald'?30:m.liberty||m.core?9:m.eiffel||m.name==='Robot'||m.name==='Złoty Dzik'?8:4.5;if(mapId==='grunwald'||m.core||m.liberty||m.eiffel||m.name==='Robot'||m.name==='Złoty Dzik')timeLeft=Math.max(timeLeft,finishT+.2);toast(mapId==='chiny'?'Powódź! 30 s na finał':mapId==='grunwald'?'Zamek zdobyty! 30 s na palenie wszystkiego':'Wszystkie misje! +1500 zł');}
  }
  showMission();
 }
@@ -20493,6 +20499,7 @@ function missionTarget(){
  if(mapId==='wigilia'){const t=wigTarget();if(t!==undefined)return t;}
  if(mapId==='kraina'){const t=kraTarget();if(t!==undefined)return t;}
  if(mapId==='poznan'){const t=pozTarget();if(t!==undefined)return t;}
+ if(mapId==='krakow'){const t=krkTarget();if(t!==undefined)return t;}
  if(mi>=MISSIONS.length)return null;const m=MISSIONS[mi];let best=null,bd=1e9;
  if(mapId==='grunwald'&&m.name==='Piechota')return grBattle.nearest();
  if(mapId==='grunwald'&&m.name==='Smok')return [grBattle.dr.x,grBattle.dr.y,grBattle.dr.z];
@@ -20810,7 +20817,7 @@ function breakV(i,ax,ay,az,direct=false){if(!alive[i])return;if(mapId==='kraina'
  if(ruins5()&&o.facade&&i%5===0)tearFloor(i,o);
  if(direct)fracture8.hit(o,i);
  if(direct){haptic(18);shake=Math.max(shake,0.26);const l=Math.hypot(ax,az)||1;o.hx=ax/l;o.hz=az/l;}
- dirtyObjs.add(o.id);scoreVoxel(i);if(mapId==='wigilia')wigHit(o,i);if(mapId==='kraina')kraHit(o,i);if(mapId==='poznan')pozHit(o,i);}
+ dirtyObjs.add(o.id);scoreVoxel(i);if(mapId==='wigilia')wigHit(o,i);if(mapId==='kraina')kraHit(o,i);if(mapId==='poznan')pozHit(o,i);if(mapId==='krakow')krkHit(o,i);}
 
 // ===== Statyka i odpadające bryły =====
 // Po każdym uszkodzeniu sprawdzamy, które klocki obiektu nadal łączą się z ziemią.
@@ -21501,7 +21508,7 @@ function updChase(dt){
  hitCd=Math.max(0,hitCd-dt);slowT=Math.max(0,slowT-dt);invulnT=Math.max(0,invulnT-dt);updScatter(dt);
  if(mapId==='grunwald'||mapId==='dino'||(mapId==='wigilia'||mapId==='kraina')&&wigNoChase()||in2050()&&y50.core>1||(mapId==='nevada'&&nev.mother))return;
  const power=destructionLevel();
- if(!chaseOn&&!chaseFled&&power>=3&&power<6&&!(mapId==='poznan'&&pozCalm())&&!((mapId==='wigilia'||mapId==='kraina')&&wigCalm()))startChase();
+ if(!chaseOn&&!chaseFled&&power>=3&&power<6&&!(mapId==='poznan'&&pozCalm())&&!(mapId==='krakow'&&krkCalm())&&!((mapId==='wigilia'||mapId==='kraina')&&wigCalm()))startChase();
  if(chaseOn&&power>=6&&!chaseFled){chaseFled=true;toast((CHASE_LOOK[mapId]||CHASE_LOOK.miasto).name+' UCIEKA Z MAPY!');}
  if(!chaseOn)return;
  // Po rozbiciu gracza pościg odjeżdża na ok. 12 s, potem wraca.
@@ -27624,7 +27631,7 @@ function followPlayer(dt,snap=false){
  follow.dz+=(Math.cos(P.dir)*lead-follow.dz)*blend;
  camLook.lerp(camTarget.set(P.x-sy+follow.dx,(street?1.94:.6)+py,P.z-cy+follow.dz),track);
 }
-function updCamera(dt){updCameraBase(dt);if(mapId==='nevada'&&nev.launch)nevLaunchCamera();if(mapId==='kraina'&&kra.show&&state==='play')kraShowCamera();if(mapId==='poznan'&&state==='play')pozCamera(dt);}
+function updCamera(dt){updCameraBase(dt);if(mapId==='nevada'&&nev.launch)nevLaunchCamera();if(mapId==='kraina'&&kra.show&&state==='play')kraShowCamera();if(mapId==='poznan'&&state==='play')pozCamera(dt);if(mapId==='krakow'&&state==='play')krkCamera(dt);}
 // Jednorazowe odsunięcie kamery przy dużej katastrofie. Nie modyfikuje camPos ani camYaw.
 const collapseView={age:5,x:0,z:0,power:0,aim:new THREE.Vector3()};
 function frameCollapse(dt,aim){
@@ -29673,7 +29680,7 @@ function startGame(m,free=false,auroraIntro=false,asEater=false){
  if(mapId==='morze'){P.x=P.px=-8;P.z=P.pz=-9;}
  if(mapId==='port'){P.x=P.px=-4;P.z=P.pz=9;}
  if(mapId==='poznan'){P.x=P.px=POZ_START.x;P.z=P.pz=POZ_START.z;}
- if(mapId==='krakow'){P.x=P.px=0;P.z=P.pz=6;}
+ if(mapId==='krakow'){P.x=P.px=KRK_START.x;P.z=P.pz=KRK_START.z;}
  if(mapId==='warszawa'){P.x=P.px=0;P.z=P.pz=-8;}
  if(mapId==='egipt'){P.x=P.px=-46;P.z=P.pz=47;}
  if(mapId==='magia'){P.z=P.pz=56;}
@@ -29685,7 +29692,7 @@ function startGame(m,free=false,auroraIntro=false,asEater=false){
  if(mapId==='rzym'){P.x=P.px=0;P.z=P.pz=52;}
  if(mapId==='dino'){P.x=P.px=-10;P.z=P.pz=50;}
  if(in2050()){P.x=P.px=Y50_START[0];P.z=P.pz=Y50_START[1];}
- resetPompeii();wigReset();kraReset();pozReset();dinoReset();reset2050();resetBarrier();resetEater();resetMut();
+ resetPompeii();wigReset();kraReset();pozReset();krkReset();dinoReset();reset2050();resetBarrier();resetEater();resetMut();
  if(mapId==='francja'){P.x=P.px=46;P.z=P.pz=-50;P.dir=0;}
  cracking.length=0;bossReset();metro.x=-70;metro.dir=1;metro.wait=3;metro.dead=0;metro.on=true;score=0;combo=0;comboT=0;maxCombo=0;destroyed=0;timeLeft=mapId==='rzym'?160+roundUpgrades.time:in2050()?Y50_TIME+roundUpgrades.time:mapId==='grunwald'?180+roundUpgrades.time:mapId==='dino'?180+roundUpgrades.time:mapId==='nevada'?170+roundUpgrades.time:mapId==='rejs'?140+roundUpgrades.time:mapId==='chiny'?180+roundUpgrades.time:mapId==='nydemo'?120:mapId==='nowyjork'?120+roundUpgrades.time:mapId==='magia'?150:inAurora()?60:mapId==='mega'?DEMO_XL_T:mapId==='miasto'?70:GAME_T+roundUpgrades.time;xpBoost=mapId==='magia'?1.25:isDemo()?3.2:1;demoTotal=Math.max(1,objs.reduce((a,o)=>a+o.total,0));
  const fromMenu=state==='menu'||state==='end';
@@ -29742,7 +29749,7 @@ function endGame(){coachHide();if(coach.on&&coach.step>=3)coach.on=false;
  const newScore=!roundFree&&!NET.on&&saveRoundRecords(roundScore).newScore;
  mapReward(null);
  const hatBanner=$('hatReward');hatBanner.hidden=true;
- $('starHint').hidden=true;wigNote();if(mapId==='kraina')kraNote();if(mapId==='poznan')pozNote();
+ $('starHint').hidden=true;wigNote();if(mapId==='kraina')kraNote();if(mapId==='poznan')pozNote();if(mapId==='krakow')krkNote();
  if(roundFree||NET.on){$('eRecord').textContent='–';$('eTop').textContent=NET.race?'Wyścig online':NET.on?'Pojedynek online':eater?careerT('Runda bonusowa','Bonus round'):'Przejazd swobodny';$('eStars').textContent='';}
  else{$('eRecord').textContent=fmt(saveMapBest(mapId,roundScore,mode))+' zł';submitTop(mapId,roundScore,mode);}
  $('eMissionsLab').textContent=roundFree||isDemo()||NET.race?'Zniszczono':'Misje';$('eMissions').textContent=roundFree||isDemo()||NET.race?demoPct()+'%':mDone+'/'+MISSIONS.length;
@@ -30781,7 +30788,7 @@ function frame(now){requestAnimationFrame(frame);fpsTick(now);
  updChunks(dt);
  updRoofSnow(dt);updateRooms(dt);
  if(statDirty){flushStat();statDirty=false;}
- if(mapId!=='grunwald'&&mapId!=='wigilia'&&mapId!=='kraina'&&mapId!=='magia'&&mapId!=='chiny'&&mapId!=='rejs'&&mapId!=='dino'&&!(mapId==='nevada'&&nev.phase==='moon')){updLife(dt);updateStreet(dt);}updBooms(dt);if(state==='play'&&!roundFree)updMissions();if(mapId==='wigilia')wigUpdate(dt,roundDt);if(mapId==='kraina')kraUpdate(dt,roundDt);if(mapId==='poznan')pozUpdate(dt,roundDt);updCoach(dt);updBarrier(dt);fx2050(dt);updEater(dt);updMut(dt);updDebris(dt);updCracks(dt);fracture8.update();updDragon(dt);updMetro(dt);updBoss(dt);updBoarEffects(dt);updNight(dt);environment7.update(dt);updateDust(dt);updChase(dt);if(reportRun)reportCamera(reportRun);else updCamera(realDt);updModels(dt);chaseVisual();if(mapId==='kraina')kraLate();updNet(dt);updArrow();if(state==='play')updMini(realDt);{const f=cine>0;$('film').classList.toggle('hide',!f);document.body.classList.toggle('filming',f&&(mapId==='wigilia'||mapId==='kraina'||mapId==='poznan'));if(f){$('mission').style.visibility=$('arrow').style.visibility='hidden';}else if($('mission').style.visibility){$('mission').style.visibility=$('arrow').style.visibility='';}}if(state==='play')updHud();
+ if(mapId!=='grunwald'&&mapId!=='wigilia'&&mapId!=='kraina'&&mapId!=='magia'&&mapId!=='chiny'&&mapId!=='rejs'&&mapId!=='dino'&&!(mapId==='nevada'&&nev.phase==='moon')){updLife(dt);updateStreet(dt);}updBooms(dt);if(state==='play'&&!roundFree)updMissions();if(mapId==='wigilia')wigUpdate(dt,roundDt);if(mapId==='kraina')kraUpdate(dt,roundDt);if(mapId==='poznan')pozUpdate(dt,roundDt);if(mapId==='krakow')krkUpdate(dt,roundDt);updCoach(dt);updBarrier(dt);fx2050(dt);updEater(dt);updMut(dt);updDebris(dt);updCracks(dt);fracture8.update();updMetro(dt);updBoss(dt);updBoarEffects(dt);updNight(dt);environment7.update(dt);updateDust(dt);updChase(dt);if(reportRun)reportCamera(reportRun);else updCamera(realDt);updModels(dt);chaseVisual();if(mapId==='kraina')kraLate();updNet(dt);updArrow();if(state==='play')updMini(realDt);{const f=cine>0;$('film').classList.toggle('hide',!f);document.body.classList.toggle('filming',f&&(mapId==='wigilia'||mapId==='kraina'||mapId==='poznan'||mapId==='krakow'));if(f){$('mission').style.visibility=$('arrow').style.visibility='hidden';}else if($('mission').style.visibility){$('mission').style.visibility=$('arrow').style.visibility='';}}if(state==='play')updHud();
  if(state==='play'&&mapId==='dino'&&dino.won&&pomp.escaped&&dino.ast&&!dino.ast.boom&&!dino.ast.film){
   dino.ast.film=beginImpact();
  }
