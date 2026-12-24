@@ -10,8 +10,8 @@ const c={S:.5,MAXV:150000,objs:[],vx:[],vy:[],vz:[],vcol:[],vmat:[],vobj:[],aliv
  destroyedBy:{},toast:t=>calls.push(t),gainPoints:noop,earnGrowth(n){c.xp+=n},haptic:noop,thump:noop,materialSound:noop,spawnRaw:noop,dustBurst:noop,ring:noop,noise:noop,query:noop,breakV:noop,
  roundFree:false,finishT:0,nightT:0,careerT:a=>a,THREE:{Vector4:class{constructor(){this.w=0}}}};
 runInNewContext([part('const PLASTER=0,','\n'),part('const paint=(color,material)','\n'),part('function obj(name,minLevel','function box('),
- part('// ===== Wigilia: dane i klocki =====','// ===== Wigilia: pokój ====='),'const wigParts={train:null};',part('const MISSIONS_WIG=','const MAPS='),'let MISSIONS=MISSIONS_WIG,mi=0;',
- part('var wigSight;','function wigSee('),part('// ===== Wigilia: mechanika =====','function wigUpdate('),
+ part('// ===== Wigilia: dane i klocki =====','// ===== Wigilia: modele ====='),'const wigParts={train:null};',part('const MISSIONS_WIG=','const MAPS='),'let MISSIONS=MISSIONS_WIG,mi=0;',
+ part('var wigHole;','function wigSee('),part('// ===== Wigilia: mechanika =====','function wigUpdate('),
  'buildWigilia();this.t={wig,wigReset,wigTrainStep,wigTarget,wigCalm,wigNoChase,wigPortal,M:MISSIONS_WIG,setMi:n=>mi=n};'].join('\n'),c);
 const {wig,wigReset,wigTrainStep,wigTarget,wigCalm,wigNoChase,M}=c.t;
 // Układ: 116 obiektów, zapas do limitu, żadnych wspólnych komórek, wolny start, tor i kominek.
