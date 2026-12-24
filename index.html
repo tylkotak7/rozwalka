@@ -15401,7 +15401,7 @@ const WF_N=440,wfK=new Uint8Array(WF_N),wfX=new Float32Array(WF_N),wfY=new Float
  wfL=new Float32Array(WF_N),wfM=new Float32Array(WF_N),wfS=new Float32Array(WF_N),wfR=new Float32Array(WF_N),wfG=new Float32Array(WF_N),wfB=new Float32Array(WF_N),wfA=new Float32Array(WF_N);
 const WF_SHARD=1,WF_FLUT=2,WF_SPARK=3,WF_FLAKE=4,WF_ORBIT=5,WF_FLASH=6;
 const wigFx={t:0,head:0,treeId:-1,tree:null,gram:null,table:null,nl:0,nc:0,li:new Int32Array(64),lx:new Float32Array(64),ly:new Float32Array(64),lz:new Float32Array(64),lp:new Float32Array(64),
- ci:new Int32Array(8),cy:new Float32Array(8),sway:0,swayT:9,sx:0,sz:1,bent:false,fall:-1,shed:0,star:-1,starX:12,starY:42.5,starZ:-32,fromX:0,fromY:0,fromZ:0,starIn:false,
+ ci:new Int32Array(8),cy:new Float32Array(8),candles:null,sway:0,swayT:9,sx:0,sz:1,bent:false,fall:-1,shed:0,star:-1,starX:12,starY:42.5,starZ:-32,fromX:0,fromY:0,fromZ:0,starIn:false,
  derail:-1,hid:false,vx:0,vz:1,side:1,respawn:-1,smoke:0,speed:0,px:0,pz:0,open:-1,enter:-1,snow:0,ember:0,boost:1,boostTo:1,stain:-1,hits:0,disc:4,blink:0,flash:0};
 const wigWatch=[]; // [obiekt, zdarzenie, etap]: bombki, pierniki i prezenty zgłaszają się same przy pierwszym pęknięciu
 const WIG_AUTO={Bombka:'bauble',Piernik:'gingerbread','Mały prezent':'gift','Wielki prezent':'gift'};
@@ -15422,6 +15422,12 @@ const wigAurora=new THREE.Mesh(new THREE.PlaneGeometry(10.4,9),new THREE.ShaderM
   float h(vec2 v){return fract(sin(dot(v,vec2(41.3,289.1)))*43758.5);}
   void main(){
    float edge=.5*open-abs(p.x-.5)+.018*sin(p.y*17.+t*5.);if(edge<0.)discard;
+   if(solid<.5){ // widok krainy ma Grafik: dokładamy tylko falującą zorzę i żar na brzegu kurtyny
+    vec3 g=vec3(0.);for(int k=0;k<3;k++){float f=float(k),y=.62+.1*f+.06*sin(p.x*(6.+f*2.)+t*(.6+.25*f)+f*2.);
+     g+=smoothstep(y-.03,y,p.y)*exp(-(p.y-y)*10.)*mix(vec3(.1,.95,.55),vec3(.6,.35,1.),f*.5)*(.4+.25*sin(p.x*38.+t*1.7+f));}
+    g+=vec3(1.,.55,.15)*(1.-smoothstep(0.,.06,edge));float a=clamp(max(g.r,max(g.g,g.b)),0.,1.);gl_FragColor=vec4(g/max(a,.01),a*.8);
+    #include <colorspace_fragment>
+    return;}
    vec3 c=mix(vec3(.05,.14,.36),vec3(.012,.03,.13),p.y);
    for(int k=0;k<3;k++){float f=float(k),y=.52+.13*f+.07*sin(p.x*(6.+f*2.)+t*(.5+.2*f)+f*2.);
     float band=smoothstep(y-.03,y,p.y)*exp(-(p.y-y)*(9.-f*2.));c+=band*mix(vec3(.1,.95,.55),vec3(.55,.3,.95),f*.5)*(.55+.25*sin(p.x*38.+t*1.7+f));}
@@ -15430,7 +15436,7 @@ const wigAurora=new THREE.Mesh(new THREE.PlaneGeometry(10.4,9),new THREE.ShaderM
    for(int k=0;k<3;k++){float f=float(k),s=9.+f*6.;vec2 q=p*vec2(s*1.15,s)+vec2(sin(t*.6+f)*.5,t*(1.3+.5*f));vec2 g=fract(q)-.5;
     c+=(1.-smoothstep(.05,.13,length(g-(h(floor(q)+f)-.5)*.6)))*step(.55,h(floor(q)*1.7+f))*.75;}
    c+=vec3(1.,.55,.15)*(1.-smoothstep(0.,.05,edge));
-   gl_FragColor=vec4(c,mix(.6*smoothstep(.2,.5,p.y)+.15,1.,solid));
+   gl_FragColor=vec4(c,1.);
    #include <colorspace_fragment>
   }`}));
 const wigStain=new THREE.Mesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,map:wigTexture(256,256,g=>{
@@ -15480,7 +15486,7 @@ function wigHome(o){let h=o.userData.wigHome;if(h)return h;
  h=o.userData.wigHome={p:o.position.clone(),q:o.quaternion.clone(),s:o.scale.clone(),c,r:wigBox3.isEmpty()?1:(wigBox3.max.y-wigBox3.min.y)/2,x:NaN,z:NaN,yaw:NaN,ax:0,az:0,ayaw:0};
  return h;}
 function wigScan(){ // raz na rundę: skąd świecą lampki i świece
- const F=wigFx;F.nl=F.nc=F.hits=wigWatch.length=0;F.tree=F.table=F.gram=null;F.treeId=-1;
+ const F=wigFx;F.nl=F.nc=F.hits=wigWatch.length=0;F.tree=F.table=F.gram=F.candles=null;F.treeId=-1;
  for(const o of objs){if(o.name==='Wielka choinka'){F.tree=o;F.treeId=objs.indexOf(o);}else if(o.name==='Stół wigilijny')F.table=o;else if(o.name==='Gramofon')F.gram=o;
   if(WIG_AUTO[o.name]){const c=[];for(const i of o.ids)if(!c.includes(vcol[i])&&c.length<2)c.push(vcol[i]);
    wigWatch.push({o,name:WIG_AUTO[o.name],stage:0,data:{x:o.cx,z:o.cz,big:false,color:c[0],colors:[c[0],c[0],c[1]??0xfff3df,0xfff3df]}});}}
@@ -15489,7 +15495,9 @@ function wigScan(){ // raz na rundę: skąd świecą lampki i świece
   for(const i of F.tree.ids)top=Math.max(top,vy[i]);for(const i of F.tree.ids)if(vy[i]>top-1){sx+=vx[i];sz+=vz[i];m++;}
   F.starX=sx/m;F.starY=top;F.starZ=sz/m;wigSway.x=F.tree.cx;wigSway.y=F.tree.cz;}
  if(F.table){let top=0;for(const i of F.table.ids)if(vmat[i]===LIGHT)top=Math.max(top,vy[i]);
-  for(const i of F.table.ids)if(vmat[i]===LIGHT&&vy[i]===top&&F.nc<8){F.ci[F.nc]=i;F.cy[F.nc++]=vy[i];}}}
+  for(const i of F.table.ids)if(vmat[i]===LIGHT&&vy[i]===top&&F.nc<8){F.ci[F.nc]=i;F.cy[F.nc++]=vy[i];}
+  // Model stołu od Grafika ma dwie świece w stroikach obok wazy. Inny układ: wigParts.candles=[[x,y,z],…].
+  F.candles=wigParts.candles||(F.table.skins||F.table.skin?[[F.table.cx-2.7,9.16,F.table.cz],[F.table.cx+2.7,9.16,F.table.cz]]:null);}}
 function wigAuto(){ // bez dodatkowych wywołań w mechanice: patrzymy na liczniki zniszczeń
  const F=wigFx,T=F.tree;
  for(let n=0;n<wigWatch.length;n++){const w=wigWatch[n],o=w.o;if(w.stage>1||!o.broken)continue;
@@ -15560,7 +15568,7 @@ function wigTreeRain(n,front){const c=wigTreeChunk();
 function wigAnimReset(){
  const F=wigFx,w=wigParts;wfL.fill(0);
  F.fall=F.star=F.derail=F.respawn=F.open=F.enter=F.stain=-1;F.sway=F.shed=F.smoke=F.speed=F.snow=F.ember=F.head=0;F.swayT=9;F.boost=F.boostTo=1;F.disc=4;F.hid=F.starIn=false;F.px=NaN;
- for(const o of [...(w.train||[]),w.fire,w.curtainL,w.curtainR,w.passage,w.star,w.windowSnow,w.clock,w.disc]){const h=o?.userData.wigHome;if(!h)continue;
+ for(const o of [...(w.train||[]),w.fire,w.curtainL,w.curtainR,w.curtainL?.userData.wigFlame,w.curtainR?.userData.wigFlame,w.passage,w.star,w.windowSnow,w.clock,w.disc]){const h=o?.userData.wigHome;if(!h)continue;
   o.position.copy(h.p);o.quaternion.copy(h.q);o.scale.copy(h.s);h.x=h.z=h.yaw=NaN;h.ax=h.az=h.ayaw=0;}
  if(w.star)w.star.visible=false;if(w.passage)w.passage.visible=false;if(w.disc)w.disc.visible=true;
  wigTilt(0,0);F.bent=false;suckK=1;suckSpin=suckLift=0;
@@ -15601,12 +15609,13 @@ function wigAnimTrain(dt,still){
 }
 function wigAnimFire(dt,still){
  const F=wigFx,w=wigParts,t=F.t,o=F.open<0?-1:F.open+=dt,part=o<0?0:wigEase(o,.32,1.4),power=o<0?1:o<.32?1-.6*wigEase(o,0,.28):.4+1.1*wigEase(o,.32,.5)-.5*wigEase(o,.9,1.9);
- let fx=WIG_GATE.x,fy=.35,fz=WIG_GATE.z-1.6;
+ let fx=WIG_GATE.x,fy=.35,fz=WIG_GATE.z-1.6,drawn=false;
  if(w.passage?.userData.stub)w.passage.visible=false;if(w.fire?.userData.stub)w.fire.visible=false;
  if(w.fire){const c=wigHome(w.fire).c;fx=c.x;fz=c.z;fy=Math.max(.25,c.y);
   for(let s=-1;s<2;s+=2){const g=s<0?w.curtainL:w.curtainR;if(!g)continue;const h=wigHome(g),fl=still?0:.09*Math.sin(t*9+s)+.06*Math.sin(t*15.7+s*2);
-   g.position.x=h.p.x+s*part*3.1;g.scale.set(h.s.x*(1-.45*part),h.s.y*Math.max(.1,power)*(1+fl),h.s.z);}
-  const n=w.fire.userData.wlasnyOgien?0:still?8:[8,16,26,34][quality];
+   const own=g.userData.wigFlame??=g.getObjectByName('flames')||g,f=wigHome(own);if(own!==g)drawn=true; // polana zostają, skaczą same płomienie
+   g.position.x=h.p.x+s*part*2.1;g.scale.x=h.s.x*(1-.6*part);own.scale.y=f.s.y*Math.max(.12,power)*(1+fl);}
+  const n=drawn||w.fire.userData.wlasnyOgien?0:still?8:[8,16,26,34][quality];
   for(let i=0;i<n;i++){const s=i%2?1:-1,ph=i*.618%1,q=still?.25+.4*ph:(t*(1.05+.5*ph)+ph*7)%1,a=t*(still?0:3)+i*2.4;
    const x0=s*(.25+(i>>1)/(n>>1)*3.7),x=x0*(1-part)+s*(4.35+.4*Math.sin(i))*part,m=(1-q)*(.62+.45*ph)*Math.min(1,q*7+.35)*(1+.35*part);
    const hot=q<.2?0:q<.55?1:2;wigTint.setHex(hot===0?0xffd45c:hot===1?0xff8a1c:0xe8451a);
@@ -15618,11 +15627,11 @@ function wigAnimFire(dt,still){
  if(o<0)return;
  // Przejście: zorza rośnie razem z kurtyną, śnieg wlatuje do pokoju, krąg na podłodze woła gracza.
  wigAurora.visible=part>0;wigAurora.material.uniforms.open.value=part;wigAurora.material.uniforms.t.value=still?2:t;wigAurora.material.uniforms.solid.value=w.passage&&!w.passage.userData.stub?0:1;
- if(w.passage&&!w.passage.userData.stub)w.passage.visible=part>0;
+ if(w.passage&&!w.passage.userData.stub){const h=wigHome(w.passage);w.passage.visible=part>0;w.passage.scale.x=h.s.x*Math.max(.01,part);wigAurora.position.z=-48.93;}
  const k=wigEase(o,1.1,1.7),p=still?.5:.5+.5*Math.sin(o*3.8),q=still?1:(o*.55)%1;
  wigRing.visible=k>0;wigRing.material.opacity=k*(.55+.4*p);wigRing.scale.setScalar(3.5*(.92+.1*p)*(k<1?.6+.4*k:1));
  if(k>0){const m=Math.round(still||!quality?8:18);for(let i=0;i<m;i++){const a=i/m*6.283+(still?0:o*.9),r=still?3.3:3.6*(1-q)+.4;wigHalo(WIG_GATE.x+Math.cos(a)*r,.7+(still?0:q*1.6),WIG_GATE.z+Math.sin(a)*r,.75,.55,.88,1,k*Math.min(1,q*5)*(1-q*.6)*.9,.3);}
-  wigHalo(WIG_GATE.x,3.6,WIG_GATE.z-2,10,.25,.7,.85,.24*k*(.8+.2*p),1);}
+  wigHalo(WIG_GATE.x,3.6,WIG_GATE.z-2,10,.25,.7,.85,(w.passage?.07:.22)*k*(.8+.2*p),1);}
  F.snow+=dt*(o<.4?0:o<2.2?55:16)*wigQ();
  while(F.snow>=1){F.snow--;const s=o<2.2?1.5:1;wigAdd(WF_FLAKE,WIG_GATE.x+(fxRandom()-.5)*8*Math.max(.2,part),1+fxRandom()*6,WIG_GATE.z-3,(fxRandom()-.5)*6*s,1.2*fxRandom(),(5+fxRandom()*8)*s,2.6+fxRandom()*1.6,.4+fxRandom()*.3,WIG_ICE[F.head%3]);}
 }
@@ -15641,6 +15650,7 @@ function wigAnimTree(dt,still){
    if(f>3.4||f>.25&&(!c||p.y<F.starY*.66)){F.star=0;F.fromX=c?p.x:T.cx;F.fromY=c?Math.max(3,p.y):3;F.fromZ=c?p.z:T.cz+9;
     // Klocki gwiazdy chowają się w koronie, bo dalej toczy się już osobna gwiazda.
     if(c)for(let n=0;n<c.ids.length;n++){const i=c.ids[n];if(vy[i]>=F.starY-.6&&vmat[i]===LIGHT)c.lx[n]=c.ly[n]=c.lz[n]=0;}
+    if(c&&T.skins)for(let n=0;n<T.skins.length;n++){const k=T.skins[n];if(k.moving===c&&k.visible&&k.pool&&k.matrix.elements[13]>F.starY-2){k.visible=false;k.pool.setMatrixAt(k.index,ZERO);k.pool.instanceMatrix.needsUpdate=true;}}
     wigAdd(WF_FLASH,F.fromX,F.fromY,F.fromZ,0,0,0,.22,11,0xfff0b0);wigSpray(WF_SPARK,16,F.fromX,F.fromY,F.fromZ,1,6,6,.8,.5,WIG_GLITTER);}}}
  F.boost+=(F.boostTo-F.boost)*Math.min(1,dt*2.2);
  const n=Math.min(F.nl,still?20:[18,32,48,64][quality]);
@@ -15656,7 +15666,7 @@ function wigAnimStar(dt,still){
  // Łuk: punkt kontrolny na południe i zachód od choinki, żeby toczenie było widać z kamery.
  const cx=(F.fromX+gx)/2-4,cz=Math.max(F.fromZ,gz+14)+7,a=(1-e)*(1-e),b=2*e*(1-e),c=e*e,x=a*F.fromX+b*cx+c*gx,z=a*F.fromZ+b*cz+c*gz;
  let y=0;if(t<.5)y=F.fromY*(1-t*t*4);else y=wigBump(t-.5,.42)*3+wigBump(t-.92,.3)*1.4+wigBump(t-1.22,.2)*.5+wigBump(t-1.9,.3)*1.6;
- y=Math.max(0,y-r*(t<.5?t*2:0))+r;const roll=-(t*4+e*16),yaw=Math.atan2(gx-x,gz-z)+Math.PI/2,k=1-.6*wigEase(t,2.02,D);
+ y=Math.max(0,y-r*(t<.5?t*2:0))+r;const roll=-(t*4+e*24),yaw=Math.atan2((1-e)*(cx-F.fromX)+e*(gx-cx),(1-e)*(cz-F.fromZ)+e*(gz-cz))-Math.PI/2,k=1-.6*wigEase(t,2.02,D);
  if(s){const h=wigHome(s);s.visible=true;s.position.set(x,y,z);s.rotation.set(0,yaw,roll,'YXZ');s.scale.copy(h.s).multiplyScalar(k);}
  else for(let n=0;n<3;n++){wigTint.setHex(n?0xffc93a:0xfff0a0);wigBit(x,y,z,(n?.62:1.05)*k*r,(n?2.1:1.05)*k*r,(n?.5:.62)*k*r,0,yaw,roll+n*1.047,wigTint.r,wigTint.g,wigTint.b);wigBit(x,y,z,.6*k*r,2.1*k*r,.5*k*r,0,yaw,roll+n*1.047,wigTint.r,wigTint.g,wigTint.b);}
  wigHalo(x,y,z,7*k,1,.8,.35,.7,1);
@@ -15671,14 +15681,14 @@ function wigAnimRoom(dt,still){
   const b=L.userData.wigBase||(L.userData.wigBase=L.instanceColor.array.slice());F.blink-=dt;
   if(F.blink<=0&&!still&&quality){F.blink=.125;const a=L.instanceColor.array;for(let i=0;i<L.count;i++){const k=(.68+.42*Math.sin(t*2.1+i*2.4))*(.9+.1*F.boost);a[i*3]=b[i*3]*k;a[i*3+1]=b[i*3+1]*k;a[i*3+2]=b[i*3+2]*k;}L.instanceColor.needsUpdate=true;}}
  // Świece na stole: płomyk z dwóch klocków, dopóki blat stoi.
- if(F.table&&!F.table.collapsed)for(let n=0;n<F.nc;n++){const i=F.ci[n];if(!alive[i])continue;const f=still?1:1+.16*Math.sin(t*11+n*2)+.1*Math.sin(t*17+n),x=vx[i]+(still?0:.05*Math.sin(t*5+n)),y=vy[i]+.25,z=vz[i];
+ if(F.table&&!F.table.collapsed)for(let n=0;n<(F.candles?F.candles.length:F.nc);n++){const i=F.ci[F.candles?n%F.nc:n],q=F.candles?.[n];if(!alive[i])continue;const f=still?1:1+.16*Math.sin(t*11+n*2)+.1*Math.sin(t*17+n),x=(q?q[0]:vx[i])+(still?0:.05*Math.sin(t*5+n)),y=q?q[1]:vy[i]+.25,z=q?q[2]:vz[i];
   wigBit(x,y+.32*f,z,.24,.62*f,.24,0,.78,0,1,.45,.08);wigBit(x,y+.24*f,z,.15,.36*f,.27,0,.78,0,1,.88,.4);wigHalo(x,y+.35,z,1.9*f,1,.5,.15,.2,.5);}
  // Śnieg za oknem i kurz w świetle okna. Poza kadrem nie liczymy.
  const north=camLook.z<8;
- if(north){const S=w.windowSnow,own=S&&(S.isPoints||S.isInstancedMesh||S.material?.map);
+ if(north){const S=w.windowSnow,own=S&&(S.isPoints||S.isInstancedMesh||S.material?.map||S.material?.isShaderMaterial);
   if(own){if(!still){if(S.isPoints){const p=S.geometry.attributes.position,a=p.array,h=S.userData.wigFall||(S.geometry.computeBoundingBox(),S.userData.wigFall=S.geometry.boundingBox.clone());
      for(let i=0;i<a.length;i+=3){a[i+1]-=dt*(1.2+(i%7)*.2);a[i]+=Math.sin(t+i)*dt*.25;if(a[i+1]<h.min.y)a[i+1]=h.max.y;}p.needsUpdate=true;}
-    else if(S.material.map){S.material.map.offset.y=(t*.05)%1;S.material.map.offset.x=.02*Math.sin(t*.4);}}}
+    else if(S.material?.map){S.material.map.offset.y=(t*.05)%1;S.material.map.offset.x=.02*Math.sin(t*.4);}}}
   else{const c=S?wigHome(S).c:null,x0=c?c.x:12,y0=c?Math.max(14,c.y):14,n=[8,18,28,34][quality];
    for(let i=0;i<n;i++){const v=still?0:t*(1.1+i%5*.25),y=((i*3.77-v)%21+21)%21;wigHalo(x0+((i*5.31)%15.4)-7.7+(still?0:.35*Math.sin(t*.9+i)),y0+y,-49.15,.42+.2*(i%3),.75,.87,1,.75*Math.min(1,y*.6,(21-y)*.6));}}}
  if(quality&&!still){const n=[0,10,18,26][quality],X=camLook.x,Z=camLook.z;
