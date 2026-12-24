@@ -51,7 +51,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #arrow{position:fixed;width:0;height:0;margin:-14px 0 0 -11px;border-left:11px solid transparent;border-right:11px solid transparent;border-bottom:26px solid #ffd35a;filter:drop-shadow(0 2px 0 rgba(0,0,0,.5));pointer-events:none;transform-origin:50% 60%}
 #toast{position:fixed;left:50%;top:30%;transform:translate(-50%,-50%) scale(.6);font-size:26px;font-weight:800;text-align:center;opacity:0;transition:all .25s;pointer-events:none;text-shadow:0 3px 0 rgba(0,0,0,.45);width:90%}
 #toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
-  .zakSay{position:fixed;z-index:6;max-width:176px;transform:translate(-50%,-100%);padding:7px 11px;border-radius:12px;background:#fffaf0;color:#3a2016;border:2px solid #5c3022;font:700 13px/1.2 Rubik,sans-serif;text-align:center;pointer-events:none;animation:zakSay 2.1s both}
+  .zakSay{position:fixed;z-index:6;width:max-content;max-width:176px;transform:translate(-50%,-100%);padding:7px 11px;border-radius:12px;background:#fffaf0;color:#3a2016;border:2px solid #5c3022;font:700 13px/1.2 Rubik,sans-serif;text-align:center;pointer-events:none;animation:zakSay 2.1s both}
   .zakSay::after{content:'';position:absolute;left:50%;bottom:-8px;width:10px;height:10px;margin-left:-6px;background:#fffaf0;border:solid #5c3022;border-width:0 2px 2px 0;transform:rotate(45deg)}
   @keyframes zakSay{0%{opacity:0;scale:.7}9%{opacity:1;scale:1.06}15%,80%{opacity:1;scale:1}100%{opacity:0;translate:0 -14px}}
 .pop{position:fixed;font-weight:800;font-size:18px;pointer-events:none;color:#fff;text-shadow:0 2px 0 #000;animation:up 1.1s ease-out forwards;white-space:nowrap;transform:translateX(-50%)}
@@ -1902,7 +1902,7 @@ function paintHorizon(id){
  const sea=x=>coast&&Math.cos(x*2*Math.PI/W)>.03;
  const palette=id==='rzym'?['#d39b72','#b07456','#865748']:id==='grunwald'?['#95a590','#688675','#415e52']:id==='dino'?['#8a9a72','#5f7a4e','#3a5634']:alps?['#a7b6d2','#728bad','#425c78']:desert?['#edb974','#d38b54','#ae6244']:dark?['#574975','#35375b','#1d2241']:village?['#9aa78a','#748b72','#426458']:['#ac93a0','#827992','#535475'];
  for(let layer=0;layer<3;layer++){
-  let prev;
+  let prev,cap=0;
   for(let x=0;x<=W;x+=4){
    const a=x*2*Math.PI/W+layer*2;
    let h=(alps?104:desert?66:village?80:47)*(1-layer*.29)*(1+.22*Math.cos(9*a)+.14*Math.sin(23*a)+.08*Math.sin(41*a));
@@ -1912,7 +1912,7 @@ function paintHorizon(id){
     poly(palette[layer],x-4,-52,x-4,prev,x,h,x,-52);
     if(alps&&layer<2){
      const saw=k=>Math.abs((a*k/Math.PI%2+2)%2-1),snow=Math.max(0,h-92+layer*30+44*saw(31)+17*saw(83));
-     rect(x-4,h-snow,4.2,snow,(a*31/Math.PI%2+2)%2<1?'#fff2e1':'#cbd7eb');
+     if(snow||cap)poly((a*31/Math.PI%2+2)%2<1?'#fff2e1':'#cbd7eb',x-4.2,prev,x,h,x,h-snow,x-4.2,prev-cap);cap=snow;
     }
    }
    prev=h;
@@ -3387,6 +3387,12 @@ function zakTrack(){
    piece(s*.89,.084,.25,.16,len+.26,i%3?0xe0edf8:0xf9fcff);
   }
  }
+ // Za stacją tor biegnie dalej, aż do zbocza Gubałówki.
+ for(let i=0;i<28;i++){
+  const z=-40.5-i*.5;
+  add(-30,.028,z,1.9,.05,.52,0x92867d);add(-30,.07,z,1.59,.06,.17,0x573d30);add(-30,.132,z,.045,.045,.52,0x30292b);
+  for(const s of [-1,1]){add(-30+s*.56,.125,z,.095,.105,.52,steel);add(-30+s*.89,.084,z,.25,.16,.6,i%3?0xe0edf8:0xf9fcff);}
+ }
  for(const [x,z] of [[-22.5,-8],[-30,-33]]){
   const side=x===-30?-1:1;
   plane(1.7,4,x+side*1.83,z,0xa39e96,.025,'stone');
@@ -4280,7 +4286,7 @@ function chata(x,z){
 }
 function pensjonat(x0,z0){const w=16,d=10,h=8,o=obj('Pensjonat',4,4,0.35);
  box(o,x0,z0,w,h,d,(i,j,k)=>{const e=(i===0||i===w-1)?k:i;if(j<3)return paint(0xd9d4c8,BRICK);if(j===5&&e%3===1)return paint(0xfff1b0,GLASS);return paint(j%2?0x8a5a32:0x7a4e2a,WOOD);},true);
- for(let l=0;l<6;l++)for(let i=0;i<w;i++)for(let k=l;k<d-l;k++){const edge=k===l||k===d-1-l||i===0||i===w-1;if(!edge&&l<5)continue;put(o,x0,z0,i,h+l,k,(k===l||k===d-1-l)&&l>0?paint(0xffffff,SNOW):paint(0x3d2b1f,WOOD));}}
+ for(let l=0;l<6;l++)for(let i=0;i<w;i++)for(let k=l;k<d-l;k++){const edge=k===l||k===d-1-l||i===0||i===w-1;if(!edge&&l<5)continue;put(o,x0,z0,i,h+l,k,(k===l||k===d-1-l)&&l>0?paint(0xffffff,SNOW):paint(0x7a4a30,WOOD));}}
 function oscypki(x0,z0){const o=obj('Stragan z oscypkami',1,8,0.4);
  for(let i=0;i<3;i++)for(let k=0;k<6;k++){const corner=(i===0||i===2)&&(k===0||k===5);if(corner){put(o,x0,z0,i,0,k,paint(0x5a3a1e,WOOD));for(let j=2;j<4;j++)put(o,x0,z0,i,j,k,paint(0x5a3a1e,WOOD));}
   put(o,x0,z0,i,1,k,paint(0x8a5a32,WOOD));if(!corner&&Math.random()<0.85)put(o,x0,z0,i,2,k,paint(pick([0xd9a441,0xc98a2e,0xe8c27a,0xf2eee0]),PLASTER));put(o,x0,z0,i,4,k,paint(k%2?0xc8102e:0xf6f2ea,WOOD));}}
@@ -4333,7 +4339,7 @@ function buildZakopane(){
  car(-18,-14,true);car(12,-9,false);car(-34,10,false);
  // Więcej świerków: małe zagajniki w wolnych miejscach (bez drogi, Krupówek i skoczni)
  {const cells=new Set();for(let i=0;i<NV;i++)cells.add(Math.floor(vx[i])+','+Math.floor(vz[i]));
-  const free=(x,z)=>{if(Math.abs(z)<6.5||Math.abs(x)>45||Math.abs(z)>45)return false;if(Math.abs(x)<7&&z>3)return false;if(x>26&&z<-30)return false;if(x>-25&&x<-20&&z<-4||x<-25&&x>-34.5&&z<-25&&z>-37||x>23&&x<39&&z<-4)return false;if(Math.hypot((x-ZPOND[0])/(ZPOND[2]+2),(z-ZPOND[1])/(ZPOND[3]+2))<1)return false;
+  const free=(x,z)=>{if(Math.abs(z)<6.5||Math.abs(x)>45||Math.abs(z)>45)return false;if(Math.abs(x)<7&&z>3)return false;if(x>26&&z<-30)return false;if(x>-25&&x<-20&&z<-4||x<-25&&x>-34.5&&z<-25&&z>-37||Math.abs(x+30)<3&&z<-37||x>23&&x<39&&z<-4)return false;if(Math.hypot((x-ZPOND[0])/(ZPOND[2]+2),(z-ZPOND[1])/(ZPOND[3]+2))<1)return false;
    for(let a=Math.floor(x-3);a<=Math.floor(x+3);a++)for(let b=Math.floor(z-3);b<=Math.floor(z+3);b++)if(cells.has(a+','+b))return false;return true;};
   let made=0;for(let g=0;g<540&&made<52;g++){ // 73 świerki + 24 pozostałe modele kruszone
   const cx=(Math.random()*2-1)*42,cz=(Math.random()*2-1)*42;if(!free(cx,cz))continue;
@@ -9162,8 +9168,8 @@ function zakBackground(group){
    if(peak&&h>summit[1])summit=row[4];
    if(prev)for(let k=0;k<4;k++)for(const flip of [0,1]){
     const rock=k>1&&noise(i*2+flip,k*3+side)<(k===3?.56:.38)||peak&&k===2&&noise(i+flip,9)<.4;
-    const wood=!k&&noise(i+flip,4)<.75;
-    const lit=wood?0x3f6b63:rock?0x8d8c9f:0xfff3e4,dark=wood?0x23484c:rock?0x4a5b82:0x86a6d8;
+    const wood=!k;
+    const lit=wood?(noise(i+flip,4)<.5?0x3f6b63:0x4b776c):rock?0x8d8c9f:0xfff3e4,dark=wood?0x23484c:rock?0x4a5b82:0x86a6d8;
     flip?tri(prev[k],row[k+1],prev[k+1],lit,dark):tri(prev[k],row[k],row[k+1],lit,dark);
    }
    prev=row;
@@ -9184,25 +9190,32 @@ function zakBackground(group){
  const rock=new THREE.MeshBasicMaterial({side:THREE.DoubleSide,vertexColors:true});
  rock.onBeforeCompile=shader=>{
   shader.uniforms.edgeSight=edgeSight;
-  shader.vertexShader='varying vec3 rockPoint;\n'+shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+  shader.vertexShader='varying vec3 rockPoint;varying float onHill;\n'+shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
    #ifdef USE_INSTANCING
-    rockPoint=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
+    rockPoint=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;onHill=0.;
    #else
-    rockPoint=(modelMatrix*vec4(transformed,1.)).xyz;
+    rockPoint=(modelMatrix*vec4(transformed,1.)).xyz;onHill=1.;
    #endif`);
-  shader.fragmentShader='varying vec3 rockPoint;uniform vec3 edgeSight;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
+  shader.fragmentShader='varying vec3 rockPoint;varying float onHill;uniform vec3 edgeSight;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
    vec3 sight=edgeSight-cameraPosition;
-   if(dot(rockPoint-cameraPosition,sight)<dot(sight,sight)*.95)discard;`)
+   if(dot(rockPoint-cameraPosition,sight)<dot(sight,sight)*.95)discard;
+   // Stopa zbocza przechodzi płynnie w śnieg planszy, bez prostej krawędzi.
+   float foot=mix(1.,smoothstep(.02,3.2,rockPoint.y),onHill);
+   if(onHill>.5&&rockPoint.y<.02)discard;`)
    // Mgła gęstsza w dolinie, grań zostaje wyraźna.
    .replace('#include <fog_fragment>',`float haze=smoothstep(fogNear,fogFar,vFogDepth)*mix(.8,.2,smoothstep(1.,22.,rockPoint.y));
-   gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(fogColor,vec3(.72,.8,.93),.45),haze);`);
+   gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(fogColor,vec3(.72,.8,.93),.45),haze);`)
+   .replace('#include <opaque_fragment>',`
+   outgoingLight=mix(vec3(0.701,0.640,0.663),outgoingLight,foot);
+   #include <opaque_fragment>`);
  };
  const ridge=new THREE.Mesh(geo,rock);ridge.onBeforeRender=followSight;group.add(ridge);
  // Krzyż, tor z podkładami, restauracja z tarasem i wyciąg: jedna partia pudełek.
  const parts=[],add=(...v)=>parts.push(v),[sx,sy,sz]=summit;
  add(sx,sy+2.6,sz,.55,6.4,.55,0x28364a);add(sx,sy+3.9,sz,3.2,.5,.5,0x28364a);
  for(let k=0;k<44;k++){
-  const z=-53.5-k,y=gubalowka(-30,z),up=Math.atan(gubalowka(-30,z-.5)-gubalowka(-30,z+.5));
+  // Tor leży na płaskich ścianach zbocza, więc wysokość bierzemy między wierszami siatki.
+  const z=-54.2-k,u=(-52.5-z)/3.6,q=Math.floor(u),at=n=>gubalowka(-30,-52.5-n*3.6),y=at(q)+(at(q+1)-at(q))*(u-q),up=Math.atan(gubalowka(-30,z-.5)-gubalowka(-30,z+.5));
   add(-30,y+.16,z,1.9,.12,.3,0x5d4335,up);
   for(const s of [-1,1])add(-30+s*.56,y+.3,z,.11,.12,1.12,0x748391,up);
  }
@@ -14692,6 +14705,7 @@ const ZAK_SHOUTS={
  'Wieża sędziowska':[['Za styl: dwadzieścia!','Style points: twenty!']]
 };
 let zakSaid=-9;
+const clearShouts=()=>{for(const el of document.querySelectorAll('.zakSay'))el.remove();};
 function zakShout(o){
  const lines=ZAK_SHOUTS[o.name];
  if(!lines||state!=='play'||clock>=zakSaid&&clock<zakSaid+2.8)return;
@@ -23691,7 +23705,7 @@ function renderRecords(){recChar=selChar||'dzik';recMap=REC_MAPS.some(m=>m[0]!==
 // Nick podajemy dopiero przy pierwszym wejściu do menu, po pierwszej rundzie.
 let nickAsked=false;const waitingTops=new Map();
 function hasNick(){try{return !!(localStorage.getItem('rozwalka_nick')||'').trim();}catch(e){return true;}}
-function showMenu(view='mainMenu',focusId){
+function showMenu(view='mainMenu',focusId){clearShouts();
  if(eater){eaterKit.clear();$('act').classList.remove('eater');}
  if(mut.now||mut.crates[0]?.on)clearMutLook();
  if(view==='mainMenu'&&!nickAsked&&!hasNick()){view='nickMenu';focusId='nickTitle';}
@@ -23756,7 +23770,7 @@ function beginFlyover(){
  }
  if(mapId==='zakopane'){
   // Nisko nad Krupówkami: lampki, choinka, Krokiew i Giewont w jednym kadrze.
-  flyover.origin.set(-2,10.5,49);flyover.start.set(15,14.5,-40);flyover.side=0;
+  flyover.origin.set(-2,10.5,49);flyover.start.set(innerWidth<innerHeight?18.5:15,14.5,-40);flyover.side=0;
  }
  if(isNY()){
   flyover.origin.set(54,34,innerWidth<innerHeight?102:96);
@@ -24524,6 +24538,7 @@ function hideRoundUi(){heatLast=heatNext=0;delete $('hud').dataset.heat;if(typeo
 
 let roundFree=false,auroraVisit=false;
 function startGame(m,free=false,auroraIntro=false,asEater=false){
+ clearShouts();
  coach.aurora=auroraIntro&&m==='tornado'&&mapId==='city3'&&!free&&!NET.on;
  clearImpact();
  duelLost=false;
@@ -24584,7 +24599,7 @@ function endGame(){coachHide();if(coach.on&&coach.step>=3)coach.on=false;
  $('reportMap').textContent=(mode==='tornado'?'Tornado':eater?'Pożeracz':'Dzik')+' · '+(isDemo()?MAPS[mapId].name.replace('DEMOLKA · ',''):MAPS[mapId].name);
  $('showRoute').classList.toggle('hide',mode!=='dzik'||routeCount<2);if(mode==='dzik'&&routeCount>=2){drawRoute($('endRoute'));}
  if(mut.now||mut.crates[0]?.on)clearMutLook();
- state='end';stopInput();syncAudio();syncGameplay();
+ clearShouts();state='end';stopInput();syncAudio();syncGameplay();
  // Po końcu rundy nic nie porusza autami i żołnierzami w wirze, więc nie mogą zostać w powietrzu.
  for(const {c} of skyCars){c.dead=8;c.mesh.visible=false;}
  clearCars9();
