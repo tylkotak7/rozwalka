@@ -16654,12 +16654,13 @@ function krkDragonStep(dt){
   if(krk.film||krk.wake||cine>0||!(roundFree||krkSolo()&&mi>=3&&mi<MISSIONS.length-2))return;
   if((krk.bell-=dt)>0)return;Object.assign(D,{mode:'hejnal',t:0});krkTell('hejnal',{x:26.5+1,y:24,z:-24});if(!krk.met){krk.met=true;toast(careerT('Hejnał! Smok leci po obwarzanki!','The bugle! The dragon wants bagels!'));}return;}
  if(D.mode==='hejnal'){if(D.t<KRK_HEJNAL)return;Object.assign(D,{mode:'leci',t:0,x:KRK_LAIR.x,y:1,z:KRK_LAIR.z+2,dir:Math.PI/2,fires:0,hold:null,told:false,carry:false});krkTell('smokStart',{x:D.x,y:D.y,z:D.z});return;}
- if(D.mode==='leci'){const t=D.t,ang=-.4+t*.93,cx=KRK_CENTER.x,cz=-17;
+ if(D.mode==='leci'){const t=D.t,ang=-.4+t*1.15,tall=Math.max(1,P.scale),cx=Math.max(-24,Math.min(36,P.x)),cz=Math.max(-32,Math.min(3,P.z-3-tall)); // krąży nad graczem: małego dzika kamera pokazuje z bliska
   if(!D.told&&t>2.2){D.told=true;krkTell('smokLot',{x:D.x,y:D.y,z:D.z});}
   if(D.fires<2&&t>[2.6,5][D.fires]&&!D.fire){D.fires++;const o=krkFirePick();if(o){D.fire={x:o.cx,z:o.cz,r:2.9,t:0,phase:'cien'};krkEmit('smokOgien',{x:o.cx,z:o.cz,r:2.9,co:'cien'});}}
-  if(t>7&&t<8.8){if(!D.hold){D.hold=objs.find(o=>o.name==='Obwarzanki'&&!o.done&&Math.hypot(o.cx-D.x,o.cz-D.z)<16&&o.cz<10)||{cx:cx+6,cz:cz+3};}
+  if(t>7&&t<8.8){if(!D.hold){D.hold=objs.find(o=>o.name==='Obwarzanki'&&!o.done&&Math.hypot(o.cx-P.x,o.cz-P.z)<5+4*tall&&o.cz<10)||{cx:cx+3,cz:cz+1};}
    krkGoto(dt,D.hold.cx,3.2,D.hold.cz,4,20);if(!D.carry&&Math.hypot(D.x-D.hold.cx,D.z-D.hold.cz)<3.2){D.carry=true;krkTell('smokKradnie',{x:D.x,y:D.y,z:D.z});if(D.hold.ids){let step=16;for(const i of D.hold.ids)if(alive[i]&&vy[i]>2.6&&step-->0)breakV(i,(Math.random()-.5)*5,4,(Math.random()-.5)*5,true);}}}
-  else if(t<8.8)krkGoto(dt,cx+Math.cos(ang)*15,9+Math.sin(t*1.7)*.8,cz+Math.sin(ang)*13,2.6,19);
+  else if(t<8.8&&D.fire)krkGoto(dt,D.fire.x,4.2+.5*tall,D.fire.z-3.4,4.5,22); // zawisa za stoiskiem, więc widać, kto zieje
+  else if(t<8.8)krkGoto(dt,cx+Math.cos(ang)*(3.4+1.9*tall),5+.8*tall+Math.sin(t*1.7)*.6,cz+Math.sin(ang)*(2.6+1.6*tall),3,20);
   else krkGoto(dt,KRK_LAIR.x,t>10.8?1:8,KRK_LAIR.z+2,3.2,22);
   D.mouth+=((D.fire&&D.fire.phase==='ogien'?1:.15)-D.mouth)*Math.min(1,dt*9);
   if(t>=KRK_FLY_T){krkTell('smokSiada',{x:D.x,y:0,z:D.z,final:false});Object.assign(D,{mode:'spi',t:0,carry:false,fire:null,bank:0,y:0});krk.bell=KRK_FLY_EVERY-KRK_FLY_T-KRK_HEJNAL;}
@@ -21976,7 +21977,7 @@ function updMissions(){
   score+=bonus;timeLeft+=seconds;mDone++;mi++;if(m.xp)earnGrowth(m.xp);
   toast('Misja wykonana! +'+bonus+' zł, +'+seconds+' s');noise(0.3,1600,0.25,'highpass');ring(880,0.08,0.25);haptic(80);
   const el=$('mission');el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');
-  if(mi>=MISSIONS.length){score+=1500;finishT=mapId==='wigilia'?WIG_FINISH:mapId==='kraina'?KRA_FINISH:mapId==='poznan'?POZ_FINISH:mapId==='krakow'?KRK_FINISH:mapId==='chiny'||mapId==='grunwald'?30:m.liberty||m.core?9:m.eiffel||m.name==='Robot'||m.name==='Złoty Dzik'?8:4.5;if(mapId==='grunwald'||m.core||m.liberty||m.eiffel||m.name==='Robot'||m.name==='Złoty Dzik')timeLeft=Math.max(timeLeft,finishT+.2);toast(mapId==='chiny'?'Powódź! 30 s na finał':mapId==='grunwald'?'Zamek zdobyty! 30 s na palenie wszystkiego':'Wszystkie misje! +1500 zł');}
+  if(mi>=MISSIONS.length){score+=1500;finishT=mapId==='wigilia'?WIG_FINISH:mapId==='kraina'?KRA_FINISH:mapId==='poznan'?POZ_FINISH:mapId==='krakow'?KRK_FINISH:mapId==='chiny'||mapId==='grunwald'?30:m.liberty||m.core?9:m.eiffel||m.name==='Robot'||m.name==='Złoty Dzik'?8:4.5;if(mapId==='grunwald'||m.core||m.liberty||m.eiffel||m.name==='Robot'||m.name==='Złoty Dzik')timeLeft=Math.max(timeLeft,finishT+.2);if(mapId!=='krakow')toast(mapId==='chiny'?'Powódź! 30 s na finał':mapId==='grunwald'?'Zamek zdobyty! 30 s na palenie wszystkiego':'Wszystkie misje! +1500 zł');}
  }
  showMission();
 }
