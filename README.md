@@ -648,8 +648,8 @@ Rozdział 2 po Wigilii. Wejście w kominek zapisuje odkrycie (`rozwalka_odkryta_
 - Kod: bloki `// ===== Kraina: … =====` po blokach Wigilii. `KRA_OBJ` (116 obiektów, 20 typów, pozycje = środki), `kraBuildLand()` (teren w `kraLand`), `kraUpdate(dt,roundDt)`, `kraReset()`. Z Wigilii współdzieli `wigPeek` (prześwit), `wigCalm`, `wigNoChase`, `wigBoxes`.
 - Kule śniegowe (`kraBallStep`): kopnięte toczą się do 5 s, rosną, miażdżą obiekty do poziomu gracza+1 i lekko skręcają do celu. Odradzają się po 12 s w następnym miejscu z `KRA_BALLS`. Online ich nie ma.
 - Lód (`KRA_LAKE`): +32% prędkości i zarzucanie w zakręcie (`kraSlide`). Pakowarki to pościg: jedno złapanie zamyka gracza w paczce na 1,7 s.
-- Finał: `o.filmFall` (Maszyna i Wielka choinka) wymusza upadek na południe i film. `kraFinale` włącza film także wtedy, gdy Maszyna rozsypie się kawałkami. Potem 6,4 s odlotu sań (`kra.ride`), do pominięcia dotknięciem.
-- Części od Grafika i Animatora: `kraParts`, `kraModel(o,api,gfx)`, `kraEvent`, `kraUpdateAnim`; dźwięk: `kraSound`, `KRA_MUSIC`, `kraAudioReady`. Brakujące mają proste zastępniki (`kraStub`).
+- Finał: `o.filmFall` (Maszyna i Wielka choinka) wymusza upadek na południe i film. `kraFinale` włącza film także wtedy, gdy Maszyna rozsypie się kawałkami. Potem kadr z Mikołajem (`kra.show`, 2,3 s) i odlot (`kra.ride`, 6 s), do pominięcia dotknięciem.
+- Podział: mechanika trzyma stan `kra`, blok „animacje” rysuje (`kraUpdateAnim`, `kraEvent`, `kraLate`, `kraRidePose`) i tylko on rusza `suckK/suckLift/suckSpin`. Modele: `kraModel`, `kraParts`. Dźwięk: `kraSound`, `KRA_MUSIC`, zwalnianie pamięci w `wigAudioMap`.
 - Test: `node tools/kraina.mjs` (z `-v` tabela typów i plan mapy).
 
 ## Studio: Wigilia w salonie (mapa bonusowa `wigilia`)
