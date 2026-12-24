@@ -640,3 +640,13 @@ Po wykluciu przycisk obok Aurory zaznacza lub odznacza Pożeracza. Kafel Aurory 
 - Stacja: wieżyczka, lukarny i lampki w `zakStation` przypięte do klocków dachu. Drzewa nie wyrastają już na torach, przed stacją i na zeskoku.
 - Skocznia: `zakKrokiew` dzieli model na 33 kawałki (`o.sectorSkins`) zgodnie z `toppleSplit`. Klocki i kolizje bez zmian, inne są tylko kolory. Trybuny (`zakStand`, `zakFan`), wieża sędziowska (`zakJudges`), zeskok (`zakLanding`).
 - Przelot startowy w Zakopanem zaczyna się nisko nad Krupówkami, żeby pokazać Krokiew i Giewont.
+
+## Studio: Wigilia w salonie (mapa bonusowa `wigilia`)
+- Dostępna od razu z własnego kafla pod Aurorą (`#playWig`), w trybie swobodnym na liście Polski, w Online na liście map. Nie należy do `CAMPAIGN_MAPS`, więc niczego nie odblokowuje i nie jest wymagana. Ma gwiazdki, rekord i liczy się do kariery.
+- Kod: bloki `// ===== Wigilia: … =====`. `WIG_OBJ` (116 obiektów, bryły jako funkcje klocka), `wigBuildRoom()` (podłoga, dywan, ściany, kominek), `wigUpdate(dt,roundDt)` w `frame`, `wigReset()` na starcie każdej rundy. W kodzie wspólnym jest tylko warunek `mapId==='wigilia'`.
+- Kolejka: `wig.train.mode` `jazda` → `slizg` (4 s) → `brak` → powrót po 14 s. Nie jest z klocków, nagrody 2000 zł, potem 1000 zł. Online stoi.
+- Robot sprzątający korzysta z `chasers`: 1 od poz. 3 (Tornado od 2), drugi od poz. 5, w finale odjeżdża. Wyłącznik: `wig.robot=false`.
+- Finał: po 8 misjach `finishT=20`, zegar stoi, po filmie `wigPortal.open()`. Wejście w kominek daje 5000 zł i kartę końcową. `wig.phase` czeka na `'kraina'`.
+- Części ruchome: `wigParts` (przód wagonu to +Z). Haczyki, jeśli istnieją: `wigUpdateAnim(dt)`, `wigSound(nazwa,x,z)`, `wigEvent(nazwa,dane)` dla `reset`, `derail`, `respawn`, `treeFall`, `tableFall`, `lampOff`, `portalOpen`, `portalEnter`.
+- Prześwit: `wigSee(shader)` wycina w szachownicę klocki i modele między kamerą a graczem, gdy zasłania go obiekt powyżej 300 klocków.
+- Test: `node tools/wigilia.mjs`.

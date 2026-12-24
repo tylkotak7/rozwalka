@@ -35,7 +35,7 @@ const step=(n,dt=.05)=>{for(let i=0;i<n;i++)wigTrainStep(dt);};
 step(20);assert(Math.abs(Math.hypot(T().x,T().z-8)-12)<1e-6);
 const meet=()=>{c.P.x=T().x;c.P.z=T().z+.3;};
 meet();step(1);assert.equal(T().mode,'jazda');assert.equal(calls.at(-1),'Użyj szarży!');assert(Math.hypot(c.P.x-T().x,c.P.z-T().z)>1.5);
-step(20);meet();c.P.dash=1;step(1);assert.equal(T().mode,'slizg');assert.equal(c.score,2000);assert.equal(c.xp,150);assert.equal(c.destroyedBy.Kolejka,1);
+c.P.x=c.P.z=40;step(20);meet();c.P.dash=1;step(1);assert.equal(T().mode,'slizg');assert.equal(c.score,2000);assert.equal(c.xp,150);assert.equal(c.destroyedBy.Kolejka,1);
 const x0=T().x,z0=T().z;step(40);const slide=Math.hypot(T().x-x0,T().z-z0);assert(slide>7&&slide<10,'poślizg '+slide);
 c.P.x=c.P.z=0;step(245);assert.equal(T().mode,'jazda');assert(Math.hypot(T().x-c.P.x,T().z-c.P.z)>12);
 meet();step(1);assert.equal(c.score,3000,'druga nagroda mniejsza');
