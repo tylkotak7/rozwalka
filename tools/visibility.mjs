@@ -20,7 +20,7 @@ const c={NET:{on:false},reducedMotion:{matches:false},tuskCars:[],tossCar(t){t.d
  jumpCd:0,scatterT:0,slowT:0,blockMsgT:0,upgradeRange:1,ramT:0,toughHintT:0,shake:0,
  worldHalf:()=>60,isDemo:no,roundUpgrades:{},style3:yes,wading:no,jumpReady:no,growthTarget:()=>c.P.scale,
  eater:false,eatHop:()=>0,mutIs:()=>false,destructionLevel:()=>c.P.level,depthAt:()=>0,windReach:()=>6,AC:null,grid:new Map(),vx:[],vy:[],vz:[],vobj:[],alive:[],objs:[],
- deb:{count:0},toast:noop,noise:noop,impactDust:noop,boarImpact:noop,haptic:noop,damageVoxel:()=>c.damage++,
+ deb:{count:0},clock:0,tearAt:0,tearHit:[],tearPiece:()=>false,toast:noop,noise:noop,impactDust:noop,boarImpact:noop,haptic:noop,damageVoxel:()=>c.damage++,
  queryRubble:noop,breakV:i=>c.alive[i]=0,traffic:[],ppl:[],BN:0,aaaT:0,
  pplMesh:{instanceMatrix:{}},birdMesh:{instanceMatrix:{}},smashCar:car=>car.dead=8
 };
