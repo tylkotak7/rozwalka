@@ -15,7 +15,7 @@ const c={THREE,scene:new THREE.Scene(),groundTarget:null,plane:()=>{},nightLight
 runInNewContext([part('const PLASTER=0,','\n'),part('const paint=(color,material)','\n'),
  part('function obj(name,minLevel','function house(x0,z0)'),
  part('function tree(x,z)','function bin('),part('function fence(x0,z0)','\n'),part('function hay(x0,z0)','\n'),
- part('const grLand=', 'function genWorld()'),'buildGrunwald();this.battle=grBattle;'].join('\n'),c);
+ part('const grLand=', '// ===== Wigilia: dane i klocki ====='),'buildGrunwald();this.battle=grBattle;'].join('\n'),c);
 const mesh=c.scene.children[0].children.at(-1);
 for(const quality of [0,1,2,3])for(let n=0;n<80;n++){
  c.quality=quality;c.playT=n*.12;c.battle.frame();

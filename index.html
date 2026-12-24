@@ -8235,6 +8235,8 @@ function nyCutShader(shader){
 }
 function setupPanes(pool,skins){
  // Geometria zostaje między rundami. Bez zwolnienia karta graficzna trzymałaby stare maski i zniszczone ściany wyglądałyby na całe.
+ // three.js wgrywa geometrię raz na numer klatki, a cienie wyprzedzają go o jeden. Bez przesunięcia numeru zwolniona geometria
+ // potrafi ominąć ponowne wgranie i model znika do końca rundy (przesunięcie jest w genWorld).
  pool.geometry.dispose();
  if(!floorSurface){
   floorSurface=cityMaterial().clone();floorSurface.side=THREE.DoubleSide;
@@ -8695,7 +8697,7 @@ function fitSkins(){
  }
  const metro=isNY();
  // Bambus ma do 18 warstw, po 6 bitów na piksel maski.
- const tiers=mapId==='chiny'||mapId==='port'||wigOn()?3:2;
+ const tiers=mapId==='chiny'||mapId==='port'||mapId==='wigilia'?3:2;
  paneCuts=tiers===3?(chinaCuts??=paneAtlas(768,384)):metro?(metroCuts??=paneAtlas(512,640)):compactCuts;
  cutMap.value=paneCuts;cutSize.value.set(paneCuts.image.width,paneCuts.image.height);
  paneCuts.image.data.fill(0);paneCuts.needsUpdate=true;
@@ -12353,7 +12355,7 @@ const WIG_OBJ=[
 ['Wielka choinka',6,5,.3,.55,[28,86,28],[5,-39],wigTree]];
 function buildWigilia(){
  for(const [name,lvl,val,at,topple,[w,h,d],spots,f,kinds] of WIG_OBJ)for(let n=0;n<spots.length;n+=2){
-  const o=obj(name,lvl,val,at),c=kinds&&pick(kinds);o.wigC=c;if(topple)o.toppleAt=topple;o.finale=name==='Wielka choinka';
+  const o=obj(name,lvl,val,at),c=kinds&&pick(kinds);o.wigC=c;if(topple)o.toppleAt=topple;o.finale=o.wigTree=name==='Wielka choinka';
   for(let i=0;i<w;i++)for(let j=0;j<h;j++)for(let k=0;k<d;k++)put(o,spots[n],spots[n+1],i,j,k,f(i,j,k,c));
   const x=spots[n]+w*S/2,z=spots[n+1]+d*S/2;
   if(name==='Lampa stojąca')nightLight(o,x,14,z+1,0xffc070,false);
@@ -13305,11 +13307,10 @@ function wigHit(o,i){
 const wigCalm=()=>MISSIONS.length>0&&mi>=MISSIONS.length-1;
 const wigNoChase=()=>roundFree||NET.on||!wig.robot;
 function wigRobotModel(){
- if(wigParts.robot)return wigParts.robot.clone();
+ if(wigParts.robot){const g=wigParts.robot.clone();g.visible=true;return g;} // wzór jest ukryty
  const g=new THREE.Group(),part=(r,h,y,c,z=0)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r*1.04,h,18),new THREE.MeshLambertMaterial({color:c}));m.position.set(0,y,z);m.castShadow=true;g.add(m);return m;};
  part(1.3,.5,.42,0xe9e4d8);part(1.36,.2,.4,0x2c3440);part(.95,.08,.71,0x4fb6a8);part(.34,.3,.86,0x2c3440,-.2);part(.12,.34,.95,0xf0c75a,.7);
  const b=new THREE.Mesh(new THREE.BoxGeometry(2.1,.22,.3),new THREE.MeshLambertMaterial({color:0x3f8f85}));b.position.set(0,.3,1.16);g.add(b);return g;}
-function wigBuzz(){for(let k=0;k<4;k++)setTimeout(()=>ring(k%2?196:233,.07,.16),k*150);}
 // Przejście w kominku. Kraina Mikołaja (phase 'kraina') to następny etap.
 const wigPortal={
  open(){if(wig.portal)return;wig.portal={t:0};nightT=0;if(wig.fireLight)wig.fireLight.color=0x9fd8ff;shake=Math.max(shake,.5);haptic(120);
@@ -14072,7 +14073,7 @@ function buildStatic(){environment7.reset();furnish();if(stat){scene.remove(stat
  for(let i=0;i<NV;i++){if(alive[i])M.makeTranslation(vx[i],vy[i],vz[i]);else M.makeScale(0,0,0);stat.setMatrixAt(i,M);}
  bakeVoxelColors();
  resetNYSigns();resetTokyoNeons();
- fitSkins();environment7.cacheTrees();buildRoofFixtures();scene.add(stat);buildStatChunks();}
+ renderer.info.render.frame+=2;fitSkins();environment7.cacheTrees();buildRoofFixtures();scene.add(stat);buildStatChunks();}
 
 // Oddzielny generator dla efektów, niezależny od losowań rozgrywki.
 let fxSeed=0x5be0cd19;
@@ -16973,7 +16974,7 @@ const actionLights=(()=>{
    const a=c.g.rotation.y,dx=Math.sin(a),dz=Math.cos(a),y=c.g.position.y;
    const red=c.red.visible;
    const tint=mapId==='wigilia'?0x6fe0b8:quiet?0x986eff:red?0xff273b:0x267dff;
-   const pulse=(!red&&!c.blue.visible)?0:quiet?.65:.36+.64*Math.abs(Math.sin(clock*10));
+   const pulse=(!red&&!c.blue.visible)?0:(quiet?.65:.36+.64*Math.abs(Math.sin(clock*10)))*(mapId==='wigilia'?.22:1); // robot sprzątający ma diody, nie koguta
    if(d<nearest){
     nearest=d;beacon.color.setHex(tint);
     beacon.position.set(c.x,y+2.06,c.z);
@@ -16981,7 +16982,7 @@ const actionLights=(()=>{
    }
    paint(c.x,y+.105,c.z,7,7,tint,night*pulse*.52);
    paint(c.x,y+1.74,c.z,4.7,4.7,tint,night*pulse*1.6,1);
-   for(const side of [-.49,.49]){
+   if(mapId!=='wigilia')for(const side of [-.49,.49]){
     const x=c.x+dx*c.front+dz*side,z=c.z+dz*c.front-dx*side;
     paint(x,y+.66,z,1.15,1.15,0xffefbf,.95,1);
     if(quality>0)paint(x+dx*3,y+.11,z+dz*3,3.8,6,0xffe7ac,night*.59,2,a+Math.PI);
@@ -17996,6 +17997,10 @@ function checkObject(o){
   if(visit[i]>=start)continue;
   const comp=[];flood(i,++visitId,start,comp);
   if(comp.length<=2){for(const j of comp)breakV(j,o.hx*2,1,o.hz*2);continue;}
+  // Szarża przez sam środek pnia: korona nadal ma się przewrócić, a nie osiąść w miejscu.
+  if(o.wigTree&&!o.collapsed&&comp.length>600){
+   let cx=0,cy=0,cz=0,low=1e9;for(const j of comp){cx+=vx[j];cy+=vy[j];cz+=vz[j];low=Math.min(low,vy[j]);}const m=comp.length;
+   topple(o,comp,cx/m,cy/m,cz/m,cx/m,cz/m,comp.filter(j=>vy[j]<low+S));continue;}
   if(buildingFall(o,comp))continue;
   const sp=1+Math.random()*1.5;
   makeChunk(o,comp,'free',{vel:new THREE.Vector3(o.hx*1.6,0.5,o.hz*1.6),w:new THREE.Vector3(o.hz*sp,(Math.random()-0.5)*0.6,-o.hx*sp)});
@@ -18096,6 +18101,7 @@ function topple(o,comp,cx,cy,cz,sx,sz,ground,noSplit){
   dustBurst(cx,1,cz,BRICK,18,4,true);thump();return;
  }
  if(o.split&&!noSplit){toppleSplit(o,comp,cx,cy,cz);return;}
+ if(o.wigTree){sx=cx+.35;sz=cz-1;} // choinka zawsze pada na dywan, nie w ścianę
  let dx=cx-sx,dz=cz-sz,l=Math.hypot(dx,dz);
  if(l<0.15){dx=o.hx;dz=o.hz;l=Math.hypot(dx,dz)||1;}
  dx/=l;dz/=l;
@@ -18535,7 +18541,7 @@ function spawnChaser(c){const L=CHASE_LOOK[mapId]||CHASE_LOOK.miasto,lim=isDemo(
   c.front=rescue?1.17:1.76;if(mapId==='wigilia'){c.red.position.set(-.45,.8,-.55);c.blue.position.set(.45,.8,-.55);c.front=1.2;}
  }
  c.car.visible=!L.chariot;c.ch.visible=!!L.chariot;}
-function startChase(){chaseOn=true;const n=isDemo()?3:mapId==='wigilia'?1:2;for(let k=0;k<n;k++)spawnChaser(chasers[k]);if((CHASE_LOOK[mapId]||{}).chariot){for(let k=0;k<3;k++)setTimeout(()=>ring(392,.12,.3),k*260);}else if(mapId==='wigilia')wigBuzz();else sirenSound();
+function startChase(){chaseOn=true;const n=isDemo()?3:mapId==='wigilia'?1:2;for(let k=0;k<n;k++)spawnChaser(chasers[k]);if((CHASE_LOOK[mapId]||{}).chariot){for(let k=0;k<3;k++)setTimeout(()=>ring(392,.12,.3),k*260);}else sirenSound();
  toast('POŚCIG! '+(CHASE_LOOK[mapId]||CHASE_LOOK.miasto).name+' cię goni');haptic(120);}
 function smashChaser(c,height=0){const L=CHASE_LOOK[mapId]||CHASE_LOOK.miasto;c.on=false;c.dead=8;c.g.visible=false;
  for(let n=0;n<44;n++){const col=n%5===0?0x1e1e1e:n%3===0?L.stripe:n%11===0?0x2050ff:L.body;spawnRaw(c.x+(Math.random()-0.5)*1.4,height+0.3+Math.random()*1.3,c.z+(Math.random()-0.5)*2.6,col,METAL,(Math.random()-0.5)*9+Math.sin(P.dir)*5,3+Math.random()*6,(Math.random()-0.5)*9+Math.cos(P.dir)*5);}
@@ -19909,7 +19915,7 @@ function updPlayer(dt){
  const inSea=(mapId==='dino'&&dinoWet(P.x,P.z))||(mapId==='chiny'&&cnWet(P.x,P.z))||(mapId==='morze'&&P.z<-20)||(mapId==='port'&&P.z<-22),base=((mode==='dzik'?5.5:4.5)+destructionLevel()*0.7)*(1+((roundUpgrades&&roundUpgrades.speed)||0))*(inSea&&mode==='dzik'?0.62:1),target=mag*base*(mapId==='magia'&&!onIsland(P.x,P.z)&&P.dash<=0 ? .42 : 1)*(eater?eatPace():P.dash>0?2.1:1)*(slowT>0?0.5:1);
  P.spd+=((flyingDragon()?Math.max(3.2,target):target)-P.spd)*Math.min(1,dt*6);
  if(mag>0.1){const want=Math.atan2(ix,iz);let d=want-P.dir;while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;P.dir+=d*Math.min(1,dt*(mode==='dzik'?8:14));}
- P.px=P.x;P.pz=P.z;P.x+=Math.sin(P.dir)*P.spd*dt;P.z+=Math.cos(P.dir)*P.spd*dt;{const e=Math.max(Math.abs(P.x),Math.abs(P.z)),lim=ruins5()?worldHalf()-1.3:isDemo()?77*DX():worldHalf()-3;if(e>lim){P.spd*=1-Math.min(0.5,(e-lim)*0.18*dt*10);if(ruins5()&&e>worldHalf()-.12)touchBarrier();if(blockMsgT<=0&&e>Math.min(lim+2,worldHalf()-.4)){toast(mapId==='wigilia'?'Dalej tylko ściana! Wracaj na dywan':mapId==='city3'||in2050()?'Koniec mapy! Wracaj do miasta':mapId==='magia'?'Wróć na wyspy Akademii':mapId==='warszawa'?'Dalej tylko korki, wracaj do centrum!':mapId==='krakow'?'Dalej tylko Planty, wracaj na Rynek!':mapId==='poznan'?'Dalej ciemne zaułki, wracaj na jarmark!':mapId==='morze'&&P.z<0?'Dalej tylko otwarte morze!':mapId==='zakopane'?'Dalej las i góry, wracaj na Krupówki!':'Dalej tylko spokojne przedmieścia, wracaj!');blockMsgT=3;}}}
+ P.px=P.x;P.pz=P.z;P.x+=Math.sin(P.dir)*P.spd*dt;P.z+=Math.cos(P.dir)*P.spd*dt;{const e=Math.max(Math.abs(P.x),Math.abs(P.z)),lim=ruins5()?worldHalf()-1.3:isDemo()?77*DX():worldHalf()-3;if(e>lim){P.spd*=1-Math.min(0.5,(e-lim)*0.18*dt*10);if(ruins5()&&e>worldHalf()-.12)touchBarrier();if(blockMsgT<=0&&e>Math.min(lim+2,worldHalf()-.4)&&!wig.suck){toast(mapId==='wigilia'?'Dalej tylko ściana! Wracaj na dywan':mapId==='city3'||in2050()?'Koniec mapy! Wracaj do miasta':mapId==='magia'?'Wróć na wyspy Akademii':mapId==='warszawa'?'Dalej tylko korki, wracaj do centrum!':mapId==='krakow'?'Dalej tylko Planty, wracaj na Rynek!':mapId==='poznan'?'Dalej ciemne zaułki, wracaj na jarmark!':mapId==='morze'&&P.z<0?'Dalej tylko otwarte morze!':mapId==='zakopane'?'Dalej las i góry, wracaj na Krupówki!':'Dalej tylko spokojne przedmieścia, wracaj!');blockMsgT=3;}}}
  {const B=worldHalf();if(mapId==='chiny')P.z=Math.max(floodCN.open?-55:-54.25,P.z);P.x=Math.max(-B,Math.min(B,P.x));P.z=Math.max(-B,Math.min(B,P.z));}
  P.scale+=(growthTarget()-P.scale)*Math.min(1,dt*3);
  if(flyingDragon())return;
@@ -25518,6 +25524,7 @@ function beginFlyover(){
   // Nisko nad Krupówkami: lampki, choinka, Krokiew i Giewont w jednym kadrze.
   flyover.origin.set(-2,10.5,49);flyover.start.set(innerWidth<innerHeight?18.5:15,14.5,-40);flyover.side=0;
  }
+ if(mapId==='wigilia'){flyover.origin.set(-4,27,47);flyover.start.set(9,31,-32);flyover.side=0;} // najpierw gwiazdka na czubku choinki
  if(isNY()){
   flyover.origin.set(54,34,innerWidth<innerHeight?102:96);
   flyover.start.set(35,21,38);flyover.side=-1;
