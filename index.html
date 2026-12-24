@@ -161,7 +161,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 /* Wysoki telefon: niebo i trawa ciągną się dalej, aż do krawędzi ekranu. */
 #mainMenu.menu-home::before,#mainMenu.menu-home::after{content:"";position:absolute;left:0;right:0;aspect-ratio:941/320;pointer-events:none;background:url(ui/menu-gora.jpg?v=2) center/100% 100% no-repeat}
 #mainMenu.menu-home::before{bottom:calc(100% - 1px)}
-#mainMenu.menu-home::after{top:calc(100% - 1px);background-image:url(ui/menu-dol.jpg)}
+#mainMenu.menu-home::after{top:calc(100% - var(--mw)*.2);aspect-ratio:941/450;background-image:url(ui/menu-dol.webp)} /* gruz zakrywa koniec obrazka */
 #mainMenu #menuEffects{z-index:1}
 #menuEffects{position:absolute;pointer-events:none}
 #mainMenu .game-logo{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -1136,6 +1136,8 @@ dialog.card::backdrop{background:#090c11c9}
 #eggPick.ready #eggLabel{font:800 clamp(11px,min(3vw,2.2dvh),14px)/1.1 Rubik,sans-serif}
 #eggIcon,#eggArt{position:static;inset:auto;height:auto;aspect-ratio:1;margin:auto;pointer-events:none}
 #mainMenu #eggIcon{height:min(8.4dvh,72px);width:auto;flex:none;margin:-6px -5px -2px -4px}
+#mainMenu #eggPick.ready{padding-inline:8px 15px;gap:0}#mainMenu #eggPick.ready #eggIcon{height:min(6.6dvh,54px);margin:-3px -5px -2px -9px}
+#mainMenu #eggPick.ready #eggLabel{font-size:clamp(10px,min(2.9vw,2dvh),12.5px);white-space:nowrap}
 #mainMenu .menu-actions #eggPick[aria-pressed=true]{color:#ffe28a;filter:drop-shadow(0 0 7px #ffc94c)}
 #eggDialog #eggPlay{background:#ffcf56;border-color:#fff4af;color:#301340;box-shadow:0 0 12px #f7bd4c88}
 #mainMenu #demoCity3.devouring{filter:drop-shadow(0 0 5px #dc83ff)}
@@ -1296,7 +1298,9 @@ body{--hud-edge:max(10px,env(safe-area-inset-right));--hud-left:max(10px,env(saf
 #blizzard{position:fixed;inset:0;z-index:55;pointer-events:none;overflow:hidden;background:radial-gradient(circle at 50% 46%,#fff 0,#eef6ff 38%,#bcd6f4 100%)}#blizzard[hidden]{display:none}
 #blizzard i{position:absolute;inset:-60%;background:radial-gradient(circle,#fff 0 3px,#fff0 5px) 0 0/74px 88px,radial-gradient(circle,#8fb6e6 0 2px,#8fb6e600 4px) 30px 40px/96px 70px;animation:blizzard .5s linear infinite}#blizzard i:last-child{scale:1.8;animation-duration:.34s;opacity:.7}@keyframes blizzard{to{transform:translate(-222px,264px)}}@media(prefers-reduced-motion:reduce){#blizzard i{display:none}}
 #xmasSum{margin:6px 4px 0;font:700 13px/1.35 Rubik,sans-serif;color:var(--cream);text-align:center}.star-part{display:inline-block;margin:0 7px;white-space:nowrap;font-family:Rubik,sans-serif;font-weight:700;letter-spacing:0;color:var(--cream)}.star-part i{color:#f2b705;font-family:Bungee,Rubik,sans-serif;font-style:normal}#hud .lab.part{letter-spacing:.02em;white-space:nowrap}
-@media(min-height:481px) and (max-height:820px){#mainMenu #wigRow #playWig{min-height:clamp(50px,7.6dvh,60px)}#mainMenu .menu-actions{gap:5px;padding-block:6px 40px;align-content:end}}
+/* Na wysokim telefonie przyciski schodzą na gruz pod obrazkiem, a figurka ma miejsce pod logo. */
+@media(min-height:481px){#mainMenu .menu-actions{bottom:calc(env(safe-area-inset-bottom) + var(--mshift) - var(--mtop));align-content:end;padding-block:0 14px}}
+@media(min-height:481px) and (max-height:820px){#mainMenu #wigRow #playWig{min-height:clamp(50px,7.6dvh,60px)}#mainMenu .menu-actions{gap:5px;padding-block:6px 14px;align-content:end}}
 #mapKra .postcard-view{background:#1b2a52 var(--kra-post) center/cover no-repeat}
 @media(max-height:480px){#demolkaLogo{z-index:1!important}#mainMenu .menu-actions{display:grid;gap:2px;padding-block:3px 34px;align-content:end;grid-template-columns:repeat(2,minmax(0,1fr))}#mainMenu .menu-actions>*{grid-column:1/-1}
  #mainMenu #playWig,#mainMenu #demoCity3{font-size:12px;padding-inline:8px}#mainMenu #wigRow #playWig{min-height:44px;font-size:12px}#mainMenu #playWig .aurora-sub{display:none}#mainMenu #wigSt{font-size:10px}}
@@ -31121,7 +31125,7 @@ const egg=(()=>{
   if(!n)return;
   const ready=n===goal;
   $('auroraRow').classList.add('withEgg');
-  $('eggLabel').textContent=ready?(egg.selected?'✓ ':'')+t('Pożeracz','Devourer'):t('Jajo','Egg');
+  $('eggLabel').textContent=ready?t('Pożeracz','Devourer'):t('Jajo','Egg');
   $('eggCount').textContent=n+'/'+goal;$('eggBar').style.setProperty('--egg',n/goal*100+'%');
   pick.classList.toggle('ready',ready);pick.setAttribute('aria-label',$('eggLabel').textContent+(ready?'':' '+n+'/'+goal));
   if(ready){pick.removeAttribute('aria-haspopup');pick.setAttribute('aria-pressed',String(egg.selected));}
@@ -31848,7 +31852,7 @@ function fitHomeFigure(){
  if(mainMenu.classList.contains('hide'))return;
  const rect=mainMenu.getBoundingClientRect(),bottom=$('homeDzik').getBoundingClientRect().top-rect.top-3;
  if(!rect.height)return;
- const h=1.25*1.07*Math.min(rect.height*.14,Math.max(0,bottom-rect.height*.337));
+ const h=1.25*1.07*Math.min(rect.height*.15,Math.max(0,bottom-rect.height*.337));
  homeFigure.style.top=(bottom-h+rect.height*.014)+'px';homeFigure.style.height=h+'px';homeDirty=true;
 }
 const titleCtx=$('demolkaLogo').getContext('2d'),titleTiles=[];
