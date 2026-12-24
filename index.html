@@ -15666,8 +15666,8 @@ const R0=()=>KRK_RIVER.z1-KRK_RIVER.z0;
 // ===== Kraków: mechanika =====
 // Smok jest głodny. Trzy nowości: barany z siarką (rollStep), latający smok i dorożki z odbiegającym koniem. Opis stanu i zdarzeń: studio, uklad.md.
 const KRK_FINISH=30,KRK_FED=3,KRK_FLY_EVERY=25,KRK_FLY_T=12,KRK_HEJNAL=3,KRK_WARN=1.3,KRK_JAW={open:2.4,shut:1.1},KRK_RAM_WAIT=4,KRK_POP_T=6.8,KRK_BABY_T=2.6,KRK_GULP=2.7;
-// Film balonu: czas, miejsce, w co się odbija. Tor między punktami liczy krkPopPos (łuk w górę).
-const KRK_POP=[[0,-9,3,20],[1,-27.5,17,-24,'Wieża ratuszowa'],[1.9,-3,9,-27,'Sukiennice'],[2.9,27,15,-26,'Kościół Mariacki'],[3.9,20,8,16,'Warsztat Skuby'],[4.8,-15.8,9.5,29.5,'Baszta'],[5.6,-30,9,22,'Wawel'],[6.8,3,-1,44.5,'Wisła']];
+// Film balonu: czas (jak w klipie „balon”: odbicia 1,55/2,4/3,25/4,15 s, plusk 5,2 s), miejsce, w co się odbija. Tor między punktami i kamerę liczy krkBalloonPose (animacje).
+const KRK_POP=[[0,-9,3,20],[1.55,-28,17,-21.8,'Wieża ratuszowa'],[2.4,-4,8,-26,'Sukiennice'],[3.25,25,14.5,-24.5,'Kościół Mariacki'],[4.15,-13,8.5,29.8,'Baszta'],[5.2,4,-1.5,46,'Wisła']];
 const krk={rams:[],carts:[],flock:[],dragon:{mode:'spi'},water:{level:KRK_RIVER.levels[0],to:KRK_RIVER.levels[0]},dusk:0,film:0,fall:0,fed:0,bell:0,snd:{},pushed:[],rolling:false,lair:null,boat:{x:0,z:KRK_RIVER.mid,y:0},misses:0,guard:0,show:0,slot:0};
 const krkObj=name=>objs.find(o=>o.name===name);
 const krkEmit=(name,data={})=>{if(typeof krkEvent==='function')krkEvent(name,data);};
@@ -15686,7 +15686,7 @@ const krkCalm=()=>krkLast()||krkFlying()||krkFeast()||krk.film>0;
 const krkWet=(x,z)=>z>KRK_RIVER.z0&&z<KRK_RIVER.z1&&krk.water.level>krkBed(x,z)+.04;
 // O ile gracz jest niżej w korycie: w wodzie pływa, w pustym brodzi po dnie.
 const krkSink=()=>Math.min(0,Math.max(krkBed(P.x,P.z),krkWet(P.x,P.z)?krk.water.level-.55*P.scale:-9));
-function krkPopPos(t){let n=0;while(n<KRK_POP.length-2&&t>=KRK_POP[n+1][0])n++;const a=KRK_POP[n],b=KRK_POP[n+1],u=Math.max(0,Math.min(1,(t-a[0])/(b[0]-a[0]))),up=n?5:11;return [a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u+up*4*u*(1-u),a[3]+(b[3]-a[3])*u];}
+function krkPopPos(t){const p=krkBalloonPose(t);return [p.x,p.y,p.z];}
 function krkSky(u){ // złota godzina -> czerwony zmierzch
  const A=skyColors.krakow,B=skyColors.krakow_zmierzch,c=new THREE.Color(),d=new THREE.Color(),mix=(a,b)=>c.setHex(a).lerp(d.setHex(b),u);
  skyUniforms.horizon.value.copy(mix(A.horizon,B.horizon));scene.background.copy(c);scene.fog.color.copy(c);
@@ -15785,8 +15785,7 @@ function krkFilmStep(dt){
  if(!krk.film)return;const D=krk.dragon,B=KRK_POP_T+KRK_BABY_T;krk.fall+=dt;const t=krk.fall;
  if(D.mode==='balon'){while(krk.hop<KRK_POP.length&&t>=KRK_POP[krk.hop][0])krkBump(KRK_POP[krk.hop++]);
   const p=krkPopPos(t),q=krkPopPos(Math.min(KRK_POP_T,t+.06));D.x=p[0];D.y=p[1];D.z=p[2];if(Math.hypot(q[0]-p[0],q[2]-p[2])>.01)D.dir=Math.atan2(q[0]-p[0],q[2]-p[2]);D.bank=t*7;D.puff=1.81-1.15*Math.min(1,t/KRK_POP_T);D.heat=1-.8*t/KRK_POP_T;D.t=t;
-  if(quality&&Math.random()<dt*34)spawnRaw(D.x,D.y+1.5,D.z,0xf2e6a0,PLASTER,-Math.sin(D.dir)*8,1,-Math.cos(D.dir)*8);
-  if(t>=KRK_POP_T){const [,x,,z]=KRK_POP[KRK_POP.length-1];Object.assign(D,{mode:'maly',t:0,x,z,y:krkBed(x,z),dir:0,bank:0,puff:1,heat:0,mouth:0});for(let n=0;n<34;n++)spawnRaw(x,D.y+.5,z,n%3?0x5a4838:0x4a3a2e,PLASTER,(Math.random()-.5)*14,5+Math.random()*7,(Math.random()-.5)*14);dustBurst(x,D.y+.4,z,PLASTER,26,3,true);krkTell('smokMaly',{x,y:D.y,z});}}
+  if(t>=KRK_POP_T){const [,x,,z]=KRK_POP[KRK_POP.length-1];Object.assign(D,{mode:'maly',t:0,x,z,y:krkBed(x,z),dir:0,bank:0,puff:1,heat:0,mouth:0});krkTell('smokMaly',{x,y:D.y,z});}}
  else if(D.mode==='maly')D.t+=dt;
  if(t<B){cine=Math.max(cine,.2);if(!roundFree){finishT=Math.max(finishT,1);timeLeft=Math.max(timeLeft,3);}return;}
  if(krk.film===1){krk.film=2;cine=0;if(krkSolo()&&mi>=MISSIONS.length)finishT=.05;else if(roundFree){P.x=P.px=4;P.z=P.pz=30;}}}
@@ -15864,9 +15863,8 @@ function krkFlockStep(dt){
 const krkCam=new THREE.Vector3(),krkAim=new THREE.Vector3(),krkEye=new THREE.Vector3(),krkLook=new THREE.Vector3();
 function krkCamera(dt){
  const D=krk.dragon,tall=innerWidth<innerHeight?1.35:1;
- if(krk.film===1){const u=krkStepS(KRK_POP_T-1,KRK_POP_T+.2,krk.fall); // z góry za balonem, na końcu nisko nad pustą Wisłą
-  krkCam.set(D.x*.55+6,D.y*.5+15,D.z+25*tall).lerp(krkAim.set(D.x+2.5,D.y+4.2,D.z+9.5*tall),u);krkAim.set(D.x,D.y+1*(1-u)+.6*u,D.z);}
- else if(krk.show>0&&cine>0){krkCam.set(4,11,1);krkAim.set(-7,1,28);if(tall>1)krkCam.set(5,16,-6);} // smok pije, a za nim opada Wisła
+ if(krk.film===1){const p=krkBalloonPose(krk.fall);krkCam.set(p.cx,p.cy,p.cz);krkAim.set(p.lx,p.ly,p.lz);} // kamera goni balon, na końcu nisko nad pustą Wisłą
+ else if(krk.show>0&&cine>0){krkCam.set(5,10,41+9*tall);krkAim.set(-6,3.4,26);} // od strony rzeki: widać minę smoka, słomkę i opadającą Wisłę
  else{krkEye.copy(camPos);krkLook.copy(camLook);return;}
  const k=1-Math.exp(-dt*(krk.show>0?9:10));krkEye.lerp(krkCam,k);krkLook.lerp(krkAim,k);camPos.copy(krkEye);camLook.copy(krkLook);camera.position.copy(camPos);camera.lookAt(camLook);}
 function krkTarget(){ // undefined = zwykły wybór po nazwie
@@ -19952,7 +19950,8 @@ const pozUpdateAnim=pozAnim.update,pozEvent=pozAnim.event,pozAnimReset=pozAnim.r
 // krkUpdateAnim(dt) co klatkę, krkEvent(nazwa,dane), krkAnimReset(). Bryły, poświaty, cząsteczki i obłoki pożyczone z Wigilii i Krainy (3 wywołania), własne są tylko gołębie (2 wywołania).
 // Mechanika prowadzi stan w krk (dragon, rams, carts, water, dusk, fall), a tu powstaje poza. Smok, barany, dorożki, konie i mały smok mają userData.anim=true, więc program ich nie ustawia.
 // Film z balonem: krkBalloonPose(t) = pozycja, obrót i skala smoka oraz kamera; KRK_BALLOON.hits = chwile uderzeń. Stan do testów: krkAnim.
-const KRK_BALLOON={T:6.8,go:1.2,splash:6.3,hits:[[1.95,-22.4,8.5,17.6,'Baszta'],[2.95,-28.6,18,-21.6,'Wieża ratuszowa'],[3.55,-11,7.6,-25,'Sukiennice'],[3.82,-2,8,-26,'Sukiennice'],[4.08,7,7.6,-25,'Sukiennice'],[4.58,25.5,15,-24.5,'Kościół Mariacki'],[6.3,4,-1.5,46,'Wisła']]};
+// Czasy zgodne z klipem „balon”: puszcza powietrze w 0,75 s, plusk w chwili ostatniego punktu KRK_POP; odbicia bierzemy wprost z KRK_POP.
+const KRK_BALLOON={T:KRK_POP_T,go:.75,splash:KRK_POP[KRK_POP.length-1][0],hits:KRK_POP.slice(1),baby:KRK_POP_T-.75};
 const krkAnim=(()=>{
 const {add,spray,halo,flush,step:bitsStep,power,home,ease,bump,pool,tilt,clear,SHARD,FLUT,SPARK,FLAKE,FLASH}=wigAnim.tools;
 const {quad,puff,puffs,part,frameAt,lend,cloudStep,cloudFlush,cloudWipe,cloud}=kraAnim.tools;
@@ -19981,14 +19980,14 @@ const SPOTS=[[0,-15.8],[-12.5,-12],[11.5,-18.8],[24,-21],[-21,-14.8],[-33.5,-16.
 const TINT=[[.72,.76,.86],[.62,.66,.76],[.88,.88,.92],[.7,.62,.6]];
 function instance(m,x,y,z,rx,ry,rz,sx,sy,sz,c){const i=m.count++;frameAt(x,y,z,rx,ry,rz,sx,sy,sz).toArray(m.instanceMatrix.array,i*16);const a=m.instanceColor.array;a[i*3]=c[0];a[i*3+1]=c[1];a[i*3+2]=c[2];}
 function nest(){ // miejsca stada: z krk.flock, a gdy puste, stałe miejsca na Rynku; dwa siedzą na pomniku
- const L=Array.isArray(krk.flock)?krk.flock.filter(b=>b&&Number.isFinite(b.x)):NO,n=L.length||SPOTS.length;
- for(const b of birds){const k=b.n%n,s=L.length?L[k]:null,r=L.length>=18?.4:.5+1.7*((b.n*.618)%1),a=b.n*2.4;b.hx=(s?s.x:SPOTS[k][0])+Math.cos(a)*r;b.hz=(s?s.z:SPOTS[k][1])+Math.sin(a)*r;b.hy=0;b.o=null;
+ const L=Array.isArray(krk.flock)?krk.flock.filter(b=>b&&Number.isFinite(b.x)):NO;
+ for(const b of birds){const own=L.length&&b.n<L.length,k=own?b.n:(b.n-L.length)%SPOTS.length,s=own?L[k]:null,r=own&&L.length>=18?.35:.5+1.7*((b.n*.618)%1),a=b.n*2.4;b.hx=(s?s.hx||s.x:SPOTS[k][0])+Math.cos(a)*r;b.hz=(s?s.hz||s.z:SPOTS[k][1])+Math.sin(a)*r;b.hy=0;b.o=null;
   if(b.n<2&&F.statue){b.o=F.statue;b.hx=F.statue.cx+(b.n?.35:-.3);b.hz=F.statue.cz;b.hy=F.top;}
   b.x=b.hx;b.y=b.hy;b.z=b.hz;b.dir=a*1.7;b.mode=0;b.t=b.n*.37;b.u=b.v=b.w=0;}}
 function scare(x,z,r,wx=0,wz=0){let k=0;for(const b of birds){if(b.mode)continue;const dx=b.x-x,dz=b.z-z,d=Math.hypot(dx,dz);if(d>r||b.y>2&&r<20)continue;k++;b.mode=1;b.wait=d/r*.28;b.t=0;b.u=dx/(d||1);b.w=dz/(d||1);b.cx=x+wx*8+b.u*5;b.cz=z+wz*8+b.w*5;b.a=Math.atan2(b.w,b.u);b.top=5.5+(b.n%5)*.8;}
  if(k>2&&quality&&!reducedMotion.matches)spray(FLUT,Math.min(9,k*2),x+(wx||0)*2,1.2,z+(wz||0)*2,2,2,5,1.8,.22,[0xe8eaf0,0xb8bcc8]);return k;}
 function flock(dt,still){bodies.count=wings.count=0;if(quality===0&&F.t%1<0)return;
- for(const s of krk.flock||NO)if(s?.g){own(s.g);s.g.visible=false;} // stado rysuje jedna pula, nie klony
+ for(const s of krk.flock||NO)if(s?.g){own(s.g);s.g.visible=false;}own(krkParts.pigeon);if(krkBirds)krkBirds.visible=false; // stado rysuje jedna pula, nie klony
  const N=[12,24,36,36][quality]??36,run=state==='play'?P.scale:0,sp=Math.abs(P.spd||0),R=still?2.4:3.4+Math.min(3.2,sp*.22)+P.scale*.7;
  for(let n=0;n<N;n++){const b=birds[n];b.t+=dt;let open=0,pitch=0,ang=0,roll=0;
   if(b.mode===0){
@@ -20069,7 +20068,7 @@ function ram(n,s,dt,still){const q=ramOf(s.n??n),g=s.g,was=q.mode,m=s.mode||'bra
  const jump=!(Math.hypot(s.x-q.px,s.z-q.pz)<5),vx=jump||!dt?0:(s.x-q.px)/dt,vz=jump||!dt?0:(s.z-q.pz)/dt,v=Math.hypot(vx,vz);q.px=s.x;q.pz=s.z;q.v+=((dt?v:q.v)-q.v)*Math.min(1,dt*16);q.sq+=dt;q.flat+=dt;q.pop+=dt;
  const pop=q.pop<.5&&!still?1+.35*Math.sin(q.pop*14)*Math.exp(-6*q.pop)-Math.exp(-14*q.pop):1,b=q.sq<1.3&&!still?Math.exp(-4.6*q.sq)*Math.cos(q.sq*27)*.36*q.pow:0;
  let yaw=s.dir??0,pitch=0,roll=0,sx=1+.55*b,sy=1-b,sz=1+.55*b,y=s.y||0;
- if(m==='leci'||m==='paszcza'){if(v>1||q.v<1)yaw=v>1?Math.atan2(vx,vz):yaw;q.dir=yaw;q.spin+=dt*(still?0:Math.min(15,q.v*.72));pitch=q.spin;roll=still?0:.35*Math.sin(q.spin*.31);
+ if(m==='leci'||m==='paszcza'||m==='wir'){if(v>1||q.v<1)yaw=v>1?Math.atan2(vx,vz):yaw;q.dir=yaw;q.spin+=dt*(still?0:Math.min(15,q.v*.72));pitch=q.spin;roll=still?0:.35*Math.sin(q.spin*.31);
   if(q.flat<.17&&!still){const k=1-q.flat/.17;pitch=0;roll=0;sx=1+.55*k;sy=1+.45*k;sz=1-.62*k;} // rozpłaszcza się na przeszkodzie jak gumowy
   else if(!still){const e=Math.min(.22,q.v*.011);sz*=1+e;sy*=1+e*.6;sx*=1-e*.7;}
   q.trail-=dt;if(q.trail<=0&&!still&&quality){q.trail=.05;puff(s.x,y+1,s.z,(fxRandom()-.5)*2,.9,(fxRandom()-.5)*2,1,.7,2.3,.55,fxRandom()<.6?C.sulf:C.sulf2);add(fxRandom()<.4?FLUT:SPARK,s.x,y+1,s.z,(fxRandom()-.5)*3,2.4,(fxRandom()-.5)*3,.8,.34,fxRandom()<.5?WOOL[0]:SULF[0]);}
@@ -20086,7 +20085,7 @@ function cart(n,s,dt,still){const q=cartOf(s.n??n),g=s.g;if(g&&q.g!==g){q.g=own(
  if(g){if(s.mode==='brak'){if(g.visible)puffs(8,s.x,.6,s.z,1.4,3,1.2,.8,.8,2.4,.5,C.dust);g.visible=false;}else{
   const jump=!(Math.hypot(s.x-q.px,s.z-q.pz)<4),dx=jump?0:s.x-q.px,dz=jump?0:s.z-q.pz,u=Math.sin(s.dir||0),c=Math.cos(s.dir||0),go=dx*u+dz*c;q.px=s.x;q.pz=s.z;q.run+=go;q.sq+=dt;const v=dt>0?Math.abs(go)/dt:0,k=q.sq<1.6&&!still?Math.exp(-3*q.sq):0,w=Math.min(1,v/6);
   // Toczy się na resorach: podskakuje na bruku, przechyla na boki, dyszel stuka o ziemię.
-  E.set((s.mode==='toczy'?.07:0)+k*.2*Math.sin(q.sq*17)+(still?0:.03*w*Math.sin(q.run*2.3)),s.dir||0,(s.tilt||0)+k*.26*Math.cos(q.sq*13)+(still?0:.05*w*Math.sin(q.run*1.4)));g.quaternion.setFromEuler(E);g.position.set(s.x,(still?0:.09*w*Math.abs(Math.sin(q.run*2.1)))+k*.7*Math.abs(Math.sin(q.sq*9)),s.z);g.scale.setScalar(1);g.visible=true;
+  E.set((s.mode==='toczy'?.07:0)+k*.2*Math.sin(q.sq*17)+(still?0:.03*w*Math.sin(q.run*2.3)),s.dir||0,(s.tilt||0)+k*.26*Math.cos(q.sq*13)+(still?0:.05*w*Math.sin(q.run*1.4)));g.quaternion.setFromEuler(E);g.position.set(s.x,(s.y||0)+.8*Math.abs(Math.sin(s.tilt||0))+(still?0:.09*w*Math.abs(Math.sin(q.run*2.1)))+k*.7*Math.abs(Math.sin(q.sq*9)),s.z);g.scale.setScalar(1);g.visible=true;
   for(const m of q.wheels)turn(m,q.run/.75);
   if(s.mode==='toczy'&&v>2&&quality&&!still){q.a+=Math.abs(go);if(q.a>.9){q.a=0;const e=fxRandom()<.5?1:-1;puff(s.x-u+c*e*.8,.2,s.z-c-u*e*.8,-u*1.5,.8,-c*1.5,.8,.4,1.7,.42,C.dust);spray(SPARK,2,s.x+u*2.6,.15,s.z+c*2.6,.2,3,3,.4,.32,FIRE);}}}}
  const h=s.horse,hg=h?.g;if(!hg)return;if(q.hg!==hg){q.hg=own(hg);q.hp=parts(hg,['glowa','ogon','lpp','lpl','ltp','ltl']);q.hx=NaN;}
@@ -20110,7 +20109,7 @@ function crash(x,z,dx,dz,n){const l=Math.hypot(dx,dz)||1,u=dx/l,w=dz/l,o=loose[(
 // Części: szyja > glowa > szczeka, brzuch, skrzydloL/P, ogon1 > ogon2 > ogon3; opcjonalnie okoL/P i powiekaL/P w głowie. Płaski model sam łączymy w łańcuch.
 const PARTS=['szyja','glowa','szczeka','brzuch','skrzydloL','skrzydloP','ogon','ogon1','ogon2','ogon3','okoL','okoP','powiekaL','powiekaP'];
 const POSE=['nx','ny','nz','hx','hy','hz','jaw','wu','wf','tx','ty','px','pz','py','sq','belly','eye','lid','cheek'];
-const q={g:null,p:{},mats:[],heat:-1,mode:'',mt:0,mouth:new THREE.Vector3(0,.2,2.4),wm:new THREE.Vector3(),ph:0,flap:0,lag:0,lagV:0,lagY:0,lagYV:0,pdir:NaN,py:0,vy:0,feed:-1,n:0,straw:-1,strawOff:9,chew:0,land:9,launch:9,puff:1,puffV:0,snore:0,last:0,bite:0,open:false,hic:9,aim:0,aimP:0,jet:0,steal:9,ground:0,x:0,y:0,z:0,s:1,carry:0,big:false};
+const q={g:null,p:{},mats:[],heat:-1,mode:'',mt:0,mouth:new THREE.Vector3(0,.2,2.4),wm:new THREE.Vector3(),ph:0,flap:0,lag:0,lagV:0,lagY:0,lagYV:0,pdir:NaN,py:0,vy:0,feed:-1,n:0,straw:-1,strawOff:9,chew:0,land:9,launch:9,puff:1,puffV:0,snore:0,last:0,bite:0,open:false,hic:9,out:0,jet:0,steal:9,ground:0,x:0,y:0,z:0,s:1,carry:0,big:false};
 const T={},R={};for(const k of POSE)T[k]=R[k]=k==='eye'||k==='belly'||k==='sq'||k==='cheek'?1:0;
 function dragonSkin(g){if(q.g===g)return;q.g=own(g);g.updateWorldMatrix(true,true);const p=q.p=parts(g,PARTS);p.ogon1=p.ogon1||p.ogon;
  const chain=(a,b)=>{if(a&&b&&b.parent===g&&a!==b)a.attach(b);};chain(p.szyja,p.glowa);chain(p.glowa,p.szczeka);chain(p.ogon1,p.ogon2);chain(p.ogon2,p.ogon3);for(const n of ['okoL','okoP','powiekaL','powiekaP'])chain(p.glowa,p[n]);
@@ -20119,7 +20118,8 @@ function dragonSkin(g){if(q.g===g)return;q.g=own(g);g.updateWorldMatrix(true,tru
  const h=p.glowa;if(h){const u=h.userData.paszcza;if(u)q.mouth.fromArray(u);else{const b=new THREE.Box3().setFromObject(h);h.worldToLocal(q.mouth.set((b.min.x+b.max.x)/2,mix(b.min.y,b.max.y,.35),(b.min.z+b.max.z)/2));const s=new THREE.Vector3((b.min.x+b.max.x)/2,mix(b.min.y,b.max.y,.35),(b.min.z+b.max.z)/2).add(new THREE.Vector3(0,0,1).transformDirection(g.matrixWorld).multiplyScalar((b.max.z-b.min.z)*.42));q.mouth.copy(h.worldToLocal(s));}}
  // Własne kopie materiałów, żeby tylko smok czerwieniał (mały smok i inne modele zostają zielone).
  q.mats.length=0;q.heat=-1;const seen=new Map();g.traverse(m=>{if(!m.isMesh)return;const one=a=>{let c=seen.get(a);if(!c){c=a.clone();c.onBeforeCompile=a.onBeforeCompile;c.customProgramCacheKey=a.customProgramCacheKey;seen.set(a,c);q.mats.push({m:c,c:a.color?.clone(),e:a.emissive?.clone(),i:a.emissiveIntensity});}return c;};m.material=Array.isArray(m.material)?m.material.map(one):one(m.material);});}
-function blush(h){if(Math.abs(h-q.heat)<.006)return;q.heat=h;for(const a of q.mats){if(a.c)a.m.color.setRGB(a.c.r*(1+.75*h),a.c.g*(1-.5*h),a.c.b*(1-.55*h));if(a.e&&!a.m.emissiveMap)a.m.emissive.setRGB(a.e.r+.3*h,a.e.g+.025*h,a.e.b);}}
+function blush(h){if(typeof krkHeatU!=='undefined')return; // model Grafika rozgrzewa się własnym shaderem
+ if(Math.abs(h-q.heat)<.006)return;q.heat=h;for(const a of q.mats){if(a.c)a.m.color.setRGB(a.c.r*(1+.75*h),a.c.g*(1-.5*h),a.c.b*(1-.55*h));if(a.e&&!a.m.emissiveMap)a.m.emissive.setRGB(a.e.r+.3*h,a.e.g+.025*h,a.e.b);}}
 // Punkt z układu głowy w świecie; przód głowy w W.
 function mouthAt(out=q.wm){const h=q.p.glowa;if(!h){out.set(q.x+Math.sin(q.dir||0)*4.4*q.s,q.y+KRK_MOUTH.y*q.s,q.z+Math.cos(q.dir||0)*4.4*q.s);W.set(Math.sin(q.dir||0),0,Math.cos(q.dir||0));return out;}h.updateWorldMatrix(true,false);out.copy(q.mouth).applyMatrix4(h.matrixWorld);W.set(0,0,1).transformDirection(h.matrixWorld);return out;}
 const wrap=a=>a-Math.round(a/TAU)*TAU;
@@ -20129,26 +20129,30 @@ function hiccup(k=1){q.hic=0;const m=mouthAt();add(FLASH,m.x,m.y,m.z,0,0,0,.1,3.
 function chewStep(dt,still){if(q.chew<=0)return;q.chew-=dt;const t=q.chew,w=Math.sin(t*15);T.jaw=.06+.3*Math.max(0,w);T.hz+=still?0:.13*Math.sin(t*7.5);T.cheek=1.08+.08*w;T.lid=Math.max(T.lid,.45);if(!still&&w>.95&&q.bite<=0){q.bite=.3;const m=mouthAt();spray(FLUT,3,m.x,m.y,m.z,.4,2.5,3,.9,.26,CRUMB,W.x*2,W.z*2);}q.bite-=dt;}
 
 // Karmienie: połyka, gula zjeżdża szyją, oczy na wierzch, brzuch rośnie, czka iskrami, a na 'woda' wyciąga słomkę i pije Wisłę.
-function feedStep(dt,still){if(q.feed<0)return false;const t0=q.feed,t=q.feed+=dt,hit=a=>t0<a&&t>=a;
- if(t<.3){T.jaw=0;T.nx=-.35*ease(t,0,.12);T.hx=-.35;T.lid=.9;T.cheek=1.35;q.feedK=1;}
- else if(t<1.15){const u=(t-.3)/.85;T.nx=-.5;T.hx=-.25+.1*Math.sin(t*20);T.lid=.75;T.cheek=1.1;T.eye=1+.2*u; // gula: zielone kluski wędrują z pyska do brzucha
-  gulp(u);}
- else if(t<1.75){const a=t-1.15;T.nx=-.15;T.hx=-.12;T.eye=1.6;T.lid=0;T.jaw=.12;T.wu=.7;T.tx=-.9;T.py=still?0:.55*bump(a,.3);T.sq=still?1:1+.14*Math.sin(a*22)*Math.exp(-3*a);T.hz=still?0:.07*Math.sin(a*50);}
- if(hit(1.15)){q.puffV+=1.6;const h=q.p.glowa;jolt(.25);puffs(10,q.x,q.y+.4,q.z,2.6*q.s,6,.8,.9,1,3,.5,C.dust);if(h){mouthAt();for(let e=-1;e<2;e+=2)puff(q.wm.x+e*.8,q.wm.y+1.6,q.wm.z-1,e*3,3.4,0,.9,.35,1.8,.7,C.steam);}}
- const H=q.n>=3?[1.75,2.1,2.45]:q.n===2?[1.75,2.15]:[1.8];for(const a of H)if(hit(a))hiccup(.8+.25*q.n);
- if(hit(2.6)&&q.straw<0&&q.strawOff>4)q.straw=0; // gdyby nikt nie zgłosił 'woda'
- if(q.straw>=0){drink(dt,still);return true;}if(t>3&&q.strawOff>.6){q.feed=-1;}return t<3||q.strawOff<.6;}
-function gulp(u){const s=q.p.szyja||q.p.glowa,h=q.p.glowa;if(!h)return;mouthAt(M);const bx=q.x,by=q.y+1.9*q.s,bz=q.z;s.getWorldPosition(V);const k=u<.35?u/.35:1,k2=u<.35?0:(u-.35)/.65,x=u<.35?mix(M.x,V.x,k):mix(V.x,bx+Math.sin(q.dir)*1.2*q.s,k2),y=u<.35?mix(M.y,V.y+.5,k):mix(V.y+.5,by,k2),z=u<.35?mix(M.z,V.z,k):mix(V.z,bz+Math.cos(q.dir)*1.2*q.s,k2),w=1.35*q.s*(1+.25*Math.sin(u*Math.PI));
- const c=GREEN;c[0]=mix(C.green[0],.75,q.heat);c[1]=mix(C.green[1],.1,q.heat);c[2]=mix(C.green[2],.05,q.heat);if(u<.9){frameAt(x+Math.sin(q.dir)*.55*q.s,y,z+Math.cos(q.dir)*.55*q.s,0,q.dir,.2*Math.sin(u*20),w,w,w);part(0,0,0,1.15,.8,.8,0,c);part(0,0,0,.8,1.15,.8,0,c);part(0,0,0,.8,.8,1.15,0,c);}}
+function feedStep(dt,still){if(q.feed<0)return false;const t0=q.feed,t=q.feed+=dt,hit=a=>t0<a&&t>=a,L=feedT();
+ if(t>=L||q.mode==='siedzi'&&t>.6){q.feed=q.straw=-1;return false;}
+ if(t<.14){T.jaw=0;T.nx=-.3;T.hx=-.3;T.lid=.9;T.cheek=1.4;}
+ else if(t<.62){const u=(t-.14)/.48;T.nx=-.4;T.hx=-.2+.1*Math.sin(t*26);T.lid=.75;T.cheek=1.15;T.eye=1+.2*u;gulp(u);} // gula wędruje z pyska szyją do brzucha
+ else if(t<.95){const a=t-.62;T.nx=.05;T.hx=0;T.eye=1.65;T.jaw=.12;T.wu=.8;T.tx=-.9;T.py=still?0:.55*bump(a,.26);T.sq=still?1:1+.15*Math.sin(a*24)*Math.exp(-3*a);T.hz=still?0:.07*Math.sin(a*50);}
+ else{T.eye=1.35;T.jaw=.1;T.wu=.3;}
+ if(hit(.62)){q.puffV+=1.6;jolt(.25);puffs(10,q.x,q.y+.4,q.z,2.6*q.s,6,.8,.9,1,3,.5,C.dust);mouthAt();for(let e=-1;e<2;e+=2)puff(q.wm.x-W.x*2+W.z*e*.9*q.s,q.wm.y+1.4*q.s,q.wm.z-W.z*2-W.x*e*.9*q.s,W.z*e*3.4,2,-W.x*e*3.4,.9,.35,1.9,.75,C.steam);}
+ for(const a of FEED_HIC[Math.max(1,Math.min(3,q.n))-1])if(hit(a))hiccup(.8+.25*q.n);
+ if(hit(3.03))for(let i=0;i<3;i++)hiccup(1.5);
+ if(q.straw>-1||t>.8&&t<L-.7&&q.strawOff>8)drink(dt,still,t>L-.42);
+ return true;}
+// Chwile czknięć jak w klipach karmienie1..3, długość ujęcia jak w mechanice (KRK_GULP: liczba albo tablica dla n=1..3).
+const FEED_HIC=[[1.43],[1.98,2.25],[2.53,2.8]],feedT=()=>typeof KRK_GULP==='number'?KRK_GULP:KRK_GULP?.[Math.max(1,Math.min(3,q.n))-1]??2.7;
+function gulp(u){const s=q.p.szyja||q.p.glowa,h=q.p.glowa;if(!h)return;mouthAt(M);const bx=q.x,by=q.y+1.9*q.s,bz=q.z;s.getWorldPosition(V);const k=u<.35?u/.35:1,k2=u<.35?0:(u-.35)/.65,x=u<.35?mix(M.x,V.x,k):mix(V.x,bx+Math.sin(q.dir)*1.2*q.s,k2),y=u<.35?mix(M.y,V.y+.5,k):mix(V.y+.5,by,k2),z=u<.35?mix(M.z,V.z,k):mix(V.z,bz+Math.cos(q.dir)*1.2*q.s,k2),w=.95*q.s*(1+.25*Math.sin(u*Math.PI));
+ const c=GREEN;{const h=krk.dragon.heat||0;c[0]=C.green[0]*(1+.75*h)+.3*h;c[1]=C.green[1]*(1-.5*h)+.025*h;c[2]=C.green[2]*(1-.55*h);}if(u<.9){frameAt(x+Math.sin(q.dir)*.55*q.s,y,z+Math.cos(q.dir)*.55*q.s,0,q.dir,.2*Math.sin(u*20),w,w,w);part(0,0,0,1.15,.8,.8,0,c);part(0,0,0,.8,1.15,.8,0,c);part(0,0,0,.8,.8,1.15,0,c);}}
 const GREEN=[0,0,0];
 // Słomka w paski z paszczy do rzeki. Niebieskie porcje jadą w górę, lustro opada (poziom prowadzi program).
-function drink(dt,still){const w=krk.water||NONE,t0=q.straw,t=q.straw+=dt,a=ease(t,0,.35),z1=43.5,x1=q.x+5,lvl=Math.max(-1.5,w.level??0);q.dry=Math.abs((w.level??0)-(w.to??0))<.03?(q.dry||0)+dt:0;
+function drink(dt,still,end){if(q.straw<=-1)q.straw=0;const w=krk.water||NONE,t=q.straw+=dt;if(t<0)return;const a=ease(t,0,.25),z1=43.5,x1=q.x+2.5,lvl=Math.max(-1.5,w.level??0),dry=(w.level??0)<=(w.to??0)+.03;
  T.jaw=.16;T.nx=.18;T.hx=.12;T.lid=.35;T.cheek=still?1.15:1.14+.16*Math.sin(t*17);T.belly+=.05*Math.sin(t*17);T.wu=.1;const face=wrap(Math.atan2(x1-q.x,z1-q.z)-(q.dir||0));T.ny=Math.max(-.7,Math.min(.7,face*.5));T.hy=Math.max(-.8,Math.min(.8,face*.5));T.hz=still?0:.05*Math.sin(t*8.5);
  mouthAt(M);const x0=M.x+W.x*.3,y0=M.y-.1,z0=M.z+W.z*.3,n=quality?22:14,cx=mix(x0,x1,.45),cz=mix(z0,z1,.5),cy=8.5;let px=x0,py=y0,pz=z0;
  for(let i=1;i<=n;i++){const u=i/n;if(u>a+.001)break;const v=1-u,x=v*v*x0+2*u*v*cx+u*u*x1,y=v*v*y0+2*u*v*cy+u*u*(lvl-.35),z=v*v*z0+2*u*v*cz+u*u*z1,dx=x-px,dy=y-py,dz=z-pz,l=Math.hypot(dx,dy,dz)||1,g=a>=1&&!still?Math.max(0,Math.sin(i*1.05+t*15)):.0,f=.36+.3*g;
-  frameAt((x+px)/2,(y+py)/2,(z+pz)/2,-Math.asin(dy/l),Math.atan2(dx,dz),0,1,1,1);part(0,0,0,f,f,l*1.06,0,g>.45?C.blue:i%2?C.red:C.cream);px=x;py=y;pz=z;}
+  frameAt((x+px)/2,(y+py)/2,(z+pz)/2,-Math.asin(dy/l),Math.atan2(dx,dz),0,1,1,1);part(0,0,0,f,f,l*1.06,0,g>.45?dry&&i%3?C.mud2:C.blue:i%2?C.red:C.cream);px=x;py=y;pz=z;}
  if(a>=1&&!still&&quality){q.jet-=dt;if(q.jet<=0){q.jet=.13;const b=fxRandom()*TAU;puff(x1+Math.cos(b)*.4,Math.max(lvl,-1.4)+.08,z1+Math.sin(b)*.4,0,0,0,.9,2.6,2.6,.5,C.water,1);spray(SPARK,2,x1,lvl+.2,z1,.5,2,3.4,.5,.34,DROPS);spray(SPARK,1,M.x,M.y,M.z,.3,2,2.5,.4,.3,DROPS);}}
- if(t>1&&q.dry>.2||t>4.5){q.straw=-1;q.strawOff=0;q.feed=Math.max(q.feed,3.1);q.puffV+=.8;puffs(8,M.x,M.y,M.z,.5,3,2.2,1,.5,2.4,.6,C.steam);spray(SHARD,9,M.x+W.x*2,M.y+1,M.z+W.z*2,1,4,7,1.4,.4,[0xd0402e,0xf6ead0],W.x*4,W.z*4);hiccup(.7);}}
+ if(end){q.straw=-1;q.strawOff=0;q.puffV+=.8;puffs(8,M.x,M.y,M.z,.5,3,2.2,1,.5,2.4,.6,C.steam);spray(SHARD,9,M.x+W.x*2,M.y+1,M.z+W.z*2,1,4,7,1.4,.4,[0xd0402e,0xf6ead0],W.x*4,W.z*4);}}
 
 function shadowRing(f,dt,still){ // krąg ostrzegawczy: kurczy się i gęstnieje, a w środku rośnie cień smoka
  const r=f.r||4,t=f.t||0,k=still?1:sat(t/1.2),n=quality?20:12,R1=r*mix(1.5,1,k),spin=still?0:F.t*1.8;quad(f.x,.07,f.z,r*2.5*k,r*2.5*k,C.shade,.6*k,true);
@@ -20157,14 +20161,14 @@ function shadowRing(f,dt,still){ // krąg ostrzegawczy: kurczy się i gęstnieje
 function breath(dt,still,f){ // struga ognia z paszczy w krąg
  mouthAt(M);const n=still?10:[8,14,20,26][quality],r=f.r||4,t=F.t,L=sat((f.t||0)/.16);for(let i=0;i<n;i++){const u=((i/n+t*2.3)%1)*L,j=i*2.399,w=.3+u*r*.42,x=mix(M.x,f.x,u)+Math.cos(j)*w*.5*u,y=mix(M.y,.5,u)+Math.sin(j)*w*.4*u+.5*Math.sin(u*Math.PI),z=mix(M.z,f.z,u)+Math.sin(j+1)*w*.5*u,s=.5+u*1.9,c=FLAME[u<.2?0:u<.5?1:u<.8?2:3];
   frameAt(x,y,z,t*5+j,j,t*4,s,s,s);part(0,0,0,.72,.72,.72,0,c);if(i%2===0)halo(x,y,z,s*2.6,1,.55,.16,.42,.3);}
- const m=still?5:quality?12:7;for(let i=0;i<m;i++){const a=i*TAU/m+.4*Math.sin(t*3),p=(t*2.4+i*.37)%1,d=r*(.35+.5*((i*.618)%1)),h=(1-p)*(1.1+.5*(i%3));frameAt(f.x+Math.cos(a)*d,.3+p*2.6,f.z+Math.sin(a)*d,0,t*3+i,.2,h,h*1.5,h);part(0,0,0,.6,.7,.6,0,FLAME[p<.25?0:p<.55?1:p<.8?2:3]);}
+ const m=still?5:quality?12:7;for(let i=0;i<m;i++){const a=i*TAU/m+.4*Math.sin(t*3),p=(t*2.4+i*.37)%1,d=r*(.35+.5*((i*.618)%1)),h=(1-p)*(1.1+.5*(i%3));frameAt(f.x+Math.cos(a)*d,.3+p*2.6,f.z+Math.sin(a)*d,0,t*3+i,.2,h,h*1.5,h);part(0,0,0,.6,.7,.6,0,FLAME[p<.35?1:p<.75?2:3]);}
  quad(f.x,.09,f.z,r*3,r*3,C.fire,.7*L,true);halo(f.x,2.4,f.z,r*2.2,1,.45,.12,.42*L,r);if(quality&&!still){q.jet-=dt;if(q.jet<=0){q.jet=.07;const a=fxRandom()*TAU,d=fxRandom()*r;puff(f.x+Math.cos(a)*d,1.6,f.z+Math.sin(a)*d,0,2.6,0,1.5,1,3.4,.34,C.soot);add(SPARK,f.x+Math.cos(a)*d,.6,f.z+Math.sin(a)*d,Math.cos(a)*3,5+4*fxRandom(),Math.sin(a)*3,.9,.5,FIRE[Math.floor(fxRandom()*3)]);}}}
 
 function dragon(dt,still){const d=krk.dragon,g=krkParts.dragon;if(!d||!g?.isObject3D)return;dragonSkin(g);const mode=d.mode||'spi';
  for(const k of POSE)T[k]=k==='eye'||k==='belly'||k==='sq'||k==='cheek'?1:0;q.mt+=dt;q.land+=dt;q.launch+=dt;q.hic+=dt;q.steal+=dt;q.strawOff+=dt;
  if(mode!==q.mode){q.was=q.mode;q.mode=mode;q.mt=0;if(mode==='balon'||mode==='maly'){q.feed=q.straw=-1;q.chew=0;}}
  if(mode==='maly'||mode==='brak'){g.visible=false;blush(0);return;}
- const t=F.t,x=d.x??LAIR().x,y=d.y??0,z=d.z??LAIR().z,dir=d.dir??0,mt=q.mt,air=mode==='leci';let k=7;
+ const t=F.t,x=d.x??LAIR().x,y=d.y??0,z=d.z??LAIR().z,dir=d.dir??0,mt=q.mt,air=mode==='leci'||mode==='siada',cave=!!krk.lair&&!krk.lair.done&&!krk.lair.collapsed;let k=7;
  if(q.x===q.x&&dt>0&&Math.hypot(x-q.x,z-q.z)<9){q.vy+=((y-q.py)/dt-q.vy)*Math.min(1,dt*8);const w=q.pdir===q.pdir?wrap(dir-q.pdir)/dt:0;q.turn=(q.turn||0)+(Math.max(-4,Math.min(4,w))-(q.turn||0))*Math.min(1,dt*7);}q.x=x;q.y=y;q.z=z;q.py=y;q.pdir=dir;q.dir=dir;
  // Nadmuchanie na sprężynie: brzuch rośnie z przeregulowaniem.
  {const h=Math.min(.033,dt),to=d.puff||1;q.puffV+=((to-q.puff)*70-q.puffV*7)*h;q.puff=still?to:q.puff+q.puffV*h;}
@@ -20181,7 +20185,7 @@ function dragon(dt,still){const d=krk.dragon,g=krkParts.dragon;if(!d||!g?.isObje
   if(up){T.sq=still?1:1+.16*Math.sin(q.launch*15)*Math.exp(-2.4*q.launch);T.hy=still?0:.18*Math.sin(t*21);T.cheek=1.2;}
   if(Math.floor(old/TAU+.25)!==Math.floor(q.ph/TAU+.25)&&y<7&&quality&&!still)puffs(up?14:6,x,.4,z,3,9,.7,.8,1,3.6,.45,C.dust);
   if(d.carry){T.nx=.05;T.hx=.12;}
-  const fr=d.fire;if(fr){const a=wrap(Math.atan2(fr.x-x,fr.z-z)-dir),dn=Math.atan2(y+3-0,Math.hypot(fr.x-x,fr.z-z));q.aim=a;T.ny=Math.max(-.85,Math.min(.85,a*.5));T.hy=Math.max(-.9,Math.min(.9,a*.5));
+  const fr=d.fire;if(fr){const a=wrap(Math.atan2(fr.x-x,fr.z-z)-dir),dn=Math.atan2(y+3-0,Math.hypot(fr.x-x,fr.z-z));T.ny=Math.max(-.85,Math.min(.85,a*.5));T.hy=Math.max(-.9,Math.min(.9,a*.5));
    if(fr.phase==='cien'){const u=still?1:sat((fr.t||0)/1.15);T.nx=-.62*u;T.hx=-.22*u;T.jaw=.42*u;T.belly=1+.24*u;T.cheek=1+.35*u;T.lid=0;T.eye=1+.15*u;T.px-=.2*u; // wdech: iskry i dym wciągane do pyska
     const m=mouthAt();halo(m.x,m.y,m.z,2+3*u,1,.5,.12,.5*u,.8);q.jet-=dt;if(q.jet<=0&&quality&&!still){q.jet=.05;const b=fxRandom()*TAU,r=3+2*fxRandom();add(SPARK,m.x+Math.cos(b)*r+W.x*2,m.y+Math.sin(b)*r*.7,m.z+Math.sin(b*2)*r*.5+W.z*2,-Math.cos(b)*r*2.6,-Math.sin(b)*r*1.7+2,-Math.sin(b*2)*r*1.2,.42,.42,FIRE[1]);}shadowRing(fr,dt,still);}
    else{T.nx=.15+.35*sat(dn);T.hx=.1+.35*sat(dn);T.jaw=.95;T.cheek=still?1:1+.08*Math.sin(t*50);T.lid=.4;T.px+=.14;T.hz+=still?0:.05*Math.sin(t*44);k=26;}}}
@@ -20189,19 +20193,20 @@ function dragon(dt,still){const d=krk.dragon,g=krkParts.dragon;if(!d||!g?.isObje
   const br=still?0:Math.sin(t*1.7),mo=d.mouth??(d.open?1:0);T.belly=1+.025*br;T.sq=1+.012*br;T.wf=.75;T.wu=-.15+.04*br;T.tx=.06;T.ty=still?0:.28*Math.sin(t*1.3);T.lid=.35;k=10;
   let r=null,bd=1e9;for(const s of krk.rams||NO){if(!s||s.mode!=='leci'&&s.mode!=='lezy'&&s.mode!=='paszcza')continue;const e=Math.hypot(s.x-x,s.z-z)-(s.mode==='lezy'?0:60);if(e<bd){bd=e;r=s;}}
   const fed=feedStep(dt,still);if(!fed){
-   if(r&&(d.open||bd<26)){look(r.x,(r.y||0)+1,r.z,mode==='siedzi'?1:.4);if(r.mode!=='lezy'){T.lid=0;T.eye=1.22;}}else T.hy+=still?0:.25*Math.sin(t*.6);
+   if(r&&(d.open||bd<26)){look(r.x,(r.y||0)+1,r.z,mode==='siedzi'?1-.65*mo:.4);if(r.mode!=='lezy'){T.lid=0;T.eye=1.22;}}else T.hy+=still?0:.25*Math.sin(t*.6);
    // Otwarta: łeb w dół i do przodu, jęzor ciepła w gardle. Zamknięta: łeb w górę, przełyka ślinę.
-   T.jaw=1.02*mo;T.nx+=mix(-.12,.42,mo);T.hx+=mix(.05,-.34,mo);T.wu+=.35*mo;T.lid*=1-mo;T.px=.05*mo;if(mo>.6&&!still){T.hz=.05*Math.sin(t*9);T.jaw+=.06*Math.sin(t*9);}
+   T.jaw=1.02*mo;T.nx+=mix(-.12,.62,mo);T.hx+=mix(.05,-.5,mo);T.wu+=.35*mo;T.lid*=1-mo;T.px=.05*mo;if(mo>.6&&!still){T.hz=.05*Math.sin(t*9);T.jaw+=.06*Math.sin(t*9);}
    const now=mo>.5;if(now!==q.open){q.open=now;if(now){const m=mouthAt();puffs(5,m.x,m.y,m.z,.5,2,1.6,1,.5,2.2,.55,C.steam);}else if(mt>.3){q.snap=0;const m=mouthAt();spray(SPARK,5,m.x,m.y,m.z,.5,4,3,.4,.36,STARS);}}
    if((d.heat||0)>.2&&!still&&quality){q.jet-=dt;if(q.jet<=0){q.jet=.32-.2*d.heat;const h=q.p.glowa;if(h){mouthAt(M);for(let e=-1;e<2;e+=2)puff(M.x-W.x*1.7+W.z*e*.9,M.y+1.1,M.z-W.z*1.7-W.x*e*.9,W.z*e*2.6,1.8,-W.x*e*2.6,.9,.3,1.6,.6,C.steam);}}}}
-  if(mo>.3&&!fed){const m=mouthAt(),p=still?1:.75+.25*Math.sin(t*9);halo(m.x-W.x*.7,m.y,m.z-W.z*.7,3.6*p*mo,1,.42,.1,.55*mo,.9);if(mode==='siedzi'&&d.open)halo(m.x,m.y,m.z,7*p,1,.7,.2,.16,1);}
+  if(mo>.3&&!fed){const m=mouthAt(),p=still?1:.75+.25*Math.sin(t*9);halo(m.x-W.x*.4,m.y-.75*q.s,m.z-W.z*.4,2*p*mo*q.s,1,.34,.08,.6*mo,.5);}
   if(q.land<1.4){const a=q.land,e=still?0:Math.exp(-4.2*a)*Math.cos(a*17);T.sq*=1-.3*e;T.wu+=.9*(1-ease(a,.15,.8));T.wf*=ease(a,.3,.9);T.eye+=.3*bump(a,.4);k=22;}}
  if(q.hic<.5&&!still){const e=bump(q.hic,.22);T.py+=.5*e;T.jaw=Math.max(T.jaw,.55*e);T.nx-=.3*e;T.eye+=.25*e;k=24;}
  chewStep(dt,still);if((q.snap=(q.snap??9)+dt)<.3&&!still)T.hx+=.3*bump(q.snap,.25);
+ q.out+=((!cave||air?0:mode==='hejnal'?4.6*ease(mt,.1,1):mode==='spi'?.9:0)-q.out)*Math.min(1,dt*(mode==='spi'?2:12)); // z Jamy wystaje pysk, a na dźwięk trąbki wychodzi się przeciągnąć
  const f=1-Math.exp(-dt*k);for(const n of POSE)R[n]+=(T[n]-R[n])*(n==='sq'?1-Math.exp(-dt*30):f);
  // Ogon: sprężyna goni za skrętem i prędkością pionową, końcówka spóźniona najbardziej.
  {const h=Math.min(.033,dt),ay=still?0:-(q.turn||0)*.42,ax=still?0:Math.max(-.6,Math.min(.6,q.vy*.07))+(air?.16*Math.sin(q.ph-1.1):0);q.lagV+=((ay-q.lag)*46-q.lagV*6)*h;q.lag+=q.lagV*h;q.lagYV+=((ax-q.lagY)*46-q.lagYV*6)*h;q.lagY+=q.lagYV*h;}
- const s=q.puff,S0=R.sq;E.set(R.px,dir,R.pz);Q.setFromEuler(E);const pv=air?2*s:0;V.set(0,pv,0).applyQuaternion(Q);g.quaternion.copy(Q);g.position.set(x-V.x,y+pv-V.y+R.py*s,z-V.z);g.scale.set(s*(1.5-.5*S0),s*S0,s*(1.5-.5*S0));g.visible=true;q.s=s;rig(still);
+ const s=q.puff,S0=R.sq;E.set(R.px,dir,R.pz);Q.setFromEuler(E);const pv=air?2*s:0;V.set(0,pv,0).applyQuaternion(Q);g.quaternion.copy(Q);g.position.set(x-V.x+Math.sin(dir)*q.out,y+pv-V.y+R.py*s,z-V.z+Math.cos(dir)*q.out);g.scale.set(s*(1.5-.5*S0),s*S0,s*(1.5-.5*S0));g.visible=true;q.s=s;rig(still);
  blush(sat((d.heat||0)*(still?1:1+.1*Math.sin(t*6))));
  if(mode==='leci'&&d.fire&&d.fire.phase!=='cien')breath(dt,still,d.fire);
  if(d.carry){mouthAt(M);bagel(M.x+W.x*.2,M.y-.9*s,M.z+W.z*.2,1.05,.25*Math.sin(t*4),dir,still?0:.35*Math.sin(t*5.3));if(quality&&!still&&fxRandom()<dt*9)add(FLUT,M.x,M.y-1.4,M.z,0,-1,0,1.6,.22,CRUMB[Math.floor(fxRandom()*3)]);}q.carry=d.carry?1:0;
@@ -20215,9 +20220,10 @@ function rig(still){const p=q.p,l=q.lag,a=q.lagY,w=q.puff>1.01?1/Math.pow(q.puff
  for(const n of ['okoL','okoP'])grow(p[n],R.eye);for(const n of ['powiekaL','powiekaP'])if(p[n]){grow(p[n],1,Math.max(.02,R.lid),1);p[n].visible=R.lid>.06;}}
 
 // ---------- film: przekłuty balon ----------
-// Tor: chwila, x, y, z (stopy smoka). Od znaku „!” prędkość łamie się na odbiciu, między odbiciami kręci korkociągi.
-const PATH=[[1.2,-9,0,20],[1.55,-13,9,22],[1.95,-22.4,8.5,17.6,1],[2.4,-37,17,2],[2.95,-28.6,18,-21.6,1],[3.25,-20,16,-15],[3.55,-11,7.6,-25,1],[3.68,-6.5,11.5,-25.5],[3.82,-2,8,-26,1],[3.95,2.5,11.5,-25.5],[4.08,7,7.6,-25,1],[4.3,16,15,-17],[4.58,25.5,15,-24.5,1],[5.1,19,25,4],[5.6,6,20,38],[5.85,4,18.5,45],[6.3,4,-1.5,46,1]];
-const HOPS=[[1.2,1.95,2.2,1],[1.95,2.95,3.2,2],[2.95,3.55,1.6,1],[4.08,4.58,1.4,1],[4.58,5.75,3.4,2]]; // od, do, promień, liczba pętli
+// Tor: chwila, x, y, z (stopy smoka), 1 = odbicie. Budowany z KRK_POP: między odbiciami łuk w górę i korkociąg, na końcu zawis nad rzeką.
+const PATH=[],HOPS=[];{const G=KRK_BALLOON.go,A=KRK_POP[0],H=KRK_BALLOON.hits;let a=[G,A[1],0,A[3]];PATH.push(a);
+ H.forEach((h,i)=>{const b=[h[0],h[1],h[2],h[3],1],d=b[0]-a[0],up=Math.max(a[2],b[2]);if(i===H.length-1)PATH.push([a[0]+d*.42,mix(a[1],b[1],.55),up+9,mix(a[3],b[3],.6)],[a[0]+d*.68,mix(a[1],b[1],.96),up+7.5,mix(a[3],b[3],.97)]);else if(d>.3)PATH.push([a[0]+d*.5,mix(a[1],b[1],.5),up+(i?4:-2),mix(a[3],b[3],.5)+(i?5:0)]);
+  HOPS.push([a[0],i===H.length-1?a[0]+d*.66:b[0],2.4+.7*(i%2),i%2?1:2]);PATH.push(b);a=b;});}
 const tan=(i,n,side)=>{const a=PATH[Math.max(0,i-1)],b=PATH[i],c=PATH[Math.min(PATH.length-1,i+1)];return b[4]?(side?(c[n]-b[n])/((c[0]-b[0])||1):(b[n]-a[n])/((b[0]-a[0])||1)):(c[n]-a[n])/((c[0]-a[0])||1);};
 function track(t,o,loops=1){let i=0;if(t<=PATH[0][0]){o.set(PATH[0][1],PATH[0][2],PATH[0][3]);return o;}const L=PATH.length-1;if(t>=PATH[L][0]){o.set(PATH[L][1],PATH[L][2],PATH[L][3]);return o;}
  while(t>=PATH[i+1][0])i++;const a=PATH[i],b=PATH[i+1],h=b[0]-a[0],u=(t-a[0])/h,u2=u*u,u3=u2*u,A=2*u3-3*u2+1,B=u3-2*u2+u,D=3*u2-2*u3,G=u3-u2;
@@ -20227,31 +20233,31 @@ function track(t,o,loops=1){let i=0;if(t<=PATH[0][0]){o.set(PATH[0][1],PATH[0][2
 const A0=new THREE.Vector3(),A1=new THREE.Vector3(),A2=new THREE.Vector3(),poseOut={x:0,y:0,z:0,yaw:0,pitch:0,roll:0,s:1,cx:0,cy:0,cz:0,lx:0,ly:0,lz:0,phase:'',hit:-1};
 // t w sekundach od 'smokBalon' (0..6,8; dalej kamera zostaje przy małym smoku). Czysta funkcja czasu, można ją pytać o dowolną chwilę.
 function krkBalloonPose(t,o=poseOut){const still=reducedMotion.matches,B=KRK_BALLOON,go=B.go,l=still?0:1,tall=innerWidth<innerHeight?1.22:1;track(t,A0,l);o.x=A0.x;o.y=A0.y;o.z=A0.z;
- o.phase=t<.85?'napiecie':t<go?'cisza':t<B.splash?'lot':t<B.T?'bloto':'maly';o.hit=-1;for(let i=0;i<B.hits.length;i++)if(t>=B.hits[i][0])o.hit=i;
+ o.phase=t<.52?'napiecie':t<go?'cisza':t<B.splash?'lot':t<B.T?'bloto':'maly';o.hit=-1;for(let i=0;i<B.hits.length;i++)if(t>=B.hits[i][0])o.hit=i;
  track(Math.max(go,t-.05),A1,l);track(Math.max(go+.02,t+.05),A2,l);A2.sub(A1);const v=A2.length()||1;
- if(t<go){o.yaw=krk.dragon?.dir??0;o.pitch=0;o.roll=t<.85&&!still?.05*Math.sin(t*70)*ease(t,.1,.8):0;o.s=1.9+.22*ease(t,0,.8)+(t<.85&&!still?.03*Math.sin(t*55):0);}
- else{const w=t-go;o.yaw=Math.atan2(-A2.x,-A2.z);o.pitch=Math.asin(Math.max(-1,Math.min(1,A2.y/v)))*.85;o.roll=still?0:w*8.5+.5*Math.sin(w*13);o.s=mix(2.12,.8,Math.pow(sat(w/(5.75-go)),.8));
-  if(t>5.72){const a=ease(t,5.72,5.95);o.pitch=mix(o.pitch,.5,a);if(!still)o.roll*=1-a;}} // na szczycie zabrakło powietrza: chwilę wisi i leci w dół
+ if(t<go){o.yaw=krk.dragon?.dir??0;o.pitch=0;o.roll=t<.52&&!still?.05*Math.sin(t*70)*ease(t,.05,.45):0;o.s=1.81+.28*ease(t,0,.5)+(t<.52&&!still?.03*Math.sin(t*55):0);}
+ else{const w=t-go;o.yaw=Math.atan2(-A2.x,-A2.z);o.pitch=Math.asin(Math.max(-1,Math.min(1,A2.y/v)))*.85;o.roll=still?0:w*8.5+.5*Math.sin(w*13);o.s=mix(2.09,.8,Math.pow(sat(w/(B.splash-.4-go)),.8));
+  if(t>B.splash-.36){const a=ease(t,B.splash-.36,B.splash-.18);o.pitch=mix(o.pitch,.5,a);if(!still)o.roll*=1-a;}} // na szczycie zabrakło powietrza: chwilę wisi i leci w dół
  // Kamera: wygładzony tor (średnia z pół sekundy) i stałe oddalenie od południa.
- let ax=0,ay=0,az=0;for(let i=0;i<7;i++){track(t-.34+i*.1,A1,0);ax+=A1.x/7;ay+=A1.y/7;az+=A1.z/7;}
- const f=ease(t,go,go+.7),e=ease(t,5.35,6.05),m=ease(t,6.5,7.5),far=mix(17,25,f)*tall;
- o.lx=ax;o.ly=mix(3.6,ay+2.6,f);o.lz=az;o.cx=mix(ax+9,ax*.86+1,f);o.cy=mix(5.5,ay*.72+11,f);o.cz=az+far;
+ let ax=0,ay=0,az=0;for(let i=0;i<7;i++){track(t-.2+i*.06,A1,0);ax+=A1.x/7;ay+=A1.y/7;az+=A1.z/7;}
+ const f=ease(t,go,go+.7),e=ease(t,B.splash-.75,B.splash-.05),m=ease(t,B.splash+.55,B.T-.1),far=mix(25,29,f)*tall;
+ o.lx=ax;o.ly=mix(5.6,ay+2.6,f);o.lz=az;o.cx=mix(ax+13,ax*.93+1,f);o.cy=mix(9,ay*.72+11,f);o.cz=az+far;
  if(e>0){o.lx=mix(o.lx,4,e);o.ly=mix(o.ly,3.2,e);o.lz=mix(o.lz,45.5,e);o.cx=mix(o.cx,7,e);o.cy=mix(o.cy,8.5,e);o.cz=mix(o.cz,45+18*tall,e);}
- if(m>0){o.lx=mix(o.lx,4,m);o.ly=mix(o.ly,.1,m);o.cx=mix(o.cx,5.6,m);o.cy=mix(o.cy,3.4,m);o.cz=mix(o.cz,46+8.2*tall,m);}
+ if(m>0){o.lx=mix(o.lx,4,m);o.ly=mix(o.ly,.1,m);o.cx=mix(o.cx,5.4,m);o.cy=mix(o.cy,2.6,m);o.cz=mix(o.cz,46+6.6*tall,m);}
  return o;}
 function thwack(i,name,x,y,z){const big=/Wis/.test(name||'')?0:1;if(!big){splash(x,z);return;}const c=name==='Sukiennice'?[0xe2cfa6,0xa85436,0xc6b99f]:STONE;q.snapB=0;add(FLASH,x,y+2,z,0,0,0,.13,9,0xfff4d0);spray(SHARD,22,x,y+1.5,z,1.6,9,9,1.8,.55,c);spray(SPARK,12,x,y+2,z,1,8,6,.7,.5,STARS);puffs(16,x,y+1,z,2.4,7,1.6,1.4,1.6,5,.6,C.dust);jolt(.55);}
-function splash(x,z){if(F.mud>=0)return;F.mud=0;F.mx=x;F.mz=z;const n=power();for(let i=0;i<46*n;i++){const a=i*2.399,s=3+(i%6)*1.6;add(SHARD,x+Math.cos(a)*1.2,.1,z+Math.sin(a)*1.2,Math.cos(a)*s,11+(i*5%9)*1.5,Math.sin(a)*s*.8,2.2,.5+.25*(i%3),MUD[i%3]);}
+function splash(x,z){if(F.mud>=0)return;F.mud=0;F.mx=x;F.mz=z;const n=power();for(let i=0;i<46*n;i++){const a=i*2.399,s=3+(i%6)*1.6;add(SHARD,x+Math.cos(a)*1.2,.1,z+Math.sin(a)*1.2,Math.cos(a)*s,11+(i*5%9)*1.5,Math.sin(a)*s*.8,1.15,.5+.25*(i%3),MUD[i%3]);}
  puffs(20,x,0,z,2.4,8,5,1.5,1.8,5.6,.8,C.mud2);puffs(8,x,1,z,1,2,9,1.2,1.4,4,.8,C.mud);jolt(.8);}
 function balloon(dt,still,d,g){const t=krk.fall||0,o=krkBalloonPose(t),fly=t>=KRK_BALLOON.go&&t<KRK_BALLOON.splash,s=o.s,F0=q.fall0??-1;q.fall0=t;q.snapB=(q.snapB??9)+dt;const x=t<KRK_BALLOON.go?q.x:o.x,y=t<KRK_BALLOON.go?q.y:o.y,z=t<KRK_BALLOON.go?q.z:o.z;
  for(const n of POSE)T[n]=n==='eye'||n==='belly'||n==='sq'||n==='cheek'?1:0;
- if(t<.85){const u=ease(t,0,.7);T.cheek=1+.75*u+(still?0:.08*Math.sin(t*60));T.eye=1+.7*u;T.lid=0;T.wu=1.1*u;T.wf=.2;T.nx=-.25*u;T.tx=-1.1*u;T.belly=1+.16*u;T.jaw=0;if(!still&&quality){q.jet-=dt;if(q.jet<=0){q.jet=.06;const a=fxRandom()*TAU;puff(x+Math.cos(a)*3.4*s*.6,y+3.4*s,z+Math.sin(a)*3.4*s*.6,Math.cos(a)*4,2.6,Math.sin(a)*4,.7,.4,1.8,.6,C.steam);}}}
- else if(t<KRK_BALLOON.go){T.cheek=1.75;T.eye=1.75;T.lid=0;T.wu=1.1;T.tx=-1.1;T.belly=1.16;T.nx=-.25;T.hy=still?0:.35*ease(t,.9,1.02)-.7*ease(t,1.05,1.15);} // cisza: tylko oczy zerkają w bok
- else{const w=still?0:Math.sin(t*62);T.jaw=.62+.3*w;T.cheek=1.12+.22*Math.sin(t*49);T.eye=1.35;T.wu=still?.3:.7*Math.sin(t*37);T.wf=.35;T.ty=still?0:.8*Math.sin(t*23);T.tx=still?0:.5*Math.sin(t*19);T.nx=-.15;if(t>5.72){T.jaw=.1;T.cheek=1;T.eye=1.6;T.wu=still?.6:.5+.9*Math.sin(t*48);}} // na końcu macha skrzydełkami jak w kreskówce
+ if(t<.52){const u=ease(t,0,.45);T.cheek=1+.75*u+(still?0:.08*Math.sin(t*60));T.eye=1+.7*u;T.lid=0;T.wu=1.1*u;T.wf=.2;T.nx=-.25*u;T.tx=-1.1*u;T.belly=1+.16*u;T.jaw=0;if(!still&&quality){q.jet-=dt;if(q.jet<=0){q.jet=.06;const a=fxRandom()*TAU;puff(x+Math.cos(a)*3.4*s*.6,y+3.4*s,z+Math.sin(a)*3.4*s*.6,Math.cos(a)*4,2.6,Math.sin(a)*4,.7,.4,1.8,.6,C.steam);}}}
+ else if(t<KRK_BALLOON.go){T.cheek=1.75;T.eye=1.75;T.lid=0;T.wu=1.1;T.tx=-1.1;T.belly=1.16;T.nx=-.25;T.hy=still?0:.5*ease(t,.54,.6)-1*ease(t,.65,.71);} // cisza: tylko oczy zerkają w bok
+ else{const w=still?0:Math.sin(t*62);T.jaw=.62+.3*w;T.cheek=1.12+.22*Math.sin(t*49);T.eye=1.35;T.wu=still?.3:.7*Math.sin(t*37);T.wf=.35;T.ty=still?0:.8*Math.sin(t*23);T.tx=still?0:.5*Math.sin(t*19);T.nx=-.15;if(t>KRK_BALLOON.splash-.36){T.jaw=.1;T.cheek=1;T.eye=1.6;T.wu=still?.6:.5+.9*Math.sin(t*48);}} // na końcu macha skrzydełkami jak w kreskówce
  const f=1-Math.exp(-dt*24);for(const n of POSE)R[n]+=(T[n]-R[n])*f;
  if(F0<KRK_BALLOON.go&&t>=KRK_BALLOON.go){const m=mouthAt();add(FLASH,m.x,m.y,m.z,0,0,0,.14,10,0xfff0c0);puffs(24,m.x,m.y,m.z,1.4,9,2,1.4,1.4,5.5,.75,C.air);spray(SHARD,8,m.x,m.y,m.z,.6,7,8,1.4,.4,[0xd08c42,0xf0e0b8]);jolt(.6);}
  const k=q.snapB<.3&&!still?Math.exp(-9*q.snapB)*Math.cos(q.snapB*30)*.34:0;q.x=x;q.y=y;q.z=z;q.dir=o.yaw;q.s=s;q.puff=s;
- E.set(o.pitch,o.yaw,o.roll);Q.setFromEuler(E);const pv=t<KRK_BALLOON.go?0:2;V.set(0,pv*s,0).applyQuaternion(Q);g.quaternion.copy(Q);g.position.set(x-V.x,y+pv*s-V.y,z-V.z);g.scale.set(s*(1+k),s*(1+k*.6),s*(1-k));g.visible=t<KRK_BALLOON.splash+.06;rig(still);blush(sat(1-(t-KRK_BALLOON.go)/3.6));
- if(fly){if(!still&&t<5.75){q.jet-=dt;let c=quality?3:1;while(q.jet<=0&&c--){q.jet+=.022;mouthAt(M);const e=fxRandom()-.5;puff(M.x+e,M.y+e,M.z-e,W.x*11+e*4,W.y*11+1,W.z*11-e*4,1.05,1,4.4,.62,fxRandom()<.25?C.sulf:C.air);if(fxRandom()<.35)add(SPARK,M.x,M.y,M.z,W.x*9+e*5,W.y*9+2,W.z*9+e*5,.8,.5,FIRE[Math.floor(fxRandom()*3)]);}if(q.jet<-.1)q.jet=0;}
+ E.set(o.pitch,o.yaw,o.roll);Q.setFromEuler(E);const pv=t<KRK_BALLOON.go?0:2;V.set(0,pv*s,0).applyQuaternion(Q);g.quaternion.copy(Q);g.position.set(x-V.x,y+pv*s-V.y,z-V.z);g.scale.set(s*(1+k),s*(1+k*.6),s*(1-k));g.visible=t<KRK_BALLOON.splash+.06;rig(still);blush(sat(1-(t-KRK_BALLOON.go)/3.6));if(t>=KRK_BALLOON.baby&&!b0.on)birth(o.x,o.z);
+ if(fly){if(!still&&t<KRK_BALLOON.splash-.38){q.jet-=dt;let c=quality?3:1;while(q.jet<=0&&c--){q.jet+=.022;mouthAt(M);const e=fxRandom()-.5;puff(M.x+e,M.y+e,M.z-e,W.x*11+e*4,W.y*11+1,W.z*11-e*4,1.05,1,4.4,.62,fxRandom()<.25?C.sulf:C.air);if(fxRandom()<.35)add(SPARK,M.x,M.y,M.z,W.x*9+e*5,W.y*9+2,W.z*9+e*5,.8,.5,FIRE[Math.floor(fxRandom()*3)]);}if(q.jet<-.1)q.jet=0;}
   if(quality)quad(x,.07,z,6*s,6*s,C.shade,.5/(1+y*.04),true);}
  if(F0<KRK_BALLOON.splash&&t>=KRK_BALLOON.splash)splash(o.x,o.z);}
 
@@ -20260,29 +20266,27 @@ const b0={g:null,p:{},on:false,t:0,x:0,y:0,z:0,hic:9};
 function mudStep(dt,still){if(!(F.mud>=0))return;const t=F.mud+=dt;if(t>30&&!b0.on)return;const x=F.mx,z=F.mz,y=krkBed(x,z)+.04,k=ease(t,0,.35);
  for(let i=0;i<(quality?16:9);i++){const a=i*2.4,r=(1.5+(i%4)*.75)*k,h=(1.1-.18*(i%4))*k*(1+(still?0:.25*bump(t-.05*i,.5)));frameAt(x+Math.cos(a)*r,y+h*.18,z+Math.sin(a)*r*.8,.2*Math.sin(i),a,.2*Math.cos(i),1,1,1);part(0,0,0,1.5*k,h*.8,1.2*k,0,i%3?C.mud:C.mud2);}
  quad(x,y+.03,z,9*k,7*k,C.mud,.75,true);if(!still&&t<2.6&&quality){q.jet-=dt;if(q.jet<=0){q.jet=.16;const a=fxRandom()*TAU;puff(x+Math.cos(a)*1.4,y+.6,z+Math.sin(a),0,.8,0,.6,.2,.9,.8,C.mud2);}}}
+function birth(x,z){if(!(F.mud>=0)){F.mud=1;F.mx=x;F.mz=z;}Object.assign(b0,{on:true,t:0,hic:9,x,z,y:krkBed(x,z)+.12});F.mx=x;F.mz=z;}
 function baby(dt,still){const g=krkParts.baby;if(!g?.isObject3D)return;own(g);if(!b0.on){g.visible=false;return;}
  if(b0.g!==g){b0.g=g;b0.p=parts(g,PARTS);b0.p.ogon1=b0.p.ogon1||b0.p.ogon;for(const n in b0.p)if(b0.p[n])home(b0.p[n]);home(g);}
- const p=b0.p,t0=b0.t,t=b0.t+=dt,hit=a=>t0<a&&t>=a,x=b0.x,z=b0.z,y=b0.y,S1=home(g).s.x,tm=F.t;let up=0,sx=1,sy=1,yaw=.35,px=0,rz=0,hx=0,hy=0,jaw=0,wu=-.2,wf=.5,eye=1,lid=0,ty=.4*Math.sin(tm*5);
+ const p=b0.p,t0=b0.t,t=b0.t+=dt,hit=a=>t0<a&&t>=a,x=b0.x,z=b0.z,y=b0.y,S1=home(g).s.x*1.7,tm=F.t;let up=0,sx=1,sy=1,yaw=.35,px=0,rz=0,hx=0,hy=0,jaw=0,wu=-.2,wf=.5,eye=1,lid=0,ty=.4*Math.sin(tm*5);
  b0.hic+=dt;const hic=()=>{b0.hic=0;add(SPARK,x,y+1.4,z+.9,.4,2,1.6,.8,.45,FIRE[1]);spray(SPARK,6,x+.25,y+1.2,z+1,.2,2,3,.6,.36,FIRE,0,2);puff(x+.3,y+1.3,z+1,.4,1.6,1,1,.25,1.1,.7,C.smoke);};
  if(t<.7){up=-1.6+(still?1.2:.35*Math.abs(Math.sin(t*14)))*ease(t,0,.6);} // coś się rusza pod błotem
  else if(t<1.15){const u=(t-.7)/.45;up=still?0:mix(-1.1,0,ease(u,0,.4))+1.7*Math.sin(u*Math.PI);sy=1+.25*Math.cos(u*3);wu=1.2;eye=1.4;px=-.3*(1-u);}
  else{const a=t-1.15;sy=still?1:1-.3*Math.exp(-6*a)*Math.cos(a*20);
-  if(a>.35&&a<1&&!still){const e=1-ease(a,.8,1);yaw+=.4*Math.sin(a*42)*e;rz=.2*Math.sin(a*42+1)*e;wu=.6*Math.sin(a*42);if(fxRandom()<dt*60*power())add(SHARD,x,y+1,z,(fxRandom()-.5)*9,5+3*fxRandom(),(fxRandom()-.5)*9,.9,.22,MUD[Math.floor(fxRandom()*3)]);} // otrzepuje się jak pies
-  if(a>4.1){hy=still?0:.14*Math.sin(tm*2);hx=.12;lid=.75+(still?0:.25*Math.sin(tm*1.1));rz=still?0:.06*Math.sin(tm*2);sy*=1+(still?0:.025*Math.sin(tm*2.6));wu=.15;wf=-.75;if(a>6&&(tm%5.5)<dt)hic();} // skrzydełkami obejmuje obwarzanka
-  else if(a>2.35){const c=a-2.35,u=ease(c,.05,.45);hx=-.5*u;if(c>.55&&c<1.15){jaw=.14;hx=-.35;sy*=1+.07;}if(c>1.2){hx=-.7*(1-ease(c,1.4,1.7));eye=1.35;}} // „fiu”, potem patrzy w górę: coś leci
+  if(a>.05&&a<.5&&!still){const e=1-ease(a,.35,.5);yaw+=.4*Math.sin(a*42)*e;rz=.2*Math.sin(a*42+1)*e;wu=.6*Math.sin(a*42);if(fxRandom()<dt*60*power())add(SHARD,x,y+1,z,(fxRandom()-.5)*9,5+3*fxRandom(),(fxRandom()-.5)*9,.45,.2,MUD[Math.floor(fxRandom()*3)]);} // otrzepuje się jak pies
+  if(a>1.95){hy=still?0:.14*Math.sin(tm*2);hx=.12;lid=.75+(still?0:.25*Math.sin(tm*1.1));rz=still?0:.06*Math.sin(tm*2);sy*=1+(still?0:.025*Math.sin(tm*2.6));wu=.15;wf=-.75;if(a>4&&(tm%5.5)<dt)hic();} // skrzydełkami obejmuje obwarzanka
+  else if(a>.6){const c=a-.6,u=ease(c,.05,.2);hx=-.4*u;if(c<.55){jaw=.16;hx=-.35;sy*=1.08;}else{hx=-.7*(1-ease(c,.85,1.05));eye=1.35;}} // „fiu”, potem patrzy w górę: coś leci
   if(b0.hic<.45&&!still){const e=bump(b0.hic,.3);up+=.75*e;jaw=.7*e;hx-=.45*e;eye=1.4;}}
- if(hit(.7)){spray(SHARD,16,x,y+.4,z,.8,4,8,1.4,.36,MUD);puffs(7,x,y+.4,z,.9,3,2,.9,.6,2,.7,C.mud2);}if(hit(2.3)||hit(2.95))hic();
- if(hit(4.05)&&!still){ // „fiu”: dymne kółko i malutki płomyk
+ if(hit(.7)){spray(SHARD,16,x,y+.4,z,.8,4,8,.6,.32,MUD);puffs(7,x,y+.4,z,.9,3,2,.9,.6,2,.7,C.mud2);}if(hit(1.32))hic();
+ if(hit(1.85)&&!still){ // „fiu”: dymne kółko i malutki płomyk
   for(let i=0;i<12;i++){const a=i*TAU/12;puff(x+.3+Math.cos(a)*.2,y+1.5+Math.sin(a)*.2,z+1.2,Math.cos(a)*.95+.35,Math.sin(a)*.95+.9,1.5,1.5,.28,.55,.85,C.steam);}spray(SPARK,4,x+.3,y+1.4,z+1.2,.1,1,1.5,.5,.3,FIRE,.3,2.5);}
- const land=5.05,bt=t-land;if(bt>-.75){const u=Math.min(1,(bt+.75)/.75),b=bt>0&&!still?.55*Math.abs(Math.sin(bt*9))*Math.exp(-4*bt):0,q0=ease(bt,.25,.6),by=mix(y+10,y+1.05,u*u)+b;bagel(x+mix(.2,Math.sin(yaw)*1.05,q0),by,z+mix(1.3,Math.cos(yaw)*1.05,q0),.8,bt>0?-.12:u*7,yaw,rz+.2);if(t0<land&&t>=land){puffs(5,x,y+.4,z+1,.6,2.4,1,.7,.4,1.5,.6,C.mud2);spray(FLUT,6,x,y+1,z+1,.4,2.5,4,1,.24,CRUMB);}
-  if(bt>.6&&quality&&!still){b0.love=(b0.love||0)-dt;if(b0.love<=0){b0.love=1.3;heart.t=0;heart.x=x+.5;heart.y=y+2;heart.z=z+.4;}}}
+ const land=2.65,bt=t-land;if(bt>-.75){const u=Math.min(1,(bt+.75)/.75),b=bt>0&&!still?.55*Math.abs(Math.sin(bt*9))*Math.exp(-4*bt):0,q0=ease(bt,.25,.6),by=mix(y+10,y+.85,u*u)+b;bagel(x+mix(.2,Math.sin(yaw)*1.25,q0),by,z+mix(1.6,Math.cos(yaw)*1.25,q0),.62,bt>0?-.12:u*7,yaw,rz+.2);if(t0<land&&t>=land){puffs(5,x,y+.4,z+1,.6,2.4,1,.7,.4,1.5,.6,C.mud2);spray(FLUT,6,x,y+1,z+1,.4,2.5,4,1,.24,CRUMB);}
+  if(bt>.6&&quality&&!still){b0.love=(b0.love||0)-dt;if(b0.love<=0){b0.love=1.3;heart.t=0;heart.x=x+.5;heart.y=y+2.4;heart.z=z+.4;}}}
  if(heart.t<1.6){heart.t+=dt;const h=heart.t,k=.24*Math.min(1,h*5,(1.6-h)*3);if(k>0){frameAt(heart.x+.2*Math.sin(h*4),heart.y+h*1.2,heart.z,0,.2,0,k,k,k);part(-.5,.35,0,1.25,1.05,.4,.785,C.red);part(.5,.35,0,1.25,1.05,.4,-.785,C.red);part(0,-.25,0,1.15,1.15,.4,.785,C.red);}}
  E.set(px,yaw,rz);g.quaternion.setFromEuler(E);const w=1/Math.sqrt(sy);g.position.set(x,y+up,z);g.scale.set(S1*w,S1*sy,S1*w);g.visible=true;
  turn(p.glowa,hx,hy);turn(p.szczeka,jaw);turn(p.skrzydloL,0,-wf,-wu);turn(p.skrzydloP,0,wf,wu);turn(p.ogon1,-.3,still?0:ty);turn(p.ogon2,0,still?0:ty*.7);turn(p.ogon3,0,still?0:ty*.7);for(const n of ['okoL','okoP'])grow(p[n],eye);for(const n of ['powiekaL','powiekaP'])if(p[n]){grow(p[n],1,Math.max(.02,lid),1);p[n].visible=lid>.06;}}
 const heart={t:9,x:0,y:0,z:0};
-
-// ---------- statek na Wiśle ----------
-function boat(dt,still){const g=krkParts.boat;if(!g?.isObject3D||!g.visible)return;const dry=1-sat((krk.water?.level??.3)+1.45),t=F.t;F.list=(F.list||0)+((dry>.5?.2:0)-(F.list||0))*Math.min(1,dt*2);g.rotation.z=F.list+(still?0:.035*Math.sin(t*1.1)*(1-dry));}
 
 // ---------- zdarzenia ----------
 function reset(){
@@ -20291,15 +20295,14 @@ function reset(){
  for(const n in q.p)back(q.p[n]);for(const n in b0.p)back(b0.p[n]);q.heat=-1;blush(0);
  for(const n of ['powiekaL','powiekaP']){if(q.p[n])q.p[n].visible=true;if(b0.p[n])b0.p[n].visible=true;}
  const d=krk.dragon;if(p.dragon?.isObject3D){p.dragon.visible=true;p.dragon.scale.setScalar(1);p.dragon.position.set(d?.x??LAIR().x,d?.y??0,d?.z??LAIR().z);p.dragon.rotation.set(0,d?.dir??0,0);}
- if(p.baby?.isObject3D){back(p.baby);p.baby.visible=false;}if(p.boat?.isObject3D){p.boat.visible=true;p.boat.rotation.z=0;}
+ if(p.baby?.isObject3D){back(p.baby);p.baby.visible=false;}
  if(p.water?.isObject3D){p.water.visible=true;p.water.scale.setScalar(1);p.water.position.y=KRK_RIVER.levels[0];}
  for(const r of rams)if(r)Object.assign(r,{mode:'brak',sq:9,pow:0,spin:0,flat:9,px:NaN,pz:NaN,v:0,trail:0,pop:9});
  for(const c of carts)if(c){Object.assign(c,{run:0,px:NaN,pz:NaN,sq:9,a:0,hx:NaN,hz:NaN,hr:0,hv:0,step:0,hat:9});for(const m of c.wheels)back(m);for(const n in c.hp||NONE)back(c.hp[n]);if(c.g){c.g.scale.setScalar(1);c.g.visible=true;}if(c.hg)c.hg.visible=true;}
  for(const o of loose)o.t=-1;em.l.fill(0);for(const n of POSE)R[n]=T[n]=n==='eye'||n==='belly'||n==='sq'||n==='cheek'?1:0;
- Object.assign(q,{mode:'',mt:0,ph:0,lag:0,lagV:0,lagY:0,lagYV:0,pdir:NaN,x:NaN,py:0,vy:0,turn:0,feed:-1,n:0,straw:-1,strawOff:9,chew:0,land:9,launch:9,puff:1,puffV:0,snore:0,bite:0,open:false,hic:9,jet:0,big:false,snap:9,snapB:9,fall0:-1,carry:0,dry:0,s:1});
- Object.assign(b0,{on:false,t:0,hic:9,love:0});heart.t=9;Object.assign(F,{scan:true,dusk:-1,mud:-1,trail:0,px:NaN,pz:NaN,list:0});
+ Object.assign(q,{mode:'',mt:0,ph:0,lag:0,lagV:0,lagY:0,lagYV:0,pdir:NaN,x:NaN,py:0,vy:0,turn:0,feed:-1,n:0,straw:-1,strawOff:9,chew:0,land:9,launch:9,puff:1,puffV:0,snore:0,bite:0,open:false,hic:9,jet:0,big:false,snap:9,snapB:9,fall0:-1,carry:0,out:0,s:1});
+ Object.assign(b0,{on:false,t:0,hic:9,love:0});heart.t=9;Object.assign(F,{scan:true,dusk:-1,mud:-1,trail:0,px:NaN,pz:NaN,mudT:0});
  bodies.count=wings.count=0;bodies.visible=wings.visible=false;cloud.visible=cloud.visible&&!here;}
-const setXYZ=(o,d,x,y,z)=>{o.x=d.x??x;o.y=d.y??y;o.z=d.z??z;};
 function event(name,d){d=d||NONE;if(name==='reset'){reset();return;}if(mapId!=='krakow')return;
  const x=d.x??P.x,z=d.z??P.z,y=d.y??0,still=reducedMotion.matches;
  if(name==='hejnal'){for(let i=0;i<3;i++)puff(x,y||24,z,1.5+i,1,2,1.4,.4,1.6,.5,C.steam);} // smoka budzi sam tryb 'hejnal'
@@ -20312,10 +20315,10 @@ function event(name,d){d=d||NONE;if(name==='reset'){reset();return;}if(mapId!=='
  else if(name==='baranUderz'){const r=ramOf(d.n??0);r.flat=0;r.sq=0;r.pow=1;add(FLASH,x,1.4,z,0,0,0,.09,3.8,0xfff6a0);spray(SPARK,8,x,1.3,z,.5,6,5,.6,.42,SULF);spray(FLUT,9,x,1.4,z,.6,5,6,1.4,.34,WOOL);puffs(7,x,1,z,.8,4,1.6,1,.8,3,.62,C.sulf);jolt(.18);}
  else if(name==='baranKoniec'){puffs(16,x,.9,z,1.1,5,2,1.4,1,4.2,.7,C.sulf);spray(FLUT,24,x,1.2,z,.8,5,8,2,.4,WOOL);spray(SHARD,6,x,1,z,.5,4,7,1.2,.3,[0x5f8f8a,0xc98a4a,0x6a5040]);add(FLASH,x,1,z,0,0,0,.1,3.6,0xfff2a0);}
  else if(name==='karmienie'){q.feed=0;q.n=d.n||q.n+1;q.straw=-1;q.strawOff=9;q.chew=0;const m=mouthAt();add(FLASH,m.x,m.y,m.z,0,0,0,.12,6,0xfff0a0);puffs(12,m.x,m.y,m.z,.8,6,1.6,1,.8,3.4,.65,C.sulf);spray(FLUT,10,m.x,m.y,m.z,.5,5,5,1.5,.36,WOOL);spray(SPARK,16,m.x,m.y,m.z,.6,8,6,.8,.5,SULF);jolt(.35);}
- else if(name==='woda'){if(q.straw<0&&q.mode!=='balon'&&q.mode!=='maly'){q.straw=0;q.dry=0;q.strawOff=9;if(q.feed<0)q.feed=2.6;}}
+ else if(name==='woda'){if(q.straw<0&&q.mode!=='balon'&&q.mode!=='maly'){q.straw=-.22;q.strawOff=9;if(q.feed<0){q.feed=.6;q.n=d.n||1;}}}
  else if(name==='smokBalon'){q.feed=q.straw=-1;q.chew=0;q.fall0=-1;}
  else if(name==='odbicie')thwack(d.n,d.name,x,y,z);
- else if(name==='smokMaly'){if(b0.on)return;if(!(F.mud>=0)){F.mud=1;F.mx=x;F.mz=z;}b0.on=true;b0.t=0;b0.hic=9;setXYZ(b0,d,F.mx,0,F.mz);b0.y=krkBed(b0.x,b0.z)+.12;F.mx=b0.x;F.mz=b0.z;}
+ else if(name==='smokMaly'){if(b0.on)return;birth(x,z);b0.t=.7;}
  else if(name==='dorozka')crash(x,z,d.dx||0,d.dz||0,d.n??0);
  else if(name==='golebie')scare(x,z,9,Math.sin(P.dir||0),Math.cos(P.dir||0));
  else if(name==='zmierzch'){if(F.dusk<0)F.dusk=0;}
@@ -20325,9 +20328,10 @@ function update(dt){
  if(mapId!=='krakow'||!krkLand.visible)return;
  const still=reducedMotion.matches;F.t+=dt;if(F.scan||trees.length&&objs[trees[0].id]!==trees[0])scan();lend(krkLand);
  wigAnim.solid.count=wigAnim.glow.count=cloud.count=0;
- dragon(dt,still);const L=krk.rams||NO;for(let n=0;n<L.length;n++)if(L[n])ram(n,L[n],dt,still);
+ dragon(dt,still);if(krkMark)for(const m of krkMark)m.visible=false; // krąg i cień smoka rysuje ta pula
+ const L=krk.rams||NO;for(let n=0;n<L.length;n++)if(L[n])ram(n,L[n],dt,still);
  const K=krk.carts||NO;for(let n=0;n<K.length;n++)if(K[n])cart(n,K[n],dt,still);
- looseStep(dt,still);mudStep(dt,still);baby(dt,still);boat(dt,still);flock(dt,still);swayStep(dt,still);ambient(dt,still);cloudStep(dt);bitsStep(dt);
+ looseStep(dt,still);mudStep(dt,still);baby(dt,still);flock(dt,still);swayStep(dt,still);ambient(dt,still);cloudStep(dt);bitsStep(dt);
  flush(wigAnim.solid);flush(wigAnim.glow);cloudFlush();flush(bodies);flush(wings);
 }
 return {update,event,reset,balloonPose:krkBalloonPose,fx:F,q,R,birds,rams,carts,baby:b0,bodies,wings,bent};
