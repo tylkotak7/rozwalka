@@ -685,6 +685,13 @@ body #toast{top:auto!important;bottom:calc(max(18px,env(safe-area-inset-bottom))
 #coach{position:fixed;left:50%;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 175px);transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:10px;width:min(320px,84vw);box-sizing:border-box;padding:10px 14px;border-radius:14px;background:rgba(20,16,12,.82);border:3px solid #f2b705;color:#fff;font:800 15px/1.25 Rubik,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.45);pointer-events:none;animation:coachIn .35s ease-out}
 @media(max-height:510px){#coach{bottom:calc(150px + env(safe-area-inset-bottom))}}
 #coach.hide{display:none}
+/* Baca opowiada na starcie mapy: jedno zdanie naraz i „Pomiń” */
+#tale{position:fixed;left:50%;bottom:calc(max(22px,env(safe-area-inset-bottom)) + 104px);transform:translateX(-50%);z-index:31;box-sizing:border-box;width:min(540px,94vw);display:flex;align-items:center;gap:10px;padding:9px 9px 9px 14px;border-radius:10px;border-left:4px solid #f2b705;background:rgba(18,15,12,.84);box-shadow:0 5px 16px rgba(0,0,0,.45);pointer-events:none}
+#tale.hide{display:none}
+#taleText{flex:1;margin:0;color:#fff3d8;font:600 15px/1.35 Rubik,sans-serif;text-shadow:0 1px 2px #000}
+#taleSkip{flex:none;min-width:72px;min-height:44px;padding:6px 10px;border:2px solid #8d8478;border-radius:8px;background:#37322c;color:#f6e7c8;font:800 13px Rubik,sans-serif;pointer-events:auto;cursor:pointer}
+body.telling #coach{visibility:hidden}
+@media(orientation:landscape) and (max-height:510px){#tale{bottom:max(12px,env(safe-area-inset-bottom));width:min(520px,calc(100vw - 300px))}#taleText{font-size:13px}}
 #windLesson,#windTarget{position:fixed;pointer-events:none;z-index:29}
 #windLesson[hidden],#windTarget[hidden],.arriving #windLesson,.arriving #windTarget{display:none}
 #windLesson{
@@ -1408,6 +1415,7 @@ html #act.dzik,html[lang=en] #act.dzik{
  <div><small id="windStep"></small><strong id="windTitle"></strong><span id="windHint"></span></div>
 </div>
 <div id="windTarget" hidden aria-hidden="true"></div>
+<div id="tale" class="hide"><p id="taleText"></p><button type="button" id="taleSkip">Pomiń</button></div>
 <div id="coach" class="hide" role="status" aria-live="polite"><span id="coachIcon"></span><span id="coachText"></span></div>
 <div id="cameraTools">
   <button id="mini" class="hide" type="button" aria-label="Minimapa, dotknij aby powiększyć"><canvas id="miniC" width="200" height="200"></canvas><span id="mapPct" aria-live="off"><span id="mapPctN">0%</span></span></button>
@@ -17927,7 +17935,7 @@ function initAudio(){
 // Jedna pętla Web Audio. Dekodowanie dopiero po odblokowaniu audio przez użytkownika.
 let sfxBus=null,breakBus=null,windBus=null,theme=null,pendingTheme=null;
 // Suwaki w Opcjach: osobna głośność muzyki, efektów, dźwięków rozwałki i wiatru tornada.
-function applyVolumes(){if(!AC)return;const v=prefs.vol;sfxBus.gain.value=.45*v.sfx/100;if(breakBus)breakBus.gain.value=.45*v.break/100;if(windBus)windBus.gain.value=.45*v.wind/100;}
+function applyVolumes(){if(!AC)return;const v=prefs.vol,q=baca.src?.45:1;sfxBus.gain.value=.45*q*v.sfx/100;if(breakBus)breakBus.gain.value=.45*q*v.break/100;if(windBus)windBus.gain.value=.45*v.wind/100;}
 function themeId(){
  if(state!=='play')return 'menu';
  if(mapId==='krakow'&&!KRK_MUSIC.blad)return 'krakow';
@@ -31674,7 +31682,7 @@ function hideRoundUi(){heatLast=heatNext=0;delete $('hud').dataset.heat;if(typeo
 let roundFree=false,auroraVisit=false;
 function startGame(m,free=false,auroraIntro=false,asEater=false){
  coach.aurora=auroraIntro&&m==='tornado'&&mapId==='city3'&&!free&&!NET.on;
- clearImpact();xmasStart(m,free);
+ bacaStop(true);clearImpact();xmasStart(m,free);
  duelLost=false;
  clearLinerFilm();
  activateAudio();stopInput();
@@ -32574,9 +32582,10 @@ const BACA={
 };
 for(const k in BACA)STORY[k]=STORY[k+'_t']=BACA[k];
 // Napisy: zdanie po zdaniu, w tempie czytania. Dotknięcie tekstu pokazuje całość.
+const storySplit=text=>text.replace(/([.!?…”]) (?=[A-ZĄĆĘŁŃÓŚŹŻ„“])/g,'$1\n').split('\n');
 function storyLines(text){
  const box=$('storyText');box.textContent='';box.classList.remove('all');let wait=.3;
- for(const line of text.replace(/([.!?…”]) (?=[A-ZĄĆĘŁŃÓŚŹŻ„“])/g,'$1\n').split('\n')){
+ for(const line of storySplit(text)){
   const s=document.createElement('span');s.textContent=line+' ';s.style.animationDelay=wait.toFixed(2)+'s';box.append(s);wait+=.5+line.length*.04;
  }
 }
@@ -32592,7 +32601,8 @@ const BACA_VOICE={
 const bacaOn=()=>prefs.sound&&!sdkMuted&&!adPending&&prefs.vol.master>0;
 function bacaStop(fire){
  baca.run++;clearInterval(baca.tick);
- if(baca.src){const s=baca.src;baca.src=null;s.onended=null;try{s.stop();}catch(e){}s.disconnect();syncTheme();}
+ if(baca.src){const s=baca.src;baca.src=null;s.onended=null;try{s.stop();}catch(e){}s.disconnect();syncTheme();applyVolumes();}
+ $('tale').classList.add('hide');document.body.classList.remove('telling');
  if(fire&&baca.fire){try{baca.fire.stop();}catch(e){}baca.fire.disconnect();baca.fire=null;}
 }
 async function bacaFire(run){
@@ -32621,6 +32631,36 @@ async function storyTell(text){
  show();baca.tick=setInterval(show,60);
  s.onended=()=>{if(run!==baca.run)return;clearInterval(baca.tick);box.classList.add('all');baca.src=null;syncTheme();};
 }
+// Ta sama opowieść w grze: rusza razem z mapą, pauza ją wstrzymuje, koniec rundy ucina.
+async function taleStart(key){
+ const page=key==='ufo'?1:0,text=BACA[key].pages[page][1];bacaStop(true);const run=baca.run;
+ try{localStorage.setItem('rozwalka_'+storyKey(key),'1');}catch(e){}
+ const lines=storySplit(text),v=window.GAME_LANG==='en'?null:BACA_VOICE[key]?.[page];
+ let b=null;
+ if(bacaOn()&&AC){bacaFire(run);if(v)b=await Promise.race([clip(v.f),new Promise(ok=>setTimeout(ok,3000,null))]);}
+ if(run!==baca.run||state!=='play'&&state!=='paused')return;
+ let starts=v?.t,end=b?.duration;
+ if(!b){let t=0;starts=lines.map(l=>{const at=t;t+=1.2+l.length*.055;return at;});end=t;}
+ else{
+  if(!baca.gain){baca.gain=AC.createGain();baca.gain.connect(AC.destination);}
+  const s=baca.src=AC.createBufferSource();s.buffer=b;s.connect(baca.gain);refreshSamples();s.start();syncTheme();applyVolumes();
+ }
+ // Z głosem liczy zegar dźwięku, bez głosu zwykły.
+ const now=()=>b?AC.currentTime:performance.now()/1000;
+ let age=0,at=now(),shown=-1;
+ $('taleText').textContent='';$('tale').classList.remove('hide');document.body.classList.add('telling');
+ const tick=()=>{
+  const t=now(),go=state==='play';
+  if(!go&&state!=='paused'){bacaStop(true);return;}
+  if(go)age+=t-at;at=t;
+  if(baca.src)baca.src.playbackRate.value=go?1:0;
+  let i=0;while(i<lines.length-1&&age>=starts[i+1]-.08)i++;
+  if(i!==shown){shown=i;$('taleText').textContent=lines[i];}
+  if(age>=end+.4)bacaStop(true);
+ };
+ tick();baca.tick=setInterval(tick,60);
+}
+$('taleSkip').onclick=()=>bacaStop(true);
 $('storyText').onclick=()=>$('storyText').classList.add('all');
 let storyK=null,storyI=0,storyCb=null;
 function storyShow(){const S=STORY[storyK],pg=S.pages[storyI];$('storyStep').textContent=S.pages.length>1?(storyI+1)+'/'+S.pages.length:'';$('storyTitle').textContent=pg[0];storyTell(pg[1]);$('storyNext').textContent=storyI<S.pages.length-1?'Dalej':((storyK==='intro'||storyK==='egipt'||storyK==='intro_t'||storyK==='egipt_t'||storyCb&&!storyK.startsWith('kraina_end'))?'Zaczynamy!':'Zamknij');}
@@ -32742,7 +32782,7 @@ function startChosen(){
  // Karty fabuły przed rozdziałami; Tornado ma własne wersje (klucz z „_t”).
  const tail=player==='tornado'?'_t':'',pre=CAMPAIGN_MAPS.includes(mapId)&&regionForMap(mapId)==='polska'?'intro':mapId==='egipt'?'egipt':mapId==='rzym'?'ufo':mapId==='grunwald'?'bitwa':mapId==='rok2050'?'przyszlosc':mapId==='wigilia'?'wigilia':mapId==='kraina'?'kraina':null;
  const go=()=>player==='tornado'?startGame(player):mapId==='zakopane'?playWithTut('dzik'):startGame(player);
- if(pre&&!storySeen(pre+tail)){showStory(pre+tail,go);return;}
+ if(pre&&!storySeen(pre+tail)){if(BACA[pre]){go();taleStart(pre);}else showStory(pre+tail,go);return;}
  if(player==='tornado'){startGame(player);return;}
  playWithTut('dzik');
 }
