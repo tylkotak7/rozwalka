@@ -7,7 +7,7 @@ function part(a,b){const s=html.indexOf(a),e=html.indexOf(b,s);assert(s>=0&&e>s,
 const noop=()=>{},calls=[];
 const c={wreckLeft:()=>false,addWreck:noop,S:.5,MAXV:150000,objs:[],vx:[],vy:[],vz:[],vcol:[],vmat:[],vobj:[],alive:[],NV:0,nightSrc:[],mapId:'wigilia',pick:a=>a[0],nightLight:noop,
  mode:'dzik',P:{x:0,z:42,scale:1,level:1,dash:0,spd:5},NET:{on:false},cine:0,scatterT:0,slowT:0,shake:0,score:0,combo:0,maxCombo:0,comboT:0,hitStop:0,xp:0,clock:0,state:'play',quality:0,
- destroyedBy:{},toast:t=>calls.push(t),gainPoints:noop,earnGrowth(n){c.xp+=n},haptic:noop,thump:noop,materialSound:noop,spawnRaw:noop,dustBurst:noop,ring:noop,noise:noop,query:noop,breakV:noop,
+ destroyedBy:{},toast:t=>calls.push(t),gainPoints:noop,earnGrowth(n){c.xp+=n},haptic:noop,thump:noop,materialSound:noop,playFx:noop,spawnRaw:noop,dustBurst:noop,ring:noop,noise:noop,query:noop,breakV:noop,
  roundFree:false,finishT:0,nightT:0,careerT:a=>a,THREE:{Vector4:class{constructor(){this.w=0}}}};
 runInNewContext([part('const PLASTER=0,','\n'),part('const paint=(color,material)','\n'),part('function obj(name,minLevel','function box('),
  part('// ===== Wigilia: dane i klocki =====','// ===== Wigilia: modele ====='),'const wigParts={train:null};',part('const MISSIONS_WIG=','const MAPS='),'let MISSIONS=MISSIONS_WIG,mi=0;',

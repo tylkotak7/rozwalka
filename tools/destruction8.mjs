@@ -13,7 +13,7 @@ const scene=new THREE.Scene(),cellMap=new Map(),notes=[],chunks=[];
 const c={THREE,scene,cellMap,chunks,S:.5,clock:1,state:'play',NET:{on:false},netRemote:false,P:{dash:1},
  vx:[],vy:[],vz:[],vmat:[],alive:[],cix:[],ciy:[],ciz:[],reducedMotion:{matches:false},
  destructionLevel:()=>4,inWater:()=>false,noise:(v,f)=>notes.push(f),ring:()=>{},
- materialSound:()=>{},dustBurst:()=>{},makeChunk:(o,ids)=>chunks.push(ids)};
+ materialSound:()=>{},playFx:()=>false,dustBurst:()=>{},makeChunk:(o,ids)=>chunks.push(ids)};
 runInNewContext([part('const PLASTER=0,','\n'),part('const cellKey=', '\n'),
  part('const fracture8=', 'function collapseEffects('),part('function resultPose8()', 'function updModels('),
  'this.fx=fracture8;this.key=cellKey;'].join('\n'),c);

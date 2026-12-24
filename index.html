@@ -4731,10 +4731,11 @@ function updMetro(dt){if((mapId!=='warszawa'&&mapId!=='japonia')||state!=='play'
  if(Math.abs(M.x)>70){M.dir*=-1;M.x=Math.sign(M.x)*70;M.wait=6+Math.random()*5;return;}
  netRemote=true;query(M.x+M.dir*9.6,M.Z,2.2,i=>{if(Math.abs(vz[i]-M.Z)<1.3&&vy[i]<3)breakV(i,M.dir*9,3+Math.random()*3,(Math.random()-0.5)*4,false);});netRemote=false;
  const dx=P.x-M.x,dz=P.z-M.Z;if(Math.abs(dx)<10+P.scale*0.4&&Math.abs(dz)<1.2+P.scale*0.5&&!P.jump){
-  if(mode==='tornado'||(P.level>=3&&P.dash>0)||P.level>=5){M.on=false;M.dead=14;score+=2000;destroyedBy['Metro']=(destroyedBy['Metro']||0)+1;popup('METRO ROZWALONE! +2000',M.x,3,M.Z,'red');thump();haptic(200);shake=Math.max(shake,1.2);
+  if(mode==='tornado'||(P.level>=3&&P.dash>0)||P.level>=5){M.on=false;M.dead=14;score+=2000;destroyedBy['Metro']=(destroyedBy['Metro']||0)+1;popup('METRO ROZWALONE! +2000',M.x,3,M.Z,'red');playFx('wykolejenie',M.x,M.Z,1.5,2,1,70);thump();haptic(200);shake=Math.max(shake,1.2);
    metroWreck(M,dx,dz);}
   else{P.z+=Math.sign(dz||1)*2.4;P.spd*=0.3;slowT=Math.max(slowT,1.2);shake=Math.max(shake,0.7);if(blockMsgT<=0){toast('Uważaj na metro! Szarżą od poz. 3 je rozwalisz');blockMsgT=2;}}}
- if(Math.random()<dt*6)noise(0.12,200,0.3,'lowpass');}
+ {const far=Math.hypot(P.x-M.x,P.z-M.Z);if(far<30)playFx('pociag',M.x,M.Z,1.25,8,1,60);if(far<17)playFx('syrena-pociagu',M.x,M.Z,.7,12,1,40);}
+ if(!clips.pociag?.buffer&&Math.random()<dt*6)noise(0.12,200,0.3,'lowpass');}
 function wiataPrzystankowa(x0,z0){const o=obj('Wiata przystankowa',2,8,0.4);
  for(let i=0;i<8;i++)for(let j=0;j<6;j++)for(let k=0;k<3;k++){const roof=j===5,back=k===0,side=i===0||i===7;if(!roof&&!back&&!side)continue;if(!roof&&back&&j===0&&i>0&&i<7)continue;
   put(o,x0,z0,i,j,k,roof?paint(0xd8202e,METAL):(back&&j>=2&&j<=4&&i>=2&&i<=5)?paint(0xfff0c8,LIGHT):(i===0||i===7||j===0)?paint(0x3a3f45,METAL):paint(0x9fd0e8,GLASS));}
@@ -13139,7 +13140,7 @@ function trainDerail(T,R){
  const c=T.cars[0],gain=first?2000:1000;T.x=c.x;T.z=c.z;T.vx=c.vx;T.vz=c.vz;
  score+=gain;gainPoints(gain);combo++;comboT=2.5;if(combo>maxCombo)maxCombo=combo;
  destroyedBy[R.name]=(destroyedBy[R.name]||0)+1;earnGrowth(150);
- shake=Math.max(shake,.9);hitStop=.05;haptic(140);thump();materialSound(METAL);R.fx(R.spark,c.x,c.z);
+ shake=Math.max(shake,.9);hitStop=.05;haptic(140);thump();materialSound(METAL);if(mapId!=='wigilia')playFx('wykolejenie',c.x,c.z,1.4,2,1.06,60);R.fx(R.spark,c.x,c.z);
  for(let n=0;n<18;n++){const w=T.cars[n%R.cars];spawnRaw(w.x,.8,w.z,R.colors[n%4],METAL,w.vx*.4+(Math.random()-.5)*6,3+Math.random()*5,w.vz*.4+(Math.random()-.5)*6);}
  R.emit('derail',{x:c.x,z:c.z,cars:T.cars,first});
 }
@@ -17922,7 +17923,10 @@ function initAudio(){
  if(AC)return;
  try{
   AC=new(window.AudioContext||window.webkitAudioContext)();
-  audioOut=AC.createGain();audioOut.gain.value=0;audioOut.connect(AC.destination);
+  audioOut=AC.createGain();audioOut.gain.value=0;
+  // Ogranicznik: kilka wybuchów naraz nie przesterowuje głośnika.
+  const limit=AC.createDynamicsCompressor();limit.threshold.value=-9;limit.knee.value=6;limit.ratio.value=14;limit.attack.value=.002;limit.release.value=.18;
+  audioOut.connect(limit);limit.connect(AC.destination);
   sfxBus=AC.createGain();sfxBus.gain.value=0.45;sfxBus.connect(audioOut);
   breakBus=AC.createGain();breakBus.connect(audioOut);windBus=AC.createGain();windBus.connect(audioOut);applyVolumes();
   const n=AC.sampleRate;
@@ -18059,7 +18063,55 @@ function ring(freq,volume,duration){
 const breakClips=[],heavyClips=[],breakHits=new Uint16Array(materials.length);
 const breakCooldown=[.115,.21,.14,.12,.17,.16,.15,.17,.18,.18];
 let breakSlot=0,blockedSoundAt=0,breakSeed=36173;
+// Nagrane efekty (ElevenLabs, audio/). Dopóki plik się nie wczyta albo go brakuje, gra używa syntezy.
+const BREAK_FILES={[GLASS]:[['szklo1','szklo2']],[WOOD]:[['drewno2','drewno1']],[METAL]:[['metal1','metal2'],['metal2']],[BRICK]:[['mur2'],['mur1']],
+ [PLASTER]:[['tynk'],['mur1','tynk']],[LEAVES]:[['galaz']],[SNOW]:[['snieg']],[LIGHT]:[['lampa']]};
+const FX_FILES=['auto','klakson','opony','alarm','wybuch','zawal','zawal-drewno','wykolejenie','pociag','syrena-pociagu','syrena','aaa1','aaa2'];
+const CRY_FILES=['uciekaj','miasto','nogi','matko','wieje','tornado','czapki','porwie','wali','sprzata','auto','splata'].map(n=>'krzyk-'+n);
+let fxLoading=false;
+async function loadFx(){
+ if(fxLoading||!AC)return;fxLoading=true;
+ const cries=window.GAME_LANG==='en'?[]:CRY_FILES;
+ const all=[...new Set([...Object.values(BREAK_FILES).flat(2),...FX_FILES,...cries])];
+ await Promise.all([0,1,2,3].map(async()=>{while(all.length)await clip(all.shift());}));
+}
+// Skrócona wersja na lekkie trafienie, żeby seria drobnych uderzeń nie zlewała się w szum.
+function breakSample(id,heavy){
+ const sets=BREAK_FILES[id];if(!sets)return null;
+ const list=(heavy&&sets[1]||sets[0]).filter(n=>clips[n]?.buffer);if(!list.length)return null;
+ const c=clips[list[Math.floor(soundRand()*list.length)]],b=c.buffer;if(heavy||b.duration<.6)return b;
+ if(!c.short){
+  const n=Math.floor(.55*b.sampleRate),o=c.short=AC.createBuffer(1,n,b.sampleRate),d=o.getChannelData(0),q=b.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=q[i]*Math.min(1,2.4*(1-i/n));
+ }
+ return c.short;
+}
+const fxNext={};let fxLive=0;
+// Pojedyncze zdarzenie w świecie: ciszej z daleka, z lewej lub prawej według ekranu, z przerwą między powtórkami.
+function playFx(name,x,z,vol=1,gap=.4,rate=1,far=34){
+ if(!AC||!canHear()||AC.state!=='running'||fxLive>=9)return false;
+ const b=clips[name]?.buffer,t=AC.currentTime;if(!b||t<(fxNext[name]||0))return false;
+ const dx=x-P.x,dz=z-P.z,near=1-Math.hypot(dx,dz)/far;if(near<=0)return false;
+ fxNext[name]=t+gap;
+ const s=AC.createBufferSource(),g=AC.createGain();s.buffer=b;s.playbackRate.value=rate*(.96+soundRand()*.08);
+ g.gain.value=vol*near*near**.4;let out=g;
+ if(AC.createStereoPanner){const e=camera.matrixWorld.elements;out=AC.createStereoPanner();out.pan.value=Math.max(-.7,Math.min(.7,(dx*e[0]+dz*e[2])/16));g.connect(out);}
+ s.connect(g);out.connect(sfxBus||audioOut);fxLive++;s.onended=()=>{fxLive--;out.disconnect();};s.start();return true;
+}
+// Przechodnie krzyczą rzadko i nigdy, gdy mówi baca. Słowa tylko po polsku i na polskich mapach.
+const CRY_POOL={dzik:['uciekaj','miasto','nogi'],duzy:['matko','uciekaj','nogi'],tornado:['wieje','czapki','tornado'],wir:['porwie','tornado','nogi'],wali:['wali','sprzata'],auto:['auto','splata']};
+let cryNext=0,cryLast='';
+function cryOut(kind,x,z){
+ if(!AC||baca.src||AC.currentTime<cryNext||mapId==='wigilia'||mapId==='kraina'||mapId==='dino')return;
+ const words=window.GAME_LANG!=='en'&&!eater&&(mapId==='city3'||mapId==='miasto'||mapId==='mega'||regionForMap(mapId)==='polska')&&soundRand()<.72;
+ let pool;
+ if(words){if(kind==='strach')kind=mode==='tornado'?(P.level>3?'wir':'tornado'):P.level>3?'duzy':'dzik';pool=CRY_POOL[kind].map(n=>'krzyk-'+n);}
+ else{if(kind!=='strach')return;pool=['aaa1','aaa2'];}
+ pool=pool.filter(n=>n!==cryLast);const name=pool[Math.floor(soundRand()*pool.length)];
+ if(playFx(name,x,z,1.5,1,1,26)){cryLast=name;cryNext=AC.currentTime+(words?11:6)+soundRand()*6;}
+}
 function impactClip(id,heavy){
+ const real=breakSample(id,heavy);if(real)return real;
  const bank=heavy?heavyClips:breakClips;
  return bank[id]||(bank[id]=buildBreakClip(id,heavy));
 }
@@ -21421,7 +21473,8 @@ function explode(b){
  const fb=fireballs[fbI++%FBN];fb.t=0;fb.r=b.r*0.75;fb.m.position.set(b.x,b.y+0.5,b.z);fb.m.visible=true;
  for(let n=0;n<6+Math.round(b.r);n++){const sm=smokes[smI++%SMN];sm.t=0;sm.s=0.6+Math.random()*b.r*0.25;sm.m.position.set(b.x+(Math.random()-0.5)*b.r*0.6,b.y+0.5,b.z+(Math.random()-0.5)*b.r*0.6);sm.vx=(Math.random()-0.5)*1.5;sm.vy=1.5+Math.random()*2.5;sm.vz=(Math.random()-0.5)*1.5;sm.m.visible=true;}
  boomLight.position.set(b.x,b.y+3,b.z);boomLight.intensity=60+b.r*20;
- dustBurst(b.x,0.4,b.z,METAL,Math.round(10+b.r*4),b.r*0.8,true);thump();noise(0.6,180,0.9,'lowpass');noise(0.4,1400,0.35,'highpass');
+ dustBurst(b.x,0.4,b.z,METAL,Math.round(10+b.r*4),b.r*0.8,true);thump();
+ if(!playFx('wybuch',b.x,b.z,Math.min(2,1.1+b.r*.12),.14,1.12-Math.min(.3,b.r*.035),70)){noise(0.6,180,0.9,'lowpass');noise(0.4,1400,0.35,'highpass');}
  shake=Math.max(shake,0.5+b.r*0.12);hitStop=Math.max(hitStop,0.04);haptic(60+Math.round(b.r*15));
 }
 // Grafika 6.0 – dwa stałe źródła i wspólny bufor miękkich poświat.
@@ -21641,7 +21694,15 @@ function flyCars9(dt){
   }
  }
 }
+// Kierowca hamuje i trąbi, gdy gracz jest tuż obok. Nie na mapach, gdzie po drogach jeżdżą wozy albo sanie.
+const NO_CARS=new Set(['wigilia','kraina','grunwald','rzym','dino','rejs']);
+function carVoice(c,x,z){
+ if(!AC||c.voiced>clock||NO_CARS.has(mapId)||Math.hypot(x-P.x,z-P.z)>5+P.scale)return;
+ c.voiced=clock+9;const t=AC.currentTime;if(t<(fxNext.driver||0))return;
+ if(soundRand()<.55?playFx('klakson',x,z,.62,5,.9+soundRand()*.2):playFx('opony',x,z,.55,6))fxNext.driver=t+3.5;
+}
 function smashCar(c){
+ {const q=c.mesh.position;if(playFx('auto',q.x,q.z,1.5,.16)){if(soundRand()<.3)setTimeout(()=>{if(state==='play')playFx('alarm',q.x,q.z,.42,16);},500);else cryOut('auto',q.x,q.z);}}
  if(mapId==='port'||isDemo()){const p=c.mesh.position;queueBoom(p.x,0.8,p.z,3.6,10,0.15);}
  c.dead=8;c.mesh.visible=false;const p=c.mesh.position,col=c.mesh.userData.col;
  for(let n=0;n<40;n++){const lx=(Math.random()-0.5)*1.8,ly=0.2+Math.random()*1.2,lz=(Math.random()-0.5)*3.6;
@@ -21708,9 +21769,9 @@ function updLife(dt,preview=false){
    pplPose(n,p,0,0);continue;}
   if(play&&mode==='dzik'&&(P.dash>0||P.level>=5&&P.spd>2)&&d<0.7+P.scale*0.55&&scatterT<=0){const l=d||1;combo++;comboT=2.5;if(combo>maxCombo)maxCombo=combo;scared++;
    // Trafiony człowiek zawsze robi fikołka, wstaje i ucieka.
-   p.air=2;p.vy=6+Math.random()*2;p.vx=dx/l*6+Math.sin(P.dir)*3;p.vz=dz/l*6+Math.cos(P.dir)*3;p.y=0.05;p.tilt=0;p.yaw=Math.atan2(-p.vx,-p.vz);score+=25;popup('FIKOŁEK! +25',p.x,2.2,p.z);ring(700,0.05,0.1);haptic(30);
+   p.air=2;p.vy=6+Math.random()*2;p.vx=dx/l*6+Math.sin(P.dir)*3;p.vz=dz/l*6+Math.cos(P.dir)*3;p.y=0.05;p.tilt=0;p.yaw=Math.atan2(-p.vx,-p.vz);score+=25;playFx(soundRand()<.5?'aaa1':'aaa2',p.x,p.z,.9,2.2,1.05,26);popup('FIKOŁEK! +25',p.x,2.2,p.z);ring(700,0.05,0.1);haptic(30);
    continue;}
-  if(d<fearR){p.flee=2.2;if(p.scaredT<=0){scared++;p.scaredT=6;score+=5;if(aaaT<=0){popup(pick(['Aaa!','Ratunku!','Dzik!','Uciekać!']),p.x,2,p.z);aaaT=0.7;}}}
+  if(d<fearR){p.flee=2.2;if(p.scaredT<=0){scared++;p.scaredT=6;score+=5;cryOut('strach',p.x,p.z);if(aaaT<=0){popup(pick(['Aaa!','Ratunku!','Dzik!','Uciekać!']),p.x,2,p.z);aaaT=0.7;}}}
   p.scaredT-=dt;
   p.rest=Math.max(0,(p.rest||0)-dt);
   if(windRange&&!p.rest&&(p.lift||d<windRange)){
@@ -21774,6 +21835,7 @@ function updLife(dt,preview=false){
   if(!play)continue;
   const fx=Math.sin(P.dir),fz=Math.cos(P.dir);
   const hx=mode==='dzik'?P.x+fx*0.65*P.scale:P.x,hz=mode==='dzik'?P.z+fz*0.65*P.scale:P.z;
+  carVoice(c,px,pz);
   if(mode==='tornado'){
    if(P.level>=2&&Math.hypot(px-hx,pz-hz)<(2+P.scale*.65)*upgradeRange){if(canLift9())liftCar9(c);else smashCar(c);}
   }else if(P.spd>0){
@@ -22263,6 +22325,8 @@ function collapseEffects(o,x,z){
  fracture8.sound(o);
  if(mode==='dzik'&&o.total>=100&&Math.hypot(P.x-x,P.z-z)<9)boarFx.dustUntil=clock+2.6;
  if(o.total>300&&o.ids.some(i=>vmat[i]===LIGHT))environment7.trip(x,z,17);
+ {const m=vmat[o.ids[0]],wood=o.ids.filter(i=>vmat[i]===WOOD).length>o.ids.length*.45;
+  if(o.total>=150&&m!==LEAVES){playFx(wood?'zawal-drewno':'zawal',x,z,Math.min(1.7,.9+o.total/1600),1.3,o.total>700?.92:1.08,60);if(soundRand()<.5)cryOut('wali',x,z);}}
  const building=o.name==='Blok';
  const radius=Math.min(5.5,Math.sqrt(o.total)*0.15);
  const material=building?BRICK:vmat[o.ids[0]];
@@ -23065,7 +23129,7 @@ const BITS=260,bits=new THREE.InstancedMesh(new THREE.BoxGeometry(0.1,0.1,0.1),n
 const bitP0=[],bitV=[];
 CHASE_LOOK.nydemo=CHASE_LOOK.nowyjork;
 function resetChase(){chaseOn=false;chaseFled=false;chaseBreak=0;hitsTaken=0;hitCd=0;slowT=0;scatterT=0;invulnT=0;bits.count=0;for(const c of chasers){c.on=false;c.dead=0;c.g.visible=false;}}
-function sirenSound(){if(mapId==='kraina'){kraSound('pakowarka');return;}if(mapId==='wigilia'){wigSound('robot');return;}for(let k=0;k<3;k++)setTimeout(()=>{ring(720,0.06,0.28);setTimeout(()=>ring(560,0.06,0.28),300);},k*600);}
+function sirenSound(){if(mapId==='kraina'){kraSound('pakowarka');return;}if(mapId==='wigilia'){wigSound('robot');return;}if(!NO_CARS.has(mapId)&&playFx('syrena',P.x,P.z,.42,6))return;for(let k=0;k<3;k++)setTimeout(()=>{ring(720,0.06,0.28);setTimeout(()=>ring(560,0.06,0.28),300);},k*600);}
 function spawnChaser(c){const L=CHASE_LOOK[mapId]||CHASE_LOOK.miasto,lim=isDemo()?74*DX():43;
  const a=Math.random()*6.283;c.x=Math.max(-lim,Math.min(lim,P.x+Math.cos(a)*26));c.z=Math.max(-lim,Math.min(lim,P.z+Math.sin(a)*26));
  c.dir=Math.atan2(P.x-c.x,P.z-c.z);c.spd=0;c.stun=0;c.kx=c.kz=0;c.on=true;c.dead=0;c.g.visible=true;
@@ -23107,7 +23171,7 @@ function updScatter(dt){if(scatterT<=0)return;scatterT-=dt;const T=2.3-scatterT,
 function updChase(dt){
  if(state!=='play'||mapId==='magia'||mapId==='rejs')return;
  hitCd=Math.max(0,hitCd-dt);slowT=Math.max(0,slowT-dt);invulnT=Math.max(0,invulnT-dt);updScatter(dt);
- if(mapId==='grunwald'||mapId==='dino'||(mapId==='wigilia'||mapId==='kraina')&&wigNoChase()||in2050()&&y50.core>1||(mapId==='nevada'&&nev.mother))return;
+ if(mapId==='grunwald'||mapId==='dino'||(mapId==='wigilia'||mapId==='kraina')&&wigNoChase()||in2050()&&y50.core>1||(mapId==='nevada'&&nev.mother)||epi)return;
  const power=destructionLevel();
  if(!chaseOn&&!chaseFled&&power>=3&&power<6&&!(mapId==='poznan'&&pozCalm())&&!(mapId==='krakow'&&krkCalm())&&!((mapId==='wigilia'||mapId==='kraina')&&wigCalm()))startChase();
  if(chaseOn&&power>=6&&!chaseFled){chaseFled=true;toast((CHASE_LOOK[mapId]||CHASE_LOOK.miasto).name+' UCIEKA Z MAPY!');}
@@ -27442,7 +27506,7 @@ const y50Sky=(()=>{
     // Czoło wagonu wjeżdża nad brakujące przęsło.
     if(state==='play'&&(gapAt(w.x+t.dir*3.4)||gapAt(w.x))){
      w.mode=1;w.t=0;w.hit=0;w.vx=t.dir*Math.max(4,t.v)*(.92-.1*i);w.vy=.6;w.vz=(i%2?-1:1)*(1.2+i*.8);
-     if(!t.first){t.first=true;score+=3000;popup('POCIĄG WYKOLEJONY! +3000',w.x,9,17,'red');shake=Math.max(shake,.9);haptic(160);creak(true);slowMotion=calm?0:Math.max(slowMotion,.35);}
+     if(!t.first){t.first=true;score+=3000;popup('POCIĄG WYKOLEJONY! +3000',w.x,9,17,'red');playFx('wykolejenie',w.x,17,1.5,2,1,90);shake=Math.max(shake,.9);haptic(160);creak(true);slowMotion=calm?0:Math.max(slowMotion,.35);}
      dustBurst(w.x+t.dir*4,7,17,LIGHT,22,1.5);
     }
    }else if(w.mode===1){
@@ -30982,8 +31046,8 @@ function updHud(){
   comboEl.style.setProperty('--remaining',Math.min(1,Math.max(0,(comboT+extra)/(2.5+extra))));
  }
  comboEl.style.color=combo>=100?'#ff85ef':combo>=50?'#ff6957':combo>=25?'#ff9b40':combo>=10?'#ffdf67':'#82edff';
- {const st=fmt(score+xmasSum())+' zł',el=$('score');if(el.textContent!==st){el.textContent=st;el.style.fontSize=st.length>11?'13px':st.length>9?'15px':'';}}
- const s=Math.max(0,Math.ceil((mapId==='chiny'||mapId==='grunwald')&&finishT>0?Math.min(timeLeft,finishT):timeLeft));$('timer').textContent=roundFree?'∞':Math.floor(s/60)+':'+String(s%60).padStart(2,'0');$('time').classList.toggle('low',!roundFree&&s<=10);
+ {const st=fmt((epi?epi.score:score)+xmasSum())+' zł',el=$('score');if(el.textContent!==st){el.textContent=st;el.style.fontSize=st.length>11?'13px':st.length>9?'15px':'';}}
+ const s=Math.max(0,Math.ceil((mapId==='chiny'||mapId==='grunwald')&&finishT>0?Math.min(timeLeft,finishT):timeLeft));$('timer').textContent=roundFree||epi?'∞':Math.floor(s/60)+':'+String(s%60).padStart(2,'0');$('time').classList.toggle('low',!roundFree&&!epi&&s<=10);
  const lim=roundLevelLimit(),maxLevel=P.level>=lim,thresholds=roundThresholds(),lo=thresholds[P.level-1],hi=thresholds[P.level];
  const progress=maxLevel?100:Math.max(0,Math.min(100,(xp-lo)/(hi-lo)*100));
  const percent=Math.floor(progress),number=$('lvlNumber'),target=$('lvlNext'),label=maxLevel?'Maksymalny poziom':'Do poziomu '+(P.level+1);
@@ -31625,6 +31689,7 @@ settingsDialog.addEventListener('close',()=>{
 $('menuSettings').onclick=$('pause').onclick=openSettings;
 // Wyjście z gry (inna aplikacja, karta, blokada ekranu) pauzuje rundę. Pojedynku online nie da się zatrzymać.
 function pauseAway(){
+ if(epi&&!epi.over)epilogueEnd(); // wyjście z gry w epilogu nie może zabrać wygranej
  if(state==='play'&&!NET.on&&!adPending&&!linerFilm)openSettings();
  backupSaves();
 }
@@ -31662,6 +31727,7 @@ $('vibrationSetting').onchange=e=>{
 };
 $('leaveRound').onclick=()=>{
  if(state!=='paused')return;
+ if(epi&&!epi.over){epilogueEnd();return;} // runda jest wygrana, więc najpierw zapis i wynik
  state='menu';syncTheme();
  cine=0;
  settingsDialog.close();
@@ -31682,10 +31748,10 @@ function hideRoundUi(){heatLast=heatNext=0;delete $('hud').dataset.heat;if(typeo
 let roundFree=false,auroraVisit=false;
 function startGame(m,free=false,auroraIntro=false,asEater=false){
  coach.aurora=auroraIntro&&m==='tornado'&&mapId==='city3'&&!free&&!NET.on;
- clearImpact();bacaStop(true);xmasStart(m,free);
+ clearImpact();bacaStop(true);epi=null;xmasStart(m,free);
  duelLost=false;
  clearLinerFilm();
- activateAudio();stopInput();
+ activateAudio();stopInput();cryNext=0;for(const k in fxNext)delete fxNext[k];
  readWallet();
  dressBoar(boar,wallet.hat);applyBoarCoat(wallet.boarCoat);storm.equip(wallet.stormSkin);
  roundUpgrades=treeBonus(m);
@@ -31730,6 +31796,9 @@ function startGame(m,free=false,auroraIntro=false,asEater=false){
  $('mission').classList.toggle('hide',roundFree||mapId==='city3'&&!NET.on);
  updHud();
  syncAudio();syncGameplay();
+ const tale=!free&&!NET.on&&{zakopane:'intro',egipt:'egipt',rzym:'ufo',rok2050:'przyszlosc'}[mapId];if(tale)taleStart(tale,tale==='ufo'?1:0);
+ // Najpierw głos bacy, potem efekty, a na mapach z finałem od razu nagranie zakończenia.
+ if(AC)Promise.resolve(tale&&baca.wait).then(loadFx).then(()=>{const end={warszawa:'baca-outro',nevada:'baca-ufo1',rok2050:'baca-sen'}[mapId];if(end&&window.GAME_LANG!=='en')clip(end);});
  if(eater){coach.on=false;coachHide();toast('Przytrzymaj NURKUJ, puść pod celem');}
  else if(!coach.aurora)toast(in2050()?Y50_TOAST.start:mapId==='wigilia'?'Gwiazdka sama nie spadnie!':mapId==='kraina'?'Papier w górę! Zacznij od paczek':mapId==='grunwald'?'Grunwald 1410 · Przebudzenie smoka':mapId==='city3'?(roundFree?'Aurora':'Aurora · 60 s demolki'):inAurora()?'Aurora · Rozbij zapory! Widok ulicy pod zoomem 1×':mapId==='rejs'?(roundFree?'Zburz mostek, aby zatopić statek':'M/S Laguna · Zacznij od leżaków na rufie'):isNY()?'Nowy Jork! Times Square przed tobą':mapId==='chiny'?(roundFree?'Zniszcz 50% tamy na północy':'Zacznij na targu pod lampionami'):mapId==='magia'?'Złoty krąg odnawia moc • kolory łączą portale':roundFree?'Tryb swobodny · bez limitu czasu':mapId==='japonia'?'Tokio! Zacznij od lampionów':mapId==='francja'?'Paryż! Zacznij od bagietek nad Sekwaną':mapId==='egipt'?'Egipt! Zacznij od dzbanów w osadzie':mapId==='warszawa'?'Warszawa! Uważaj na metro':mapId==='krakow'?'Smok zjada obwarzanki! Rozwal stoiska przed nim':mapId==='poznan'?'Zegar stanął! Zacznij od kramów na jarmarku':mapId==='mega'?`DEMOLKA XL! ${DEMO_XL_T} sekund, całe miasto do rozwalenia!`:mapId==='miasto'?'DEMOLKA! 70 sekund, rozwal wszystko!':mapId==='port'?'Port! Beczki z paliwem wybuchają, uważaj na reakcje łańcuchowe':mapId==='morze'?(m==='dzik'?'Plaża! Zacznij od parawanów':'Plaża! Porwij parawany i leżaki'):mapId==='zakopane'?(m==='dzik'?'Krupówki! Zacznij od oscypków':'Krupówki! Zacznij od bałwanów i straganów'):(m==='dzik'?'Taranuj stragany i płoty!':'Zacznij od drzew i straganów!'));
 }
@@ -31750,11 +31819,6 @@ function endGame(){coachHide();if(coach.on&&coach.step>=3)coach.on=false;
  let outro='',awardCoins=0,rewardId=null,newStars=0;
  if(!duelLost&&!roundFree&&!NET.on){
   if(mapId==='kraina'&&MISSIONS.length&&mDone>=MISSIONS.length)outro=mode==='tornado'?'kraina_end_t':'kraina_end';
-  if(boss.won&&mapId==='warszawa')outro=mode==='tornado'?'outro_t':'outro';
-  if(MISSIONS.length&&mDone>=MISSIONS.length){
-   if(mapId==='nevada')outro=mode==='tornado'?'ufo_t':'ufo';
-   if(in2050())outro=mode==='tornado'?'sen_t':'sen';
-  }
  }
  updateMapRewards(true);
  const pc=demoPct();
@@ -32631,14 +32695,37 @@ async function storyTell(text){
  show();baca.tick=setInterval(show,60);
  s.onended=()=>{if(run!==baca.run)return;clearInterval(baca.tick);box.classList.add('all');baca.src=null;syncTheme();};
 }
+// Epilog: po ostatniej misji rozdziału baca opowiada zakończenie, a gracz dalej biega i rozwala.
+// Wynik jest już policzony i nie rośnie, więc słuchanie ani nie pomaga, ani nie szkodzi w gwiazdkach i rekordach.
+function epilogueKey(){
+ if(roundFree||NET.on||duelLost||!MISSIONS.length)return null;
+ if(mapId==='warszawa')return boss.won?'outro':null;
+ return mDone<MISSIONS.length?null:mapId==='nevada'?'ufo':in2050()?'sen':null;
+}
+function epilogueRuns(){
+ if(epi)return !epi.over;
+ const key=epilogueKey();if(!key)return false;
+ epi={score,combo:maxCombo,over:false};timeLeft=0;
+ for(const c of chasers){c.on=false;c.g.visible=false;}
+ $('mission').classList.add('hide');toast(BACA[key].pages[0][0].replace(/^.* · /,''));
+ taleStart(key,0,epilogueEnd);return true;
+}
+function epilogueEnd(){
+ if(!epi||epi.over)return;
+ epi.over=true;bacaStop(true);score=epi.score;maxCombo=epi.combo;timeLeft=finishT=0;
+ if(state==='paused'){state='play';if(settingsDialog.open)settingsDialog.close();}
+ endGame();
+}
+let taleDone=null;
 // Ta sama opowieść w grze: rusza razem z mapą, pauza ją wstrzymuje, koniec rundy ucina.
-async function taleStart(key){
- const page=key==='ufo'?1:0,text=BACA[key].pages[page][1];bacaStop(true);const run=baca.run;
- try{localStorage.setItem('rozwalka_'+storyKey(key),'1');}catch(e){}
+async function taleStart(key,page=0,done=null){
+ const text=BACA[key].pages[page][1];bacaStop(true);const run=baca.run;taleDone=done;
  const lines=storySplit(text),v=window.GAME_LANG==='en'?null:BACA_VOICE[key]?.[page];
  let b=null;
- if(bacaOn()&&AC){bacaFire(run);if(v)b=await Promise.race([clip(v.f),new Promise(ok=>setTimeout(ok,3000,null))]);}
+ baca.wait=null;
+ if(bacaOn()&&AC){if(v)b=await(baca.wait=Promise.race([clip(v.f),new Promise(ok=>setTimeout(ok,6000,null))]));}
  if(run!==baca.run||state!=='play'&&state!=='paused')return;
+ if(bacaOn()&&AC)bacaFire(run);
  let starts=v?.t,end=b?.duration;
  if(!b){let t=0;starts=lines.map(l=>{const at=t;t+=1.2+l.length*.055;return at;});end=t;}
  else{
@@ -32656,11 +32743,12 @@ async function taleStart(key){
   if(baca.src)baca.src.playbackRate.value=go?1:0;
   let i=0;while(i<lines.length-1&&age>=starts[i+1]-.08)i++;
   if(i!==shown){shown=i;$('taleText').textContent=lines[i];}
-  if(age>=end+.4)bacaStop(true);
+  if(age>=end+.4)taleEnd();
  };
  tick();baca.tick=setInterval(tick,60);
 }
-$('taleSkip').onclick=()=>bacaStop(true);
+function taleEnd(){const done=taleDone;taleDone=null;bacaStop(true);done?.();}
+$('taleSkip').onclick=taleEnd;
 $('storyText').onclick=()=>$('storyText').classList.add('all');
 let storyK=null,storyI=0,storyCb=null;
 function storyShow(){const S=STORY[storyK],pg=S.pages[storyI];$('storyStep').textContent=S.pages.length>1?(storyI+1)+'/'+S.pages.length:'';$('storyTitle').textContent=pg[0];storyTell(pg[1]);$('storyNext').textContent=storyI<S.pages.length-1?'Dalej':((storyK==='intro'||storyK==='egipt'||storyK==='intro_t'||storyK==='egipt_t'||storyCb&&!storyK.startsWith('kraina_end'))?'Zaczynamy!':'Zamknij');}
@@ -32668,8 +32756,7 @@ function showStory(k,cb){storyK=k;storyI=0;storyCb=cb||null;const im=$('storyImg
 function closeStory(){bacaStop(true);$('story').classList.add('hide');try{localStorage.setItem('rozwalka_'+storyKey(storyK),'1');}catch(e){}const cb=storyCb;storyCb=null;if(cb)cb();}
 $('storyNext').onclick=()=>{if(storyI<STORY[storyK].pages.length-1){storyI++;storyShow();menuTransition($('storyText'));}else closeStory();};
 $('storySkip').onclick=closeStory;
-// Opowieść bacy ma własny znacznik, wspólny dla obu postaci, więc nową wersję każdy zobaczy raz.
-function storyKey(k){const b=k.replace(/_t$/,'');return BACA[b]?'baca2_'+b:k;}
+const storyKey=k=>k;
 function storySeen(k){try{return localStorage.getItem('rozwalka_'+storyKey(k))==='1';}catch(e){return true;}}
 // ===== Kraina: karty fabuły =====
 const kraCard=(t1,t2,a,b)=>({get img(){return kraPost();},pages:[[careerT(t1,t2),careerT(a,b)]]});
@@ -32782,7 +32869,7 @@ function startChosen(){
  // Karty fabuły przed rozdziałami; Tornado ma własne wersje (klucz z „_t”).
  const tail=player==='tornado'?'_t':'',pre=CAMPAIGN_MAPS.includes(mapId)&&regionForMap(mapId)==='polska'?'intro':mapId==='egipt'?'egipt':mapId==='rzym'?'ufo':mapId==='grunwald'?'bitwa':mapId==='rok2050'?'przyszlosc':mapId==='wigilia'?'wigilia':mapId==='kraina'?'kraina':null;
  const go=()=>player==='tornado'?startGame(player):mapId==='zakopane'?playWithTut('dzik'):startGame(player);
- if(pre&&!storySeen(pre+tail)){if(BACA[pre]){go();taleStart(pre);}else showStory(pre+tail,go);return;}
+ if(pre&&!BACA[pre]&&!storySeen(pre+tail)){showStory(pre+tail,go);return;}
  if(player==='tornado'){startGame(player);return;}
  playWithTut('dzik');
 }
@@ -32860,6 +32947,7 @@ const fpsEl=document.getElementById('fpsMeter'),fpsM={t:0,n:0,max:0,prev:0};
 function fpsTick(now){if(!prefs.fps){fpsM.prev=0;return;}if(fpsM.prev){const d=now-fpsM.prev;if(d<1000){fpsM.t+=d;fpsM.n++;if(d>fpsM.max)fpsM.max=d;}}fpsM.prev=now;
  if(fpsM.t>=500){const f=Math.round(fpsM.n*1000/fpsM.t);fpsEl.textContent=f+' fps · max '+Math.round(fpsM.max)+' ms · '+renderer.info.render.calls+' dc · q'+quality;
   fpsEl.className=f<30?'bad':f<50?'mid':'';fpsM.t=fpsM.n=fpsM.max=0;}}
+var epi=null; // stan epilogu, patrz epilogueRuns()
 function finishWithTimeBonus(){
  const sec=Math.max(0,Math.round(timeLeft));
  timeBonus=Math.round(score*Math.min(.6,sec*.01))+sec*500;
@@ -32888,7 +32976,7 @@ function frame(now){requestAnimationFrame(frame);fpsTick(now);
  else if(slowMotion>0)dt*=1-0.65*Math.min(1,slowMotion/0.14);
  slowMotion=Math.max(0,slowMotion-Math.min(elapsed,0.25));clock+=dt;
  // Uderzenia dalej ustawiają 2,5 s. Magnes daje dodatkowy czas przed wyzerowaniem combo.
- if(state==='play'){if(!roundFree&&!(mapId==='dino'&&dino.won)&&!((mapId==='wigilia'||mapId==='kraina')&&finishT>0))timeLeft-=roundDt;comboT-=roundDt;if(comboT<=-roundUpgrades.combo)combo=0;updPlayer(cine>0?dt:roundDt);if(tuskCars.length)tickToss(roundDt);if(skyCars.length)flyCars9(roundDt);if(mapId==='grunwald'&&cine<=0)grBattle.update(roundDt);if(mapId==='rejs')linerMotion(dt);if(mapId==='rzym')updPompeii(dt);if(mapId==='dino')updDino(dt);if(in2050())upd2050(dt);if(mapId==='nevada')updNevada(dt,roundDt);if(mapId==='magia')updateMagic(roundDt);if(mapId==='chiny')updateChina(roundDt);releaseGrowth(roundDt);playT+=roundDt;cine=Math.max(0,cine-realDt);while(P.level<roundLevelLimit()&&xp>=roundThresholds()[P.level])levelUp();if(!roundFree&&finishT>0){finishT-=realDt;if(finishT<=0&&state==='play')finishWithTimeBonus();}if(duelLost||(mapId==='dino'&&dino.ast?.boom&&dino.ast.t>=10.9)||(!roundFree&&timeLeft<=0&&!eatBusy()&&!(mapId==='dino'&&dino.won&&pomp.suck)))endGame();}
+ if(state==='play'){if(!roundFree&&!(mapId==='dino'&&dino.won)&&!((mapId==='wigilia'||mapId==='kraina')&&finishT>0))timeLeft-=roundDt;comboT-=roundDt;if(comboT<=-roundUpgrades.combo)combo=0;updPlayer(cine>0?dt:roundDt);if(tuskCars.length)tickToss(roundDt);if(skyCars.length)flyCars9(roundDt);if(mapId==='grunwald'&&cine<=0)grBattle.update(roundDt);if(mapId==='rejs')linerMotion(dt);if(mapId==='rzym')updPompeii(dt);if(mapId==='dino')updDino(dt);if(in2050())upd2050(dt);if(mapId==='nevada')updNevada(dt,roundDt);if(mapId==='magia')updateMagic(roundDt);if(mapId==='chiny')updateChina(roundDt);releaseGrowth(roundDt);playT+=roundDt;cine=Math.max(0,cine-realDt);while(P.level<roundLevelLimit()&&xp>=roundThresholds()[P.level])levelUp();if(!roundFree&&finishT>0){finishT-=realDt;if(finishT<=0&&state==='play')finishWithTimeBonus();}if(duelLost||(mapId==='dino'&&dino.ast?.boom&&dino.ast.t>=10.9)||(!roundFree&&timeLeft<=0&&!eatBusy()&&!(mapId==='dino'&&dino.won&&pomp.suck))){if(!epilogueRuns())endGame();}}
  for(let n=collapseQ.length-1;n>=0;n--){const q=collapseQ[n];if(q[1]<=clock){const i=q[0];collapseQ.splice(n,1);if(alive[i])breakV(i,(Math.random()-0.5)*2,-0.5-Math.random(),(Math.random()-0.5)*2);}}
  processDirty();
  updChunks(dt);wreckStep(dt);

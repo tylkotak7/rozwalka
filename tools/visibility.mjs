@@ -22,7 +22,7 @@ const c={NET:{on:false},reducedMotion:{matches:false},tuskCars:[],tossCar(t){t.d
  eater:false,eatHop:()=>0,mutIs:()=>false,destructionLevel:()=>c.P.level,depthAt:()=>0,windReach:()=>6,AC:null,grid:new Map(),vx:[],vy:[],vz:[],vobj:[],alive:[],objs:[],
  deb:{count:0},bodyCrush:noop,gritty:()=>false,toast:noop,noise:noop,impactDust:noop,boarImpact:noop,haptic:noop,damageVoxel:()=>c.damage++,
  queryRubble:noop,breakV:i=>c.alive[i]=0,traffic:[],ppl:[],BN:0,aaaT:0,
- pplMesh:{instanceMatrix:{}},birdMesh:{instanceMatrix:{}},smashCar:car=>car.dead=8
+ pplMesh:{instanceMatrix:{}},birdMesh:{instanceMatrix:{}},carVoice(){},smashCar:car=>car.dead=8
 };
 runInNewContext([
  section('const ck=(cx,cz)', '\n'),

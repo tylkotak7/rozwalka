@@ -10,7 +10,7 @@ function part(a,b){
  assert(start>=0&&end>start,a);return html.slice(start,end);
 }
 const P={dir:0,x:0,z:0,level:3,scale:1.5};
-const ctx={THREE,P,mode:'tornado',eater:false,materialSound(){},haptic(){},scene:new THREE.Scene(),NET:{on:false},scatterT:0,reducedMotion:{matches:false},
+const ctx={THREE,P,mode:'tornado',eater:false,materialSound(){},playFx(){},haptic(){},scene:new THREE.Scene(),NET:{on:false},scatterT:0,reducedMotion:{matches:false},
  flyingDragon:()=>false,STYLE3_KITS:{},mapId:'miasto',streetModels:{car:()=>new THREE.Mesh()},stat:{setMatrixAt(){}},ZERO:new THREE.Matrix4(),
  alive:[1,1],scoreVoxel(){ctx.points++},points:0,statDirty:false,fieldDirty:false,
  strikeGround(){ctx.dents=(ctx.dents||0)+1},spawnRaw(){},tossed:[],clock:0,dHead:1,DN:10,GLASS:1,METAL:2,

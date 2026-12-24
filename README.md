@@ -681,8 +681,14 @@ Wejście w kominek zapisuje odkrycie (`rozwalka_odkryta_kraina`, wspólne dla ob
 ## Opowieść bacy (karty fabuły)
 - Teksty: `BACA` w `index.html` (polski i angielski obok siebie, bez słownika i18n). Jeden tekst dla Dzika i Tornada. `ufo` ma dwie strony: koniec Świata i początek Podróży w czasie.
 - `storyLines()` pokazuje tekst zdanie po zdaniu, dotknięcie odsłania całość. Bez nagrania zdania idą w tempie czytania, z nagraniem wchodzą razem z głosem.
-- Obejrzenie zapisuje `rozwalka_baca2_<karta>`, wspólnie dla obu postaci.
 - Głos: `audio/baca-*.mp3` (ElevenLabs v4, „Dziadek Wiktor”, plan Starter), tylko po polsku. `BACA_VOICE` trzyma plik i chwile startu zdań, więc po zmianie tekstu trzeba nagrać stronę od nowa i poprawić czasy.
 - `storyTell()` puszcza głos, ognisko (`audio/ognisko.mp3`) i napisy, `bacaStop()` je zatrzymuje. Głos słucha „Dźwięku” i głośności ogólnej, ognisko także suwaka efektów. Muzyka pod głosem cichnie. Gdy pliku brakuje, zostają same napisy.
 - Kliknięcia: `audio/klik.mp3` i `audio/start.mp3` (duże przyciski startu) w `menuTap()`.
-- Początki rozdziałów (`intro`, `egipt`, `przyszlosc`) baca opowiada już w grze: `taleStart()` pokazuje pasek `#tale` na dole, po jednym zdaniu, z „Pomiń”. Karta ze slajdem została tylko na zakończenia (`outro`, `ufo`, `sen`), bo wtedy nie ma mapy pod spodem.
+- Baca opowiada tylko w grze, bez slajdów, za każdym razem (także po „Jeszcze raz”). Początki: Zakopane, Egipt, Pompeje, Rok 2050 (wywołanie w `startGame()`).
+- Zakończenia: Warszawa, Nevada i Rok 2050. `epilogueRuns()` przejmuje koniec rundy: wynik jest zamrożony, pościg znika, gracz dalej rozwala, a po opowieści albo „Pomiń” `epilogueEnd()` woła `endGame()`. Wyjście z gry w tym czasie też od razu zapisuje wynik.
+
+## Nagrane efekty (audio/, ElevenLabs, plan Starter)
+- `BREAK_FILES` podmienia syntezę dla szkła, drewna, metalu, cegły, tynku, liści, śniegu i lamp. Piasek i woda dalej są z syntezy. Lekkie trafienie gra skrót 0,55 s, ciężkie całość. Suwak „Rozwałka”.
+- `playFx(plik,x,z,głośność,przerwa,tempo,zasięg)` gra zdarzenie w świecie (auta, wybuchy, zawalenia, pociągi, syrena), najwyżej 9 naraz. Suwak „Efekty”.
+- `cryOut()` to krzyki przechodniów: co 11–17 s ze słowami, co 6–12 s same okrzyki, nigdy podczas opowieści bacy. Słowa tylko po polsku i na polskich mapach.
+- Pliki wczytują się po starcie pierwszej rundy. Bez pliku gra wraca do syntezy.

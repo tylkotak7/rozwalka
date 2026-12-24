@@ -15,7 +15,7 @@ for(const fps of [15,30,60])for(const side of [-1,0,1,2,3]){
   dustHead:0,dustVelocity:[],dustLife:[],dustDuration:[],dustSize:[1],fieldDirty:false,statDirty:false,style3:()=>false,stat:{setMatrixAt:noop},chunks:[],
   M:new THREE.Matrix4(),ONE:new THREE.Vector3(1,1,1),vT:new THREE.Vector3(),vT2:new THREE.Vector3(),
   qT:new THREE.Quaternion(),ZERO:new THREE.Matrix4(),occ:new Map(),occKey:noop,
-  dustBurst:noop,materialSound:noop,rebound8:()=>false,movingPane:noop,spawn:noop,inWater:()=>false,
+  dustBurst:noop,materialSound:noop,playFx:noop,rebound8:()=>false,movingPane:noop,spawn:noop,inWater:()=>false,
   groundWave:noop,thump:noop,haptic:noop,noise:noop,shake:0,isDemo:()=>true,
   scoreVoxel(i){assert(!scored.has(i));scored.add(i)},dentChunk(b){if(!b.hit)contacts.push(b.band)}};
  runInNewContext([part('const PLASTER=0,','\n'),part('const paint=(color,material)','\n'),
