@@ -6,7 +6,7 @@ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 function part(a,b){const s=html.indexOf(a),e=html.indexOf(b,s);assert(s>=0&&e>s,a);return html.slice(s,e);}
 const line=n=>{const s=html.indexOf('\nfunction '+n+'(')+1;assert(s>0,n);return html.slice(s,html.indexOf('\n}',s)<0?undefined:Math.min(...['\nfunction ','\nconst ','\n//'].map(q=>html.indexOf(q,s)).filter(q=>q>0)));};
 const noop=()=>{};
-const c={S:.5,MAXV:150000,objs:[],vx:[],vy:[],vz:[],vcol:[],vmat:[],vobj:[],alive:[],NV:0,nightSrc:[],mapId:'poznan',pick:a=>a[0],nightLight:noop};
+const c={POZ_RATUSZ_T:{hits:[1.5,2.25,3.2]},S:.5,MAXV:150000,objs:[],vx:[],vy:[],vz:[],vcol:[],vmat:[],vobj:[],alive:[],NV:0,nightSrc:[],mapId:'poznan',pick:a=>a[0],nightLight:noop};
 runInNewContext([part('const PLASTER=0,','\n'),part('const paint=(color,material)','\n'),part('function obj(name,minLevel','function box('),line('car'),line('lamp'),line('bench'),line('latarniaNoc'),
  part('const wigIn=','\n'),part('const kraSpruce=','const kraStable='),part('// ===== Poznań: dane i klocki =====','// ===== Poznań: teren ====='),
  part('const MISSIONS_POZ=','const MISSIONS_PORT='),'buildPoznan();this.t={M:MISSIONS_POZ,POZ_OBJ,POZ_START,POZ_RAIL,POZ_LANES,POZ_WHEEL,POZ_CLOCK,POZ_DOORS};'].join('\n'),c);
@@ -78,8 +78,8 @@ c.NET.on=true;{const x=poz.tram.x;P.x=x;P.z=-4;P.dash=1;step(T.tram,3);assert.eq
 {const o=poz.mill,k0=c.destroyedBy.Kram||0;T.pozMillCheck(o);assert.equal(poz.wheel.mode,'stoi');for(const i of o.ids)if(c.ciy[i]>1&&c.ciy[i]<7&&c.vx[i]<36)c.breakV(i);T.pozMillCheck(o);assert.equal(poz.wheel.mode,'rusza');assert(T.pozCalm());assert.equal(c.destroyedBy['Diabelski młyn'],1);
  const t0=c.timeLeft;let n=0;while(poz.wheel.mode!=='brak'&&n++<200)step(T.pozWheelStep,1);assert(n>50&&n<100,'młyn '+n);assert(c.timeLeft>t0+2);assert((c.destroyedBy.Kram||0)-k0>=2,'zgniecione kramy');assert(has('mlynStart')===1&&has('mlynToczy')>3&&has('mlynKoniec')===1);assert(!poz.town.broken);}
 // Finał: pęknięcie rusza zegar, potem film zawsze, także gdy Ratusz sypie się kawałkami.
-c.mi=9;c.cine=0;c.timeLeft=30;const o=poz.town;o.cracking=true;step(T.pozFinale,2);assert(poz.strike&&poz.goats.every(g=>g.mode==='gzyms')&&c.cine>0);step(T.pozFinale,12);assert.equal(poz.clock,0);assert(has('koziolekUderz:koziolek')>=1);
-o.cracking=false;for(const i of o.ids.slice(0,Math.ceil(o.total*.4)))c.breakV(i);step(T.pozFinale,1);assert(poz.film&&o.collapsed&&c.cine>=7);c.timeLeft=1;step(T.pozFinale,1);assert.equal(c.timeLeft,6);step(T.pozFinale,130);assert(o.done);assert.equal(has('ratusz'),1);
+c.mi=9;c.cine=0;c.timeLeft=30;const o=poz.town;o.cracking=true;step(T.pozFinale,2);assert(poz.strike&&poz.goats.every(g=>g.mode==='gzyms')&&c.cine>0);step(T.pozFinale,32);assert.equal(poz.clock,0);assert(has('koziolekUderz:koziolek')>=1);
+o.cracking=false;for(const i of o.ids.slice(0,Math.ceil(o.total*.4)))c.breakV(i);step(T.pozFinale,1);assert(poz.film&&o.collapsed&&c.cine>=6);c.timeLeft=1;step(T.pozFinale,1);assert.equal(c.timeLeft,6);step(T.pozFinale,130);assert(o.done);assert.equal(has('ratusz'),1);
 // Restart czyści wszystko; online nie ma koziołków.
 T.pozReset();assert(!poz.film&&!poz.strike&&poz.clock===1&&poz.wheel.mode==='stoi'&&poz.goats.every(g=>g.mode==='brak'));c.NET.on=true;step(goats,400);assert(poz.goats.every(g=>g.mode==='brak'));
 console.log('OK: '+c.objs.length+' obiektów, '+c.NV+' klocków, przejścia, statyka, misje, koziołki, bimba, młyn, osłona, finał');

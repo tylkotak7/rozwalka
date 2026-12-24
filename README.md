@@ -170,6 +170,7 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 - Nocna bimba: tramwaj własnego projektu, da się go wykoleić. Wspólna logika z kolejką Wigilii (`trainStep`, `trainDerail`, trasa w `POZ_ROUTE`/`WIG_ROUTE`).
 - Finał: pierwsze pęknięcie rusza wskazówkę, bije dwunasta, koziołki trykają się na gzymsie i Ratusz pada na rynek. Film jest zawsze, także gdy Ratusz sypie się kawałkami (`filmForce`, wspólne z Maszyną).
 - Straż Miejska odpuszcza, gdy biegają koziołki, toczy się młyn i w finale (`pozCalm`).
+- Dźwięk i muzyka: `pozSound`, `POZ_BANK`, `POZ_MUSIC`. Klip `ratusz` jest zgrany z filmem (przechył 2,3 s, uderzenie 4,75 s od pierwszego pęknięcia).
 - Online: ten sam układ dla obu graczy, bez koziołków, bimba jeździ jako dekoracja.
 - Układ jest w tabeli `POZ_OBJ` (środki obrysów, bez losowania). Kontrola układu i mechaniki: `node tools/poznan.mjs`, z `-v` tabela i plan mapy.
 - Gra świateł: materiał `LIGHT` świeci, a po rozwaleniu gaśnie. Pula 6 prawdziwych świateł punktowych (`nightPool`) co 0,2 s przypina się do najbliższych źródeł (`nightSrc`). Plamy światła na bruku to jedna warstwa (`setupPozPools`).
