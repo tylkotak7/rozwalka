@@ -163,10 +163,16 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 
 ## Mapa 4: Poznań nocą (Claude)
 
-- Betlejem Poznańskie zimową nocą: plac Wolności (diabelski młyn z lampkami, karuzela wenecka, kramy, rzeźby lodowe, pociąg Mikołaja, szopka, koksowniki) i Stary Rynek (Ratusz z koziołkami jako finał, domki budnicze, choinka miejska, kamienice z zapalonymi oknami).
-- Odblokowanie: 2★ w Porcie Gdańsk. 11 misji, finał: przewróć Ratusz (podetnij z dwóch stron).
-- Gra świateł: nowy materiał `LIGHT` (lampki, okna, ogień) świeci zawsze na tej mapie, a po rozwaleniu gaśnie. Pula 6 prawdziwych świateł punktowych (`nightPool`) co 0,2 s przypina się do najbliższych źródeł (`nightSrc`: koksowniki migoczą jak ogień, latarnie, szopka, choinka, Ratusz). Rozwalone źródło przestaje świecić.
-- Nocne niebo z gwiazdami, księżycowe światło, mgła, padający śnieg (`snowFx`). Koksowniki i butle przy kramach z grzańcem wybuchają.
+- „Koziołki się zacięły”: zegar na Ratuszu stanął na 11:59. Start na placu Wolności (jarmark: kramy z rogalami, piernikami, bombkami, zabawkami i herbatą, karuzela wenecka, lodowe rzeźby, zamarznięta fontanna, młyn), dalej ulica z torami i Stary Rynek (Ratusz, domki budnicze, kamienice, choinka miejska, szopka, pręgierz, studnia Bamberki).
+- Odblokowanie: 2★ w Porcie Gdańsk. 10 misji, finał: Ratusz. Do ostatniej misji Ratusz jest nietykalny (`pozShield`), w trybie swobodnym i online nie.
+- Koziołki (`poz.goats`): po biciu zegara zeskakują z wieży, biegną za graczem i lekko trykają. Uderzone lecą i miażdżą rzeczy do poziomu gracza+1. Liczy je ta sama funkcja co kule śniegowe w krainie (`rollStep`). W finale taranują Ratusz razem z graczem.
+- Diabelski młyn: podcięty urywa się i toczy przez plac (`pozWheelStep`), zawsze tą samą drogą. Film nie zabiera czasu.
+- Nocna bimba: tramwaj własnego projektu, da się go wykoleić. Wspólna logika z kolejką Wigilii (`trainStep`, `trainDerail`, trasa w `POZ_ROUTE`/`WIG_ROUTE`).
+- Finał: pierwsze pęknięcie rusza wskazówkę, bije dwunasta, koziołki trykają się na gzymsie i Ratusz pada na rynek. Film jest zawsze, także gdy Ratusz sypie się kawałkami (`filmForce`, wspólne z Maszyną).
+- Straż Miejska odpuszcza, gdy biegają koziołki, toczy się młyn i w finale (`pozCalm`).
+- Online: ten sam układ dla obu graczy, bez koziołków, bimba jeździ jako dekoracja.
+- Układ jest w tabeli `POZ_OBJ` (środki obrysów, bez losowania). Kontrola układu i mechaniki: `node tools/poznan.mjs`, z `-v` tabela i plan mapy.
+- Gra świateł: materiał `LIGHT` świeci, a po rozwaleniu gaśnie. Pula 6 prawdziwych świateł punktowych (`nightPool`) co 0,2 s przypina się do najbliższych źródeł (`nightSrc`). Plamy światła na bruku to jedna warstwa (`setupPozPools`).
 
 ## Nowy model dzika (Claude)
 
@@ -265,7 +271,7 @@ Tornado osiąga maksymalnie poziom 2 po zdobyciu 3000 XP, z ograniczonym rozmiar
 Paryż jest drugim etapem światowej kampanii, odblokowanym po 2★ w Egipcie osobno dla dzika i tornada. Dziesięć misji prowadzi od francuskiego targu (bagietki, croissanty, stoliki bistro), przez kawiarnie, fontannę, Łuk Triumfalny i szklaną piramidę Luwru, po sam Luwr oraz Wieżę Eiffla. Każda z czterech nóg wieży ma osobną grupę klocków fundamentowych. Podcięcie co najmniej 70% podstawy zaznacza daną nogę jako zniszczoną. Wieża przewraca się dopiero po podcięciu wszystkich czterech podpór, z istniejącą kamerą filmową i rozpadem bryły. Radar i strzałka wskazują kolejną nogę. Paryż ma osobny wybór kraju na globusie, minimapę, motyw muzyczny i rekordy.
 ## Neony na poznańskim jarmarku
 
-Cztery kramy mają kolorowe szyldy. Uszkodzona część neonu mruga i gaśnie, a odpowiadające jej światło przygasa. Przy ograniczonym ruchu segment gaśnie od razu.
+Co piąte dwa kramy mają kolorowe szyldy z nazwą towaru. Uszkodzona część neonu mruga i gaśnie, a odpowiadające jej światło przygasa. Przy ograniczonym ruchu segment gaśnie od razu.
 
 ### Oświetlenie nocne Poznania
 
