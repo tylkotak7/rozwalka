@@ -15891,6 +15891,24 @@ function krkToyStep(dt){const put=q=>{q.g.updateMatrix();q.m.setMatrixAt(q.n,q.g
  if(krkToyRound!==objs[0]){krkToyRound=objs[0];for(const q of krkToy){q.t=-1;q.g.visible=true;q.g.position.set(q.x,0,q.z);q.g.rotation.set(0,q.d,0);put(q);}}
  for(const q of krkToy){if(q.t<0){if(state!=='play'||flyover)continue;const dx=q.x-P.x,dz=q.z-P.z,l=Math.hypot(dx,dz);if(l>.9+.75*P.scale||P.y>1.5)continue;const v=3+Math.min(9,Math.abs(P.spd||0)*.7);q.t=0;q.v=[dx/(l||1)*v+Math.sin(P.dir)*2,5+v*.35,dz/(l||1)*v+Math.cos(P.dir)*2];continue;}
   if(!q.g.visible)continue;q.t+=dt;const h=q.v,o=q.g;h[1]-=17*dt;o.position.x+=h[0]*dt;o.position.y+=h[1]*dt;o.position.z+=h[2]*dt;o.rotation.x+=dt*6;o.rotation.z+=dt*4;if(q.t>2.2||o.position.y<-1)o.visible=false;put(q);}}
+// Dachy Krakowa: trzy wzory kamienic w kręgach, a nad nimi własna sylwetka: kopce, kościoły i komin elektrowni.
+function krkTownRing(){
+ const mk=(k,draw)=>wigModel('dom:krktlo'+k,null,(part,ball,cyl)=>draw(wigDraw(part),ball,cyl)).geometry,R=wigRand(966),wins=(p,W,D,y0,y1,s)=>{for(let y=y0;y<y1;y+=2.3)for(let i=0;i<4;i++)for(const f of [1,-1]){const q=(i*7+(y*3|0))*13%5+s;p((i-1.5)*W/4.4,y,f*(D/2+.03),.8,1.25,1,0x4c5a6c,{geo:krkQ(),turn:f>0?0:Math.PI,g:80+.1+(q%7)/9});p(f*(W/2+.03),y,(i-1.5)*D/4.4,.8,1.25,1,0x4c5a6c,{geo:krkQ(),turn:f*Math.PI/2,g:80+.1+((q+3)%7)/9});}};
+ const roof=(p,W,D,y,H,c)=>{const t=Math.atan2(H,D/2),L=Math.hypot(H,D/2);for(const e of [-1,1])for(let j=0;j<4;j++){const u=(j+.5)/4;p(0,y+H*u,e*D/2*(1-u),1,1,1,kraDim(c,.9+.08*(j%2)),{geo:kraTilt(W+.5,.2,L/4*1.15,e*t)});}for(const e of [-1,1])p(e*W/2,y,0,1,1,1,0xf0e4cc,{geo:wigGeo('trh'+[W,D,H,e],()=>pozGeo([0,0,D/2,0,0,-D/2,0,H,0]))});};
+ const G=[mk('a',p=>{p(0,4.5,0,7,9,7,0xffffff);wins(p,7,7,1.8,8,0);p(0,9.1,0,7.4,.35,7.4,0xf0e4cc);roof(p,7,7,9.2,3.6,0xb0705a);p(1.8,12.2,-1,.9,2.6,.9,0x9a5a48);p(-2,11.6,1.2,1.4,1.3,1.3,0xf0e4cc);}),
+  mk('b',p=>{p(0,3.6,0,8.4,7.2,6.4,0xffffff);wins(p,8.4,6.4,1.7,6.6,1);p(0,7.3,0,8.7,.35,6.7,0xf0e4cc);for(let i=0;i<5;i++)p((i-2)*1.7,8,3.2,.9,1.1,.4,0xf0e4cc);roof(p,8.4,6.4,7.4,2.6,0x9c6450);p(-2.4,9.8,.4,.8,2,.8,0x9a5a48);}),
+  mk('c',p=>{p(0,6.2,0,6.2,12.4,6.2,0xffffff);wins(p,6.2,6.2,1.8,11.6,2);p(0,12.5,0,6.6,.35,6.6,0xf0e4cc);p(0,14.6,0,4.7,3.9,4.7,0xa46a58,{geo:wigCone(.12,1,4),turn:.785});p(0,17,0,.18,1.4,.18,0xe0b04a);})];
+ const n=[62,58,30],mesh=G.map((g,i)=>{const m=new THREE.InstancedMesh(g,wigSurface(),n[i]);m.frustumCulled=false;krkLand.add(m);return m;}),M=new THREE.Matrix4(),q=new THREE.Quaternion(),up=new THREE.Vector3(0,1,0),v=new THREE.Vector3(),sc=new THREE.Vector3(),c=new THREE.Color(),W=[0xd8b487,0xc99a7a,0xe2cfa8,0xb98f82,0xc7b89a,0xd9a878],spots=[];
+ for(let ring=0;ring<4;ring++){const e=56.5+ring*15;for(let s=0;s<4;s++)for(let t=-e;t<e;t+=9.2+R()*2.2){const [x,z,a]=[[t,-e,0],[e,t,-Math.PI/2],[-t,e+18,Math.PI],[-e,-t,Math.PI/2]][s];if(z>32&&z<64)continue;if(Math.abs(z-7.9)<7)continue;if(x<-47&&z>8&&z<40)continue;spots.push([x+(R()-.5)*1.5,z+(R()-.5)*2,a,ring]);}}
+ const used=[0,0,0];spots.sort(()=>R()-.5);for(const [x,z,a,r] of spots){let k=R()<.45?0:R()<.7?1:2;if(used[k]>=n[k])k=used[0]<n[0]?0:used[1]<n[1]?1:2;if(used[k]>=n[k])break;const h=.8+R()*.4;mesh[k].setMatrixAt(used[k],M.compose(v.set(x,-.1,z),q.setFromAxisAngle(up,a+(R()-.5)*.08),sc.set(.95+R()*.2,h,1)));mesh[k].setColorAt(used[k]++,c.setHex(W[Math.floor(R()*6)]));}
+ mesh.forEach((m,k)=>{m.count=used[k];});
+ wigDecor('krksylwetki',(p,ball)=>{const w=0xc9a07a,d=0xb08468,cu=0x7fa596,T=(x,z,W,H,k)=>{p(x,H/2,z,W,H,W,w);p(x,H+.3,z,W*1.15,.7,W*1.15,0xe4d0ac);if(k)p(x,H+W*.45,z,W*.62,W*.55,W*.62,cu,{geo:kraLump(1)});p(x,H+W*(k?1.2:.75),z,W*(k?.22:.6),W*(k?.9:1.4),W*(k?.22:.6),cu,{geo:wigCone(.05,1,8)});for(const y of [H*.4,H*.65,H*.88])for(const [a,b] of [[0,1],[1,0],[-1,0]])p(x+a*(W/2+.05),y,z+b*(W/2+.05),a?.1:W*.24,W*.5,a?W*.24:.1,0x4c5a6c,{g:80.4});};
+  T(-34,-92,7,26,1);T(-24,-92,7,26,1);p(-29,9,-96,17,18,14,d);p(-29,20,-96,15,5,13,0xa8553c,{geo:wigCone(.4,.7,4),turn:.785});T(20,-104,6,34,0);p(20,8,-112,12,16,18,d);T(70,-86,7,22,1);T(92,-30,6,26,0);T(-94,-34,8,24,1);p(-94,7,-44,16,14,20,d);T(84,34,7,20,1);
+  // kopce: zielone stożki ze ścieżką po spirali
+  for(const [x,z,r,h] of [[-118,-92,34,25],[112,-108,30,20],[-126,40,36,22]]){p(x,h*.5-1,z,r,h,r,0x8a8a4a,{geo:wigCone(.12,1,28)});for(let i=0;i<54;i++){const u=i/54,a=u*15,q=r*(1-u*.88)+.25;p(x+q*Math.sin(a),h*u-1+.2,z+q*Math.cos(a),r*.115*(1-u*.7),.35,.8,0xdcc79a,{turn:a});}p(x,h,z,1.6,2.4,1.6,0xe0d0a8,{geo:pozCyl(8)});for(let i=0;i<16;i++)krkBush(p,x+(r+3)*Math.sin(i*.4),0,z+(r+3)*Math.cos(i*.4),4,[0xb5732c,0x8a7a32,0xc99a3a][i%3],3);}
+ },krkLand).castShadow=false;
+ // drzewa na drugim brzegu
+ wigDecor('krkbrzeg',p=>{for(let i=0;i<44;i++){const x=-66+i*3.1+R()*1.4,z=61.5+R()*5,k=1.5+R()*1.5;p(x,k,z,.3,k*2,.3,0x5d4330);krkBush(p,x,k*1.2,z,k*1.5,[0xc9912f,0xb5602a,0x94813a,0xd9a83c][i%4],4);}for(let i=0;i<70;i++)p(-60+R()*120,.4,58.9+R()*1.4,.1,.9+R()*.6,.1,i%2?0x9a8a42:0x7a7a38,{geo:wigCone(.1,1,4),roll:(R()-.5)*.6});},krkLand).castShadow=false;}
 // Całe otoczenie: woła to krkBuildLand (raz, przy pierwszym wejściu na mapę).
 function krkBuildDecor(){const R=KRK_RIVER;
  for(const m of [plane(260,R.z0+100,0,(R.z0-100)/2,0xffffff,0,'stone'),plane(260,90,0,R.z1+45,0xffffff,0,'grass','stone'),plane(100,9.7,0,-.3,0xffffff,.008,'grass','stone'),plane(260,5.4,0,7.9,0xffffff,.012,'asphalt'),plane(KRK_HILL.x1-KRK_HILL.x0,KRK_HILL.z1-KRK_HILL.z0,(KRK_HILL.x0+KRK_HILL.x1)/2,(KRK_HILL.z0+KRK_HILL.z1)/2,0xffffff,.01,'grass','stone')])krkGroundMaterial(m.material);
@@ -16058,14 +16076,16 @@ function krkClothModel(o,api){return krkT(o,api,'',(p,ball)=>{
  });}
 // ----- Części ruchome: koń, dorożka, gołębie, baran, statek -----
 const krkSphere=(n=10)=>wigBall(n,Math.round(n*.7));
-// Koń w uprzęży: tułów, głowa (zawias u nasady szyi) i dwie pary nóg.
+// Koń w uprzęży: tulow, glowa (zawias u nasady szyi), ogon i nogi lpp, lpl, ltp, ltl.
 function krkHorseModel(){const G=new THREE.Group(),w=0xeee4d2,m=0xb98d5c,h=0x5a4030,r=0xb5342c,go=KRK_C.gold,k=0x3a2620,part=(key,x,y,z,draw,sh=true)=>{const g=new THREE.Group();g.name=key;g.position.set(x,y,z);wigDecor('kkon_'+key,(p,b)=>draw(p,b),g).castShadow=sh;G.add(g);return g;};
  part('tulow',0,1.5,0,(p,b)=>{const s=krkSphere(12);p(0,.05,-.08,.46,.48,.98,w,{geo:s});p(0,.08,-.72,.47,.47,.46,w,{geo:s});p(0,.12,.62,.42,.5,.42,w,{geo:s});
   p(0,.42,-.1,.5,.1,.75,r,{geo:s});p(0,.1,-.05,1,1,1,k,{geo:wigTorus(.48,.05,'F',6.283,14,4)});p(0,.2,.72,1,1,1,k,{geo:wigGeo('kchom',()=>new THREE.TorusGeometry(.46,.1,6,14).rotateX(-.35)),g:5.02});p(0,.72,.6,.1,.14,.1,go,{geo:b,g:5.1});for(const e of [-1,1]){p(e*.5,.0,-.2,.04,.06,1.7,k);p(e*.52,.02,.45,.09,.09,.09,go,{geo:pozOct(),g:.2});}
-  p(0,0,0,1,1,1,h,{geo:wigTube('kogon',[[0,.35,-1.1],[0,.3,-1.38],[.05,-.2,-1.5],[0,-.75,-1.42]],.11,8,5)});});
+  });
+ part('ogon',0,1.85,-1.1,p=>p(0,0,0,1,1,1,h,{geo:wigTube('kogon',[[0,0,0],[0,-.05,-.28],[.05,-.55,-.4],[0,-1.1,-.32]],.11,8,5)}),false);
  part('glowa',0,1.85,.75,(p,b)=>{const s=krkSphere(10);p(0,.38,.18,.25,.62,.34,w,{geo:wigGeo('kszyj',()=>new THREE.SphereGeometry(1,10,7).rotateX(.4))});p(0,.92,.5,.21,.23,.3,w,{geo:s});p(0,.78,.8,.16,.17,.28,w,{geo:s});p(0,.72,1.0,.15,.13,.13,m,{geo:s});for(const e of [-1,1]){p(e*.12,1.16,.36,.06,.17,.05,w,{geo:wigCone(.1,1,5)});p(e*.19,.95,.6,.04,.06,.05,0x241a18,{geo:b});p(e*.2,.82,.72,.03,.05,.42,r);p(e*.09,.72,1.11,.025,.03,.02,0x6a4030,{geo:b});p(e*.22,.93,.46,.05,.17,.15,k);}
   for(let i=0;i<6;i++)p(0,1.12-.17*i,.24-.1*i+.02*i*i*.3,.09,.18,.16,h,{geo:s,roll:.15*Math.sin(i*3)});p(0,1.06,.58,.42,.05,.05,r);p(0,1.45,.42,.05,.35,.05,go);p(0,1.72,.4,.12,.3,.12,r,{geo:s});p(0,1.98,.34,.08,.16,.1,0xf6ead2,{geo:s});});
- for(const [key,z] of [['nogiP',.55],['nogiT',-.72]])part(key,0,1.35,z,p=>{for(const e of [-1,1]){const q=(e>0)===(z>0)?.12:-.06;p(e*.27,-.35,q*.5,.13,.5,.16,w,{geo:krkSphere(8)});p(e*.27,-.82,q,.085,.72,.095,w,{geo:pozCyl(7)});p(e*.27,-1.18,q+.03,.13,.32,.14,0xf8f2e6,{geo:wigCone(.7,1,7)});p(e*.27,-1.27,q+.05,.13,.16,.16,k,{geo:pozCyl(7)});}},false);
+ // nogi: l = noga, p/t = przednia/tylna, p/l = prawa/lewa
+ for(const [f,z] of [['p',.55],['t',-.72]])for(const [c,e] of [['p',1],['l',-1]])part('l'+f+c,e*.27,1.35,z,p=>{const q=(e>0)===(z>0)?.12:-.06;p(0,-.35,q*.5,.13,.5,.16,w,{geo:krkSphere(8)});p(0,-.82,q,.085,.72,.095,w,{geo:pozCyl(7)});p(0,-1.18,q+.03,.13,.32,.14,0xf8f2e6,{geo:wigCone(.7,1,7)});p(0,-1.27,q+.05,.13,.16,.16,k,{geo:pozCyl(7)});},false);
  return G;}
 // Dorożka: bordowe obicie, wachlarzowa buda, złote szprychy, latarenki i kosz obwarzanków turysty.
 function krkCarriageModel(){const G=new THREE.Group();wigDecor('kdor',(p,b)=>{const n=0x26364a,r=0x9c2f34,go=KRK_C.gold,cr=0xf4e4c2,w=0x6b4327;
@@ -16074,11 +16094,14 @@ function krkCarriageModel(){const G=new THREE.Group();wigDecor('kdor',(p,b)=>{co
  p(0,1.2,-.62,1.3,.2,.62,r,{geo:wigBev(1,1,1,.2),g:.03});p(0,1.55,-1.02,1.32,.66,.2,r,{geo:wigBev(1,1,1,.2),g:.03});for(let i=0;i<8;i++)p(-.45+(i%4)*.3,1.45+.22*(i>>2),-.9,.045,.045,.03,go,{geo:b});p(0,1.42,.72,1.2,.14,.4,r,{geo:wigBev(1,1,1,.2)});p(0,1.2,.72,1.1,.3,.35,n);p(0,.95,1.15,1.2,.07,.35,w);
  // buda z żeber jak wachlarz
  for(let i=0;i<6;i++)p(0,0,0,1,1,1,i%2?0x7f262c:0xa8353a,{geo:wigGeo('kbuda'+i,()=>kraSheet('kbuda'+i,(u,v)=>{const a=-.35+(i+u)/6*1.75,x=(v*2-1)*.82,R=1.05+.06*Math.sin(u*Math.PI)-.12*Math.abs(v*2-1)**3;return [x,1.5+R*Math.cos(a)*.98,-.62-R*Math.sin(a)*1.0];},3,6))});for(let i=0;i<=6;i+=2){const a=-.35+i/6*1.75;p(0,1.5+1.06*Math.cos(a),-.62-1.06*Math.sin(a),1.6,.06,.06,go,{g:.12});}
- for(const [z,q] of [[-.85,.5],[.8,.4]]){p(0,q,z,1.7,.07,.07,KRK_C.iron);for(const e of [-1,1]){p(e*.88,q,z,1,1,1,0x5a2a24,{geo:wigTorus(q-.06,.065,'R',6.283,18,5)});p(e*.9,q,z,.16,.16,.16,go,{geo:pozOct(),g:.2});for(let i=0;i<5;i++)p(e*.88,q,z,.045,(q-.05)*2,.05,go,{geo:wigGeo('kszp'+i,()=>new THREE.BoxGeometry(1,1,1).applyMatrix4(new THREE.Matrix4().makeRotationX(i*.628))),g:.08});p(e*.9,q+.42,z,.24,.05,.8,n,{geo:wigBev(1,1,1,.2)});}}
+ for(const [z,q] of [[-.85,.5],[.8,.4]]){p(0,q,z,1.7,.07,.07,KRK_C.iron);for(const e of [-1,1])p(e*.9,q+.42,z,.24,.05,.8,n,{geo:wigBev(1,1,1,.2)});}
  for(const e of [-1,1]){p(e*.5,.86,2.2,.07,.07,2.3,w,{});p(e*.72,1.55,.95,.13,.24,.13,go,{g:.1});p(e*.72,1.55,.95,.15,.15,.15,0xffd890,{geo:pozOct(),g:80.05});p(e*.72,1.72,.95,.12,.1,.12,n,{geo:wigCone(.2,1,6)});}
  // na siedzeniu został kosz obwarzanków i kapelusz
  p(.28,1.42,-.6,.24,.2,.24,0xb98a52,{geo:wigCone(1,.75,9)});for(let i=0;i<4;i++)krkRing(p,.28+.09*Math.sin(i*2),1.55+.05*i,-.6+.09*Math.cos(i*2),.15);p(-.3,1.38,-.6,.3,.03,.3,0x3a2a22,{geo:pozCyl(12)});p(-.3,1.48,-.6,.17,.2,.17,0x3a2a22,{geo:pozCyl(10)});p(-.3,1.43,-.6,.18,.05,.18,r,{geo:pozCyl(10)});
- },G);return G;}
+ },G);
+ // koła: kolo + T/P (tył, przód) + L/P (strona); obrót wokół osi X
+ for(const [f,z,q] of [['T',-.85,.5],['P',.8,.4]])for(const e of [-1,1]){const g=new THREE.Group();g.name='kolo'+f+(e<0?'L':'P');g.position.set(e*.88,q,z);wigDecor('kdkol'+f+e,p=>{const go=KRK_C.gold;p(0,0,0,1,1,1,0x5a2a24,{geo:wigTorus(q-.06,.065,'R',6.283,16,4)});p(e*.02,0,0,.16,.16,.16,go,{geo:pozOct(),g:.2});for(let i=0;i<5;i++)p(0,0,0,.045,(q-.05)*2,.05,go,{geo:wigGeo('kszp'+i,()=>new THREE.BoxGeometry(1,1,1).applyMatrix4(new THREE.Matrix4().makeRotationX(i*.628))),g:.08});},g).castShadow=false;G.add(g);}
+ return G;}
 // Baran wypchany siarką: kudłata wełna z łat, sznurek, guzikowe oczy, żółta siarka sypie się ze szwu.
 function krkRamModel(){const G=new THREE.Group();wigDecor('kbaran',(p,b)=>{const w=0xf3e6c8,d=0x8a5a3a,go=0xe8c02c,s=krkSphere(12),t=0xc79a52;p(0,1.0,-.05,.66,.62,.9,w,{geo:kraLump(1)});
  for(let i=0;i<46;i++){const y=1-(i+.5)/23,a=i*2.4,r=Math.sqrt(1-y*y);if(y<-.6)continue;p(.64*r*Math.sin(a),1.0+.6*y,-.05+.88*r*Math.cos(a),.2,.18,.2,i%4===0?0xe2cfa6:i%3?w:0xfaf0d8,{geo:wigIco(),turn:a});}
@@ -16093,13 +16116,7 @@ function krkRamModel(){const G=new THREE.Group();wigDecor('kbaran',(p,b)=>{const
  for(const e of [-1,1]){p(0,0,0,1,1,1,0xe0bc7a,{geo:wigTube('krog'+e,[[e*.25,1.6,.85],[e*.55,1.75,.72],[e*.78,1.45,.62],[e*.66,1.15,.78],[e*.5,1.22,.98],[e*.62,1.38,1.0]],.115,16,6),g:5.03});p(e*.4,1.3,.9,.2,.07,.1,d,{geo:s,roll:-e*.5});const k=e>0?.13:.1;p(e*.17,1.4,1.29,k,k,.045,e>0?0xf6ead2:0x33689f,{geo:s});p(e*.17,1.4,1.335,.035,.035,.03,0x2a1c18,{geo:b});p(e*.3,.3,.55,.13,.56,.14,d,{geo:pozCyl(7)});p(e*.3,.3,-.55,.13,.56,.14,d,{geo:pozCyl(7)});p(e*.3,.06,.57,.15,.12,.18,0x3a2620);p(e*.3,.06,-.53,.15,.12,.18,0x3a2620);}
  p(0,1.06,1.42,.13,.03,.03,0x4a2e20);for(let i=0;i<3;i++)p((i-1)*.07,1.06,1.43,.025,.09,.03,0x4a2e20);
  },G);return G;}
-// Gołąb: dwie pule (siedzi, leci) rysują całe stado; wzór do klonowania to pusty uchwyt.
-const krkBirds={sit:null,fly:null};
-function krkPigeonGeo(fly){return wigModel('dom:kgolab'+fly,null,(part,b)=>{const p=wigDraw(part),g=0x8f9bb0,d=0x5a6880,s=wigBall(7,5);p(0,.26,0,.13,.13,.21,g,{geo:s});p(0,.44,.17,.085,.09,.09,0x5f7f86,{geo:s});p(0,.35,.13,.1,.1,.1,0x7a6a96,{geo:s});p(0,.43,.28,.03,.025,.06,0xd98a4a,{geo:krkBallS()});p(0,.27,-.27,.13,.04,.2,d);for(const e of [-1,1]){p(e*.07,.47,.21,.018,.02,.02,0xe0702a,{geo:pozOct()});if(fly){p(e*.3,.32,.02,.4,.03,.2,0xb5c0d0);p(e*.6,.32,-.03,.26,.025,.15,d);}else{p(e*.12,.28,-.05,.05,.1,.21,0xb5c0d0,{geo:s});p(e*.14,.27,-.12,.045,.04,.16,d);p(e*.06,.07,.02,.025,.14,.025,0xd0603a);}}}).geometry;}
-function krkBirdPools(){const mk=fly=>{const m=wigSurface();let mat=m;if(fly){mat=m.clone();mat.onBeforeCompile=s=>{m.onBeforeCompile(s);s.uniforms.krkTime=krkTime;s.vertexShader='uniform float krkTime;\n'+s.vertexShader.replace('#include <project_vertex>','transformed.y+=max(0.,abs(transformed.x)-.1)*1.1*sin(krkTime*19.+instanceMatrix[3][0]*5.+instanceMatrix[3][2]*3.);\n#include <project_vertex>');};mat.customProgramCacheKey=()=>'krkgolab';}
-  const q=new THREE.InstancedMesh(krkPigeonGeo(fly),mat,48);q.count=0;q.frustumCulled=false;q.castShadow=false;krkLand.add(q);return q;};krkBirds.sit=mk(false);krkBirds.fly=mk(true);}
-function krkBirdDraw(list){let a=0,b=0;for(const f of list){const g=f.g||f;if(!g||g.visible===false)continue;g.updateWorldMatrix(true,false);const fly=f.mode==='leci',m=fly?krkBirds.fly:krkBirds.sit,n=fly?b++:a++;if(n<48)m.setMatrixAt(n,g.matrixWorld);}krkBirds.sit.count=Math.min(48,a);krkBirds.fly.count=Math.min(48,b);krkBirds.sit.instanceMatrix.needsUpdate=krkBirds.fly.instanceMatrix.needsUpdate=true;}
-function krkBuildParts(){const K=krkParts;K.horse=krkHorseModel();K.carriage=krkCarriageModel();K.ram=krkRamModel();krkBirdPools();K.pigeon=new THREE.Group();
+function krkBuildParts(){const K=krkParts;K.horse=krkHorseModel();K.carriage=krkCarriageModel();K.ram=krkRamModel();
  if(typeof krkDragonModel==='function'){K.dragon=krkDragonModel();K.baby=krkBabyModel();}if(typeof krkBoatModel==='function')K.boat=krkBoatModel();}
 const KRK_MAKE={'Obwarzanki':krkStallModel,'Kwiaciarnia':krkFlowerModel,'Parasol':krkUmbrellaModel,'Drzewo z Plant':krkTreeModel,'Latarnia':krkLampModel,'Ławka':krkBenchModel,'Sukiennice':krkClothModel};
 function krkModel(o,api,gfx){
@@ -16112,17 +16129,16 @@ let krkSkyAt=-1;
 function krkSky(){const d=Math.max(0,Math.min(1,krk.dusk||0));krkDuskU.value=d;if(krkSkyAt===d&&d===0&&sun.color.getHex()===skyColors.krakow.light)return;krkSkyAt=d;
  const a=skyColors.krakow,b=KRK_DUSK,mix=(t,k)=>t.setHex(a[k]).lerp(krkMixC.setHex(b[k]),d),u=skyUniforms;mix(u.horizon.value,'horizon');mix(u.zenith.value,'zenith');mix(u.sunTint.value,'sun');mix(scene.background,'horizon');mix(scene.fog.color,'horizon');mix(hemi.color,'hemi');mix(hemi.groundColor,'ground');mix(sun.color,'light');
  hemi.intensity=a.hemiI+(b.hemiI-a.hemiI)*d;sun.intensity=a.sunI+(b.sunI-a.sunI)*d;renderer.toneMappingExposure=a.exp+(b.exp-a.exp)*d;sunDir.set(...a.dir.map((v,i)=>v+(b.dir[i]-v)*d)).normalize();}
-// Co klatkę przed rysowaniem: niebo, czas shaderów, prześwit nad graczem, pule poza kadrem, stado gołębi.
+// Co klatkę przed rysowaniem: niebo, czas shaderów, prześwit nad graczem, pule poza kadrem.
 function krkFrame(){
  krkSky();krkTime.value=nyRoomTime.value=reducedMotion.matches?0:clock+(flyover?.age||0);krkHeatU.value=krk.dragon?.heat||0;
- const tall=Math.max(1,P.scale||1);wigSight.value.set(P.x,(P.y||0)+.75*tall,P.z,state==='play'&&!flyover&&cine<=0?(.55+.6*tall):0);
+ wigSight.value.w=0; // decyzja użytkownika: żadnego prześwitu w budynkach
  for(const k of statChunks)if(k.hi>=k.lo||k.wig===undefined){k.wig=1;const a=k.mesh.instanceMatrix.array;let on=false;for(let i=0;i<a.length;i+=16)if(a[i]||a[i+5]){on=true;break;}k.mesh.visible=on;}
  kraCull();while(krkShadeless.length)krkFlat.add(krkShadeless.pop().pool?.geometry);
  const film=!!flyover||cine>0,r=sun.shadow.camera.right+4,tx=sun.target.position.x,tz=sun.target.position.z;
  for(const q of cityView.children)if(q.isInstancedMesh&&q.visible){const e=q.instanceMatrix.array;let on=!krkFlat.has(q.geometry)&&!(film&&q.geometry.boundingSphere?.radius<6.2);
   if(on){on=false;for(let i=0;i<q.count*16;i+=16)if((e[i]||e[i+2])&&Math.abs(e[i+12]-tx)<r+Math.min(20,q.geometry.boundingSphere?.radius||0)&&Math.abs(e[i+14]-tz)<r+Math.min(20,e[i+13]+(q.geometry.boundingSphere?.radius||0))){on=true;break;}}q.castShadow=on;}
  krkToyStep(.016*(state==='play'?Math.min(3,Math.max(0,(clock-(krkFrame.c??clock))/.016)):0));krkFrame.c=clock;
- if(krkBirds.sit)krkBirdDraw(krk.flock||[]);
 }
 const krkPostUrl='ui/krakow2.webp'; // pocztówka i kafel w menu
 // ----- Drobne zabytki i rekwizyty -----
@@ -16216,7 +16232,7 @@ function krkBoatModel(){const G=new THREE.Group();wigDecor('kstatek',(p,ball)=>{
 Object.assign(KRK_MAKE,{'Obrazy':krkPaintModel,'Beczka z siarką':krkBarrelModel,'Budka z lodami':krkKioskModel,'Kamienny lew':krkLionModel,'Pomnik Adasia':krkPoetModel,'Kościółek św. Wojciecha':krkRotundaModel,'Warsztat Skuby':krkShoeModel,'Barka':krkBargeModel});
 // ----- Smok Wawelski: gruby, zaspany, z jednym wystającym zębem i serwetą pod brodą -----
 // Przód +Z, stopy y=0, paszcza w (0; 2,6; 4,4). Zawias każdej części jest w środku jej grupy; obrót szczeka.rotation.x>0 otwiera paszczę.
-// Części: brzuch (tułów do nadymania), szyja > glowa > szczeka, powieki, obwarzanek; skrzydloL/P; ogon > ogon2 > ogon3; lapaPL, lapaPP (przednie), lapaTL, lapaTP (tylne).
+// Części: brzuch (tułów do nadymania), szyja > glowa > szczeka, okoL/P, powiekaL/P, obwarzanek; skrzydloL/P; ogon > ogon1 > ogon2 > ogon3; lapaPL, lapaPP (przednie), lapaTL, lapaTP (tylne).
 const KRK_SKIN={g:0x79a83c,d:0x4b7f35,l:0xa3c957,b:0xf0d690,o:0xe07b35,m:0xd98d48,c:0xfaf0d8,r:0xb13a34};
 let krkSkinMat=null;
 function krkSkinSurface(){if(krkSkinMat)return krkSkinMat;const w=wigSurface(),m=krkSkinMat=w.clone();m.onBeforeCompile=s=>{w.onBeforeCompile(s);s.uniforms.krkHeat=krkHeatU;s.uniforms.krkTime=krkTime;
@@ -16231,7 +16247,7 @@ const krkTubeOf=(key,L,nu=16,nv=14)=>krkBlob(key,(u,v)=>{const t=v*(L.length-1),
 const krkClaw=()=>wigGeo('kpaz',()=>new THREE.ConeGeometry(1,1,6).rotateX(1.35));
 const krkCrest=()=>wigExt('kgrzeb',wigPath(s=>{s.moveTo(-.5,0);s.quadraticCurveTo(-.3,.65,-.62,1);s.quadraticCurveTo(.35,.8,.5,0);s.closePath();}),.2,.05,'R',4);
 function krkDragonParts(){
- const G=new THREE.Group(),K=KRK_SKIN,sk=krkSkinSurface(),s=wigBall(14,10),t=wigBall(8,6);G.name='smok';
+ const G=new THREE.Group(),K=KRK_SKIN,sk=krkSkinSurface(),s=wigBall(12,8),t=wigBall(7,5);G.name='smok';
  const part=(name,parent,x,y,z,draw,{shadow=true,k=1}={})=>{const g=new THREE.Group();g.name=name;g.position.set(x,y,z);const m=wigDecor('ksmok_'+name,(p,b)=>draw(p,b),g,krkScaly(k));m.material=sk;m.castShadow=shadow;parent.add(g);return g;};
  // tułów jak gruszka: płyty na brzuchu, grzebień, cętki, pępek
  part('brzuch',G,0,1.75,-.55,(p,b)=>{
@@ -16253,15 +16269,16 @@ function krkDragonParts(){
   p(0,0,0,1,1,1,K.g,{geo:krkTubeOf('leb',[[-.6,.35,.02,.02],[-.5,.35,.66,.55],[.05,.46,.98,.74],[.75,.4,.93,.6],[1.35,.33,.9,.46],[1.95,.38,.86,.46],[2.3,.38,.6,.32],[2.42,.38,.02,.02]],20,20)});
   p(0,-.09,1.15,.78,.06,1.12,0x7a1f28,{geo:s});for(const e of [-1,1]){ // nozdrza, policzki, brwi
    p(e*.4,.82,2.0,.24,.2,.26,K.g,{geo:s});p(e*.42,.9,2.17,.1,.09,.08,0x2f3d1e,{geo:t});p(e*.86,.3,.7,.2,.24,.34,K.l,{geo:s});p(e*.95,.33,.95,.08,.13,.16,0xe88a5a,{geo:t});
-   p(e*.46,1.2,.42,.46,.44,.44,K.g,{geo:s});p(e*.47,1.27,.56,.4,.39,.38,0xfdf6e2,{geo:s,g:.06});p(e*.43,1.25,.88,.2,.25,.1,0xe8a52c,{geo:s,g:.1});p(e*.42,1.25,.955,.065,.2,.05,0x17130f,{geo:s});p(e*.5,1.36,.97,.05,.06,.04,0xffffff,{geo:t,g:.6});
+   p(e*.46,1.2,.42,.46,.44,.44,K.g,{geo:s});
    p(0,0,0,1,1,1,K.c,{geo:wigTube('ksrog'+e,[[e*.5,1.25,-.1],[e*.72,1.75,-.32],[e*.98,2.02,-.72],[e*1.2,1.95,-1.05],[e*1.26,1.72,-1.15]],.17,16,8),g:5.03});for(let i=0;i<4;i++)p(e*(.56+.13*i),1.42+.2*i-.03*i*i,-.18-.13*i,.2-.02*i,.05,.2-.02*i,kraDim(K.c,.78),{geo:t,roll:-e*.6});
    for(let i=0;i<3;i++)p(e*(.92+.16*i),.72-.18*i,-.28-.05*i,.5,.09,.26,i%2?K.o:K.m,{geo:t,roll:e*(.55-.35*i)});
    for(let i=0;i<4;i++)p(e*(.72-.02*i),-.06,.65+.4*i,.09,.24-.03*(i%2),.1,0xfffaf0,{geo:wigCone(1,.08,6)});}
   for(let i=0;i<3;i++)p((i-1)*.3,-.02,2.18-.04*Math.abs(i-1),.08,.17,.08,0xfffaf0,{geo:wigCone(1,.08,6)});for(let i=0;i<3;i++)p(0,1.1+.05*i,.05-.3*i,.7,.34,.34,i%2?K.o:kraDim(K.o,.86),{geo:krkCrest()});
   for(let i=0;i<7;i++)p(.55*Math.sin(i*2.4)*(i/7),.86-.02*i,1.05+.14*i-.3,.1,.06,.1,K.l,{geo:t});p(-.05,1.02,1.45,.05,.03,.05,0xf0d49a,{geo:t});p(.3,.88,1.75,.06,.04,.05,0xd99a4a,{geo:t}); // okruchy na nosie
  },{k:1.4});
- // ciężkie powieki, osobno: Animator mruga i wybudza
- part('powieki',head,0,1.27,.56,p=>{for(const e of [-1,1]){p(e*.47,0,0,1,1,1,K.d,{geo:krkBlob('powg',(u,v)=>{const a=(u-.5)*Math.PI*1.25,b=.12+v*1.4;return [.43*Math.sin(a)*Math.cos(b),.42*Math.sin(b),.42*Math.cos(a)*Math.cos(b)];},12,5),turn:e*.12,roll:-e*.16});p(e*.46,.1,.37,.33,.055,.07,K.l,{geo:t,roll:-e*.24});p(e*.46,-.24,.3,.32,.1,.1,K.g,{geo:t,roll:e*.1});p(e*.5,.5,.24,.4,.08,.12,K.o,{geo:t,roll:-e*.32});}},{shadow:false});
+ // oczy i ciężkie powieki, każde z zawiasem w środku gałki: Animator patrzy, mruga i wybudza (powieka.rotation.x<0 otwiera)
+ for(const [c,e] of [['L',-1],['P',1]]){part('oko'+c,head,e*.47,1.27,.56,p=>{p(0,0,0,.4,.39,.38,0xfdf6e2,{geo:s,g:.06});p(-e*.04,-.02,.32,.2,.25,.1,0xe8a52c,{geo:s,g:.1});p(-e*.05,-.02,.395,.065,.2,.05,0x17130f,{geo:s});p(-e*.05+.08,.09,.41,.05,.06,.04,0xffffff,{geo:t,g:.6});},{shadow:false});
+  part('powieka'+c,head,e*.47,1.27,.56,p=>{p(0,0,0,1,1,1,K.d,{geo:krkBlob('powg',(u,v)=>{const a=(u-.5)*Math.PI*1.25,b=.12+v*1.4;return [.43*Math.sin(a)*Math.cos(b),.42*Math.sin(b),.42*Math.cos(a)*Math.cos(b)];},12,5),turn:e*.12,roll:-e*.16});p(-e*.01,.1,.37,.33,.055,.07,K.l,{geo:t,roll:-e*.24});p(e*.03,.5,.24,.4,.08,.12,K.o,{geo:t,roll:-e*.32});},{shadow:false});}
  // żuchwa z jęzorem i sterczącym zębem
  part('szczeka',head,0,-.1,.2,p=>{p(0,0,0,1,1,1,K.g,{geo:krkTubeOf('zuch',[[-.28,-.02,.02,.02],[-.18,-.05,.7,.22],[.5,-.2,.86,.27],[1.2,-.2,.82,.25],[1.8,-.14,.7,.22],[2.08,-.1,.4,.15],[2.16,-.08,.02,.02]],18,14)});p(0,-.36,.95,.58,.13,.95,K.b,{geo:s});p(0,.02,.95,.68,.05,1.0,0x8a2430,{geo:s});p(0,.08,.95,.38,.1,.85,0xe0616a,{geo:s});p(0,.15,1.0,.03,.05,.7,0xb8434e,{geo:t});
   p(-.55,.3,1.72,.17,.75,.17,0xfffaf0,{geo:wigCone(.12,1,7),roll:.16,g:.08});for(const [x,z,h] of [[.55,1.62,.22],[.2,1.95,.17],[-.18,1.97,.17],[.68,1.15,.2],[-.68,1.15,.2],[.7,.7,.18],[-.7,.7,.18]])p(x,.08,z,.08,h,.08,0xfffaf0,{geo:wigCone(.1,1,5)});for(const e of [-1,1])p(e*.25,-.42,1.7,.1,.3,.1,K.o,{geo:wigCone(1,.1,5),roll:e*.2});},{shadow:false});
@@ -16275,7 +16292,8 @@ function krkDragonParts(){
    if(e>0){p(1.72*e,.3,-.55,.36,.05,.34,0x5f8f8a,{turn:.4,roll:.6});for(let i=0;i<4;i++)p(1.72*e+.2*Math.cos(i*1.571),.33+.12*Math.cos(i*1.571),-.55+.2*Math.sin(i*1.571),.04,.04,.12,0xfaf0d8,{turn:i*1.571,roll:.6});}});
  // ogon w trzech członach, na końcu serce-grot
  const seg=(name,par,x,y,z,L,sp,k)=>part(name,par,x,y,z,p=>{p(0,0,0,1,1,1,K.g,{geo:krkTubeOf('og'+name,L.map(q=>q),14,8)});for(const [Z,Y,h] of sp)p(0,Y,Z,.65,h,h*1.05,K.o,{geo:wigGeo('kgro',()=>krkCrest().clone().rotateX(-.35))});},{shadow:k!==3});
- const t1=seg('ogon',G,0,.95,-1.65,[[.55,.1,.95,.8],[-.2,0,.82,.7],[-.95,-.12,.62,.54],[-1.5,-.2,.48,.42]],[[-.3,.6,.5],[-1.05,.32,.42]],1),t2=seg('ogon2',t1,0,-.2,-1.45,[[.15,0,.5,.44],[-.4,-.02,.42,.36],[-.95,.02,.3,.27],[-1.35,.08,.23,.2]],[[-.35,.3,.36],[-.95,.24,.28]],2);
+ const tail=new THREE.Group();tail.name='ogon';tail.position.set(0,.95,-1.65);G.add(tail);
+ const t1=seg('ogon1',tail,0,0,0,[[.55,.1,.95,.8],[-.2,0,.82,.7],[-.95,-.12,.62,.54],[-1.5,-.2,.48,.42]],[[-.3,.6,.5],[-1.05,.32,.42]],1),t2=seg('ogon2',t1,0,-.2,-1.45,[[.15,0,.5,.44],[-.4,-.02,.42,.36],[-.95,.02,.3,.27],[-1.35,.08,.23,.2]],[[-.35,.3,.36],[-.95,.24,.28]],2);
  part('ogon3',t2,0,.08,-1.3,p=>{p(0,0,0,1,1,1,K.g,{geo:krkTubeOf('ogk',[[.1,0,.24,.21],[-.4,.08,.17,.15],[-.8,.22,.12,.11],[-.95,.28,.02,.02]],10,6)});p(0,.38,-1.15,.62,.62,.62,K.o,{geo:wigGeo('kserce',()=>wigExt('kserc',wigHeart(1),.36,.1,'T',5).clone().rotateX(.35))});},{shadow:false});
  t1.rotation.y=.28;t2.rotation.y=.42;
  // łapy: przednie na brzuchu, tylne szeroko z poduszkami
@@ -16284,13 +16302,13 @@ function krkDragonParts(){
  return G;}
 function krkDragonModel(){return krkDragonParts();}
 // Po wielkim pierdnięciu: smok jak jamnik. Długi, na krótkich łapkach, obejmuje obwarzanek większy od głowy.
-function krkBabyModel(){const G=new THREE.Group(),K=KRK_SKIN,t=wigBall(9,6);G.name='smokMaly';const part=(name,x,y,z,draw)=>{const g=new THREE.Group();g.name=name;g.position.set(x,y,z);wigDecor('kmal_'+name,draw,g,krkScaly(3));G.add(g);return g;};
- part('tulow',0,.36,0,p=>{p(0,0,0,1,1,1,K.g,{geo:krkTubeOf('mtul',[[-.72,.02,.02,.02],[-.66,.02,.2,.19],[-.3,.02,.24,.22],[.2,.02,.22,.21],[.5,.1,.19,.19],[.62,.2,.02,.02]],14,12)});p(0,-.1,-.05,.17,.12,.52,K.b,{geo:t});for(let i=0;i<5;i++)p(0,.2,.36-.24*i,.24,.15,.16,i%2?K.o:kraDim(K.o,.86),{geo:krkCrest()});
-  for(const e of [-1,1])for(const z of [-.48,.32]){p(e*.17,-.2,z,.1,.17,.11,K.g,{geo:t});p(e*.19,-.32,z+.06,.09,.05,.13,K.d,{geo:t});for(let i=0;i<2;i++)p(e*.19+(i-.5)*.07,-.33,z+.19,.025,.06,.025,K.c,{geo:krkClaw()});}
-  for(const e of [-1,1])for(let i=0;i<3;i++)p(e*(.24+.09*i),.16+.07*(2-i),.12-.09*i,.2,.03,.11,i%2?K.m:kraDim(K.m,.85),{geo:t,roll:e*(.5-.2*i)});});
- part('ogon',0,.38,-.66,p=>{p(0,0,0,1,1,1,K.g,{geo:krkTubeOf('mog',[[.08,0,.17,.15],[-.2,.05,.1,.09],[-.4,.18,.05,.05],[-.46,.24,.01,.01]],9,7)});p(0,.29,-.5,.13,.13,.13,K.o,{geo:wigGeo('kserce',()=>wigExt('kserc',wigHeart(1),.36,.1,'T',5).clone().rotateX(.35))});});
- const h=krkParts.dragon?.getObjectByName('glowa')?.clone(true);if(h){h.remove(h.getObjectByName('obwarzanek'));h.traverse(m=>{if(m.isMesh)m.material=wigSurface();});h.position.set(0,.52,.42);h.scale.setScalar(.25);G.add(h);}
- part('obwarzanek',.05,.13,.98,p=>krkRing(p,0,0,0,.36,.15,KRK_C.crust,0xfaf0d2,.14,16));return G;}
+function krkBabyModel(){const G=new THREE.Group(),K=KRK_SKIN,t=wigBall(8,5);G.name='smokMaly';const part=(name,par,x,y,z,draw)=>{const g=new THREE.Group();g.name=name;g.position.set(x,y,z);if(draw)wigDecor('kmal_'+name,draw,g,krkScaly(3)).castShadow=name==='brzuch';par.add(g);return g;};
+ part('brzuch',G,0,.36,0,p=>{p(0,0,0,1,1,1,K.g,{geo:krkTubeOf('mtul',[[-.72,.02,.02,.02],[-.66,.02,.2,.19],[-.3,.02,.24,.22],[.2,.02,.22,.21],[.5,.1,.19,.19],[.62,.2,.02,.02]],14,12)});p(0,-.1,-.05,.17,.12,.52,K.b,{geo:t});for(let i=0;i<5;i++)p(0,.2,.36-.24*i,.24,.15,.16,i%2?K.o:kraDim(K.o,.86),{geo:krkCrest()});});
+ for(const [c,e] of [['L',-1],['P',1]]){for(const [f,z] of [['P',.32],['T',-.48]])part('lapa'+f+c,G,e*.17,.24,z,p=>{p(0,-.08,0,.1,.17,.11,K.g,{geo:t});p(e*.02,-.2,.06,.09,.05,.13,K.d,{geo:t});for(let i=0;i<2;i++)p(e*.02+(i-.5)*.07,-.21,.19,.025,.06,.025,K.c,{geo:krkClaw()});});
+  part('skrzydlo'+c,G,e*.16,.5,.12,p=>{for(let i=0;i<3;i++)p(e*(.1+.09*i),.02+.07*(2-i),-.09*i,.2,.03,.11,i%2?K.m:kraDim(K.m,.85),{geo:t,roll:e*(.5-.2*i)});});}
+ const tail=part('ogon',G,0,.38,-.66),t1=part('ogon1',tail,0,0,0,p=>p(0,0,0,1,1,1,K.g,{geo:krkTubeOf('mog1',[[.08,0,.17,.15],[-.16,.03,.12,.11]],9,4)})),t2=part('ogon2',t1,0,.03,-.15,p=>p(0,0,0,1,1,1,K.g,{geo:krkTubeOf('mog2',[[.02,0,.12,.11],[-.18,.07,.07,.06]],8,4)}));part('ogon3',t2,0,.07,-.17,p=>{p(0,0,0,1,1,1,K.g,{geo:krkTubeOf('mog3',[[.02,0,.07,.06],[-.12,.12,.03,.03]],7,3)});p(0,.18,-.17,.13,.13,.13,K.o,{geo:wigGeo('kserce',()=>wigExt('kserc',wigHeart(1),.36,.1,'T',5).clone().rotateX(.35))});});
+ const neck=part('szyja',G,0,.48,.4,p=>p(0,.0,.0,.17,.17,.17,K.g,{geo:t})),h=krkParts.dragon?.getObjectByName('glowa')?.clone(true);if(h){h.remove(h.getObjectByName('obwarzanek'));h.traverse(m=>{if(m.isMesh){m.material=wigSurface();m.castShadow=false;}});h.position.set(0,.05,.02);h.scale.setScalar(.25);neck.add(h);}
+ part('obwarzanek',G,.05,.13,.98,p=>krkRing(p,0,0,0,.36,.15,KRK_C.crust,0xfaf0d2,.14,16));return G;}
 // ----- Kamienice, mury, wieże, jama -----
 // Attyka kamienicy: 0 zębata, 1 falista, 2 schodkowa. W = szerokość, środek dołu w (0,y,z).
 function krkAttic(P,W,y,z,k,c,t,A){const X=W/2;if(k===0){for(let i=0;i<8;i++)P((i-3.5)*W/8,y+.42,z,W/8*.62,.84,.34,i%2?c:t,{a:A});P(0,y+.12,z,W,.26,.38,t,{a:A});for(let i=0;i<8;i++)P((i-3.5)*W/8,y+.95,z,.2,.2,.2,t,{geo:krkBallS(),a:A});return;}
