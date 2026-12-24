@@ -1136,14 +1136,30 @@ dialog.card::backdrop{background:#090c11c9}
 #eggIcon,#eggArt{position:static;inset:auto;height:auto;aspect-ratio:1;margin:auto;pointer-events:none}
 #mainMenu #eggIcon{height:min(8.4dvh,72px);width:auto;flex:none;margin:-6px -5px -2px -4px}
 #mainMenu .menu-actions #eggPick[aria-pressed=true]{color:#ffe28a;filter:drop-shadow(0 0 7px #ffc94c)}
-#eggDialog #eggPlay{background:#ffcf56;border-color:#fff4af;color:#301340;box-shadow:0 0 12px #f7bd4c88}
 #mainMenu #demoCity3.devouring{filter:drop-shadow(0 0 5px #dc83ff)}
 #eggGain{margin:0 auto 5px;padding:4px 12px}
-#eggDialog{margin:auto;width:min(86vw,340px);box-sizing:border-box;text-align:center;border:3px solid #c693ff;border-radius:24px;color:white;background:radial-gradient(ellipse at 50% 35%,#703cb5,#21103f 69%);font:500 16px Rubik,sans-serif;padding:20px}
-#eggDialog::backdrop{background:#090620cb}
-#eggDialog h2{margin:0;color:#ffe58d;font-size:23px}
-#eggArt{width:min(65vw,31dvh,245px)}
-#eggDialog button{min-height:44px}
+#eggDialog{margin:auto;width:min(94vw,372px);box-sizing:border-box;text-align:center;border:17px solid transparent;border-image:url(ui/panel.png) 44 fill stretch;border-radius:0;color:var(--cream);background:none;font:600 14px/1.35 Rubik,sans-serif;padding:9px 10px 6px;box-shadow:0 12px 36px #0009}
+#eggDialog::backdrop{background:#100c19cf}
+#eggDialog h2{margin:0;color:var(--gold);font:400 clamp(16px,5vw,21px)/1.2 Bungee,Rubik,sans-serif;text-shadow:0 3px #241309}
+#eggDialog button{border:0;min-height:46px;color:var(--cream);font:400 14px/1.15 Bungee,Rubik,sans-serif;text-shadow:0 2px #1f120d;background:url(ui/slab.png) center/100% 100% no-repeat;cursor:pointer}
+#eggDialog #eggStage{display:block;position:relative;width:min(68vw,32dvh,250px);aspect-ratio:1;margin:4px auto;padding:0;touch-action:manipulation;background:radial-gradient(ellipse,#ad57ff96,#7836cc4d 46%,transparent 71%);-webkit-tap-highlight-color:transparent}
+#eggDialog #eggStage:disabled{opacity:1;cursor:default}
+#eggArt{display:block;width:100%;height:100%}
+#eggMeter{display:flex;gap:3px;align-items:center;margin:3px 4px 0}
+#eggMeter i{height:10px;flex:1;background:#17141a;box-shadow:inset 0 2px 3px #0009,0 1px #918476;transform:skewX(-11deg)}
+#eggMeter i:nth-child(3n){margin-right:4px}
+#eggMeter i.lit{background:linear-gradient(#fff0a5 22%,#ffc434 23% 74%,#c06d19 75%);box-shadow:0 0 6px #ffc94a55}
+#eggMeter b{color:#ffdc81;font:400 14px Bungee,Rubik,sans-serif}
+#eggHint{margin:10px auto 6px;max-width:31ch}
+#eggDialog #eggPlay{display:block;width:100%;color:#ffe28c;filter:sepia(.42) saturate(1.7) brightness(1.2);box-shadow:none}
+#eggDialog #eggClose{width:64%}
+@media(max-height:500px){
+ #eggDialog{width:min(96vw,590px)}
+ #eggDialog #eggStage{float:left;width:min(51dvh,36vw);margin:0 15px 0 0}
+ #eggDialog #eggPlay,#eggDialog #eggClose{width:48%}
+ #eggHint{max-width:none}
+}
+
 /* HUD 2.0 • wynik i czas, pod nimi poziom i seria */
 #hud{row-gap:4px;background:linear-gradient(#0c111bef,#10131cc9 58%,transparent);padding-bottom:10px}
 #hud>div:first-child,#hud #time,#hud #pause,#hud #zoom,#hud #lvltxt{
@@ -1330,7 +1346,8 @@ html #act.dzik,html[lang=en] #act.dzik{
 </head>
 <body>
 <dialog id="eggDialog" translate="no" aria-labelledby="eggTitle">
- <h2 id="eggTitle"></h2><canvas id="eggArt" width="480" height="480"></canvas>
+ <h2 id="eggTitle"></h2><button type="button" id="eggStage"><canvas id="eggArt" width="480" height="480"></canvas></button>
+ <div id="eggMeter"></div>
  <p id="eggHint"></p><button id="eggPlay"></button> <button id="eggClose"></button>
 </dialog>
 <div id="damProgress" hidden style="position:fixed;top:24%;left:50%;transform:translateX(-50%);pointer-events:none;z-index:8;color:#cef9ff;font:bold 14px sans-serif;background:#10273ade;border:1px solid #6be4fc;padding:5px 12px;border-radius:12px;white-space:nowrap"></div>
@@ -27463,7 +27480,17 @@ function setAdPending(pending,text=''){
 // Jajo Pożeracza. Tylko postęp jest trwały, wybór dotyczy kafla Aurory.
 const egg=(()=>{
  const key='rozwalka_jajo_v1',goal=12,t=careerT,pick=$('eggPick'),dlg=$('eggDialog'),gain=$('eggGain');
- let n=0,pending=false,raf=0;
+ let n=0,pending=false,raf=0,tapAt=-1000,tapSide=1;
+ const stageButton=$('eggStage'),meter=$('eggMeter');
+ const segments=Array.from({length:goal},()=>meter.appendChild(document.createElement('i')));
+ const count=meter.appendChild(document.createElement('b'));
+ stageButton.onclick=e=>{
+  const now=performance.now();
+  if(reducedMotion.matches||now-tapAt<520)return;
+  const r=stageButton.getBoundingClientRect();
+  tapSide=e.detail?(e.clientX<r.left+r.width/2?1:-1):-tapSide;
+  tapAt=now;
+ };
  try{const v=saveObject(localStorage.getItem(key))?.rounds;if(Number.isInteger(v))n=Math.max(0,Math.min(goal,v));}catch{}
  // Skorupa pękająca wzdłuż zygzaka: wieczko, dół i całe jajko rysowane raz, potem tylko przesuwane.
  const ink='#201139',light='#fff9db',rim=x=>20+[0,2,4,2][((x>>1)%4+4)%4];
@@ -27619,6 +27646,11 @@ const egg=(()=>{
   const stage=live?Math.min(3,Math.floor(n/3)):3,walk=stage===3,step=t*7.5;
   const shake=live?(walk?0:pulse(.5,1.15)+pulse(1.5,2.3)):f<.3?1:0;
   const fly=ease((f-.3)/.45),rise=ease((f-.31)/.53),kick=stage&&!walk?pulse(.5,1.15)+pulse(1.5,2.3)+pulse(3.3,3.8)+pulse(3.9,4.4):0;
+  // Stuknięcie daje tylko reakcję modelu. Postęp nadal zależy od ukończonych rund.
+  const touch=canvas===$('eggArt')&&!reducedMotion.matches?(performance.now()-tapAt)/650:2;
+  const hit=touch<1?Math.sin(Math.PI*touch):0;
+  const squash=touch<1?Math.sin(3*Math.PI*touch)*(1-touch):0;
+  const hop=hit*hit,land=f>.77&&f<1?Math.sin(Math.PI*(f-.77)/.23):0;
   const size=stage?.8:.98;
   root.rotation.y=walk&&live?.5*Math.cos(t*.8):.23+.17*Math.sin(t*1.7);
   root.rotation.z=shake*Math.sin(t*34)*(.045+.007*n)+(walk&&live?.075*Math.sin(step):0);
@@ -27626,7 +27658,12 @@ const egg=(()=>{
   // Na dwóch nogach jajko stoi wyżej, w wykluciu opada razem ze skorupą.
   root.position.y=(walk?.23*(1-rise)+(live?.06*Math.abs(Math.cos(step)):0):live?.12*pulse(1.5,1.9):0);
   root.scale.setScalar(size+(1-size)*rise);root.scale.y*=1+.015*Math.sin(t*2.7);
-  lid.position.set(.56*fly,2.6*fly,0);lid.rotation.z=-1.4*fly;
+  root.rotation.z+=tapSide*.17*hit*Math.sin(2*Math.PI*touch);
+  root.rotation.y+=tapSide*.28*hit;
+  root.position.y+=.16*hop;
+  const compression=.11*squash+.105*land;
+  root.scale.y*=1-compression;root.scale.x*=1+compression*.55;
+  lid.position.set(.76*fly,2.6*fly+.38*Math.sin(Math.PI*fly)+.065*hop,0);lid.rotation.z=-1.4*fly;
   bottom.position.y=-1.52*fly;
   view.shellAt(stage);
   root.children.forEach(o=>{if(o.isGroup&&o.children[0]?.userData.upper===false&&fly>=1)o.visible=false;});
@@ -27642,24 +27679,25 @@ const egg=(()=>{
    pivot.position.y=.42;pivot.rotation.set(-.2-.35*kick,0,-1.02-.38*kick);
    foot.rotation.set(.2+.3*Math.sin(t*9)*kick,0,.75+.25*kick);
   }
-  arm.rotation.set(-.15,0,2.25+(stage>1?.42*Math.sin(t*7)*(walk?.55:pulse(2.3,3.3)+pulse(4.4,5.5)):0));
+  arm.rotation.set(-.15,0,2.25+.68*hit+(stage>1?.42*Math.sin(t*7)*(walk?.55:pulse(2.3,3.3)+pulse(4.4,5.5)):0));
   const blink=t>0&&Math.abs(t%2.8-1.1)<.083;
-  eye.visible=walk&&inside;eye.scale.y=blink?.12:1;
+  eye.visible=walk&&inside;eye.scale.y=blink?.12:1+.16*hit;
   eye.rotation.set(0,(p<1.4?-.35:p<2.7?.4:p<3.8?0:-.2)-root.rotation.y*.6,0);
   lash.visible=eye.visible;lash.position.y=eye.position.y+(blink?0:.25);
   crack.visible=groove.visible=!fly;
   crack.count=groove.count=n?Math.min(17,3+2*Math.floor(Math.min(n,11)*.6)):0;
-  crack.material.color.setRGB(1,.63+.23*Math.sin(t*4),.11);
+  crack.material.color.setRGB(1,.63+.23*Math.sin(t*4)+.32*hit,.11+.55*hop);
+  if(canvas===$('eggArt'))canvas.style.filter=hit>0||fly>0&&fly<1?'drop-shadow(0 0 9px #e4a4ff99)':'none';
   baby.g.visible=rise>0;
   baby.g.scale.setScalar(.68+.56*rise);
   baby.g.position.y=.36-.19*rise+.48*Math.sin(Math.PI*rise);
   baby.g.rotation.y=.16*Math.sin(t*2);
   baby.gaze.scale.y=blink?.1:1;
   // Paszcza zamknięta. Szeroko w chwili wyklucia, potem tylko czasem kłapie.
-  const gape=f<1&&!live?1:reducedMotion.matches?0:.75*(pulse(1.7,2.05)+pulse(2.1,2.45))+pulse(4.2,5.1);
+  const gape=f<1&&!live?1-ease((f-.72)/.28):hit>0?hit:reducedMotion.matches?0:.75*(pulse(1.7,2.05)+pulse(2.1,2.45))+pulse(4.2,5.1);
   baby.jaw.position.y=baby.jaw.userData.y+.19*(1-gape);baby.jaw.rotation.x=.34*gape;
-  const v=live?(p<1.6?p-.78:p-1.8)/.57:(f-.3)/.63;
-  chips.visible=v>0&&v<1&&n>1;
+  const v=hit>0?touch:live?(p<1.6?p-.78:p-1.8)/.57:(f-.3)/.63;
+  chips.visible=v>0&&v<1&&(n>1||hit>0);
   if(chips.visible){
    chips.count=live?5:18;
    for(let i=0;i<chips.count;i++){
@@ -27756,8 +27794,19 @@ const egg=(()=>{
   if(dlg.open)return;
   const ready=n===goal;
   pending=false;
-  $('eggTitle').textContent=ready?t('Pożeracz się wykluł!','Devourer hatched!'):t('Tajemnicze jajo','Mystery egg')+' · '+n+'/'+goal;
-  $('eggHint').textContent=ready?t('Wybierz go przy Aurorze. Przytrzymaj, żeby zanurkować. Puść, żeby ugryźć!','Select it beside Aurora. Hold to dive. Release to bite!'):t('Kończ rundy w Aurorze lub kampanii. Do wyklucia zostało ','Finish Aurora or campaign rounds. Rounds until hatching: ')+(goal-n)+'.';
+  cancelAnimationFrame(raf);tapAt=-1000;
+  stageButton.disabled=ready||reducedMotion.matches;
+  stageButton.setAttribute('aria-label',ready?t('Pożeracz','Devourer'):t('Stuknij w jajo','Tap the egg'));
+  segments.forEach((s,i)=>s.classList.toggle('lit',i<n));
+  count.textContent=n+'/'+goal;
+  $('eggTitle').textContent=ready?t('Pożeracz się wykluł!','Devourer hatched!'):t('Tajemnicze jajo','Mystery egg');
+  if(ready)$('eggHint').textContent=t('Wybierz go przy Aurorze. Przytrzymaj, żeby zanurkować. Puść, żeby ugryźć!','Select it beside Aurora. Hold to dive. Release to bite!');
+  if(!ready){
+   const left=goal-n;
+   const until=left===1?t('Jeszcze jedna runda do wyklucia!','One more round to hatch!'):
+    t('Jeszcze '+left+(left<5?' rundy':' rund')+' do wyklucia!',left+' more rounds to hatch!');
+   $('eggHint').textContent=until+' '+t('Graj w Aurorę lub kampanię.','Play Aurora or the campaign.');
+  }
   $('eggPlay').hidden=!ready;
   $('eggPlay').textContent=t('Graj w Aurorze','Play Aurora');
   $('eggClose').textContent=t('Zamknij','Close');
@@ -27765,13 +27814,14 @@ const egg=(()=>{
   const start=performance.now();
   function frame(now){
    if(!dlg.open)return;
+   if(ready&&now-start>=1500&&!reducedMotion.matches)stageButton.disabled=false;
    const still=reducedMotion.matches,f=!ready?-1:still?1:Math.min(1,(now-start)/1500);
    draw($('eggArt'),f,still?0:(now-start)/1000);
    if(!still)raf=requestAnimationFrame(frame);
   }
   frame(start);
  }
- dlg.onclose=()=>cancelAnimationFrame(raf);
+ dlg.onclose=()=>{if(!dlg.open)cancelAnimationFrame(raf);};
  $('eggClose').onclick=()=>dlg.close();
  $('eggPlay').onclick=()=>{dlg.close();egg.selected=true;render();$('demoCity3').click();};
  pick.onclick=()=>{if(n<goal)return open();egg.selected=!egg.selected;render();};
