@@ -677,3 +677,8 @@ Wejście w kominek zapisuje odkrycie (`rozwalka_odkryta_kraina`, wspólne dla ob
 - Części ruchome: `wigParts` (przód wagonu to +Z). Haczyki, jeśli istnieją: `wigUpdateAnim(dt)`, `wigSound(nazwa,x,z)`, `wigEvent(nazwa,dane)` dla `reset`, `derail`, `respawn`, `treeFall`, `tableFall`, `lampOff`, `portalOpen`, `portalEnter`.
 - Prześwit: `wigSee(shader)` wycina w szachownicę klocki i modele między kamerą a graczem, gdy zasłania go obiekt powyżej 300 klocków.
 - Test: `node tools/wigilia.mjs`.
+
+## Opowieść bacy (karty fabuły)
+- Teksty: `BACA` w `index.html` (polski i angielski obok siebie, bez słownika i18n). Jeden tekst dla Dzika i Tornada. `ufo` ma dwie strony: koniec Świata i początek Podróży w czasie.
+- `storyLines()` pokazuje tekst zdanie po zdaniu, dotknięcie odsłania całość. Docelowo dojdzie nagranie lektora.
+- Obejrzenie zapisuje `rozwalka_baca_<karta>`, wspólnie dla obu postaci.

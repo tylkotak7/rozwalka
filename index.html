@@ -435,6 +435,9 @@ html[lang=en] #act.dzik{background-image:url(ui/round.png);color:var(--cream);te
 #story{z-index:60;background:rgba(10,10,16,.78)}
 .story-card img{display:block;width:100%;max-height:36vh;object-fit:cover;object-position:center 35%;border-radius:10px;border:3px solid #f2b705;margin:0 0 8px}
 .story-card .tut-text{font-size:15px;line-height:1.45;min-height:88px}
+#storyText span{opacity:0;animation:storyLine .6s ease-out forwards}#storyText.all span{animation:none;opacity:1}
+@keyframes storyLine{to{opacity:1}}
+@media(prefers-reduced-motion:reduce){#storyText span{animation:none;opacity:1}}
 #showRoute{display:block;position:relative;margin:4px auto 6px;padding:0;border:3px solid #f2b705;border-radius:12px;background:#1a1b20;cursor:pointer;overflow:hidden;line-height:0}
 #showRoute.hide{display:none}
 #endRoute{display:block;position:static;width:min(40vw,19vh);height:auto}
@@ -1826,13 +1829,6 @@ const MISSIONS_2050=[
 ];
 const Y50_STORY='Rozdział III · Rok 2050. Pada deszcz, świecą neony, a auta latają nad głową. Rozbij 3 generatory, zdejmij tarczę i zgaś Wieżę Rdzeń, zanim miasto zgasi ciebie!';
 const Y50_UNLOCK={2:'autoloty, bary i ogniwa energii',3:'kluby, bloki kapsułowe i szklarnie',4:'generatory tarczy, kolej i wieże mieszkalne',5:'wieżowce korporacji',6:'WIEŻA RDZEŃ! Podetnij ją z dwóch stron'};
-const Y50_CARDS={
- przyszlosc:{img:'ui/2050.webp?v=2',pages:[['Rozdział III · O jeden portal za daleko','Portal z Doliny Dinozaurów miał prowadzić do domu. Prowadzi do roku 2050. Dzik ląduje ryjem w kałuży pełnej neonów, a dron grzecznie pyta, czy zamawiał makaron. Auta latają, budki gadają, żołędzi brak. Prądu na portal starczy tylko w Wieży Rdzeń, ale chroni ją tarcza z trzech generatorów. Dzik nie zna się na elektronice. Zna się na rozwalaniu.']]},
- przyszlosc_t:{img:'ui/2050.webp?v=2',pages:[['Rozdział III · O jeden portal za daleko','Portal z Doliny Dinozaurów miał prowadzić do domu. Prowadzi do roku 2050. Tornado wypada w sam środek ulewy i od razu ma w wirze trzy drony, parasol i cudzy makaron. Prognoza na dziś: bezwietrznie. Prądu na portal starczy tylko w Wieży Rdzeń, ale chroni ją tarcza z trzech generatorów. Czas poprawić prognozę.']]}
-};
-// Nowe zakończenie: podmienia STORY.sen i STORY.sen_t [tytuł, tekst].
-const Y50_SEN=['Koniec · To był tylko sen?','Wieża Rdzeń wali się na miasto, neony gasną, portal błyska ostatni raz… i dzik otwiera oczy. Nie ma latających aut, dinozaurów ani UFO. Jest trawa pod Giewontem, chata bacy i pusta puszka oranżady, która wypadła turystom z samochodu. Baca kręci głową: „Oj dziku, dziku, jedna oranżada i całą noc gadałeś przez sen o wieżach, dronach i jaszczurach”. Tylko skąd ta zielona kropla, która wciąż świeci na kopycie?'];
-const Y50_SEN_T=['Koniec · To był tylko sen?','Wieża Rdzeń wali się na miasto, neony gasną, portal błyska ostatni raz… i Tornado słabnie do lekkiego wiaterku, który kręci się wokół chaty bacy pod Giewontem. Obok leży pusta puszka oranżady, która wypadła turystom z samochodu. Baca poprawia kapelusz: „Ale wiało całą noc… aż mi prąd wyłączyło, jak w jakiej przyszłości”. Tylko skąd ten zielony błysk w chmurach?'];
 const Y50_TOAST={
  start:'Rok 2050! Biegnij Aleją Neonów na północ',
  tarczaTrafiona:'Tarcza trzyma! Rozbij generatory',
@@ -31307,7 +31303,7 @@ const egg=(()=>{
   reveal(){if(!pending)return false;open();return true;}
  };
 })();
-const BUILD='1224224201';
+const BUILD='1224224227';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -32497,29 +32493,41 @@ function playWithTut(m){startGame(m);}
 const battleCard=text=>({img:'ui/grunwald.webp',pages:[[careerT('Grunwald 1410 · Przebudzenie smoka','Grunwald 1410 · The dragon awakens'),text]]});
 // Wigilia: karty po zdaniu z fabula.md. Obraz rysuje wigPost().
 const wigCard=(t1,t2,a,b)=>({get img(){return wigPost();},pages:[[careerT(t1,t2),careerT(a,b)]]});
-const STORY={...Y50_CARDS,
+const STORY={
  wigilia:wigCard('Do pierwszej gwiazdki','Until the First Star','Dwanaście potraw stygnie, bo jeść wolno od pierwszej gwiazdki. A tu śnieżyca. Domownicy wypatrują gwiazdki z ganku. Dzik przemarzł i skurczył się do rozmiaru bombki, ale swoje widzi: jedna już świeci. Na czubku choinki.','Twelve dishes are going cold: nobody eats before the first star. And it’s a blizzard. The family is out on the porch, looking. Boar froze and shrank to the size of a bauble, but he can see one star. On top of the tree.'),
  wigilia_t:wigCard('Do pierwszej gwiazdki','Until the First Star','Tornado chciało tylko posłuchać kolęd. Przywiało śnieżycę, zasłoniło niebo i teraz nikt nie widzi pierwszej gwiazdki. A bez niej nie ma kolacji. Głupio wyszło. Wciska się więc przez dziurkę od klucza, malutkie, po tę z czubka choinki.','Tornado only came to hear the carols. It brought a blizzard, hid the sky, and now nobody can see the first star. No star, no supper. Awkward. So it squeezes in through the keyhole, tiny, to fetch the one on the tree.'),
  bitwa:battleCard(careerT('Dzik wychyla ryj z portalu. Przed nim rycerze, za nimi zamek. Ktoś krzyczy „Smok!”. Dzik już ma się obrazić, gdy nad jego głową przelatuje kula ognia.','Boar pokes his snout through the portal. Knights guard a castle ahead. “Dragon!” someone shouts. Boar is about to take offence when a fireball flies over his head.')),
  bitwa_t:battleCard(careerT('Tornado wpada między dwie armie i porywa rycerzowi hełm. Z góry dobiega ryk. Nad zamkiem krąży smok, a na jednym z rogów ma znajomy hełm.','Tornado sweeps between two armies and snatches a knight’s helmet. A roar shakes the sky. A dragon circles the castle with a familiar helmet on one horn.')),
- intro:{img:'ui/intro.webp',pages:[['Rozdział I · Mały dzik z Gubałówki','Pod Gubałówką mieszkał najmniejszy dzik w wiosce. Pewnego wieczoru usłyszał, jak baca opowiada przy ognisku o Napoju Mocy schowanym w stolicy: kto go wypije, zostanie najsilniejszym dzikiem na świecie. Dzik nie czekał na koniec opowieści. Kołobrzeg, Gdańsk, Poznań, Kraków i Warszawa – po drodze rozwala wszystko, a z każdym klockiem rośnie!']]},
- intro_t:{img:'ui/intro.webp',pages:[['Rozdział I · Mały wietrzyk z Gubałówki','Pod Gubałówką kręcił się najsłabszy wietrzyk w całej dolinie – ledwo ruszał listki. Pewnego wieczoru usłyszał, jak baca opowiada przy ognisku o Napoju Mocy schowanym w stolicy: kto go wypije, zostanie najsilniejszy na świecie. Wietrzyk nie czekał na koniec opowieści. Kołobrzeg, Gdańsk, Poznań, Kraków i Warszawa – po drodze porywa wszystko, a z każdym klockiem kręci się mocniej!']]},
- outro:{img:'ui/outro.webp',pages:[['Koniec rozdziału I · Super Dzik','Pałac Kultury leży, czołg i śmigłowce w kawałkach. W gruzach błyszczy złota butelka NAPÓJ MOCY. Jeden łyk i dzik rośnie, świeci na złoto i ryczy tak, że trzęsie się cała stolica. Polska zdobyta! Zmęczony dzik zasypia na stercie gruzu, z pustą butelką pod kopytem…']]},
- outro_t:{img:'ui/outro.webp',pages:[['Koniec rozdziału I · Super Tornado','Pałac Kultury leży, czołg i śmigłowce w kawałkach. Złota butelka NAPÓJ MOCY wpada prosto w wir. Tornado świeci na złoto, rośnie i wyje tak, że trzęsie się cała stolica. Polska zdobyta! Wyczerpany wir cichnie nad gruzami i zasypia, a w środku kręci się już tylko pusta butelka…']]},
- egipt:{img:'ui/egipt.webp',pages:[['Rozdział II · Daleko od domu','Dzik budzi się w gorącym piasku na bazarze w Egipcie i nic nie pamięta. Jak się tu znalazł? Przy kopycie leży tylko pusta butelka po Napoju Mocy. Jedno wie na pewno: chce wrócić do domu pod Gubałówkę. Droga będzie długa – Egipt, Paryż, Tokio, Chiny, Nowy Jork i tajna baza w Nevadzie.']]},
- egipt_t:{img:'ui/egipt.webp',pages:[['Rozdział II · Daleko od domu','Tornado zrywa się nad pustynią w Egipcie i nic nie pamięta. Skąd tu ten upał i piach? W wirze kręci się tylko pusta butelka po Napoju Mocy. Jedno wie na pewno: chce wrócić do domu pod Giewont. Droga będzie długa – Egipt, Paryż, Tokio, Chiny, Nowy Jork i tajna baza w Nevadzie.']]},
- ufo:{img:'ui/nevada.webp',pages:[['Koniec rozdziału II · Napój UFO','UFO-matka rozbita, a w dymiącym wraku na Księżycu coś świeci na zielono: puszka z napisem NAPÓJ UFO. Nie da się jej nie spróbować. Jeden łyk i świat zaczyna wirować, zegary kręcą się do tyłu, otwiera się portal czasu… Rozdział III · Podróż w czasie. Pierwszy przystanek: Pompeje, rok 79. Słońce, targ, wille… i dymiący Wezuwiusz. Zostało niewiele czasu!']]},
- ufo_t:{img:'ui/nevada.webp',pages:[['Koniec rozdziału II · Napój UFO','UFO-matka rozbita, a w dymiącym wraku na Księżycu coś świeci na zielono: puszka z napisem NAPÓJ UFO. Tornado wciąga ją w wir, zanim ktokolwiek zdąży ją podnieść. Wszystko zaczyna wirować jeszcze szybciej, zegary kręcą się do tyłu, otwiera się portal czasu… Rozdział III · Podróż w czasie. Pierwszy przystanek: Pompeje, rok 79. Słońce, targ, wille… i dymiący Wezuwiusz. Zostało niewiele czasu!']]},
- sen:{img:'ui/intro.webp',pages:[['Koniec · To był tylko sen?','Asteroida rozbłyska nad doliną, portal czasu błyska ostatni raz… i dzik otwiera oczy. Nie ma dinozaurów, Pompejów ani UFO. Jest trawa pod Giewontem, chata bacy i pusta puszka oranżady, która wypadła turystom z samochodu. Baca kręci głową: „Oj dziku, dziku, jedna oranżada i całą noc gadałeś przez sen o rakietach, wulkanach i jaszczurach”. Tylko skąd ta zielona kropla, która wciąż świeci na kopycie?']]},
- sen_t:{img:'ui/intro.webp',pages:[['Koniec · To był tylko sen?','Asteroida rozbłyska nad doliną, portal czasu błyska ostatni raz… i Tornado słabnie do lekkiego wiaterku, który kręci się wokół chaty bacy pod Giewontem. Obok leży pusta puszka oranżady, która wypadła turystom z samochodu. Baca poprawia kapelusz: „Ale wiało całą noc… jakby ktoś śnił o rakietach i wulkanach”. Tylko skąd ten zielony błysk w chmurach?']]}};
-STORY.sen.pages=[Y50_SEN];STORY.sen_t.pages=[Y50_SEN_T];
+};
+// Opowieść bacy o dziku i wietrzyku: jeden tekst dla obu postaci (klucz z „_t” wskazuje tę samą kartę).
+const bacaCard=(img,...pages)=>({img,pages:pages.map(([t1,t2,a,b])=>[careerT(t1,t2),careerT(a,b)])});
+const BACA={
+ intro:bacaCard('ui/intro.webp',['Rozdział I · Dzik i wietrzyk','Chapter I · The Boar and the Breeze','Siadajcie bliżej, coś wam opowiem. Pod Giewontem żył sobie dzik, a obok niego hulał mały wietrzyk. Pewnego dnia z auta wypadł jakiś napój. Dzik wypił, wietrzyk powąchał i nagle obaj poczuli wielką siłę. Najpierw poszli na Krupówki.','Come closer, I’ll tell you a story. Below Mount Giewont lived a boar, and beside him played a little breeze. One day a drink fell out of a passing car. The boar drank it, the breeze took a sniff, and suddenly both felt a mighty strength. First they headed for Krupówki Street.']),
+ outro:bacaCard('ui/outro.webp',['Koniec rozdziału I · Polska zdobyta','End of Chapter I · Poland Conquered','Tak przeszli całą Polskę, od gór aż po morze. Dzik już nie był mały, a wietrzyk już nie był wietrzykiem. Myślicie, że im wystarczyło? Skąd! Spojrzeli za granicę i ruszyli dalej.','And so they crossed all of Poland, from the mountains to the sea. The boar was no longer small, and the breeze was no longer a breeze. You think that was enough for them? Not at all! They looked across the border and moved on.']),
+ egipt:bacaCard('ui/egipt.webp',['Rozdział II · W wielki świat','Chapter II · Into the Wide World','Świat jest wielki, ale oni też już byli niemali. Tam nikt o nich nie słyszał. Ludzie spokojnie pili kawę i robili zdjęcia. Jeszcze nie wiedzieli, kto do nich idzie.','The world is big, but by now so were they. Out there, nobody had heard of them. People calmly sipped coffee and took photos. They didn’t know yet who was coming.']),
+ ufo:bacaCard('ui/nevada.webp',['Koniec rozdziału II · Napój UFO','End of Chapter II · UFO Drink','Dotarli nawet na Księżyc. Kosmici uciekali, aż się kurzyło! Został po nich jeden napój, zielony i świecący. Co zrobił dzik? Oczywiście wypił. Niczego się nie nauczył.','They even made it to the Moon. The aliens ran so fast the dust flew! They left one drink behind, green and glowing. What did the boar do? He drank it, of course. He had learned nothing.'],
+  ['Rozdział III · Podróż w czasie','Chapter III · Journey Through Time','Zakręciło nimi, zahuczało i nagle znaleźli się w dawnych czasach. Ziemia drży, wulkan dymi, a dalej czekają gady wielkie jak kościół. Pierwszy raz to oni musieli uciekać.','Everything spun and roared, and suddenly they were in ancient times. The ground shakes, the volcano smokes, and beyond it wait reptiles as big as a church. For the first time, they were the ones who had to run.']),
+ przyszlosc:bacaCard('ui/2050.webp?v=2',['Rozdział III · O jeden portal za daleko','Chapter III · One portal too far','Portal miał ich zabrać do domu, a wyrzucił w roku 2050. Auta latają, wszystko świeci, a żołędzi ani śladu. Prąd na powrót był tylko w jednej wieży. Pilnowały jej trzy generatory. No to już wiecie, co było dalej.','The portal was meant to take them home, but it dropped them in the year 2050. Cars fly, everything glows, and there’s not an acorn in sight. Only one tower had enough power for the trip back. Three generators guarded it. Well, you can guess what happened next.']),
+ sen:bacaCard('ui/intro.webp',['Koniec · To był tylko sen?','The End · Was it just a dream?','Ostatnia wieża gaśnie, skaczą w portal i... cisza. Gubałówka, owce, poranek. Dzik chrapie pod moją chatą, a wietrzyk kręci mi się koło kapelusza. Wszystko mu się śniło. Tylko dlaczego ta butelka nadal świeci?','The last tower goes dark, they leap into the portal and... silence. Gubałówka hill, sheep, morning. The boar is snoring by my hut, and the breeze is playing around my hat. He dreamed it all. So why is that bottle still glowing?'])
+};
+for(const k in BACA)STORY[k]=STORY[k+'_t']=BACA[k];
+// Napisy: zdanie po zdaniu, w tempie czytania. Dotknięcie tekstu pokazuje całość.
+function storyLines(text){
+ const box=$('storyText');box.textContent='';box.classList.remove('all');let wait=.3;
+ for(const line of text.replace(/([.!?…”]) (?=[A-ZĄĆĘŁŃÓŚŹŻ„“])/g,'$1\n').split('\n')){
+  const s=document.createElement('span');s.textContent=line+' ';s.style.animationDelay=wait.toFixed(2)+'s';box.append(s);wait+=.5+line.length*.04;
+ }
+}
+$('storyText').onclick=()=>$('storyText').classList.add('all');
 let storyK=null,storyI=0,storyCb=null;
-function storyShow(){const S=STORY[storyK],pg=S.pages[storyI];$('storyStep').textContent=S.pages.length>1?(storyI+1)+'/'+S.pages.length:'';$('storyTitle').textContent=pg[0];$('storyText').textContent=pg[1];$('storyNext').textContent=storyI<S.pages.length-1?'Dalej':((storyK==='intro'||storyK==='egipt'||storyK==='intro_t'||storyK==='egipt_t'||storyCb&&!storyK.startsWith('kraina_end'))?'Zaczynamy!':'Zamknij');}
+function storyShow(){const S=STORY[storyK],pg=S.pages[storyI];$('storyStep').textContent=S.pages.length>1?(storyI+1)+'/'+S.pages.length:'';$('storyTitle').textContent=pg[0];storyLines(pg[1]);$('storyNext').textContent=storyI<S.pages.length-1?'Dalej':((storyK==='intro'||storyK==='egipt'||storyK==='intro_t'||storyK==='egipt_t'||storyCb&&!storyK.startsWith('kraina_end'))?'Zaczynamy!':'Zamknij');}
 function showStory(k,cb){storyK=k;storyI=0;storyCb=cb||null;const im=$('storyImg');im.style.display='';im.src=STORY[k].img;storyShow();$('story').classList.remove('hide');menuTransition($('story').firstElementChild);try{$('storyTitle').focus({preventScroll:true});}catch(e){}}
-function closeStory(){$('story').classList.add('hide');try{localStorage.setItem('rozwalka_'+storyK,'1');}catch(e){}const cb=storyCb;storyCb=null;if(cb)cb();}
+function closeStory(){$('story').classList.add('hide');try{localStorage.setItem('rozwalka_'+storyKey(storyK),'1');}catch(e){}const cb=storyCb;storyCb=null;if(cb)cb();}
 $('storyNext').onclick=()=>{if(storyI<STORY[storyK].pages.length-1){storyI++;storyShow();menuTransition($('storyText'));}else closeStory();};
 $('storySkip').onclick=closeStory;
-function storySeen(k){try{return localStorage.getItem('rozwalka_'+k)==='1';}catch(e){return true;}}
+// Opowieść bacy ma własny znacznik, wspólny dla obu postaci, więc nową wersję każdy zobaczy raz.
+function storyKey(k){const b=k.replace(/_t$/,'');return BACA[b]?'baca_'+b:k;}
+function storySeen(k){try{return localStorage.getItem('rozwalka_'+storyKey(k))==='1';}catch(e){return true;}}
 // ===== Kraina: karty fabuły =====
 const kraCard=(t1,t2,a,b)=>({get img(){return kraPost();},pages:[[careerT(t1,t2),careerT(a,b)]]});
 Object.assign(STORY,{
