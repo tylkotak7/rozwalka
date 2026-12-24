@@ -4584,7 +4584,7 @@ function metroWreck(M,pdx,pdz){
  const g=M.g,side=Math.sign(pdz)||1,ry=M.dir>0?0:Math.PI;g.rotation.set(0,ry+.05*side,0);g.position.set(M.x,0,M.Z);g.updateMatrixWorld(true);
  const tip=new THREE.Matrix4().makeTranslation(M.x,.98,M.Z-side*1.1).multiply(new THREE.Matrix4().makeRotationX(-side*1.5)).multiply(new THREE.Matrix4().makeTranslation(-M.x,-1.3,-M.Z));
  g.traverse(m=>m.matrixWorld.premultiply(tip));
- M.wreck=addWreck(g,{tag:'metro'+(mapId==='japonia'?'t':'w'),key:x=>Math.round(x/1.7),name:'METRO',cols:[0xd8dce4,mapId==='warszawa'?0xd71f32:0x2f4f9e,0x6ab0e0,0xf0c040],bonus:2000,done:careerT('Metro leży! Dobij je!','The metro is down! Finish it!')});
+ M.wreck=addWreck(g,{tag:'metro'+(mapId==='japonia'?'t':'w'),key:x=>Math.round(x/1.7),name:'METRO',cols:[0xd8dce4,mapId==='warszawa'?0xd71f32:0x2f4f9e,0x6ab0e0,0xf0c040],bonus:2000,done:careerT('Metro leży! Dobij je!','The metro is down! Finish it!'),smoke:true});
  M.g.visible=false;queueBoom(M.x,1,M.Z,3,8,0.05,true);dustBurst(M.x,0.5,M.Z,METAL,24,4,true);}
 // ===== BOSS w finale Warszawy: po upadku Pałacu Kultury wjeżdża czołg (3 szarże) i 2 policyjne śmigłowce (1 szarża, kiedy nurkują nisko). =====
 const boss={on:false,won:false,tank:null,helis:[],shells:[],kills:0,hitT:0};
@@ -4682,7 +4682,7 @@ function updBoss(dt){if(mapId!=='warszawa'||state!=='play')return;
    if(P.dash>0||mode==='tornado'){T.hp--;boss.hitT=0.9;T.stun=1.6;T.kx=-dx/d*12;T.kz=-dz/d*12;P.spd*=0.4;invulnT=Math.max(invulnT,0.8);
     bossDebris(T.x,1.2*sc,T.z,[0x4a5a32,0x343f24,0x1e1e1e],24,8);thump();haptic(160);shake=Math.max(shake,1);
     if(T.hp>0)T.panels[2-T.hp].visible=false;
-    if(T.hp<=0){T.dead=true;T.g.rotation.z=.28;T.g.updateMatrixWorld(true);addWreck(T.g,{tag:'czolg',key:(x,y,z)=>(y>1.25?'w':'k')+Math.round(z/1.3)+(x>0?'p':'l'),name:careerT('CZOŁG','TANK'),cols:[0x4a5a32,0x343f24,0x1e1e1e,0x2a2a22],done:careerT('Czołg stoi! Dobij wrak!','The tank is done! Finish the wreck!')});T.g.rotation.z=0;T.g.visible=false;queueBoom(T.x,1,T.z,5,13,0.05,true);bossDebris(T.x,1,T.z,[0x4a5a32,0x343f24,0x1e1e1e,0x2a2a22],50,14);bossKill('CZOŁG',T.x,T.z);}
+    if(T.hp<=0){T.dead=true;T.g.rotation.z=.28;T.g.updateMatrixWorld(true);addWreck(T.g,{tag:'czolg',key:(x,y,z)=>(y>1.25?'w':'k')+Math.round(z/1.3)+(x>0?'p':'l'),name:careerT('CZOŁG','TANK'),cols:[0x4a5a32,0x343f24,0x1e1e1e,0x2a2a22],done:careerT('Czołg stoi! Dobij wrak!','The tank is done! Finish the wreck!'),smoke:true});T.g.rotation.z=0;T.g.visible=false;queueBoom(T.x,1,T.z,5,13,0.05,true);bossDebris(T.x,1,T.z,[0x4a5a32,0x343f24,0x1e1e1e,0x2a2a22],50,14);bossKill('CZOŁG',T.x,T.z);}
     else popup('CZOŁG '+(3-T.hp)+'/3!',T.x,3.5,T.z,'gold');}
    else{separateDino(T,R+.6);T.stun=.55;T.kx=T.kz=0;bossHitPlayer('Czołg cię rozjechał! Użyj szarży');}}}
  // pociski
@@ -4694,7 +4694,7 @@ function updBoss(dt){if(mapId!=='warszawa'||state!=='play')return;
  const blink=Math.sin(clock*18)>0;
  for(const h of boss.helis){if(!h.g.visible)continue;h.g.scale.setScalar(sc);h.rot.rotation.y+=dt*28;h.tail.rotation.x+=dt*34;h.red.visible=blink;h.blue.visible=!blink;
   if(h.dead){h.vy-=20*dt;h.y+=h.vy*dt;h.g.rotation.y+=dt*9;h.g.rotation.z=0.5;h.g.position.set(h.x,h.y,h.z);
-   if(h.y<0.8){h.g.rotation.z=.9;h.g.position.y=.6;h.g.updateMatrixWorld(true);addWreck(h.g,{tag:'smiglo',key:(x,y,z)=>Math.round(z/1.4),name:careerT('ŚMIGŁOWIEC','HELICOPTER'),cols:[0x2f4f9e,0xf2f2f2,0x9fd3ef,0x1e1e1e]});h.g.visible=false;queueBoom(h.x,0.8,h.z,4.5,12,0,true);bossDebris(h.x,0.8,h.z,[0x2f4f9e,0xf2f2f2,0x9fd3ef,0x1e1e1e],90,12);}continue;}
+   if(h.y<0.8){h.g.rotation.z=.9;h.g.position.y=.6;h.g.updateMatrixWorld(true);addWreck(h.g,{tag:'smiglo',key:(x,y,z)=>Math.round(z/1.4),name:careerT('ŚMIGŁOWIEC','HELICOPTER'),cols:[0x2f4f9e,0xf2f2f2,0x9fd3ef,0x1e1e1e],smoke:true});h.g.visible=false;queueBoom(h.x,0.8,h.z,4.5,12,0,true);bossDebris(h.x,0.8,h.z,[0x2f4f9e,0xf2f2f2,0x9fd3ef,0x1e1e1e],90,12);}continue;}
   h.a+=dt*0.45;h.diveT-=dt;let tx=P.x+Math.cos(h.a)*16,tz=P.z+Math.sin(h.a)*16,ty=11+3*Math.sin(clock+h.a);
   // Jak u pterozaura cel zostaje na ziemi, więc można zejść z drogi i zawrócić.
   if(h.diveT<=0&&h.dive<=0){
@@ -16782,7 +16782,10 @@ function krkCartStep(dt){
    for(let n=0;n<8;n++)spawnRaw(c.x,1,c.z,n%2?0x5a3a24:0xd9a93c,WOOD,a*5+(Math.random()-.5)*5,3+Math.random()*3,b*5+(Math.random()-.5)*5);continue;}
   if(c.mode!=='toczy')continue;
   KRK_CART_ROLL.power=destructionLevel();KRK_CART_ROLL.lim=lim;const end=rollStep(krk,c,dt,KRK_CART_ROLL);c.dir+=c.spin*dt*2.2*Math.max(0,1-c.t/2.3);c.tilt=c.spin*Math.min(1.35,Math.max(0,c.t-.9)*1.3);c.y=Math.abs(Math.sin(c.t*8))*.3*Math.max(0,1-c.t/2);
-  if(!end)continue;c.mode='brak';dustBurst(c.x,.5,c.z,WOOD,12,1.4,true);for(let n=0;n<16;n++)spawnRaw(c.x,.8,c.z,[0x2f3a4a,0x7a2f34,0xd9a93c,0x23262f][n%4],n%4===2?METAL:WOOD,(Math.random()-.5)*8,3+Math.random()*4,(Math.random()-.5)*8);}}
+  if(!end)continue;c.mode='brak';dustBurst(c.x,.5,c.z,WOOD,12,1.4,true);
+  if(c.g){for(const o of objs)if(!o.collapsed&&!o.done&&o.total>240)boxOut(o,c,1.6); // wrak nie może utknąć w środku budynku
+   c.g.position.x=c.x;c.g.position.z=c.z;c.g.visible=true;c.g.updateMatrixWorld(true);addWreck(c.g,{tag:'dorozka',key:(x,y,z)=>Math.round(z/1.2)+(y>1.3?'g':'d'),name:careerT('DOROŻKA','CARRIAGE'),cols:[0x2f3a4a,0x7a2f34,0xd9a93c,0x23262f],bonus:600});c.g.visible=false;}
+  for(let n=0;n<(c.g?5:16);n++)spawnRaw(c.x,.8,c.z,[0x2f3a4a,0x7a2f34,0xd9a93c,0x23262f][n%4],n%4===2?METAL:WOOD,(Math.random()-.5)*8,3+Math.random()*4,(Math.random()-.5)*8);}}
 // ===== Gołębie =====
 function krkFlockStep(dt){
  const near=[0,0,0];for(const f of krk.flock){f.t+=dt;const dx=f.x-P.x,dz=f.z-P.z,d=Math.hypot(dx,dz)||1;
@@ -21630,8 +21633,9 @@ function flyCars9(dt){
 }
 function smashCar(c){
  if(mapId==='port'||isDemo()){const p=c.mesh.position;queueBoom(p.x,0.8,p.z,3.6,10,0.15);}
+ const wrak=carWreck(c.mesh,'auto',[c.mesh.userData.col,c.mesh.userData.col,0x9fd3ef,0x1e1e1e]);
  c.dead=8;c.mesh.visible=false;const p=c.mesh.position,col=c.mesh.userData.col;
- for(let n=0;n<40;n++){const lx=(Math.random()-0.5)*1.8,ly=0.2+Math.random()*1.2,lz=(Math.random()-0.5)*3.6;
+ for(let n=0;n<(wrak?14:40);n++){const lx=(Math.random()-0.5)*1.8,ly=0.2+Math.random()*1.2,lz=(Math.random()-0.5)*3.6;
   const glass=STYLE3_KITS[mapId]?.windshield??0x9fd3ef;
   const color=ly>0.85?(Math.random()<0.5?glass:col):(ly<0.35&&Math.random()<0.4?0x1e1e1e:col);
   const a=c.mesh.rotation.y,wx=p.x+lx*Math.cos(a)+lz*Math.sin(a),wz=p.z-lx*Math.sin(a)+lz*Math.cos(a);
@@ -23069,8 +23073,8 @@ function spawnChaser(c){const L=CHASE_LOOK[mapId]||CHASE_LOOK.miasto,lim=isDemo(
  c.car.visible=!L.chariot;c.ch.visible=!!L.chariot;}
 function startChase(){chaseOn=true;const n=isDemo()?3:mapId==='wigilia'||mapId==='kraina'?1:2;for(let k=0;k<n;k++)spawnChaser(chasers[k]);if((CHASE_LOOK[mapId]||{}).chariot){for(let k=0;k<3;k++)setTimeout(()=>ring(392,.12,.3),k*260);}else sirenSound();
  toast('POŚCIG! '+(CHASE_LOOK[mapId]||CHASE_LOOK.miasto).name+' cię goni');haptic(120);}
-function smashChaser(c,height=0){const L=CHASE_LOOK[mapId]||CHASE_LOOK.miasto;c.on=false;c.dead=8;c.g.visible=false;
- for(let n=0;n<44;n++){const col=n%5===0?0x1e1e1e:n%3===0?L.stripe:n%11===0?0x2050ff:L.body;spawnRaw(c.x+(Math.random()-0.5)*1.4,height+0.3+Math.random()*1.3,c.z+(Math.random()-0.5)*2.6,col,METAL,(Math.random()-0.5)*9+Math.sin(P.dir)*5,3+Math.random()*6,(Math.random()-0.5)*9+Math.cos(P.dir)*5);}
+function smashChaser(c,height=0){const L=CHASE_LOOK[mapId]||CHASE_LOOK.miasto,wrak=carWreck(c.g,'pościg',[L.body,L.stripe,0x1e1e1e,0x9fd3ef],1.4);c.on=false;c.dead=8;c.g.visible=false;
+ for(let n=0;n<(wrak?16:44);n++){const col=n%5===0?0x1e1e1e:n%3===0?L.stripe:n%11===0?0x2050ff:L.body;spawnRaw(c.x+(Math.random()-0.5)*1.4,height+0.3+Math.random()*1.3,c.z+(Math.random()-0.5)*2.6,col,METAL,(Math.random()-0.5)*9+Math.sin(P.dir)*5,3+Math.random()*6,(Math.random()-0.5)*9+Math.cos(P.dir)*5);}
  if(mapId==='port'||isDemo())queueBoom(c.x,height+0.8,c.z,3.2,9,0.1);
  score+=1000;combo++;comboT=2.5;if(combo>maxCombo)maxCombo=combo;popup(L.name.toUpperCase()+' ROZWALONY! +1000',c.x,height+2.5,c.z,'red');thump();haptic(140);shake=Math.max(shake,0.9);}
 function scatterPlayer(){if(mapId==='kraina'){kraWrap();return;}scatterT=2.3;hitsTaken=0;if(chaseOn&&!chaseFled)chaseBreak=12;combo=0;P.dash=0;P.spd=0;bits.count=0;bitP0.length=bitV.length=0;
@@ -24435,31 +24439,60 @@ function wreckParts(geo,tag,local,key){ // podział liczony raz na geometrię
  memo.set(tag,out);return out;
 }
 // root: grupa modelu w ostatniej narysowanej pozie. extra: [mesh,index] dla sztuk z puli (gondole).
-function addWreck(root,{tag,key,name,cols,done='',bonus=1500,extra=[]}){
- const W={name,cols,done,bonus,age:0,pieces:new Map(),x:0,z:0},inv=wreckInv.copy(root.matrixWorld).invert().clone();
+// launch: {vx,vz,vy,roll} = wrak najpierw koziołkuje i dopiero po lądowaniu można go dobić. small = auto: mało punktów, bez napisów, limit sztuk.
+const WRECK_SMALL=6;
+function addWreck(root,{tag,key,name,cols,done='',bonus=1500,extra=[],launch=null,small=false,smoke=false}){
+ const W={name,cols,done,bonus,small,age:0,pieces:new Map(),x:0,z:0},inv=wreckInv.copy(root.matrixWorld).invert().clone();
  const put=(k,mesh,world)=>{mesh.matrixAutoUpdate=false;mesh.matrix.copy(world);mesh.matrixWorldNeedsUpdate=true;mesh.frustumCulled=false;mesh.receiveShadow=true;
   let q=W.pieces.get(k);if(!q)W.pieces.set(k,q={meshes:[],box:new THREE.Box3()});q.meshes.push(mesh);wreckView.add(mesh);
   mesh.geometry.boundingBox||mesh.geometry.computeBoundingBox();q.box.union(mesh.geometry.boundingBox.clone().applyMatrix4(world));};
  root.traverseVisible(m=>{if(!m.isMesh||m.isInstancedMesh||!m.geometry.attributes.position)return;
   const local=wreckM.multiplyMatrices(inv,m.matrixWorld).clone();
-  for(const [k,g] of wreckParts(m.geometry,tag+':'+local.elements.map(v=>v.toFixed(2)).join(),local,key)){const q=new THREE.Mesh(g,m.material);q.customDepthMaterial=m.customDepthMaterial;q.castShadow=quality>1;put(k,q,m.matrixWorld);}});
+  for(const [k,g] of wreckParts(m.geometry,tag+':'+local.elements.map(v=>v.toFixed(2)).join(),local,key)){const q=new THREE.Mesh(g,m.material);q.customDepthMaterial=m.customDepthMaterial;q.castShadow=quality>1&&!small;put(k,q,m.matrixWorld);}});
  for(const [pool,n] of extra){const w=new THREE.Matrix4();pool.getMatrixAt(n,w);w.premultiply(pool.matrixWorld);const q=new THREE.InstancedMesh(pool.geometry,pool.material,1);q.setMatrixAt(0,new THREE.Matrix4());if(pool.instanceColor){const c=new THREE.Color();pool.getColorAt(n,c);q.setColorAt(0,c);}
   wreckV.setFromMatrixPosition(w).applyMatrix4(inv);put(key(wreckV.x,wreckV.y,wreckV.z),q,w);}
  W.total=W.pieces.size;if(!W.total)return null;
  for(const q of W.pieces.values()){q.box.getCenter(q.c=new THREE.Vector3());W.x+=q.c.x/W.total;W.z+=q.c.z/W.total;}
+ if(launch){ // obrót wokół osi wzdłuż pojazdu, tor rzutu; na końcu wrak dosiada do ziemi
+  const c=new THREE.Vector3(),b=new THREE.Box3();for(const q of W.pieces.values())b.union(q.box);b.getCenter(c);
+  W.fly={...launch,c,t:0,T:.75,axis:new THREE.Vector3(0,0,1).transformDirection(root.matrixWorld).setY(0).normalize(),low:0};
+  for(const q of W.pieces.values())for(const m of q.meshes)m.userData.base=m.matrix.clone();
+ }else if(smoke)ruinSmoke(W,W.x,W.z);
+ W.smoke=smoke;
+ if(small){const old=wrecks.filter(w=>w.small);if(old.length>=WRECK_SMALL){for(const q of old[0].pieces.values()){for(const m of q.meshes)wreckView.remove(m);dustBurst(q.c.x,.4,q.c.z,METAL,3,1,true);}wrecks.splice(wrecks.indexOf(old[0]),1);}}
  wrecks.push(W);if(done&&!NET.on)toast(done);return W;
+}
+const flyM=new THREE.Matrix4(),flyR=new THREE.Matrix4();
+function flyWreck(W,dt){
+ const f=W.fly;f.t=Math.min(f.T,f.t+dt);const u=f.t/f.T,x=f.vx*f.t*(1-.35*u),z=f.vz*f.t*(1-.35*u),y=f.vy*f.t*(1-u);
+ const pose=drop=>{flyM.makeTranslation(f.c.x+x,f.c.y+y+drop,f.c.z+z).multiply(flyR.makeRotationAxis(f.axis,f.roll*u)).multiply(flyR.makeTranslation(-f.c.x,-f.c.y,-f.c.z));
+  for(const q of W.pieces.values())for(const m of q.meshes){m.matrix.multiplyMatrices(flyM,m.userData.base);m.matrixWorldNeedsUpdate=true;}};
+ pose(0);if(u<1)return;
+ // najniższy wierzchołek po obrocie decyduje, o ile wrak osiada
+ let low=1e9;for(const q of W.pieces.values())for(const m of q.meshes){const P3=m.geometry.attributes.position,I=m.geometry.index;for(let i=0;i<(I?I.count:P3.count);i+=2){wreckV.fromBufferAttribute(P3,I?I.getX(i):i).applyMatrix4(m.matrix);if(wreckV.y<low)low=wreckV.y;}}
+ pose(-low+.02);W.x=W.z=0;
+ for(const q of W.pieces.values()){q.box.makeEmpty();for(const m of q.meshes)q.box.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrix));q.box.getCenter(q.c);W.x+=q.c.x/W.total;W.z+=q.c.z/W.total;}
+ W.fly=null;W.age=.1;materialSound(METAL);dustBurst(W.x,.2,W.z,METAL,quality?9:4,1.3,true);shake=Math.max(shake,.22);if(W.smoke)ruinSmoke(W,W.x,W.z);
+}
+// Auto albo radiowóz: koziołkuje od gracza i ląduje na dachu albo na boku.
+function carWreck(root,tag,cols,power=1){
+ if(isDemo())return null; // minuta Aurory liczy każdą klatkę
+ root.updateMatrixWorld(true);const e=root.matrixWorld.elements,dx=e[12]-P.x,dz=e[14]-P.z,d=Math.hypot(dx,dz)||1,v=(3+Math.random()*2)*power;
+ return addWreck(root,{tag,key:(x,y,z)=>z>.62?'p':z<-.62?'t':'s',name:'AUTO',cols,bonus:0,small:true,smoke:Math.random()<.35,
+  launch:{vx:dx/d*v+Math.sin(P.dir)*P.spd*.35,vz:dz/d*v+Math.cos(P.dir)*P.spd*.35,vy:9+Math.random()*3,roll:(Math.random()<.5?-1:1)*(Math.random()<.6?Math.PI:Math.PI*1.5)}});
 }
 const wreckLeft=W=>!!W&&W.pieces.size>0&&wrecks.includes(W);
 function smashPiece(W,k,q){
  W.pieces.delete(k);for(const m of q.meshes)wreckView.remove(m);
- const a=q.box.min,b=q.box.max,n=quality>1?26:14;
+ const a=q.box.min,b=q.box.max,n=W.small?12:quality>1?26:14;
  for(let i=0;i<n;i++){const x=a.x+Math.random()*(b.x-a.x),y=Math.max(.2,a.y+Math.random()*(b.y-a.y)),z=a.z+Math.random()*(b.z-a.z),dx=x-P.x,dz=z-P.z,d=Math.hypot(dx,dz)||1;
   spawnRaw(x,y,z,W.cols[i%W.cols.length],i%5?METAL:GLASS,dx/d*4+Math.sin(P.dir)*P.spd*.5+(Math.random()-.5)*3,3+Math.random()*5,dz/d*4+Math.cos(P.dir)*P.spd*.5+(Math.random()-.5)*3);}
- dustBurst(q.c.x,.4,q.c.z,METAL,quality?8:4,1.2,true);materialSound(METAL);combo++;if(combo>maxCombo)maxCombo=combo;comboT=2.5;score+=300*comboMult();earnGrowth(25);haptic(45);shake=Math.max(shake,.35);
- if(!W.pieces.size){score+=W.bonus;popup(W.name+careerT(' DOBITE! +',' WRECKED! +')+W.bonus,q.c.x,3,q.c.z,'gold');thump();haptic(120);wrecks.splice(wrecks.indexOf(W),1);}
+ dustBurst(q.c.x,.4,q.c.z,METAL,quality?8:4,1.2,true);materialSound(METAL);combo++;if(combo>maxCombo)maxCombo=combo;comboT=2.5;score+=(W.small?100:300)*comboMult();earnGrowth(W.small?8:25);haptic(45);shake=Math.max(shake,.35);
+ if(!W.pieces.size&&W.small)wrecks.splice(wrecks.indexOf(W),1);
+ else if(!W.pieces.size){score+=W.bonus;popup(W.name+careerT(' DOBITE! +',' WRECKED! +')+W.bonus,q.c.x,3,q.c.z,'gold');thump();haptic(120);wrecks.splice(wrecks.indexOf(W),1);}
 }
 function wreckStep(dt){
- for(let n=wrecks.length-1;n>=0;n--){const W=wrecks[n];W.age+=dt;if(W.age<.35||P.jump||scatterT>0||cine>0)continue;
+ for(let n=wrecks.length-1;n>=0;n--){const W=wrecks[n];W.age+=dt;if(W.fly){flyWreck(W,dt);continue;}if(W.age<.35||P.jump||scatterT>0||cine>0)continue;
   const fx=Math.sin(P.dir),fz=Math.cos(P.dir),k=P.scale,R=mode==='dzik'?.62*k:.65+.55*k,pts=mode==='dzik'?[-.5*k,.2*k,.9*k]:[0];let left=2; // najwyżej dwa kawałki na klatkę, żeby dobijanie było czuć
   for(const [key,q] of W.pieces){if(left<=0)break;if(pts.some(t=>{const x=P.x+fx*t,z=P.z+fz*t,dx=Math.max(q.box.min.x-x,0,x-q.box.max.x),dz=Math.max(q.box.min.z-z,0,z-q.box.max.z);return dx*dx+dz*dz<R*R*.8;})){smashPiece(W,key,q);left--;}}}
 }
