@@ -16,7 +16,7 @@ const skin={visible:true,matrix:new THREE.Matrix4().makeTranslation(3,0,1),pool:
 const c={THREE,scene,quality:3,clock:1,P:{x:0,z:0,scale:1,dash:1},mode:'dzik',weatherStrength:.7,
  objs:[{name:'Neon'},{name:'Drzewo',skin}],vmat:[8],vobj:[0],vcol:[0xffffff],vx:[1],vy:[2],vz:[3],
  fieldDirty:false,reducedMotion:{matches:false},pullField:{value:new THREE.Vector3()},skyUniforms:{},reflectionDetail:{},
- vMat:{defines:{}},voxelGlow:{},voxelAtlas:{}};
+ vMat:{defines:{}},voxelGlow:{},voxelAtlas:{},wigSee(){}};
 runInNewContext([part('const PLASTER=0,','\n'),part('let fxSeed=', 'const DN='),part('function bindReflection(', 'function cityReflections('),
  part('const environment7=','voxelSurfaceMaterial=vMat;'),'this.fx=environment7;'].join('\n'),c);
 const fx=c.fx,mesh=scene.children[0],dt=1/60;
