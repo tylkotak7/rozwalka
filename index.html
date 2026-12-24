@@ -14906,7 +14906,7 @@ function pozFireModel(o,api){return wigProp(o,api,'',(p,ball)=>{const n=8,I=0x2b
  p(0,1.05,0,.76,.95,.76,0xff6a1e,{geo:wigGeo('zarnia',()=>new THREE.CylinderGeometry(1,.84,1,12)),g:.85});
  for(let i=0;i<13;i++){const a=i*2.4,r=.13+.05*i;p(r*Math.sin(a),1.58+.12*(1-r)+.05*(i%3),r*Math.cos(a),.2,.16,.2,i%3===0?0x3a2a28:i%3===1?0xff7a2a:0xffb347,{geo:wigIco(),turn:a,g:i%3?1.1:.05});}
  for(let i=0;i<4;i++)p(.16*Math.sin(i*1.6),1.74+.04*i,.16*Math.cos(i*1.6),.13,.13,1.3,0x5a3a22,{turn:i*.8,geo:wigGeo('polano',()=>new THREE.CylinderGeometry(1,1,1,7).rotateX(Math.PI/2+.12))});
- for(let i=0;i<9;i++){const a=i*2.4,r=i?.2+.035*i:0,h=i?.95-.05*i:1.35;p(r*Math.sin(a),1.72+h/2,r*Math.cos(a),.21-.008*i,h,.21-.008*i,[0xffb830,0xff7a1c,0xff5414][i%3],{geo:wigGeo('plom',()=>new THREE.CylinderGeometry(.02,1,1,5)),roll:.16*Math.sin(i*3),g:3+(i*.23%1),a:[0,2.25,0]});}
+ // płomienie rysuje animacja (ambient), tu są tylko żar i polana
  });}
 // Latarnia gazowa: żeliwny słup z pierścieniami, sześciokątny klosz z czapą śniegu i wieniec z kokardą.
 function pozLampModel(o,api){return wigProp(o,api,'',(p,ball)=>{const I=0x26303c,X=-.05,A=[undefined,4.25,undefined];
@@ -14928,7 +14928,7 @@ function pozGarlandModel(o,api){return wigTall(o,api,'',(p,ball)=>{
  // dwa łuki nad alejką; kotwice leżą na łuku klocków
  for(const [z,sg,n,k] of [[-.18,1.5,40,1.05],[.3,.85,28,.75]])for(let i=0;i<n;i++){const u=(i+.5)/n,x=-4.4+8.8*u,y=5.0-sg*4*u*(1-u)*1,ay=(9-Math.round(2.6*Math.sin((Math.min(17,Math.max(2,Math.floor((x+5)*2)))-1.5)/16*Math.PI)))*.5+.25,A=[x,ay,-.25];
   p(x,y,z,.13*k,.5,.15*k,i%2?0x2f7a52:0x245f42,{geo:wigBough(),roll:(i%2?1:-1)*(Math.PI/2+.25)+(.5-u)*sg*.5,a:A});p(x,y-.12,z+.08,.1*k,.14*k,.1*k,POZ_BULB[i%5],{geo:pozOct(),g:3+(i*.37%1),a:A});
-  if(i%8===4&&k>1){p(x,y-.45,z,.02,.5,.02,0xd9c9a0,{a:A});p(x,y-.85,z,1,1,1,[0xffb23e,0xff5a3a][(i>>3)%2],{geo:wigExt('gwi',wigStar(8,.42,.17),.16,.05),g:.95,a:A});}}
+}
  },{});}
 // Stół z beczki: kratka, parujące kubki i precel.
 function pozTableModel(o,api){const v=o.id%2;return wigProp(o,api,v,(p,ball)=>{const w=0xa06a3c,d=0x5b3823,c=pozCyl(14);
@@ -15357,9 +15357,11 @@ function pozReset(){
  const G=poz.goats;for(const g of G)if(g.g)g.g.visible=false;
  Object.assign(poz,{bell:11,ringing:0,film:0,fall:0,clock:1,strike:null,pushed:[],rolling:false,watch:[],lamps:[],snd:{},guard:12,warned:false,quiet:0,doors:0,near:null,town:null,mill:null,mark:null,
   goats:[0,1].map(n=>({n,x:0,y:0,z:0,dir:0,vx:0,vz:0,r:1.3,mode:'brak',t:0,hold:0,cd:0,turn:0,hits:0,left:0,last:null,g:G[n]?.g||null})),
-  wheel:{mode:'stoi',t:0,x:POZ_WHEEL.x,y:POZ_WHEEL.y,a:0,v:0,tilt:0,hit:null},tram:{a:0,d:1,mode:'jazda',t:0,x:0,z:POZ_RAIL.z,vx:0,vz:0,left:0,tick:0,bump:0,hint:0,count:0,cars:[]}});
+  wheel:{mode:'stoi',t:0,hold:0,x:POZ_WHEEL.x,y:POZ_WHEEL.y,a:0,v:0,tilt:0,hit:null},tram:{a:0,d:1,mode:'jazda',t:0,x:0,z:POZ_RAIL.z,vx:0,vz:0,left:0,tick:0,bump:0,hint:0,count:0,cars:[]}});
  if(mapId!=='poznan')return;
- poz.town=pozObj('Ratusz');poz.mill=pozObj('Diabelski młyn');
+ poz.town=pozObj('Ratusz');
+ {const K=pozParts.carousel,c=pozObj('Karuzela wenecka');if(K?.isObject3D&&c&&!K.userData.anim){K.userData.anim=true;K.position.set(c.cx,0,c.cz);}} // koniki kręci animacja
+ poz.mill=pozObj('Diabelski młyn');
  if(poz.mill){poz.mill.pozMill=true;poz.mill.legs0=poz.mill.ids.filter(i=>ciy[i]>1&&ciy[i]<7).length;}
  poz.watch=objs.filter(o=>['Choinka miejska','Koksownik','Karuzela wenecka'].includes(o.name));poz.lamps=nightSrc.slice();
  poz.tram.a=POZ_RAIL.run-14;trainPlace(poz.tram,POZ_ROUTE);pozDraw(0);pozEmit('reset');
@@ -15400,13 +15402,14 @@ function pozGoatStep(dt){
   if(g.mode==='gzyms')continue;
   if(g.mode==='skok'){const u=Math.max(0,Math.min(1,g.t/1.05));if(g.t>=0&&!g.told){g.told=true;pozFx('koziolekStart',g.x,g.z);pozEmit('koziolekStart',{n:g.n,x:g.x,y:g.y,z:g.z});}
    g.x=g.x0+(g.x1-g.x0)*u;g.z=g.z0+(g.z1-g.z0)*u;g.y=(POZ_DOORS.y-1)*(1-u*u)+3*u*(1-u);
-   if(u>=1){Object.assign(g,{mode:'biegnie',t:0,y:0});shake=Math.max(shake,Math.hypot(P.x-g.x,P.z-g.z)<24?.3:0);dustBurst(g.x,.2,g.z,SNOW,8,1.3,true);}
+   if(u>=1){Object.assign(g,{mode:'biegnie',t:0,y:0,rest:.5});shake=Math.max(shake,Math.hypot(P.x-g.x,P.z-g.z)<24?.3:0);dustBurst(g.x,.2,g.z,SNOW,8,1.3,true);}
    continue;}
   const dx=g.x-P.x,dz=g.z-P.z,d=Math.hypot(dx,dz)||1;
   if(free&&g.t>.35&&d<1.35+.6*P.scale&&(P.dash>0||mode==='tornado'&&P.spd>2||P.spd>4&&(dx*Math.sin(P.dir)+dz*Math.cos(P.dir))/d>.35)){ // gracz trafia pierwszy: koziołek leci
-   const [a,c]=rollPush(g,dx,dz,d);Object.assign(g,{t:0,mode:'leci',left:560,hits:0,last:null,dir:Math.atan2(a,c)});g.vx*=1.15;g.vz*=1.15;P.spd*=.8;
+   const [a,c]=rollPush(g,dx,dz,d);Object.assign(g,{t:0,rest:0,mode:'leci',left:560,hits:0,last:null,dir:Math.atan2(a,c)});g.vx*=1.15;g.vz*=1.15;P.spd*=.8;
    haptic(90);thump();score+=150;popup(careerT('TRYK!','BUTT!'),g.x,2.6,g.z,'gold');pozFx('koziolekUderz',g.x,g.z);pozEmit('koziolekUderz',{n:g.n,x:g.x,z:g.z,co:'strzal',dx:a,dz:c});}
   if(g.mode==='leci'){POZ_ROLL.power=power;POZ_ROLL.lim=worldHalf()-1.2;g.y=Math.abs(Math.sin(g.t*7))*1.1*Math.max(0,1-g.t/2.6);if(rollStep(poz,g,dt,POZ_ROLL))pozGone(g);continue;}
+  if(g.rest>0){g.rest-=dt;g.vx=g.vz=0;g.y=0;continue;} // stoi, tupie i parska
   // bieg: do gracza, a w finale taranuje Ratusz razem z nim
   if(g.t>POZ_GOAT_T&&!last){pozGone(g,true);continue;}
   let tx=P.x,tz=P.z;const ram=last&&town&&!town.collapsed;if(ram){tx=POZ_TOWN.x+(g.n?3:-3);tz=town.z1+.6;}
@@ -15434,9 +15437,10 @@ function pozMillCheck(o){ // z checkObject, dopóki koło wisi na podporach
  score+=2500;gainPoints(2500);shake=Math.max(shake,.9);haptic(160);thump();creak(true);if(!NET.on)toast(careerT('Młyn się urwał!','The wheel broke loose!'));
  pozFx('mlynStart',w.x,POZ_WHEEL.z);pozEmit('mlynStart',{x:w.x,z:POZ_WHEEL.z});dirtyObjs.add(o.id);}
 function pozWheelStep(dt){
- const w=poz.wheel,R=POZ_WHEEL.r,Z=POZ_WHEEL.z;if(!pozRolling())return;w.t+=dt;
+ const w=poz.wheel,R=POZ_WHEEL.r,Z=POZ_WHEEL.z;if(!pozRolling()&&!(w.hold>0))return;w.t+=dt;
  if(!NET.on){cine=Math.max(cine,.25);if(!roundFree)timeLeft+=dt;} // film nie zabiera czasu
- if(w.mode==='rusza'){const u=Math.max(0,Math.min(1,(w.t-1.02)/.32));if(!u)w.a+=Math.sin(w.t*24)*.004*w.t;w.y=POZ_WHEEL.y+(R-POZ_WHEEL.y)*u*u;w.a+=dt*.6*u;
+ if(w.mode==='brak'){w.hold-=dt;return;} // koło dokręca się na bruku jak moneta (animacja), kamera jeszcze patrzy
+ if(w.mode==='rusza'){const u=Math.min(1,w.t/1.2);w.y=POZ_WHEEL.y+(R-POZ_WHEEL.y)*Math.min(1,u*2.6)**2; // spada w 0,45 s, potem cofa się do rozpędu
   if(u>=1){w.mode='toczy';w.t=0;pozFx('mlynToczy',w.x,Z);shake=Math.max(shake,1);thump();haptic(160);dustBurst(w.x,.3,Z,SNOW,26,3,true);}
   return;}
  if(w.mode==='toczy'){
@@ -15451,9 +15455,8 @@ function pozWheelStep(dt){
   return;}
  const u=Math.min(1,w.t/.85);w.tilt=u*u*Math.PI/2*.97;w.x-=w.v*Math.max(0,1-w.t*1.6)*dt*.35;w.y=.9+(R-.9)*Math.cos(w.tilt);
  if(u<1)return;
- w.mode='brak';shake=Math.max(shake,1.2);thump();haptic(200);dustBurst(w.x,.4,Z+R,SNOW,30,5,true);
+ w.mode='brak';w.hold=1.5;shake=Math.max(shake,1.2);thump();haptic(200);dustBurst(w.x,.4,Z+R,SNOW,30,5,true);
  let step=420;if(!NET.on||poz.mill.hitBy!=='opp')query(w.x,Z+R,R,i=>{const o=objs[vobj[i]];if(step<=0||vy[i]>5||o.minLevel>3||Math.hypot(vx[i]-w.x,vz[i]-Z-R)>R)return;step--;breakV(i,(Math.random()-.5)*6,3+Math.random()*4,(Math.random()-.5)*6,true);}); // leżące koło zgniata, co pod nim
- for(let n=0;n<[20,40,64,80][quality];n++){const a=n*2.4,q=R*Math.sqrt((n%16+1)/16);spawnRaw(w.x+Math.cos(a)*q,1,Z+R+Math.sin(a)*q,[0xffd27a,0xff8a5a,0x9fd4ff,0xc23b34][n%4],n%4<3?LIGHT:METAL,Math.cos(a)*4,4+Math.random()*6,Math.sin(a)*4);}
  pozFx('mlynKoniec',w.x,Z);pozEmit('mlynKoniec',{x:w.x,z:Z});}
 // ===== Bimba =====
 const POZ_ROUTE={cars:POZ_CARS2,half:2.7,parts:()=>pozParts.tram,
@@ -15467,16 +15470,15 @@ function pozStrike(o){ // pierwsze pęknięcie Ratusza: wskazówka wchodzi na dw
  poz.strike={t:0,hits:0};pozFx('ratusz',POZ_CLOCK.x,POZ_CLOCK.z); // jeden klip na cały film: dwanaście uderzeń, pęknięcie, upadek
  pozEmit('zegar',{...POZ_DOORS,final:true});
  for(const g of poz.goats)Object.assign(g,{mode:'gzyms',t:0,last:null});
- if(cine<=0){cine=3.4;slowMotion=Math.max(slowMotion,1.5);cineX=o.cx;cineZ=o.cz;cineDX=0;cineDZ=1;cineSide=1;$('film').classList.remove('hide');}}
+ {cine=4.4;slowMotion=2.85;cineX=o.cx;cineZ=o.cz;cineDX=0;cineDZ=1;cineSide=1;$('film').classList.remove('hide');}}
 function pozFinale(dt,roundDt){
  const o=poz.town;if(!o)return;
  if(!poz.film&&!poz.strike&&o.cracking&&!pozGuarded())pozStrike(o);
  if(!poz.film&&filmReady(o)){if(!poz.strike)pozStrike(o);cine=0;filmForce(o);cine=6;slowMotion=.7;poz.film=1;poz.fall=0;pozEmit('ratusz',{x:o.cx,z:o.cz,dx:0,dz:1});}
  if(NET.on&&!poz.film&&o.collapsed){poz.film=1;pozEmit('ratusz',{x:o.cx,z:o.cz,dx:0,dz:1});}
  const s=poz.strike;
- if(s){s.t+=dt;poz.clock=Math.max(0,1-s.t/.45);
-  const k=Math.floor(s.t/.5);if(k>s.hits&&k<4&&!poz.film){s.hits=k;shake=Math.max(shake,.35);pozFx('koziolekUderz',POZ_DOORS.x,POZ_DOORS.z);pozEmit('koziolekUderz',{n:0,x:POZ_DOORS.x,z:POZ_DOORS.z,co:'koziolek'});}
-  if(poz.film&&poz.fall>.8)for(const g of poz.goats)if(g.mode==='gzyms')pozGone(g);}
+ if(s){s.t+=roundDt;poz.clock=Math.max(0,1-s.t/.45);
+  if(s.t>=POZ_RATUSZ_T.hits[s.hits]){s.hits++;pozFx('koziolekUderz',POZ_DOORS.x,POZ_DOORS.z);pozEmit('koziolekUderz',{n:0,x:POZ_DOORS.x,z:POZ_DOORS.z,co:'koziolek'});}}
  if(poz.film){poz.fall+=dt;filmDone(poz,o);}
  if(!pozSolo())return;
  if(!poz.warned&&!o.cracking&&!o.collapsed&&o.broken>160&&(poz.quiet-=dt)<=0){poz.quiet=.5;let g=0;for(const i of o.ids){if(ciy[i]>0)continue;if(alive[i])g++;}
@@ -15486,11 +15488,11 @@ function pozFinale(dt,roundDt){
 const pozCam=new THREE.Vector3(),pozAim=new THREE.Vector3();
 function pozCamera(dt){
  const w=poz.wheel,tall=innerWidth<innerHeight?1.35:1;
- if(pozRolling()&&!NET.on){pozCam.set(w.x*.72+1,15,POZ_WHEEL.z+27*tall);pozAim.set(w.x-2,5.5,POZ_WHEEL.z);}
- else if(poz.strike&&!poz.film&&cine>0){pozCam.set(POZ_CLOCK.x+3,POZ_CLOCK.y+4-poz.strike.t,POZ_CLOCK.z+15*tall);pozAim.set(POZ_CLOCK.x,POZ_CLOCK.y+.6,POZ_CLOCK.z);}
- else if(poz.film&&cine>0){pozCam.set(25,17-Math.min(5,poz.fall),6+13*tall);pozAim.set(3,13-Math.min(8,poz.fall*2),-25);} // z południowego wschodu, choinka nie zasłania
+ if((pozRolling()||w.hold>0)&&!NET.on){pozCam.set(w.x*.72+1,15,POZ_WHEEL.z+27*tall);pozAim.set(w.x-2,5.5,POZ_WHEEL.z);}
+ else if(poz.strike&&cine>0){const u=THREE.MathUtils.smoothstep(poz.strike.t,3.9,5.4); // zegar i koziołki, a gdy wieża leci: rynek, na którym wylądują
+  pozCam.set(4+18*u,26-9*u,-32+24*tall+(48-8*tall)*u);pozAim.set(2-2*u,23-16*u,-32+12*u);}
  else return;
- const k=1-Math.exp(-dt*(poz.film?3.5:7));camPos.lerp(pozCam,k);camLook.lerp(pozAim,k);camera.position.copy(camPos);camera.lookAt(camLook);}
+ const k=1-Math.exp(-dt*7);camPos.lerp(pozCam,k);camLook.lerp(pozAim,k);camera.position.copy(camPos);camera.lookAt(camLook);}
 // ===== Światła, cel strzałki, rysowanie, pętla =====
 function pozLights(){ // co klatkę kilka lamp: zgasła = zdarzenie i iskry
  const L=poz.lamps;for(let q=Math.min(6,L.length);q--;){poz.li=((poz.li||0)+1)%L.length;const s=L[poz.li],o=s.o;if(o.broken<o.total*.45&&!o.collapsed)continue;
@@ -15531,7 +15533,7 @@ function pozUpdate(dt,roundDt){
    if(q.name==='Koksownik'){pozFx('syk',q.cx,q.cz);dustBurst(q.cx,1,q.cz,SNOW,8,.9,true);}else if(q.name==='Karuzela wenecka')pozFx('karuzela',q.cx,q.cz);else{pozFx('choinka',q.cx,q.cz);pozEmit('choinka',{x:q.cx,z:q.cz,dx:q.hx,dz:q.hz});}}
   if(MISSIONS.length&&mi>=MISSIONS.length&&!roundFree)pozMissionText();
  }
- wigPeek(state==='play'&&!pozRolling()&&!poz.strike,dt);
+ wigPeek(state==='play'&&!pozRolling()&&!(poz.wheel.hold>0)&&!poz.strike,dt);
  pozDraw(dt);
  if(typeof pozUpdateAnim==='function')pozUpdateAnim(dt);
 }
@@ -19426,7 +19428,7 @@ function ambient(dt,still){const t=F.t;if(!still)drift(.8);
  for(let n=0;n<garl.length;n++){const o=garl[n];if(!stands(o,.4)||!near(o.cx,o.cz,far))continue;
   for(let i=0;i<7;i++){const u=(i+.5)/7,x=o.cx-3.9+u*7.8,y=4.75-1.3*Math.sin(u*Math.PI)-.1,c=BULB[(i+n)%4],a=still?.05:.34*Math.sin(t*1.9+i*.8+n*1.7)+.08*Math.sin(t*4.3+i),k=still?.8:.62+.38*Math.sin(t*3.1-i*.9+n);
    frameAt(x,y,o.cz+.1,a,0,a*.35,1,1,1);part(0,-.3,0,.05,.6,.05,0,C.wire);part(0,-.62,0,.26,.08,.26,0,C.gold);part(0,-.8,0,.34,.32,.34,.0,c);
-   if(quality||i%2)halo(x-Math.sin(a*.35)*-.8,y-.8*Math.cos(a),o.cz+.1-.8*Math.sin(a),1.7,c[0],c[1],c[2],.6*k,.4);}}
+   if(quality||i%2)halo(x-Math.sin(a*.35)*-.8,y-.8*Math.cos(a),o.cz+.1-.8*Math.sin(a),1.7,c[0],c[1],c[2],.34*k,.4);}}
  // Karuzela: zwalnia od uderzeń, lampki pod daszkiem biegną falą.
  const o=F.car,K=pozParts.carousel;if(o){const up=stands(o,.5);F.carW+=((up?.7*(1-Math.min(1,o.broken/(o.total*.5))):0)-F.carW)*Math.min(1,dt*1.5);
   const L=asList(K);for(let n=0;n<L.length;n++){const g=L[n],h=home(g);if(!up){if(g.visible){g.visible=false;puffs(10,o.cx,1.4,o.cz,2.6,5,1.4,1,1,3,.5,C.snow);spray(SHARD,16,o.cx,2,o.cz,2.4,6,9,1.3,.4,[0xe8b84a,0xf4ead6,0xb8443a]);}continue;}
@@ -26350,8 +26352,8 @@ function wigAudioMap(){
 const POZ_SND={
  kram:[4,.95,.74,3,.09,.13,0,0],koksownik:[3,1.3,.66,2,.15,.1,0,0],lod:[3,1,.68,2,.16,.1,.1,0],zegar:[1,2.7,.72,1,2,0,.4,1],
  koziolek:[4,.95,.6,2,.35,.07,.12,0],tryk:[3,.95,.8,3,.12,.09,.15,0],dzwonek:[2,1.4,.52,1,1,.02,.08,0],wykolejenie:[1,2.3,.85,1,2,.03,.5,1],
- karuzela:[1,3.9,.52,1,3,0,.5,1],mlynUrwanie:[1,2.1,.88,1,3,0,.7,1],mlynToczy:[1,3.3,.7,1,5,0,.7,1],mlynKoniec:[1,1.7,.75,1,3,0,.6,1],choinka:[1,3.9,.9,1,4,0,.6,1],
- swiatlo:[4,.32,.4,3,.05,.12,0,0],ratusz:[1,7.2,.95,1,4,0,.8,1]};
+ karuzela:[1,3.9,.52,1,3,0,.5,1],mlynUrwanie:[1,1.6,.88,1,3,0,.7,1],mlynToczy:[1,3.3,.7,1,5,0,.7,1],mlynKoniec:[1,1.7,.75,1,3,0,.6,1],choinka:[1,3.9,.9,1,4,0,.6,1],
+ swiatlo:[4,.32,.4,3,.05,.12,0,0],ratusz:[1,8.2,.95,1,4,0,.8,1]};
 // Uderzenie w blachę: kilka nieharmonicznych tonów i krótki stuk.
 function pozBlacha(ac,out,t,f,vol,dur){
  for(const [r,a,d] of [[1,.5,1],[1.62,.36,.8],[2.41,.28,.6],[3.87,.16,.4]])wigTon(ac,out,t,r<2?'triangle':'sine',f*r*1.03,f*r,dur*d,vol*a,.001);
@@ -26420,11 +26422,11 @@ const POZ_VOICES={
   wigSzum(ac,out,t+at-.15,'bandpass',1300,420,.9,.5,.45,.05);
  },
  // Młyn urywa się: jęk osi, strzelające nity, pęknięcie i ciężkie lądowanie na kole.
- mlynUrwanie(ac,out,t){
-  const g=wigFiltr(ac,wigDrz(ac,out,t,1.05,13,27,.4),'bandpass',760,.8);wigTon(ac,g,t,'sawtooth',235,470,1,1,.15,.8);wigTon(ac,g,t,'sawtooth',348,690,1,.6,.15,.8);
-  for(const d of [.28,.55,.74,.88]){pozBlacha(ac,out,t+d,wigR(800,1150),.35,.16);wigSzum(ac,out,t+d,'highpass',2600,3600,.8,.03,.6,.001);}
-  const p=t+1.02;wigSzum(ac,out,p,'bandpass',2200,700,.6,.16,1.6,.001);pozBlacha(ac,out,p,440,.7,.7);
-  const k=t+1.34;wigTon(ac,out,k,'triangle',300,105,.5,1.1,.002);wigSzum(ac,out,k,'lowpass',2200,280,.6,.55,1.5,.002);
+ mlynUrwanie(ac,out,t){ // zgrane z animacją: nity 0-0,13 s, upadek na bruk 0,45 s, cofnięcie do rozpędu 0,75-1,2 s
+  for(const d of [.01,.05,.09,.13]){pozBlacha(ac,out,t+d,wigR(800,1150),.35,.16);wigSzum(ac,out,t+d,'highpass',2600,3600,.8,.03,.6,.001);}
+  const p=t+.14;wigSzum(ac,out,p,'bandpass',2200,700,.6,.16,1.6,.001);pozBlacha(ac,out,p,440,.7,.7);
+  const g=wigFiltr(ac,wigDrz(ac,out,t+.7,.75,13,27,.4),'bandpass',760,.8);wigTon(ac,g,t+.7,'sawtooth',235,470,.7,1,.15,.8);wigTon(ac,g,t+.7,'sawtooth',348,690,.7,.6,.15,.8);
+  const k=t+.45;wigTon(ac,out,k,'triangle',300,105,.5,1.1,.002);wigSzum(ac,out,k,'lowpass',2200,280,.6,.55,1.5,.002);
   for(const [f,a] of [[293,.3],[467,.26],[781,.2],[1290,.12]])wigTon(ac,out,k,'sine',f,f*.985,.72,a,.001);
   for(let i=0;i<20;i++){const f=wigR(2300,5200);wigTon(ac,out,k+.02+.55*i/20,'sine',f,f,wigR(.04,.12),.12*(1-i/24),.001);}
  },
@@ -26458,8 +26460,8 @@ const POZ_VOICES={
  ratusz(ac,out,t){
   let at=.02;for(let i=0;i<12;i++){const a=.55+.035*i;kraDzwon(ac,out,t+at,523.25*(i>9?1.03:1),.5*a,i<11?.85:1.3);wigSzum(ac,out,t+at,'bandpass',2200,1400,1,.03,.7*a,.001);
    if(i<11)wigSzum(ac,out,t+at+.06,'bandpass',2600,1700,1.8,.02,.4,.001);at+=.36-.0265*i;}
-  const p=t+2.3,k=t+4.75; // zgrane z filmem: przechył i uderzenie wieży o rynek
-  const g=wigFiltr(ac,wigDrz(ac,out,t+1.2,3.5,15,38,.45,'sawtooth'),'bandpass',900,.7);wigTon(ac,g,t+1.2,'sawtooth',200,520,3.45,.75,1.2,.85);
+  const p=t+3.2,k=t+5.75; // zgrane z filmem: przechył i uderzenie wieży o rynek
+  const g=wigFiltr(ac,wigDrz(ac,out,t+1.2,4.5,15,38,.45,'sawtooth'),'bandpass',900,.7);wigTon(ac,g,t+1.2,'sawtooth',200,520,4.45,.75,1.2,.85);
   for(const [d,a] of [[0,1.5],[.05,.9],[.15,1.1]]){wigSzum(ac,out,p+d,'bandpass',2400,800,.6,.1,a,.001);wigTon(ac,out,p+d,'triangle',520,230,.1,.6*a,.001);}
   for(const [d,a] of [[0,1.8],[.18,.9],[.38,1.2],[.66,.7],[.95,.4]]){wigSzum(ac,out,k+d,'lowpass',2800,290,.6,.6,a,.002);wigTon(ac,out,k+d,'triangle',350,100,.42,a*.6,.002);}
   for(let i=0;i<34;i++){const u=i/34,f=wigR(500,1700);wigSzum(ac,out,k+.1+1.5*u*u+wigR(0,.04),'bandpass',f,f*.6,1.3,wigR(.03,.08),wigR(.5,1.1)*(1-.8*u),.001);}
