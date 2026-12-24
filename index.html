@@ -31849,7 +31849,7 @@ function startGame(m,free=false,auroraIntro=false,asEater=false){
  syncAudio();syncGameplay();
  const tale=!free&&!NET.on&&{zakopane:'intro',egipt:'egipt',rzym:'ufo',rok2050:'przyszlosc'}[mapId];const talePage=tale==='ufo'?1:0;if(tale)taleAfterIntro(tale,talePage);
  // Najpierw głos bacy, potem efekty, a na mapach z finałem od razu nagranie zakończenia.
- if(AC)Promise.resolve(tale&&window.GAME_LANG!=='en'&&clip(BACA_VOICE[tale][talePage].f)).then(loadFx).then(()=>{const end={warszawa:'baca-outro',nevada:'baca-ufo1',rok2050:'baca-sen'}[mapId];if(end&&window.GAME_LANG!=='en')clip(end);});
+ if(AC)Promise.resolve(tale&&clip(bacaVoice(tale,talePage).f)).then(loadFx).then(()=>{const end={warszawa:'outro',nevada:'ufo',rok2050:'sen'}[mapId];if(end)clip(bacaVoice(end).f);});
  if(eater){coach.on=false;coachHide();toast('Przytrzymaj NURKUJ, puść pod celem');}
  else if(!coach.aurora)toast(in2050()?Y50_TOAST.start:mapId==='wigilia'?'Gwiazdka sama nie spadnie!':mapId==='kraina'?'Papier w górę! Zacznij od paczek':mapId==='grunwald'?'Grunwald 1410 · Przebudzenie smoka':mapId==='city3'?(roundFree?'Aurora':'Aurora · 60 s demolki'):inAurora()?'Aurora · Rozbij zapory! Widok ulicy pod zoomem 1×':mapId==='rejs'?(roundFree?'Zburz mostek, aby zatopić statek':'M/S Laguna · Zacznij od leżaków na rufie'):isNY()?'Nowy Jork! Times Square przed tobą':mapId==='chiny'?(roundFree?'Zniszcz 50% tamy na północy':'Zacznij na targu pod lampionami'):mapId==='magia'?'Złoty krąg odnawia moc • kolory łączą portale':roundFree?'Tryb swobodny · bez limitu czasu':mapId==='japonia'?'Tokio! Zacznij od lampionów':mapId==='francja'?'Paryż! Zacznij od bagietek nad Sekwaną':mapId==='egipt'?'Egipt! Zacznij od dzbanów w osadzie':mapId==='warszawa'?'Warszawa! Uważaj na metro':mapId==='krakow'?'Smok zjada obwarzanki! Rozwal stoiska przed nim':mapId==='poznan'?'Zegar stanął! Zacznij od kramów na jarmarku':mapId==='mega'?`DEMOLKA XL! ${DEMO_XL_T} sekund, całe miasto do rozwalenia!`:mapId==='miasto'?'DEMOLKA! 70 sekund, rozwal wszystko!':mapId==='port'?'Port! Beczki z paliwem wybuchają, uważaj na reakcje łańcuchowe':mapId==='morze'?(m==='dzik'?'Plaża! Zacznij od parawanów':'Plaża! Porwij parawany i leżaki'):mapId==='zakopane'?(m==='dzik'?'Krupówki! Zacznij od oscypków':'Krupówki! Zacznij od bałwanów i straganów'):(m==='dzik'?'Taranuj stragany i płoty!':'Zacznij od drzew i straganów!'));
 }
@@ -32706,13 +32706,15 @@ function storyLines(text){
 }
 // Nagrania: plik i chwile, w których baca zaczyna kolejne zdania.
 const BACA_VOICE={
- intro:[{f:'baca-intro',t:[0.29,4.08,6.56,8.96,13.52,17.6,26.64]}],
- outro:[{f:'baca-outro',t:[0.08,5.84,11.6,13.92]}],
- egipt:[{f:'baca-egipt',t:[0.23,5.04,7.36,14.72]}],
- ufo:[{f:'baca-ufo1',t:[0.24,4.88,8.64,13.36,16.08]},{f:'baca-ufo2',t:[0.31,8.24,14.87]}],
- przyszlosc:[{f:'baca-przyszlosc',t:[0.51,5.84,10.88,16.24]}],
- sen:[{f:'baca-sen',t:[0.24,5.95,9.68,14.96,18.0]}]
+ intro:[{f:'baca-intro',t:[0.29,4.08,6.56,8.96,13.52,17.6,26.64],en:[0.08,3.76,6.56,9.56,14.52,18.0,26.24]}],
+ outro:[{f:'baca-outro',t:[0.08,5.84,11.6,13.92],en:[0.08,5.92,11.76,13.87]}],
+ egipt:[{f:'baca-egipt',t:[0.23,5.04,7.36,14.72],en:[0.08,4.4,7.28,13.84]}],
+ ufo:[{f:'baca-ufo1',t:[0.24,4.88,8.64,13.36,16.08],en:[0.16,3.92,8.16,12.64,15.52]},{f:'baca-ufo2',t:[0.31,8.24,14.87],en:[0.24,7.52,14.4]}],
+ przyszlosc:[{f:'baca-przyszlosc',t:[0.51,5.84,10.88,16.24],en:[0.24,5.6,10.4,16.16]}],
+ sen:[{f:'baca-sen',t:[0.24,5.95,9.68,14.96,18.0],en:[0.08,6.64,10.96,16.28,19.2]}]
 };
+// Angielskie nagranie ma ten sam plik z końcówką „-en” i własne czasy zdań.
+function bacaVoice(key,page=0){const v=BACA_VOICE[key]?.[page];return !v?null:window.GAME_LANG==='en'?{f:v.f+'-en',t:v.en}:v;}
 const bacaOn=()=>prefs.sound&&!sdkMuted&&!adPending&&prefs.vol.master>0;
 function bacaStop(fire){
  baca.run++;clearInterval(baca.tick);
@@ -32731,9 +32733,9 @@ async function storyTell(text){
  if(!BACA[key]||!bacaOn()){storyLines(text);return;}
  activateAudio();if(!AC){storyLines(text);return;}
  bacaFire(run);
- const list=window.GAME_LANG==='en'?null:BACA_VOICE[key],v=list?.[storyI];
+ const v=bacaVoice(key,storyI),next=bacaVoice(key,storyI+1);
  if(!v){storyLines(text);return;}
- if(list[storyI+1])clip(list[storyI+1].f);
+ if(next)clip(next.f);
  storyLines(text);box.classList.add('voice');
  const b=await Promise.race([clip(v.f),new Promise(ok=>setTimeout(ok,2500,null))]);
  if(run!==baca.run)return;
@@ -32771,7 +32773,7 @@ let taleDone=null;
 // Ta sama opowieść w grze: rusza razem z mapą, pauza ją wstrzymuje, koniec rundy ucina.
 async function taleStart(key,page=0,done=null){
  const text=BACA[key].pages[page][1];bacaStop(true);const run=baca.run;taleDone=done;
- const lines=storySplit(text),v=window.GAME_LANG==='en'?null:BACA_VOICE[key]?.[page];
+ const lines=storySplit(text),v=bacaVoice(key,page);
  let b=null;
  if(bacaOn()&&AC){if(v)b=await Promise.race([clip(v.f),new Promise(ok=>setTimeout(ok,6000,null))]);}
  if(run!==baca.run||state!=='play'&&state!=='paused')return;
