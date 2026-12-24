@@ -13596,8 +13596,9 @@ function kraSnowMaterial(mat){
  kraPaintMap??=kraSnowPaint();
  mat.onBeforeCompile=function(s){shadeStreet.call(this,s);s.uniforms.kraPaint={value:kraPaintMap};s.uniforms.kraTime=kraTime;
   s.fragmentShader='uniform sampler2D kraPaint;uniform float kraTime;\n'+KRA_VEIL+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
-   {float board=step(max(abs(worldXZ.x),abs(worldXZ.y)),51.9);vec2 spot=worldXZ/104.+.5;
-    vec3 ink=board>.5?texture2D(kraPaint,vec2(spot.x,1.-spot.y)).rgb*2.:vec3(.9+.2*kN(worldXZ*vec2(.16,.3)));
+   {float board=1.-smoothstep(45.5,51.6,max(abs(worldXZ.x),abs(worldXZ.y))+3.*(kN(worldXZ*.35)-.5));vec2 spot=worldXZ/104.+.5;
+    vec2 wind=vec2(worldXZ.x*.83+worldXZ.y*.56,worldXZ.y*.83-worldXZ.x*.56);float dune=1.-abs(2.*kN(wind*vec2(.2,.42)+7.)-1.);
+    vec3 ink=mix(vec3(.84,.88,.95)+vec3(.3,.26,.14)*(dune*dune*.6+.4*kN(wind*vec2(.6,1.1))),texture2D(kraPaint,clamp(vec2(spot.x,1.-spot.y),.002,.998)).rgb*2.,board);
     diffuseColor.rgb*=pow(ink,vec3(1.55,1.45,1.2));
     diffuseColor.rgb*=mix(vec3(.84,.92,1.04),vec3(1.06,1.03,1.),kN(worldXZ*.075+3.));}`).replace('#include <opaque_fragment>',`
    {vec2 g=worldXZ*5.5,c=floor(g);float h=kH(c);vec2 o=(vec2(kH(c+3.1),kH(c+7.7))-.5)*.7;
@@ -13626,15 +13627,15 @@ function kraIceMap(){return wigTexture(1024,1024,(g,W)=>{const r=wigRand(77);g.f
 function kraIceMaterial(mat){const map=kraIceMap();map.colorSpace=THREE.NoColorSpace;
  mat.map=map;mat.onBeforeCompile=function(s){shadeStreet.call(this,s);s.uniforms.kraTime=kraTime;s.uniforms.kraMoon={value:sunDir};
   s.fragmentShader='uniform float kraTime;uniform vec3 kraMoon;\n'+KRA_VEIL+s.fragmentShader.replace('#include <map_fragment>',`
-   vec2 iceP=(worldXZ-vec2(${KRA_LAKE.x}.,${KRA_LAKE.z}.));float iceR=length(iceP)/${KRA_LAKE.r}.;float rag=iceR+.035*(kN(worldXZ*.9)-.5)+.02*(kN(worldXZ*2.6)-.5);
-   if(rag>.985)discard;
+   vec2 iceP=(worldXZ-vec2(${KRA_LAKE.x}.,${KRA_LAKE.z}.));float iceR=length(iceP)/${KRA_LAKE.r}.;vec2 iceQ=mat2(.8,.6,-.6,.8)*iceP;float rag=iceR+.035*(kN(iceP*.9)-.5)+.022*(kN(iceQ*2.3)-.5)+.008*(kN(iceP*6.)-.5);
+   if(rag>.965)discard;
    vec3 toEye=normalize(cameraPosition-vec3(worldXZ.x,0.,worldXZ.y));vec2 slide=toEye.xz/max(.25,toEye.y);
    vec2 u0=iceP/26.+.5;float top=texture2D(map,u0).r,skate=texture2D(map,u0).b,deep=texture2D(map,(iceP-slide*.62)/26.+.5).g,ghost=texture2D(map,(iceP-slide*.24)/26.+.5).r;
    float cloud=kN(iceP*.28+4.)*.6+kN(iceP*.8)*.4;
    vec3 iceC=mix(vec3(.012,.07,.15),vec3(.04,.24,.36),smoothstep(.25,1.,iceR)*.75+cloud*.32);
    iceC+=vec3(.05,.2,.26)*deep;iceC=mix(iceC,iceC*.55,ghost*.7*(1.-top));iceC=mix(iceC,vec3(.62,.84,.96),top*.72);iceC+=vec3(.2,.32,.38)*skate*.62;
-   float frost=smoothstep(.84,.985,rag+.05*(kN(iceP*3.)-.5));iceC=mix(iceC,vec3(.6,.73,.95),frost*.85);
-   float snowy=smoothstep(.62,.8,kN(iceP*.42+11.)*.75+kN(iceP*1.7)*.25);iceC=mix(iceC,vec3(.5,.64,.9),snowy*.4);
+   float frost=smoothstep(.8,.965,rag+.05*(kN(iceQ*3.)-.5)+.025*(kN(iceP*7.)-.5));iceC=mix(iceC,vec3(.6,.73,.95),frost*.85);
+   float snowy=smoothstep(.56,.86,kN(iceP*.36+11.)*.62+kN(iceQ*1.1)*.22+kN(iceP*3.3)*.16);iceC=mix(iceC,vec3(.5,.64,.9),snowy*.4);
    diffuseColor.rgb=iceC;`).replace('#include <opaque_fragment>',`
    {vec3 r=reflect(-toEye,vec3(0.,1.,0.));vec2 q=r.xz/(r.y+.2)*1.1+iceP*vec2(.11,.13)+vec2(.3,.4)+.05*(kN(iceP*2.4)-.5);float wet=(1.-frost)*(1.-snowy*.6)*(.42+.5*pow(1.-toEye.y,1.5));
     outgoingLight+=kraVeil(q,kraTime)*wet*.92;
@@ -13643,11 +13644,11 @@ function kraIceMaterial(mat){const map=kraIceMap();map.colorSpace=THREE.NoColorS
     vec2 st=floor(q*26.);outgoingLight+=vec3(.7,.85,1.)*step(.985,kH(st))*smoothstep(.3,.0,length(fract(q*26.)-.5))*wet*.8;}
    #include <opaque_fragment>`);};
  mat.customProgramCacheKey=()=>'kra-lod';mat.needsUpdate=true;return mat;}
-// Zorza, księżyc i gęstsze gwiazdy: jedna kopuła za wszystkim, tylko dodaje światło.
+// Zorza, księżyc i gęstsze gwiazdy: własna kopuła nieba tej mapy, przykrywa wspólną.
 function kraAurora(){
- const m=new THREE.Mesh(new THREE.SphereGeometry(1,24,12,0,Math.PI*2,0,Math.PI*.56),new THREE.ShaderMaterial({uniforms:{time:kraTime,power:{value:.62},drop:skyUniforms.skyDrop,panorama:skyUniforms.panorama},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.BackSide,fog:false,
+ const m=new THREE.Mesh(new THREE.SphereGeometry(1,24,12,0,Math.PI*2,0,Math.PI*.56),new THREE.ShaderMaterial({uniforms:{time:kraTime,power:{value:.62},drop:skyUniforms.skyDrop,panorama:skyUniforms.panorama,horizon:skyUniforms.horizon,zenith:skyUniforms.zenith},depthWrite:false,side:THREE.BackSide,fog:false,
   vertexShader:'varying vec3 dir;void main(){dir=position;vec4 c=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);gl_Position=c.xyww;}',
-  fragmentShader:`uniform sampler2D panorama;uniform float time,power,drop;varying vec3 dir;
+  fragmentShader:`uniform sampler2D panorama;uniform vec3 horizon,zenith;uniform float time,power,drop;varying vec3 dir;
    float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
    float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+1.),f.x),f.y);}
    void main(){vec3 d=normalize(dir);float a=atan(d.x,-d.z),y=d.y+drop;vec3 c=vec3(0.);
@@ -13662,8 +13663,12 @@ function kraAurora(){
     vec3 axis=normalize(vec3(-.52,.62,-.75));float r=length(d-axis);vec2 mp=(d.xy-axis.xy)*30.;
     c+=vec3(.9,.95,1.)*(1.-smoothstep(.052,.055,r))*(.82-.3*n(mp*1.2)-.12*n(mp*3.));c+=vec3(.32,.46,.75)*exp(-r*11.)*.55;
     vec2 g=vec2(a*46.,d.y*62.),q=floor(g);float s=h(q);c+=vec3(.8,.9,1.)*step(.93,s)*smoothstep(.16*fract(s*91.)+.05,.0,length(fract(g)-.5-.3*(vec2(h(q+1.),h(q+2.))-.5)))*(.6+.4*sin(time*2.*fract(s*17.)+s*60.))*smoothstep(.06,.3,y);
-    float rock=y<.51?texture2D(panorama,vec2(a/6.2831853,(y*652.+52.)/384.)).a:0.;gl_FragColor=vec4(c*power*(1.-rock),1.);
+    float alt=smoothstep(-.045,.76,d.y);vec3 mid=mix(horizon,zenith,.52)+vec3(.004,.012,.02),base=mix(mix(horizon,mid,smoothstep(0.,.42,alt)),zenith,smoothstep(.42,1.,alt));
+    c=base+c*power;
+    if(y<.51){vec4 rock=texture2D(panorama,vec2(a/6.2831853,(y*652.+52.)/384.));c=mix(c,mix(rock.rgb,horizon,.1),rock.a*smoothstep(-.075,.035,y));}
+    c=mix(horizon,c,smoothstep(-.14,.02,y));gl_FragColor=vec4(c,1.);
     #include <tonemapping_fragment>
+    gl_FragColor.rgb=mix(gl_FragColor.rgb,horizon,smoothstep(.03,.125,drop)*(1.-smoothstep(-.159,-.06,d.y)));
     #include <colorspace_fragment>
    }`}));
  m.frustumCulled=false;m.renderOrder=1001;return m;}
@@ -13706,18 +13711,26 @@ function kraBuildLand(){ // dopiero przy pierwszym wejściu na mapę
  kraIceMaterial(plane(KRA_LAKE.r*2,KRA_LAKE.r*2,KRA_LAKE.x,KRA_LAKE.z,0xffffff,.01,'ice','snow').material);
  groundTarget=prev;
  const hills=new THREE.Mesh(kraHills(),kraSnowMaterial(new THREE.MeshLambertMaterial({color:0xb4c4e8,map:terrainTexture('snow')})));hills.receiveShadow=true;kraLand.add(hills);
- decorRing(kraLand,{r:0,seed:61,houses:0,trees:230,treeH:7.5,walls:[0x85502c],roofs:[0xe8f1fb],leaves:[0x1f5f4a,0x27705a],hedge:0xc6d9f0,noRoads:true,winter:true,lift:(x,z)=>Math.hypot(x+50,z+80)<13?null:kraRise(x,z)-.2});
+ decorRing(kraLand,{r:0,seed:61,houses:0,trees:230,treeH:7.5,walls:[0x85502c],roofs:[0xe8f1fb],leaves:[0x1f5f4a,0x27705a],hedge:0xc6d9f0,noRoads:true,winter:true,lift:(x,z)=>Math.hypot(x+50,z+80)<13||Math.abs(x)<11&&z>0&&z<66||Math.abs(x+24)<7&&z<-40&&z>-75?null:kraRise(x,z)-.2});
  kraLand.add(kraParts.aurora=kraAurora());
  kraGlowBuild();
  if(typeof kraBuildDecor==='function')kraBuildDecor();
  kraStubParts();
 }
+// Pule modeli, których żadna sztuka nie jest w kadrze (z zapasem na cień), nie trafiają na kartę.
+const kraCullBox={f:new THREE.Frustum(),m:new THREE.Matrix4(),s:new THREE.Sphere()};
+function kraCull(){const {f,m,s}=kraCullBox;camera.updateMatrixWorld();f.setFromProjectionMatrix(m.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+ for(const q of cityView.children){if(!q.isInstancedMesh)continue;const g=q.geometry;if(!g.boundingSphere)g.computeBoundingSphere();const b=g.boundingSphere,e=q.instanceMatrix.array;let on=false;
+  for(let i=0;i<q.count*16;i+=16){if(!e[i]&&!e[i+5]&&!e[i+2])continue;s.center.set(e[i+12]+4,e[i+13]+b.center.y,e[i+14]-3);s.radius=b.radius+Math.hypot(b.center.x,b.center.z)+5+Math.max(0,e[i+13])*.8;if(f.intersectsSphere(s)){on=true;break;}}
+  q.visible=on;}}
 // Co klatkę przed rysowaniem: czas shaderów, prześwit nad graczem, schowane kafelki klocków i poświaty.
 function kraArt(){
  kraTime.value=nyRoomTime.value=reducedMotion.matches?0:clock+(flyover?.age||0);
  const tall=Math.max(1,P.scale||1);wigSight.value.set(P.x,(P.y||0)+.75*tall,P.z,state==='play'&&!flyover&&cine<=0?(.55+.6*tall):0);
  for(const k of statChunks)if(k.hi>=k.lo||k.wig===undefined){k.wig=1;const a=k.mesh.instanceMatrix.array;let on=false;for(let i=0;i<a.length;i+=16)if(a[i]||a[i+5]){on=true;break;}k.mesh.visible=on;}
- kraGlowUpdate();
+ kraCull();kraGlowUpdate();
+ if(typeof kraEvent!=='function'){const M=kraArt.m?.finale&&objs[kraArt.m.id]===kraArt.m?kraArt.m:kraArt.m=objs.find(o=>o.finale),on=!!M&&!M.collapsed&&!M.cracking;for(const q of [...(kraParts.gears||[]),...(kraParts.clockHand||[])])q.visible=on;} // bez Animatora trybiki znikają z Maszyną
+
 }
 // ===== Kraina: modele =====
 // Modele na klockach mapy „Kraina Mikołaja”. Pomocnicy (wigProp, wigTall, wigDecor, wigBev, wigExt...) są wspólni z Wigilią.
@@ -14223,6 +14236,7 @@ function kraMachineModel(o,api){return wigTall(o,api,'',(p,ball,cyl,J)=>{
  p.lathe('kopula',[[4.6,24],[4.5,24.5],[4.0,25.4],[3.0,26.3],[1.9,26.9],[1.9,27.3],[0,27.4]],0,0,0,brass,{g:5.12},28);for(let i=0;i<8;i++){const a=i*Math.PI/4+.2;p(4.2*Math.sin(a),25.2,4.2*Math.cos(a),.16,.16,.16,0xf2d48a,{geo:mi,g:5.1});}
  for(let i=0;i<5;i++){const a=-.8+i*.42;kraCap(p,3.1*Math.sin(a+Math.PI),25.9,3.1*Math.cos(a+Math.PI),1.1,.4,.9,{turn:a});}
  for(const e of [-1,1]){p(e*3.15,29,0,.34,4.6,1.3,0x5d6d92,{cut:1});p(e*3.15,29.75,0,1,1,1,brass,{geo:wigTurnGear(),g:5.08});p(e*3.4,29.75,0,.4,.6,.6,red,{geo:s,g:5.08});}
+ for(const e of [-1,1]){p(e*2.78,29.75,0,1,1,1,0xa86f3c,{geo:wigGeo('kolnsz',()=>new THREE.CylinderGeometry(2.75,2.75,.24,26).rotateZ(Math.PI/2))});p(e*2.92,29.75,0,1,1,1,cr,{geo:wigExt('szpgw2',wigStar(8,1.9,.95),.08,.02,e>0?'R':'L')});p(e*2.8,29.75,0,1,1,1,brass,{geo:wigTorus(2.62,.12,'R',6.283,28,5),g:5.06});}
  // szpula: czerwona wstążka i złote kołnierze; pasek zbiega po kotle do paszczy
  const rot=g=>g.rotateZ(Math.PI/2);for(let i=0;i<9;i++)p((i-4)*.6,29.75,0,1,1,1,i%2?red:0xdb4a42,{geo:wigGeo('wst'+i%2,()=>rot(new THREE.CylinderGeometry(2.25+.07*(i%2),2.25+.07*(i%2),.58,30,1,true))),g:5.06});for(let i=0;i<4;i++)kraCap(p,-1.9+i*1.25,31.95,-.1,.72,.24,.62,{v:i%3});
  const band=[[31.0,1.95],[29.6,2.4],[28.0,2.62],[26.7,3.2],[25.4,4.3],[24.0,4.98],[23.0,4.98]];for(let i=0;i<band.length-1;i++){const [a,b]=band[i],[q,d]=band[i+1],L=Math.hypot(a-q,b-d)+.08;p(-1.6,(a+q)/2,(b+d)/2+.08,1,1,1,i%2?red:0xdb4a42,{geo:kraTilt(1.15,L,.09,Math.atan2(b-d,a-q)),g:5.05});}
@@ -14362,6 +14376,8 @@ function kraBuildDecor(){
   for(const [x,z] of [[9.6,24.6],[10.3,24.9]]){p(x,.34,z,.2,.3,.42,cr,{geo:s});p(x,.55,z-.16,.17,.3,.17,cr,{geo:cyl});p(x,.08,z+.05,.05,.1,1.0,0xb8c8de);p(x,.58,z,.19,.06,.2,red);}
  },kraLand);
 }
+// Obraz kafla i kart: zrzut z gry 600×400 (ui/kraina.webp).
+function kraPost(){return 'ui/kraina.webp';}
 // ===== Kraina: mechanika =====
 // Haczyki innych ról wołamy tylko wtedy, gdy istnieją: kraSound(nazwa,x,z), kraEvent(nazwa,dane), kraUpdateAnim(dt), kraModel(o,api,gfx).
 const KRA_FINISH=20,KRA_LVL=[,,['Pchnij wielką kulę!','Push a giant snowball!'],['Domki do rozpakowania!','Unwrap the cottages!'],['Zatrzymaj taśmociągi!','Stop the conveyors!'],['Teraz dźwig i magazyn!','Now the crane and depot!'],['Maszyna jest twoja!','The machine is yours!']];
