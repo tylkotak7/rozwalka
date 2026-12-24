@@ -639,5 +639,4 @@ Po wykluciu przycisk obok Aurory zaznacza lub odznacza Pożeracza. Kafel Aurory 
 - `zakLights`: girlandy między latarniami na Krupówkach. Każda zna swoje dwie latarnie i spada, gdy jedna z nich pęknie.
 - Stacja: wieżyczka, lukarny i lampki w `zakStation` przypięte do klocków dachu. Drzewa nie wyrastają już na torach, przed stacją i na zeskoku.
 - Skocznia: `zakKrokiew` dzieli model na 33 kawałki (`o.sectorSkins`) zgodnie z `toppleSplit`. Klocki i kolizje bez zmian, inne są tylko kolory. Trybuny (`zakStand`, `zakFan`), wieża sędziowska (`zakJudges`), zeskok (`zakLanding`).
-- `ZAK_SHOUTS`: krótkie okrzyki po zburzeniu obiektu (PL/EN), najwyżej co 2,8 s.
 - Przelot startowy w Zakopanem zaczyna się nisko nad Krupówkami, żeby pokazać Krokiew i Giewont.
