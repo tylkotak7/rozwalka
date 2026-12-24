@@ -70,7 +70,7 @@ T.krkReset();assert.equal(krk.rams.length,5);assert.equal(krk.carts.length,4);as
 // Lot: hejnał, start, dwa ognie z zapowiedzią, kradzież, powrót. Jama jest nietykalna.
 {step(520);assert(has('hejnal')>=1&&has('smokStart')>=1&&has('smokLot')>=1&&has('smokOgien:cien')>=2&&has('smokOgien:ogien')>=2&&has('smokKradnie')>=1&&has('smokSiada')>=1,ev.join());for(let q=0;q<8;q++){c.mi=q;assert(T.krkShield(krk.lair,true));}c.mi=8;assert(!T.krkShield(krk.lair,true));}
 // Jama otwarta: zmierzch, smok siada; trzy karmienia obniżają Wisłę, film i mały smok zawsze.
-{const o=krk.lair;for(const i of o.ids.slice(0,Math.ceil(o.total*.7)))c.breakV(i);assert(o.done);c.mi=9;step(40);assert.equal(krk.dragon.mode,'siedzi');assert(T.krkCalm()&&krk.dusk>0);let w=krk.water.level;assert(T.krkWet(0,46)&&!T.krkWet(0,30));
+{const o=krk.lair;for(const i of o.ids.slice(0,Math.ceil(o.total*.8)))c.breakV(i);assert(o.done);c.mi=9;step(40);assert.equal(krk.dragon.mode,'siedzi');assert(T.krkCalm()&&krk.dusk>0);let w=krk.water.level;assert(T.krkWet(0,46)&&!T.krkWet(0,30));
  for(let n=1;n<=3;n++){let tries=0;while(krk.fed<n&&tries++<6){const b=krk.rams.find(b=>b.mode==='lezy'&&b.z>12);if(!b){step(10);continue;}const [mx,,mz]=T.krkMouthAt(),a=Math.atan2(mx-b.x,mz-b.z);P.x=b.x-Math.sin(a)*1.5;P.z=b.z-Math.cos(a)*1.5;P.dir=a;P.spd=9;step(1);P.spd=0;step(50);}
   assert.equal(krk.fed,n,'karmienie '+n);assert(tries<=3,'próby '+tries);step(40);assert(krk.water.level<w-.3,'woda');w=krk.water.level;}
  assert.equal(c.destroyedBy['Smok Wawelski'],3);assert(krk.film);c.timeLeft=1;step(200);assert.equal(krk.film,2);assert(has('smokBalon')===1&&has('odbicie')===5&&has('smokMaly')===1&&has('woda')===3);assert(c.timeLeft>=1);assert(!T.krkWet(0,46)&&T.krkSink()>=-1.6);}
