@@ -1281,6 +1281,17 @@ body{--hud-edge:max(10px,env(safe-area-inset-right));--hud-left:max(10px,env(saf
 #mainMenu .home-links button{font-size:clamp(11px,min(3.2vw,2.3dvh),15px)}
 #mainMenu #demoCity3,#mainMenu .withEgg #demoCity3{flex-direction:column;gap:2px;padding:1px 12px 4px;font-size:clamp(17px,min(5.4vw,3.1dvh),26px)}
 .aurora-name{display:flex;align-items:center;gap:10px}
+/* Wigilia: świąteczny pas pod Aurorą, ta sama pęknięta płyta w czerwieni z obrazkiem choinki. */
+#mainMenu #playWig{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;min-height:clamp(42px,7.4dvh,62px);padding:1px 12px 4px;border:0;background:none;cursor:pointer;
+ color:#fff4d8;font:400 clamp(15px,min(4.7vw,2.8dvh),23px)/1 Bungee,Rubik,sans-serif;text-shadow:0 2px 0 #3a0d10,0 0 6px #3a0d10,0 0 10px #3a0d10}
+#mainMenu #playWig::before{content:"";position:absolute;inset:0;z-index:-2;background:url(ui/slab.png) center/100% 100% no-repeat;filter:sepia(1) saturate(4.2) hue-rotate(312deg) brightness(.8)}
+#mainMenu #playWig::after{content:"";position:absolute;inset:7px 10px 9px;z-index:-1;border-radius:6px;background:var(--wig-strip) center/100% 100% no-repeat;-webkit-mask:linear-gradient(90deg,#0000,#000 5% 95%,#0000);mask:linear-gradient(90deg,#0000,#000 5% 95%,#0000)}
+#mainMenu #playWig .aurora-sub{font:800 clamp(11px,min(3.2vw,1.8dvh),14px)/1.1 Rubik,sans-serif;text-shadow:0 1px 0 #3a0d10,0 0 5px #3a0d10,0 0 5px #3a0d10}
+#mainMenu #wigSt{font:700 1.05em/1 Rubik,sans-serif;color:#ffda55;white-space:nowrap}
+#mainMenu #playWig:active{transform:scale(.97)}
+@media(max-height:480px){#mainMenu .menu-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#mainMenu .menu-actions>*{grid-column:1/-1}
+ #mainMenu .menu-actions>#auroraRow,#mainMenu .menu-actions>#playWig{grid-column:auto}#mainMenu #playWig,#mainMenu #demoCity3{font-size:12px;padding-inline:8px}#mainMenu #playWig .aurora-name{flex-direction:column;gap:1px}#mainMenu #playWig .aurora-sub{display:none}}
+#mapReward[data-map="wigilia"] .postcard-view,#mapWig .postcard-view{background:#4a2b2a var(--wig-post) center/cover no-repeat}
 #mainMenu #demoCity3 .aurora-sub{font:800 clamp(11px,min(3.2vw,1.8dvh),14px)/1.1 Rubik,sans-serif;letter-spacing:0;text-shadow:0 1px 0 #121422,0 0 5px #10121e,0 0 5px #10121e}
 #showCharacters svg{width:28px;height:24px;flex:none}
 #act.eater{font-size:13px;line-height:1.05;touch-action:none;-webkit-user-select:none;user-select:none;padding:35px 3px 0;color:#fff4ce;text-transform:uppercase;
@@ -1405,6 +1416,7 @@ html #act.dzik,html[lang=en] #act.dzik{
       </div>
       <div id="auroraRow"><button id="demoCity3" type="button"><span class="aurora-name"><span>Aurora</span><span id="city3St"></span></span><span class="aurora-sub">60 s demolki</span></button>
       <button id="eggPick" type="button" translate="no" hidden><canvas id="eggIcon" width="192" height="192"></canvas><span id="eggInfo"><span id="eggLabel"></span><span id="eggBar"><i></i></span><span id="eggCount"></span></span></button></div>
+      <button id="playWig" type="button"><span class="aurora-name"><span>Wigilia w salonie</span><span id="wigSt"></span></span><span class="aurora-sub">Zdejmij gwiazdkę z choinki</span></button>
       <div class="home-links">
         <button id="homeOnline" type="button"><span>Online</span></button>
         <button id="showFreeMode" type="button"><span>Tryb swobodny</span></button>
@@ -1534,6 +1546,7 @@ html #act.dzik,html[lang=en] #act.dzik{
     <p id="careerGain" translate="no" role="status" hidden></p>
     <p id="eStars" class="stars-line"></p>
     <p id="starHint" class="star-hint" role="status" hidden></p>
+    <p id="wigNote" class="star-hint" translate="no" role="status" hidden></p>
     <p id="eTop" class="small"></p>
     <p class="record-badge hide" id="newRecord">Nowy rekord!</p>
     <dl class="round-stats">
@@ -2223,7 +2236,7 @@ function bindReflection(shader){
 }
 function cityReflections(shader){
  if(!shader.fragmentShader.includes('#include <lights_lambert_fragment>'))return;
- bindReflection(shader);
+ bindReflection(shader);wigSee(shader);
  shader.fragmentShader=shader.fragmentShader.replace('#include <lights_lambert_fragment>',`
   #ifdef USE_MAP
    if(v5Detail>.5 && floor(vMapUv.x*${tileCount}.0)==1.0){
@@ -12318,7 +12331,7 @@ function buildWigilia(){
   if(name==='Stół wigilijny')nightLight(o,x,12,z,0xffb060,true);
   if(name==='Domek-zabawka')nightLight(o,x,2.4,z,0xffc878,false);
  }
- nightSrc.push({o:{broken:0,total:1},x:WIG_GATE.x,y:3.5,z:WIG_GATE.z+2,color:0xff8a3a,fire:true,ph:0});
+ wig.fireLight={o:{broken:0,total:1},x:WIG_GATE.x,y:3.5,z:WIG_GATE.z+2,color:0xff8a3a,fire:true,ph:0};nightSrc.push(wig.fireLight);
 }
 // ===== Wigilia: pokój =====
 // Podłoga, dywan, trzy ściany i kominek. Bez kolizji. Ściany są jednostronne, więc z zewnątrz ich nie widać.
@@ -12363,8 +12376,191 @@ function wigBuildRoom(){ // dopiero przy pierwszym wejściu na mapę
  list.push([-18,10.3,-47.2,17.6,1.1,5.8,oak],[-18,22,-48.4,12.6,22.4,3,0x7d5f50],[-18,4.6,-49.4,10.4,9.2,.5,0x140d0b],[-18,.12,-46.6,10.4,.25,6,0x2c2320],[-18,.16,-42.6,14,.3,2.6,0x7f6a5c]);
  // okno z nocą
  list.push([12,25,-49.7,17,23,.3,0x162447],[12,25,-49.5,17.6,.6,.5,0xe9dfcf],[12,25,-49.5,.6,23,.5,0xe9dfcf],[12,13.2,-49.3,19,.9,1.2,0xe9dfcf],[12,36.8,-49.4,19,.9,.7,0xe9dfcf],[3.2,25,-49.4,.9,24,.7,0xe9dfcf],[20.8,25,-49.4,.9,24,.7,0xe9dfcf]);
- wigBoxes(list);
+ wigBoxes(list);wigStubParts();
  groundTarget=prev;
+}
+// ===== Wigilia: prześwit mebli =====
+// Gdy duży mebel zasłania gracza, piksele między kamerą a graczem znikają w szachownicę. Moc 0 (inne mapy) niczego nie zmienia.
+var wigSight;
+function wigSightU(){return wigSight??={value:new THREE.Vector4()};}
+function wigSee(shader){
+ shader.uniforms.wigSight=wigSightU();
+ shader.vertexShader='varying vec3 wigPoint;\n'+shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+  vec4 wigLocal=vec4(transformed,1.);
+  #ifdef USE_INSTANCING
+   wigLocal=instanceMatrix*wigLocal;
+  #endif
+  wigPoint=(modelMatrix*wigLocal).xyz;`);
+ shader.fragmentShader='varying vec3 wigPoint;uniform vec4 wigSight;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
+  if(wigSight.w>.01){
+   vec3 sight7=wigSight.xyz-cameraPosition,ray7=wigPoint-cameraPosition;
+   float along7=dot(ray7,sight7)/dot(sight7,sight7);
+   float away7=length(ray7-sight7*along7)/max(.01,along7*wigSight.w);
+   float hide7=(1.-smoothstep(.72,1.,away7))*(1.-smoothstep(.9,.96,along7))*step(0.,along7);
+   vec2 cell7=mod(floor(gl_FragCoord.xy),4.),low7=mod(cell7,2.),high7=floor(cell7*.5);
+   if((4.*(2.*abs(low7.x-low7.y)+low7.y)+2.*abs(high7.x-high7.y)+high7.y+.5)/16.<hide7*.88)discard;
+  }`);
+}
+// Czy na linii kamera–gracz stoi klocek dużego obiektu.
+function wigHidden(){
+ const y=1.05*P.scale,dx=camera.position.x-P.x,dy=camera.position.y-y,dz=camera.position.z-P.z,l=Math.hypot(dx,dy,dz)||1;
+ for(let d=1+P.scale*.8;d<l-1;d+=.45){const Y=y+dy/l*d;if(Y>44)break;
+  const i=occ.get(occKey(Math.floor((P.x+dx/l*d)/S),Math.floor(Y/S),Math.floor((P.z+dz/l*d)/S)));
+  if(i!==undefined&&alive[i]&&objs[vobj[i]].total>300)return true;}
+ return false;}
+// ===== Wigilia: mechanika =====
+// Haczyki innych ról wołamy tylko wtedy, gdy istnieją: wigSound(nazwa,x,z), wigEvent(nazwa,dane), wigUpdateAnim(dt).
+const WIG_LVL=[,,['Teraz prezenty!','Presents next!'],['Dziadek do orzechów, uważaj!','Watch out, nutcracker!'],['Pora na stół i lampę!','Time for table and lamp!'],['Teraz fotel i regał!','Armchair and bookcase next!'],['Choinka jest twoja!','The tree is yours!']];
+const WIG_FINISH=20,WIG_CARS=4,WIG_STEP=2.6;
+function wigFx(name,x,z){
+ if(typeof wigSound==='function'){wigSound(name,x,z);return;}
+ if(name==='gwizdek'){ring(1180,.07,.34);ring(885,.07,.34);}else if(name==='portal'){ring(660,.1,.4);noise(.3,900,.8,'lowpass');}else if(name==='iskra')noise(.12,5200,.06,'highpass');}
+function wigEmit(name,data={}){if(typeof wigEvent==='function')wigEvent(name,data);}
+function wigObj(name){return objs.find(o=>o.name===name);}
+function wigCarPose(n,x,z,ry){const c=wigParts.train?.[n];if(c){c.position.set(x,0,z);c.rotation.set(0,ry,0);c.visible=true;}}
+function wigRail(a,n){const b=a-n*WIG_STEP/WIG_TRACK.r;return [WIG_TRACK.x+Math.cos(b)*WIG_TRACK.r,WIG_TRACK.z+Math.sin(b)*WIG_TRACK.r,b];}
+function wigReset(){
+ wigSightU().value.w=0;
+ Object.assign(wig,{phase:'salon',portal:null,entered:false,suck:null,guard:12,warned:false,said:0,quiet:0,hidden:0,check:0,snd:{},watch:[]});
+ wig.train={a:-Math.PI/2,mode:'jazda',t:0,x:0,z:-4,vx:0,vz:0,left:0,tick:0,bump:0,hint:0,count:0,cars:[]};
+ if(!wigOn())return;
+ wig.watch=[['Wielka choinka','treeFall'],['Stół wigilijny','tableFall'],['Lampa stojąca','lampOff']].map(([n,e])=>[wigObj(n),e]);
+ wigPlaceTrain();wigEmit('reset');wigGate(0);
+}
+function wigPlaceTrain(){
+ for(let n=0;n<WIG_CARS;n++){const [x,z,b]=wigRail(wig.train.a,n);if(!n){wig.train.x=x;wig.train.z=z;}wigCarPose(n,x,z,-b);}}
+function wigTrainStep(dt){
+ const T=wig.train;T.bump=Math.max(0,T.bump-dt);T.hint=Math.max(0,T.hint-dt);
+ if(NET.on)return; // online: dekoracja, bo breakV bez direct nie trafia do przeciwnika
+ if(T.mode==='jazda'){
+  T.a+=7.5/WIG_TRACK.r*dt;wigPlaceTrain();
+  if(cine>0||scatterT>0||wig.suck||T.bump>0)return;
+  for(let n=0;n<WIG_CARS;n++){const [x,z]=wigRail(T.a,n),dx=P.x-x,dz=P.z-z,d=Math.hypot(dx,dz);
+   if(d>=1.2+.6*P.scale)continue;
+   if(mode==='tornado'||P.dash>0||P.level>=3){wigDerail(n);return;}
+   const l=d||1;P.x+=dx/l*2;P.z+=dz/l*2;P.spd*=.3;slowT=Math.max(slowT,.8);T.bump=.8;shake=Math.max(shake,.4);wigFx('gwizdek',x,z);
+   if(T.hint<=0){T.hint=4;toast('Użyj szarży!');}
+   return;}
+  return;}
+ T.t+=dt;
+ if(T.mode==='slizg'){
+  const k=Math.max(0,1-T.t/1.2);
+  for(const c of T.cars){c.x=Math.max(-45,Math.min(45,c.x+c.vx*k*dt));c.z=Math.max(-45,Math.min(45,c.z+c.vz*k*dt));
+   c.r=Math.min(1.45,c.r+dt*c.w);const m=wigParts.train?.[c.n];
+   if(m){m.position.set(c.x,Math.abs(Math.sin(T.t*7+c.n))*.7*k+Math.sin(c.r)*.5,c.z);m.rotation.set(0,c.ry+T.t*c.w*.5*Math.min(1,k+.4),c.r*c.s);}}
+  T.x=T.cars[0].x;T.z=T.cars[0].z;T.tick-=dt;
+  if(k>0&&T.tick<=0&&T.left>0){T.tick=.1;let step=24;const c=T.cars[0];
+   query(c.x,c.z,2.4,i=>{if(step<=0||T.left<=0||vy[i]>=4||objs[vobj[i]].minLevel>3||Math.hypot(vx[i]-c.x,vz[i]-c.z)>2.4)return;
+    step--;T.left--;breakV(i,c.vx*.55,3+Math.random()*3,c.vz*.55,false);});}
+  if(T.t>=4){T.mode='brak';for(const c of T.cars){const m=wigParts.train?.[c.n];if(m)m.visible=false;dustBurst(c.x,.5,c.z,METAL,8,1.1,true);}}
+  return;}
+ if(T.t>=13&&!T.whistle){T.whistle=true;wigFx('gwizdek',WIG_TRACK.x,WIG_TRACK.z);}
+ if(T.t>=14){const a=Math.atan2(WIG_TRACK.z-P.z,WIG_TRACK.x-P.x),[x,z]=wigRail(a,0);
+  if(Math.hypot(P.x-x,P.z-z)<8)return;
+  Object.assign(T,{a,mode:'jazda',t:0});wigPlaceTrain();wigEmit('respawn',{x,z});}
+}
+function wigDerail(hit){
+ const T=wig.train,first=!T.count++;Object.assign(T,{mode:'slizg',t:0,tick:0,left:160,whistle:false});T.cars=[];
+ for(let n=0;n<WIG_CARS;n++){const [x,z,b]=wigRail(T.a,n),tx=-Math.sin(b),tz=Math.cos(b),s=tx*(P.z-z)-tz*(P.x-x)>0?-1:1; // odchylenie od gracza
+  const q=s*(.436+(n%2?.12:-.05)*n),v=14-n*1.4;
+  T.cars.push({n,x,z,vx:(tx*Math.cos(q)-tz*Math.sin(q))*v,vz:(tz*Math.cos(q)+tx*Math.sin(q))*v,ry:-b,r:0,w:2.2+n*.5,s:n%2?1:-1});}
+ const c=T.cars[0],gain=first?2000:1000;T.x=c.x;T.z=c.z;T.vx=c.vx;T.vz=c.vz;
+ score+=gain;gainPoints(gain);combo++;comboT=2.5;if(combo>maxCombo)maxCombo=combo;
+ destroyedBy['Kolejka']=(destroyedBy['Kolejka']||0)+1;earnGrowth(150);
+ shake=Math.max(shake,.9);hitStop=.05;haptic(140);thump();materialSound(METAL);wigFx('iskra',c.x,c.z);
+ for(let n=0;n<18;n++){const w=T.cars[n%4];spawnRaw(w.x,.8,w.z,[0xc23b34,0xe2b84e,0x2f7a55,0x2a2d36][n%4],METAL,w.vx*.4+(Math.random()-.5)*6,3+Math.random()*5,w.vz*.4+(Math.random()-.5)*6);}
+ wigEmit('derail',{x:c.x,z:c.z,cars:T.cars,first});
+}
+// Dźwięk pierwszego trafienia obiektu. Każda nazwa najwyżej co 0,08 s.
+const WIG_HIT={Bombka:'bombka',Piernik:'piernik','Cukrowa laska':'piernik','Talerz pierogów':'porcelana','Waza z barszczem':'porcelana','Mały prezent':'prezent','Wielki prezent':'prezent'};
+function wigHit(o,i){
+ const name=vmat[i]===LIGHT?'iskra':o.broken===1?WIG_HIT[o.name]:null;
+ if(!name||clock<(wig.snd[name]||0))return;
+ wig.snd[name]=clock+(name==='iskra'?.3:.08);wigFx(name,vx[i],vz[i]);}
+// Robot sprzątający nie przeszkadza w finale i nie działa w trybie swobodnym ani online.
+const wigCalm=()=>wigOn()&&MISSIONS.length>0&&mi>=MISSIONS.length-1;
+const wigNoChase=()=>wigOn()&&(roundFree||NET.on||!wig.robot);
+function wigRobotModel(){
+ if(wigParts.robot)return wigParts.robot.clone();
+ const g=new THREE.Group(),part=(r,h,y,c,z=0)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r*1.04,h,18),new THREE.MeshLambertMaterial({color:c}));m.position.set(0,y,z);m.castShadow=true;g.add(m);return m;};
+ part(1.3,.5,.42,0xe9e4d8);part(1.36,.2,.4,0x2c3440);part(.95,.08,.71,0x4fb6a8);part(.34,.3,.86,0x2c3440,-.2);part(.12,.34,.95,0xf0c75a,.7);
+ const b=new THREE.Mesh(new THREE.BoxGeometry(2.1,.22,.3),new THREE.MeshLambertMaterial({color:0x3f8f85}));b.position.set(0,.3,1.16);g.add(b);return g;}
+function wigBuzz(){for(let k=0;k<4;k++)setTimeout(()=>ring(k%2?196:233,.07,.16),k*150);}
+// Przejście w kominku. Kraina Mikołaja (phase 'kraina') to następny etap.
+const wigPortal={
+ open(){if(wig.portal)return;wig.portal={t:0};nightT=0;if(wig.fireLight)wig.fireLight.color=0x9fd8ff;shake=Math.max(shake,.5);haptic(120);
+  toast(careerT('Kominek otwarty! Wskakuj!','The fireplace is open! Jump in!'));wigFx('portal',WIG_GATE.x,WIG_GATE.z);wigEmit('portalOpen',{...WIG_GATE});},
+ enter(){wig.suck={t:0,x:P.x,z:P.z};P.dash=0;ring(520,.1,.25);wigFx('portal',P.x,P.z);wigEmit('portalEnter',{x:P.x,z:P.z});}
+};
+function wigGate(dt){ // zastępczy wygląd ognia i przejścia, dopóki nie ma części od Grafika i Animatora
+ const p=wig.portal,k=p?Math.min(1,p.t/1.1):0,f=wigParts.fire,g=wigParts.passage;
+ if(f&&f.userData.stub){f.visible=true;f.children.forEach((m,n)=>{m.position.x=(n-1.5)*1.7*(1+k*.55)+Math.sign(n-1.5)*k*1.5;m.scale.y=(1-.55*k)*(.85+.2*Math.sin(clock*9+n*2.1));});}
+ if(g&&g.userData.stub){g.visible=k>0;g.scale.set(Math.max(.01,k),1,1);g.material.opacity=.75+.2*Math.sin(clock*4);}
+}
+function wigTarget(){ // cel strzałki; undefined = zwykły wybór po nazwie
+ if(mi>=MISSIONS.length)return MISSIONS.length&&!roundFree&&wig.portal&&!wig.suck?[WIG_GATE.x,3,WIG_GATE.z]:null;
+ const m=MISSIONS[mi];
+ if(m.name==='Kolejka')return wig.train.mode==='brak'?null:[wig.train.x,1,wig.train.z];
+ if(m.name!=='Stół wigilijny')return;
+ const o=wigObj(m.name);let best=null,bd=1e9; // najbliższa stojąca noga
+ if(o&&!o.done&&!o.collapsed)for(const i of o.ids)if(alive[i]&&ciy[i]<3){const d=Math.hypot(vx[i]-P.x,vz[i]-P.z);if(d<bd){bd=d;best=[vx[i],2,vz[i]];}}
+ return best||undefined;}
+function wigMissionText(){
+ $('mText').textContent=wig.suck?careerT('Wskakujesz do kominka!','Into the fireplace!'):wig.portal?careerT('Kominek otwarty! Wskakuj!','The fireplace is open! Jump in!'):careerT('Wszystkie misje zaliczone!','All missions complete!');
+ $('mProg').textContent=wig.portal&&!wig.suck&&finishT<=5?careerT('Zamyka się za ','Closing in ')+Math.max(1,Math.ceil(finishT))+' s':wig.portal?'+5000 zł':'';}
+function wigUpdate(dt,roundDt){
+ const see=wigSightU().value;
+ if(state!=='play'){see.w=0;if(typeof wigUpdateAnim==='function')wigUpdateAnim(dt);return;}
+ wigTrainStep(roundDt);
+ // Prześwit: sprawdzenie co 0,1 s, płynne wejście i zejście.
+ if((wig.check-=dt)<=0){wig.check=.1;wig.hidden=wigHidden()?1:0;}
+ see.set(P.x,1.05*P.scale,P.z,see.w+((wig.hidden&&cine<=0?3.4+P.scale*1.5:0)-see.w)*Math.min(1,dt*9));if(see.w<.05&&!wig.hidden)see.w=0;
+ for(const w of wig.watch)if(!w[2]&&w[0]&&(w[0].collapsed||w[0].done)){w[2]=true;const o=w[0];
+  wigFx(w[1]==='treeFall'?'choinka':w[1]==='tableFall'?'porcelana':'iskra',o.cx,o.cz);wigEmit(w[1],{x:o.cx,z:o.cz,dx:cineDX,dz:cineDZ});}
+ const tree=wig.watch[0]?.[0];
+ if(tree&&!roundFree&&!NET.on){
+  if(!wig.warned&&!tree.cracking&&!tree.collapsed&&tree.broken>120){ // podcięta w jednej trzeciej: podpowiedź
+   if((wig.quiet-=dt)<=0){wig.quiet=.5;let g=0;for(const i of tree.ids){if(ciy[i]>0)continue;if(alive[i])g++;}
+    if(g<tree.ground0*.78){wig.warned=true;toast(careerT('Kiwa się! Jeszcze raz!','It’s wobbling! Hit it again!'));}}}
+  // Nikt nie przegrywa z padającą choinką (najwyżej 12 s zapasu).
+  if(mi===MISSIONS.length-1&&!tree.done&&(tree.cracking||tree.collapsed)&&wig.guard>0&&timeLeft<6){wig.guard-=roundDt+Math.max(0,6-timeLeft-roundDt);timeLeft=6;}
+ }
+ if(!roundFree&&!NET.on&&MISSIONS.length&&mi>=MISSIONS.length&&(finishT>0||wig.suck)){
+  if(!wig.portal&&cine<=0)wigPortal.open();
+  if(wig.portal){wig.portal.t+=dt;
+   if(!wig.suck&&scatterT<=0&&Math.hypot(P.x-WIG_GATE.x,P.z-WIG_GATE.z)<3.6*Math.max(1,P.scale*.6))wigPortal.enter();}
+  if(wig.suck){const q=wig.suck;q.t+=dt;const u=Math.min(1,q.t/1.6),e=u*u*(3-2*u);finishT=Math.max(finishT,1);
+   P.x=q.x+(WIG_GATE.x-q.x)*e;P.z=q.z+(WIG_GATE.z-3-q.z)*e;P.spd=P.dash=0;suckK=Math.max(.02,1-e*.98);suckSpin+=dt*(4+14*e);suckLift=e*2;
+   if(quality&&Math.random()<dt*40)spawnRaw(WIG_GATE.x+(Math.random()-.5)*7,1+Math.random()*4,WIG_GATE.z,0xdff2ff,SNOW,(Math.random()-.5)*2,1,-2);
+   if(q.t>=1.6&&!wig.entered){wig.entered=true;score+=5000;finishWithTimeBonus();}}
+  wigMissionText();
+ }
+ wigGate(dt);
+ if(typeof wigUpdateAnim==='function')wigUpdateAnim(dt);
+}
+// Zdanie na ekranie końcowym.
+function wigNote(){
+ const el=$('wigNote');el.hidden=true;
+ if(!wigOn()||roundFree||NET.on||!MISSIONS.length)return;
+ const left=MISSIONS.length-mDone,tree=wigObj('Wielka choinka');
+ if(wig.entered)return;
+ const miss=careerT(' Zostało misji: ',' Missions left: ')+left+'.';
+ el.textContent=!left?careerT('Kominek był otwarty. Następnym razem wskocz!','The fireplace was open. Jump in next time!')
+  :(tree&&tree.broken>0&&!tree.done?careerT('Prawie! Gwiazdka już się kiwała!','So close! The star was wobbling!'):careerT('Barszcz wystygł. Podgrzejemy!','The soup’s cold. We’ll reheat it!'))+miss;
+ el.hidden=false;}
+// Zastępcze modele: kolejka, ogień i przejście. Części od Grafika mają pierwszeństwo (przód wagonu = +Z).
+function wigStubParts(){
+ if(!wigParts.train){wigParts.train=[];
+  for(let n=0;n<WIG_CARS;n++){const g=new THREE.Group(),c=[0xc23b34,0x2f7a55,0x315f9e,0xe2ae3c][n];
+   const list=[[0,.38,0,1.1,.28,2.2,0x2a2d36],...[-.7,.7].flatMap(z=>[-.55,.55].map(x=>[x,.28,z,.16,.52,.52,0x15171c]))];
+   if(!n)list.push([0,.86,.35,.86,.8,1.4,c],[0,1.05,-.65,1.04,1.2,.8,c],[0,1.72,-.65,1.2,.16,1,0x2a2d36],[0,1.5,.75,.3,.55,.3,0x2a2d36],[0,.86,1.08,.5,.5,.1,0xffe2a0],[0,.3,1.25,1,.3,.3,0xe2b84e]);
+   else list.push([0,.82,0,1.04,.62,2,c],[0,1.16,0,1.12,.1,2.08,0xf4ead6],[-.2,1.4,.35,.55,.42,.55,[0xc23b34,0xf2cf63,0x4d9a5a][n%3]],[.15,1.36,-.5,.6,.36,.6,[0xf2cf63,0x315f9e,0xc23b34][n%3]]);
+   wigBoxes(list,g).castShadow=true;wigRoom.add(g);wigParts.train.push(g);}}
+ if(!wigParts.fire){const f=new THREE.Group();f.userData.stub=true;f.position.set(WIG_GATE.x,.3,-47);
+  for(let n=0;n<4;n++){const m=new THREE.Mesh(new THREE.ConeGeometry(1.05,3.4+n%2,5).translate(0,1.7,0),new THREE.MeshBasicMaterial({color:n%2?0xffc24a:0xff7a2a,toneMapped:false}));f.add(m);}
+  wigParts.fire=f;wigRoom.add(f);}
+ if(!wigParts.passage){const m=new THREE.Mesh(new THREE.PlaneGeometry(9.6,8.4),new THREE.MeshBasicMaterial({color:0xbfe6ff,transparent:true,opacity:.8,depthWrite:false,toneMapped:false}));
+  m.userData.stub=true;m.position.set(WIG_GATE.x,4.5,-48.6);m.visible=false;wigParts.passage=m;wigRoom.add(m);}
 }
 function genWorld(){
  fracture8.clear();
@@ -12692,7 +12888,7 @@ const environment7=(()=>{
  return {cacheTrees,power,wave,gust,voltage,trip,impact,hit,update,reset,glow};
 })();
 vMat.onBeforeCompile=shader=>{
- shader.uniforms.voxelGlow=voxelGlow;
+ shader.uniforms.voxelGlow=voxelGlow;wigSee(shader);
  shader.uniforms.pullField=pullField;
  shader.uniforms.grid7={value:environment7.power};
  shader.uniforms.wave7={value:environment7.wave};
@@ -15604,7 +15800,7 @@ const actionLights=(()=>{
    if(d>45*45)continue;
    const a=c.g.rotation.y,dx=Math.sin(a),dz=Math.cos(a),y=c.g.position.y;
    const red=c.red.visible;
-   const tint=quiet?0x986eff:red?0xff273b:0x267dff;
+   const tint=wigOn()?0x6fe0b8:quiet?0x986eff:red?0xff273b:0x267dff;
    const pulse=(!red&&!c.blue.visible)?0:quiet?.65:.36+.64*Math.abs(Math.sin(clock*10));
    if(d<nearest){
     nearest=d;beacon.color.setHex(tint);
@@ -16151,6 +16347,7 @@ function showMission(){const el=$('mission');
  if(NET.on){const o=NET.opp||{};$('mText').textContent='POJEDYNEK: rozwal więcej niż '+(o.nick||'przeciwnik');$('mProg').textContent='Ty '+fmt(score)+' zł · '+(o.nick||'Przeciwnik')+' '+fmt(o.sc||0)+' zł';el.classList.remove('hide');return;}
  if(mapId==='city3'){el.classList.add('hide');return;}
  if(isDemo()){const pc=demoPct();$('mText').textContent=mapId==='magia'?'Akademia · '+(pc<10?'Rozbij księgi i kryształy':'Obal wieże') :mapId==='nydemo'?'DEMOLKA! Zniszcz Nowy Jork':mapId==='mega'?'DEMOLKA XL! Rozwal całe miasto':'DEMOLKA! Rozwal całe miasteczko';$('mProg').textContent=(pc>=75?'★★★ ':pc>=55?'★★ ':pc>=35?'★ ':'')+pc+'%'+(pc>=75?'':' / '+(pc>=55?75:pc>=35?55:35)+'%');return;}
+ if(wigOn()&&mi>=MISSIONS.length){wigMissionText();return;}
  if(mi>=MISSIONS.length){$('mText').textContent='Wszystkie misje zaliczone!';$('mProg').textContent='';return;}
  const m=MISSIONS[mi];$('mText').textContent=m.t;
  if(m.liberty){
@@ -16180,7 +16377,7 @@ function updMissions(){
   score+=bonus;timeLeft+=seconds;mDone++;mi++;if(m.xp)earnGrowth(m.xp);
   toast('Misja wykonana! +'+bonus+' zł, +'+seconds+' s');noise(0.3,1600,0.25,'highpass');ring(880,0.08,0.25);haptic(80);
   const el=$('mission');el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');
-  if(mi>=MISSIONS.length){score+=1500;finishT=mapId==='chiny'||mapId==='grunwald'?30:m.liberty||m.core?9:m.eiffel||m.name==='Robot'||m.name==='Złoty Dzik'?8:4.5;if(mapId==='grunwald'||m.core||m.liberty||m.eiffel||m.name==='Robot'||m.name==='Złoty Dzik')timeLeft=Math.max(timeLeft,finishT+.2);toast(mapId==='chiny'?'Powódź! 30 s na finał':mapId==='grunwald'?'Zamek zdobyty! 30 s na palenie wszystkiego':'Wszystkie misje! +1500 zł');}
+  if(mi>=MISSIONS.length){score+=1500;finishT=wigOn()?WIG_FINISH:mapId==='chiny'||mapId==='grunwald'?30:m.liberty||m.core?9:m.eiffel||m.name==='Robot'||m.name==='Złoty Dzik'?8:4.5;if(mapId==='grunwald'||m.core||m.liberty||m.eiffel||m.name==='Robot'||m.name==='Złoty Dzik')timeLeft=Math.max(timeLeft,finishT+.2);toast(mapId==='chiny'?'Powódź! 30 s na finał':mapId==='grunwald'?'Zamek zdobyty! 30 s na palenie wszystkiego':'Wszystkie misje! +1500 zł');}
  }
  showMission();
 }
@@ -16194,6 +16391,7 @@ function openMiddle(o){
 }
 function missionTarget(){
  if(coach.on&&!coach.aurora&&coach.step===1){const o=coach.starters.find(o=>!o.exploded);if(o){let x=0,z=0;for(const i of o.ids){x+=vx[i];z+=vz[i];}return[x/o.ids.length,1,z/o.ids.length];}}
+ if(wigOn()){const t=wigTarget();if(t!==undefined)return t;}
  if(mi>=MISSIONS.length)return null;const m=MISSIONS[mi];let best=null,bd=1e9;
  if(mapId==='grunwald'&&m.name==='Piechota')return grBattle.nearest();
  if(mapId==='grunwald'&&m.name==='Smok')return [grBattle.dr.x,grBattle.dr.y,grBattle.dr.z];
@@ -16511,7 +16709,7 @@ function breakV(i,ax,ay,az,direct=false){if(!alive[i])return;if(in2050()&&shield
  if(ruins5()&&o.facade&&i%5===0)tearFloor(i,o);
  if(direct)fracture8.hit(o,i);
  if(direct){haptic(18);shake=Math.max(shake,0.26);const l=Math.hypot(ax,az)||1;o.hx=ax/l;o.hz=az/l;}
- dirtyObjs.add(o.id);scoreVoxel(i);}
+ dirtyObjs.add(o.id);scoreVoxel(i);if(wigOn())wigHit(o,i);}
 
 // ===== Statyka i odpadające bryły =====
 // Po każdym uszkodzeniu sprawdzamy, które klocki obiektu nadal łączą się z ziemią.
@@ -17097,7 +17295,7 @@ const roundThresholds=()=>mode==='tornado'?TORNADO_TH:eater?EAT.th:TH;
 const roundLevelLimit=()=>roundThresholds().length;
 const destructionLevel=()=>mode==='tornado'?P.level*2:P.level;
 function growthTarget(){if(mode==='tornado')return 1+(TORNADO_SCALE_MAX-1)*Math.min(1,Math.max(0,xp/TORNADO_TH[1]));const TH=roundThresholds();if(P.level>=6)return 3.5+Math.min(0.6,(xp-TH[5])/5000);const lo=TH[P.level-1],hi=TH[P.level],f=Math.max(0,Math.min(1,(xp-lo)/(hi-lo)));return 1+(P.level-1+f)*0.5;}
-function levelUp(){if(P.level>=roundLevelLimit())return;P.level++;haptic(60);boarLevelFx();if(mode==='dzik'&&P.level===6)startMaxBurst();if(mode==='tornado'){toast('Poziom 2 · maksymalny wir!');noise(0.4,1200,0.4,'highpass');return;}console.info('[Demolka] poziom '+P.level+' po '+Math.round(playT)+' s gry, xp '+xp);toast((P.level===6?'★ ':'')+'Poziom '+P.level+'! Łatwiej: '+(UNLOCK_BY_MAP[mapId]||UNLOCK)[P.level]);noise(0.4,1200,0.4,'highpass');}
+function levelUp(){if(P.level>=roundLevelLimit())return;P.level++;haptic(60);boarLevelFx();if(mode==='dzik'&&P.level===6)startMaxBurst();if(mode==='tornado'){toast('Poziom 2 · maksymalny wir!');noise(0.4,1200,0.4,'highpass');return;}console.info('[Demolka] poziom '+P.level+' po '+Math.round(playT)+' s gry, xp '+xp);toast(wigOn()?'Poziom '+P.level+'! '+careerT(...WIG_LVL[P.level]):(P.level===6?'★ ':'')+'Poziom '+P.level+'! Łatwiej: '+(UNLOCK_BY_MAP[mapId]||UNLOCK)[P.level]);noise(0.4,1200,0.4,'highpass');}
 
 // ===== Skok dzika z Wielkiej Krokwi =====
 let jumpCd=0;const JPAD={x:37.5,z:-40},JTOP={x:31,y:KR.yTop*S+0.6,z:KR.zTop+0.5},JTAKE={x:31,y:KR.yTake*S+0.9,z:KR.zTake},JLAND={x:31.5,z:-8.5};
@@ -17127,7 +17325,7 @@ function damageVoxel(i,amount,ax,ay,az){
 }
 // ===== POŚCIG: od poziomu 3 gonią cię służby (3 złapania = dzik się rozsypuje i składa z powrotem).
 // Od poziomu 5 rozwalasz ich samym dotknięciem, na poziomie 6 uciekają z mapy. =====
-const CHASE_LOOK={rok2050:{name:'Patrol 2050',body:0x1c2236,stripe:0x35e6ff,what:'patrol dronów'},rzym:{name:'Legion',body:0xa8322a,stripe:0xd4af37,what:'rydwan legionistów',chariot:true},nevada:{name:'Agenci',body:0x15171c,stripe:0x2a2d33,what:'czarny SUV'},nowyjork:{name:'NYPD',body:0xf2f2f2,stripe:0x1f3a93,what:'radiowóz'},japonia:{name:'Patrol Tokio',body:0xffffff,stripe:0x171924,what:'radiowóz'},francja:{name:'Policja paryska',body:0xe6e3d9,stripe:0x254c85,what:'radiowóz'},egipt:{name:'Patrol pustynny',body:0xc19a6c,stripe:0x227e85,what:'patrol pustynny'},zakopane:{name:'TOPR',body:0xd8281e,stripe:0xf0c040,what:'skuter TOPR'},morze:{name:'WOPR',body:0xe0281e,stripe:0xf6d23a,what:'quad WOPR'},
+const CHASE_LOOK={wigilia:{name:'Robot sprzątający',body:0xe9e4d8,stripe:0x4fb6a8,what:'robot sprzątający'},rok2050:{name:'Patrol 2050',body:0x1c2236,stripe:0x35e6ff,what:'patrol dronów'},rzym:{name:'Legion',body:0xa8322a,stripe:0xd4af37,what:'rydwan legionistów',chariot:true},nevada:{name:'Agenci',body:0x15171c,stripe:0x2a2d33,what:'czarny SUV'},nowyjork:{name:'NYPD',body:0xf2f2f2,stripe:0x1f3a93,what:'radiowóz'},japonia:{name:'Patrol Tokio',body:0xffffff,stripe:0x171924,what:'radiowóz'},francja:{name:'Policja paryska',body:0xe6e3d9,stripe:0x254c85,what:'radiowóz'},egipt:{name:'Patrol pustynny',body:0xc19a6c,stripe:0x227e85,what:'patrol pustynny'},zakopane:{name:'TOPR',body:0xd8281e,stripe:0xf0c040,what:'skuter TOPR'},morze:{name:'WOPR',body:0xe0281e,stripe:0xf6d23a,what:'quad WOPR'},
  port:{name:'Straż',body:0xc8102e,stripe:0xf2f2f2,what:'wóz strażacki'},warszawa:{name:'Policja',body:0x2f4f9e,stripe:0xf2f2f2,what:'radiowóz'},krakow:{name:'Policja',body:0x2f4f9e,stripe:0xf2f2f2,what:'radiowóz'},poznan:{name:'Straż Miejska',body:0xf2f2f2,stripe:0x2f9a4a,what:'radiowóz straży miejskiej'},miasto:{name:'Policja',body:0x2f4f9e,stripe:0xf2f2f2,what:'radiowóz'}};
 const chasers=[],CH_MAX=3;let chaseOn=false,chaseFled=false,chaseBreak=0,hitsTaken=0,hitCd=0,slowT=0,scatterT=0,invulnT=0,sirenT=0;
 for(let n=0;n<CH_MAX;n++){const g=new THREE.Group();g.visible=false;scene.add(g);
@@ -17157,15 +17355,15 @@ function spawnChaser(c){const L=CHASE_LOOK[mapId]||CHASE_LOOK.miasto,lim=isDemo(
  const kind=({zakopane:'snow',morze:'quad',port:'fire',nevada:'suv',egipt:'suv'})[mapId]||'patrol';
  if(!L.chariot&&c.look!==L){
   if(c.vehicle)c.car.remove(c.vehicle);
-  c.vehicle=streetModels.car(L.body,false,{stripe:L.stripe,kind});
+  c.vehicle=wigOn()?wigRobotModel():streetModels.car(L.body,false,{stripe:L.stripe,kind});c.red.material.color.setHex(wigOn()?0x7dffc8:0xff2020);c.blue.material.color.setHex(wigOn()?0xffc94a:0x2050ff);
   c.car.add(c.vehicle);c.look=L;
   const rescue=kind==='snow'||kind==='quad';
   c.red.position.set(-.37,rescue?1.23:1.74,rescue?-1.12:-.12);
   c.blue.position.set(.37,c.red.position.y,c.red.position.z);
-  c.front=rescue?1.17:1.76;
+  c.front=rescue?1.17:1.76;if(wigOn()){c.red.position.set(-.45,.8,-.55);c.blue.position.set(.45,.8,-.55);c.front=1.2;}
  }
  c.car.visible=!L.chariot;c.ch.visible=!!L.chariot;}
-function startChase(){chaseOn=true;const n=isDemo()?3:2;for(let k=0;k<n;k++)spawnChaser(chasers[k]);if((CHASE_LOOK[mapId]||{}).chariot){for(let k=0;k<3;k++)setTimeout(()=>ring(392,.12,.3),k*260);}else sirenSound();
+function startChase(){chaseOn=true;const n=isDemo()?3:wigOn()?1:2;for(let k=0;k<n;k++)spawnChaser(chasers[k]);if((CHASE_LOOK[mapId]||{}).chariot){for(let k=0;k<3;k++)setTimeout(()=>ring(392,.12,.3),k*260);}else if(wigOn())wigBuzz();else sirenSound();
  toast('POŚCIG! '+(CHASE_LOOK[mapId]||CHASE_LOOK.miasto).name+' cię goni');haptic(120);}
 function smashChaser(c,height=0){const L=CHASE_LOOK[mapId]||CHASE_LOOK.miasto;c.on=false;c.dead=8;c.g.visible=false;
  for(let n=0;n<44;n++){const col=n%5===0?0x1e1e1e:n%3===0?L.stripe:n%11===0?0x2050ff:L.body;spawnRaw(c.x+(Math.random()-0.5)*1.4,height+0.3+Math.random()*1.3,c.z+(Math.random()-0.5)*2.6,col,METAL,(Math.random()-0.5)*9+Math.sin(P.dir)*5,3+Math.random()*6,(Math.random()-0.5)*9+Math.cos(P.dir)*5);}
@@ -17192,15 +17390,16 @@ function updScatter(dt){if(scatterT<=0)return;scatterT-=dt;const T=2.3-scatterT,
 function updChase(dt){
  if(state!=='play'||mapId==='magia'||mapId==='rejs')return;
  hitCd=Math.max(0,hitCd-dt);slowT=Math.max(0,slowT-dt);invulnT=Math.max(0,invulnT-dt);updScatter(dt);
- if(mapId==='grunwald'||mapId==='dino'||in2050()&&y50.core>1||(mapId==='nevada'&&nev.mother))return;
+ if(mapId==='grunwald'||mapId==='dino'||wigNoChase()||in2050()&&y50.core>1||(mapId==='nevada'&&nev.mother))return;
  const power=destructionLevel();
- if(!chaseOn&&!chaseFled&&power>=3&&power<6)startChase();
+ if(!chaseOn&&!chaseFled&&power>=3&&power<6&&!wigCalm())startChase();
  if(chaseOn&&power>=6&&!chaseFled){chaseFled=true;toast((CHASE_LOOK[mapId]||CHASE_LOOK.miasto).name+' UCIEKA Z MAPY!');}
  if(!chaseOn)return;
  // Po rozbiciu gracza pościg odjeżdża na ok. 12 s, potem wraca.
- const away=chaseFled||chaseBreak>0;
- if(chaseBreak>0&&scatterT<=0){chaseBreak-=dt;if(chaseBreak<=0&&!chaseFled){toast((CHASE_LOOK[mapId]||CHASE_LOOK.miasto).name+' wraca!');for(const c of chasers)if(!c.on&&c.dead<=0&&(c===chasers[2]?power>=4:true))spawnChaser(c);}}
- if(power>=4&&!away&&!chasers[2].on&&chasers[2].dead<=0)spawnChaser(chasers[2]);
+ const away=chaseFled||chaseBreak>0||wigCalm();
+ if(chaseBreak>0&&scatterT<=0){chaseBreak-=dt;if(chaseBreak<=0&&!chaseFled){toast((CHASE_LOOK[mapId]||CHASE_LOOK.miasto).name+' wraca!');for(const c of chasers)if(!c.on&&c.dead<=0&&(wigOn()?c===chasers[0]||c===chasers[1]&&power>=5:c===chasers[2]?power>=4:true))spawnChaser(c);}}
+ if(wigOn()){if(power>=5&&!away&&!chasers[1].on&&chasers[1].dead<=0)spawnChaser(chasers[1]);if(cine>0)return;}
+ else if(power>=4&&!away&&!chasers[2].on&&chasers[2].dead<=0)spawnChaser(chasers[2]);
  const lim=isDemo()?76*DX():46,blink=Math.sin(clock*10)>0;
  for(const c of chasers){
   if(c.flying9){
@@ -17212,7 +17411,7 @@ function updChase(dt){
    c.g.position.set(c.x,0,c.z);c.g.rotation.y=c.dir+Math.sin(clock*14)*0.25*Math.min(1,c.stun);c.g.rotation.z=Math.sin(clock*9)*0.08;c.red.visible=c.blue.visible=reducedMotion.matches||Math.sin(clock*6)>0;
    if(c.stun<=0){c.g.rotation.z=0;c.spd=0;}continue;}
   const dx=P.x-c.x,dz=P.z-c.z,d=Math.hypot(dx,dz)||1,want=away?Math.atan2(-dx,-dz):Math.atan2(dx,dz);let a=want-c.dir;while(a>Math.PI)a-=6.283;while(a<-Math.PI)a+=6.283;c.dir+=a*Math.min(1,dt*3);
-  const vmax=(away?9:6.2)+power*0.75,tgt=scatterT>0&&!away?0:(Math.abs(a)>1.2?vmax*0.5:vmax);c.spd+=(tgt-c.spd)*Math.min(1,dt*2);
+  const vmax=wigOn()&&!away?4.6+power*.6:(away?9:6.2)+power*0.75,tgt=scatterT>0&&!away?0:(Math.abs(a)>1.2?vmax*0.5:vmax);c.spd+=(tgt-c.spd)*Math.min(1,dt*2);
   c.x+=Math.sin(c.dir)*c.spd*dt;c.z+=Math.cos(c.dir)*c.spd*dt;if(away){if(Math.max(Math.abs(c.x),Math.abs(c.z))>lim+6){c.on=false;c.g.visible=false;continue;}}else{c.x=Math.max(-lim,Math.min(lim,c.x));c.z=Math.max(-lim,Math.min(lim,c.z));}
   c.g.position.set(c.x,wading(c.x,c.z)?-0.25:0,c.z);c.g.rotation.y=c.dir;c.red.visible=reducedMotion.matches||(c===chasers[1]?!blink:blink);c.blue.visible=reducedMotion.matches||!c.red.visible;
   if(wading(c.x,c.z)&&c.spd>2&&Math.random()<dt*8){splashBudget+=4;splash(c.x,c.z,2,3);}
@@ -23938,7 +24137,7 @@ function beginFlyover(){
  }
  $('arrivalTitle').style.transform='';$('arrival').classList.remove('counting');
  $('arrivalTitle').textContent=MAPS[mapId].name;
- $('arrivalMode').textContent=(roundFree?'Tryb swobodny':isDemo()?'Demolka':'Kampania')+' · '+(mode==='dzik'?'Dzik':'Tornado');
+ $('arrivalMode').textContent=(roundFree?'Tryb swobodny':isDemo()?'Demolka':wigOn()?'Mapa świąteczna':'Kampania')+' · '+(mode==='dzik'?'Dzik':'Tornado');
  flyover.intro=coach.aurora;
  if(flyover.intro){
   $('arrivalTitle').textContent='AURORA';
@@ -24730,7 +24929,7 @@ function startGame(m,free=false,auroraIntro=false,asEater=false){
  if(mapId==='rzym'){P.x=P.px=0;P.z=P.pz=52;}
  if(mapId==='dino'){P.x=P.px=-10;P.z=P.pz=50;}
  if(in2050()){P.x=P.px=Y50_START[0];P.z=P.pz=Y50_START[1];}
- resetPompeii();dinoReset();reset2050();resetBarrier();resetEater();resetMut();
+ resetPompeii();wigReset();dinoReset();reset2050();resetBarrier();resetEater();resetMut();
  if(mapId==='francja'){P.x=P.px=46;P.z=P.pz=-50;P.dir=0;}
  cracking.length=0;bossReset();metro.x=-70;metro.dir=1;metro.wait=3;metro.dead=0;metro.on=true;score=0;combo=0;comboT=0;maxCombo=0;destroyed=0;timeLeft=mapId==='rzym'?160+roundUpgrades.time:in2050()?Y50_TIME+roundUpgrades.time:mapId==='grunwald'?180+roundUpgrades.time:mapId==='dino'?180+roundUpgrades.time:mapId==='nevada'?170+roundUpgrades.time:mapId==='rejs'?140+roundUpgrades.time:mapId==='chiny'?180+roundUpgrades.time:mapId==='nydemo'?120:mapId==='nowyjork'?120+roundUpgrades.time:mapId==='magia'?150:inAurora()?60:mapId==='mega'?DEMO_XL_T:mapId==='miasto'?70:GAME_T+roundUpgrades.time;xpBoost=mapId==='magia'?1.25:isDemo()?3.2:1;demoTotal=Math.max(1,objs.reduce((a,o)=>a+o.total,0));
  const fromMenu=state==='menu'||state==='end';
@@ -24766,6 +24965,7 @@ function endGame(){coachHide();if(coach.on&&coach.step>=3)coach.on=false;
  hideRoundUi();showBoss(false);
  let outro='',awardCoins=0,rewardId=null,newStars=0;
  if(!duelLost&&!roundFree&&!NET.on){
+  if(wigOn()&&wig.entered)outro=mode==='tornado'?'wigilia_end_t':'wigilia_end';
   if(boss.won&&mapId==='warszawa')outro=mode==='tornado'?'outro_t':'outro';
   if(MISSIONS.length&&mDone>=MISSIONS.length){
    if(mapId==='nevada')outro=mode==='tornado'?'ufo_t':'ufo';
@@ -24786,7 +24986,7 @@ function endGame(){coachHide();if(coach.on&&coach.step>=3)coach.on=false;
  const newScore=!roundFree&&!NET.on&&saveRoundRecords(roundScore).newScore;
  mapReward(null);
  const hatBanner=$('hatReward');hatBanner.hidden=true;
- $('starHint').hidden=true;
+ $('starHint').hidden=true;wigNote();
  if(roundFree||NET.on){$('eRecord').textContent='–';$('eTop').textContent=NET.race?'Wyścig online':NET.on?'Pojedynek online':eater?careerT('Runda bonusowa','Bonus round'):'Przejazd swobodny';$('eStars').textContent='';}
  else{$('eRecord').textContent=fmt(saveMapBest(mapId,roundScore,mode))+' zł';submitTop(mapId,roundScore,mode);}
  $('eMissionsLab').textContent=roundFree||isDemo()||NET.race?'Zniszczono':'Misje';$('eMissions').textContent=roundFree||isDemo()||NET.race?demoPct()+'%':mDone+'/'+MISSIONS.length;
@@ -25482,7 +25682,7 @@ function campaignTarget(character=selChar||'dzik'){
 }
 function updateCampaignHome(){
  const id=campaignTarget(),stars=loadStars(),hasProgress=CAMPAIGN_MAPS.some(key=>stars[key]>0)||loadMapBest(selChar||'dzik').zakopane>0;
- $('city3St').textContent=starStr(stars.city3);egg.render();renderHomeLevel();
+ $('city3St').textContent=starStr(stars.city3);$('wigSt').textContent=starStr(stars.wigilia);egg.render();renderHomeLevel();
  $('continueLabel').dataset.pl=hasProgress?'Kontynuuj kampanię':'Zacznij kampanię';
  $('continueCampaign').setAttribute('aria-label',$('continueLabel').dataset.pl);
  $('continueSub').textContent=MAPS[id].name;
@@ -25544,6 +25744,7 @@ function starGoal(id=mapId,who=mode){const g=STAR3[id];return g?g[who==='tornado
 // [część misji, wszystkie misje] dla bieżącej rundy.
 function missionStars(){
  if(mapId==='grunwald')return [mDone>=4,mDone>=12];
+ if(wigOn())return [mDone>=3,MISSIONS.length>0&&mDone>=MISSIONS.length];
  if(mapId==='rejs')return [mDone>=4,mDone===linerJobs.length];
  if(['egipt','francja','japonia','chiny','nowyjork','nevada'].includes(mapId)){
   if(!MISSIONS.length)return [false,false];
@@ -25574,7 +25775,13 @@ function playWithTut(m){startGame(m);}
 // Krótka historia: intro przed pierwszą grą w Zakopanem, outro po pokonaniu bossa w Warszawie.
 // Fabuła: jedna strona na początek i koniec rozdziału (przycisk Pomiń zawsze dostępny).
 const battleCard=text=>({img:'ui/grunwald.webp',pages:[[careerT('Grunwald 1410 · Przebudzenie smoka','Grunwald 1410 · The dragon awakens'),text]]});
+// Wigilia: karty po zdaniu z fabula.md. Obraz rysuje wigPost().
+const wigCard=(t1,t2,a,b)=>({get img(){return wigPost();},pages:[[careerT(t1,t2),careerT(a,b)]]});
 const STORY={...Y50_CARDS,
+ wigilia:wigCard('Do pierwszej gwiazdki','Until the First Star','Dwanaście potraw stygnie, bo jeść wolno od pierwszej gwiazdki. A tu śnieżyca. Domownicy wypatrują gwiazdki z ganku. Dzik przemarzł i skurczył się do rozmiaru bombki, ale swoje widzi: jedna już świeci. Na czubku choinki.','Twelve dishes are going cold: nobody eats before the first star. And it’s a blizzard. The family is out on the porch, looking. Boar froze and shrank to the size of a bauble, but he can see one star. On top of the tree.'),
+ wigilia_t:wigCard('Do pierwszej gwiazdki','Until the First Star','Tornado chciało tylko posłuchać kolęd. Przywiało śnieżycę, zasłoniło niebo i teraz nikt nie widzi pierwszej gwiazdki. A bez niej nie ma kolacji. Głupio wyszło. Wciska się więc przez dziurkę od klucza, malutkie, po tę z czubka choinki.','Tornado only came to hear the carols. It brought a blizzard, hid the sky, and now nobody can see the first star. No star, no supper. Awkward. So it squeezes in through the keyhole, tiny, to fetch the one on the tree.'),
+ wigilia_end:wigCard('Puste miejsce','The Empty Place','Na ganku krzyk: „Jest gwiazdka!”. Można siadać. Przy pustym miejscu czeka talerzyk z piernikowym dzikiem. W Wigilię zwierzęta mówią, więc Dzik mówi: „Dokładkę”. Talerzyk już tu zostanie. A za kominkiem pada śnieg w krainie Mikołaja. Ciąg dalszy nastąpi.','A shout from the porch: “The star!” Supper’s on. The empty place has a little plate with a gingerbread boar. Animals talk on Christmas Eve, so Boar says: “Seconds.” The plate stays. Beyond the fireplace: snow, Santa’s land. To be continued.'),
+ wigilia_end_t:wigCard('Puste miejsce','The Empty Place','Na ganku krzyk: „Jest gwiazdka!”. Można siadać. Przy pustym miejscu czeka papierowy wiatraczek. Ktoś wiedział, kto przyjdzie. Tornado dmucha najciszej, jak umie, i wiatraczek kręci się do dziś. A za kominkiem pada śnieg w krainie Mikołaja. Ciąg dalszy nastąpi.','A shout from the porch: “The star!” Supper’s on. The empty place has a paper pinwheel. Somebody knew who was coming. Tornado blows as softly as it can, and the pinwheel is still turning. Beyond the fireplace: snow, Santa’s land. To be continued.'),
  bitwa:battleCard(careerT('Dzik wychyla ryj z portalu. Przed nim rycerze, za nimi zamek. Ktoś krzyczy „Smok!”. Dzik już ma się obrazić, gdy nad jego głową przelatuje kula ognia.','Boar pokes his snout through the portal. Knights guard a castle ahead. “Dragon!” someone shouts. Boar is about to take offence when a fireball flies over his head.')),
  bitwa_t:battleCard(careerT('Tornado wpada między dwie armie i porywa rycerzowi hełm. Z góry dobiega ryk. Nad zamkiem krąży smok, a na jednym z rogów ma znajomy hełm.','Tornado sweeps between two armies and snatches a knight’s helmet. A roar shakes the sky. A dragon circles the castle with a familiar helmet on one horn.')),
  intro:{img:'ui/intro.webp',pages:[['Rozdział I · Mały dzik z Gubałówki','Pod Gubałówką mieszkał najmniejszy dzik w wiosce. Pewnego wieczoru usłyszał, jak baca opowiada przy ognisku o Napoju Mocy schowanym w stolicy: kto go wypije, zostanie najsilniejszym dzikiem na świecie. Dzik nie czekał na koniec opowieści. Kołobrzeg, Gdańsk, Poznań, Kraków i Warszawa – po drodze rozwala wszystko, a z każdym klockiem rośnie!']]},
@@ -25595,6 +25802,45 @@ function closeStory(){$('story').classList.add('hide');try{localStorage.setItem(
 $('storyNext').onclick=()=>{if(storyI<STORY[storyK].pages.length-1){storyI++;storyShow();menuTransition($('storyText'));}else closeStory();};
 $('storySkip').onclick=closeStory;
 function storySeen(k){try{return localStorage.getItem('rozwalka_'+k)==='1';}catch(e){return true;}}
+// ===== Wigilia: pocztówka i kafel w menu =====
+// Obraz 800×460 z klocków, malowany raz i używany na kaflu, karcie mapy i w kartach fabuły. Grafik może podmienić wigPostUrl na plik.
+let wigPostUrl='';
+function wigPost(){
+ if(wigPostUrl)return wigPostUrl;
+ const c=document.createElement('canvas'),g=c.getContext('2d'),B=10;c.width=800;c.height=460;let seed=9;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+ const r=(x,y,w,h,k)=>{g.fillStyle=k;g.fillRect(x*B,y*B,w*B,h*B);},glow=(x,y,R,k)=>{const f=g.createRadialGradient(x*B,y*B,0,x*B,y*B,R*B);f.addColorStop(0,k);f.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=f;g.fillRect(0,0,800,460);};
+ r(0,0,80,33,'#4a2b2a');for(let x=0;x<80;x+=8)r(x,0,4,33,'#543231');r(0,33,80,13,'#8a5230');for(let y=33;y<46;y+=3)r(0,y,80,.35,'#643a20');
+ r(31,5,17,18,'#efe2cc');r(32,6,15,16,'#18264c');r(39,6,1,16,'#efe2cc');r(32,13.5,15,1,'#efe2cc');for(let n=0;n<34;n++)r(32+rnd()*14.6,6+rnd()*15.6,.45,.45,'#dcebff');
+ r(5,12,21,21,'#8b6d59');for(let y=12;y<33;y+=3)for(let x=5+(y%2)*1.5;x<25;x+=5)r(x,y,4.4,2.5,y%2?'#9a7c66':'#7d5f50');r(3,10,25,2.6,'#6d4128');r(9,17,13,16,'#1a0f0c');
+ for(const [x,h,k] of [[10,8,'#ff7a2a'],[13,11,'#ff9a3a'],[16,9,'#ff7a2a'],[19,6,'#ff9a3a'],[12,5,'#ffd25a'],[15,7,'#ffd25a'],[18,4,'#ffd25a']])r(x,33-h,2,h,k);
+ glow(15.5,26,26,'rgba(255,150,60,.55)');
+ for(let t=0;t<5;t++){const y=9+t*5.4,w=7+t*4.6;for(let q=0;q<6;q++){const W=w*(.45+q*.11);r(63-W/2,y+q,W,1.05,q%2?'#1f6b3c':'#267a45');}
+  for(let q=0;q<5+t*2;q++)r(63-w*.42+rnd()*w*.84,y+3+rnd()*2.6,.9,.9,['#ffd98a','#d23b38','#f0bf4a','#3c86c8'][q%4]);}
+ r(61.5,38,3,3,'#583620');r(57,40.5,12,1.5,'#9a2f2f');glow(63,7,15,'rgba(255,220,120,.6)');r(62,3.5,2,6,'#ffe27a');r(60,5.5,6,2,'#ffe27a');r(61,4.5,4,4,'#fff1b0');
+ for(const [x,w,k,b] of [[50,7,'#c23b34','#f2cf63'],[72,7,'#315f9e','#f2cf63']]){r(x,43-w,w,w,k);r(x+w/2-.7,43-w,1.4,w,b);r(x,43-w*.62,w,1.2,b);}
+ for(let n=0;n<4;n++){const x=26-n*6.2;r(x,38.6,5,2.6,['#c23b34','#2f7a55','#315f9e','#e2ae3c'][n]);r(x+.4,41,1.2,1.2,'#15171c');r(x+3.4,41,1.2,1.2,'#15171c');}r(29.6,36.4,1.2,2.4,'#2a2d36');r(26,36.8,2.6,2,'#c23b34');
+ // mały dzik tyłem, patrzy na gwiazdkę
+ glow(40,38,11,'rgba(255,190,110,.5)');
+ for(const [x,y,w,d,k] of [[35.5,33,9,6.4,'#8a4c2a'],[36.6,30.4,6.8,3.4,'#a4603a'],[35.9,28.8,1.9,2.4,'#6b3820'],[42.2,28.8,1.9,2.4,'#6b3820'],[36.2,39,2,2.8,'#40231a'],[41.8,39,2,2.8,'#40231a'],[39.3,32.4,1.4,5.4,'#5a2f1c'],[37.4,34.4,1,1,'#a4603a'],[41.8,35.8,1,1,'#a4603a'],[39.7,37.8,.7,2.2,'#40231a']])r(x,y,w,d,k);
+ const v=g.createLinearGradient(0,0,0,460);v.addColorStop(0,'rgba(20,8,14,.35)');v.addColorStop(.3,'rgba(20,8,14,0)');v.addColorStop(1,'rgba(20,8,14,.25)');g.fillStyle=v;g.fillRect(0,0,800,460);
+ return wigPostUrl=c.toDataURL('image/jpeg',.86);
+}
+// Wąski pas na kafel: ciepły pokój, girlanda z lampek, ogień po lewej, choinka i prezenty po prawej.
+function wigStrip(){
+ const c=document.createElement('canvas'),g=c.getContext('2d');c.width=760;c.height=112;
+ const r=(x,y,w,h,k)=>{g.fillStyle=k;g.fillRect(x,y,w,h);},glow=(x,y,R,k)=>{const f=g.createRadialGradient(x,y,0,x,y,R);f.addColorStop(0,k);f.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=f;g.fillRect(0,0,760,112);};
+ r(0,0,760,112,'#6e1d22');for(let x=0;x<760;x+=40)r(x,0,20,112,'#7c2428');r(0,88,760,24,'#5a2f1c');
+ r(26,34,92,60,'#8b6d59');for(let y=34;y<90;y+=12)for(let x=26+(y%24?0:12);x<110;x+=24)r(x,y,20,10,'#a08069');r(18,24,108,12,'#c08a54');r(46,46,52,48,'#1a0f0c');
+ for(const [x,h,k] of [[50,26,'#ff7a2a'],[62,38,'#ff9a3a'],[76,30,'#ff7a2a'],[58,16,'#ffd25a'],[70,20,'#ffd25a'],[86,16,'#ff9a3a']])r(x,94-h,8,h,k);glow(72,74,120,'rgba(255,150,60,.55)');
+ for(let t=0;t<4;t++)for(let q=0;q<4;q++){const w=(30+t*19)*(.5+q*.17);r(664-w/2,14+t*19+q*5,w,5.4,q%2?'#1f6b3c':'#2c8450');}
+ for(const [x,y,k] of [[656,24,'#ffd98a'],[674,34,'#d23b38'],[648,42,'#f0bf4a'],[684,52,'#ffd98a'],[660,56,'#3c86c8'],[638,62,'#d23b38'],[694,72,'#f0bf4a'],[652,76,'#ffd98a'],[676,80,'#d23b38'],[626,82,'#3c86c8']])r(x,y,7,7,k);
+ glow(664,12,60,'rgba(255,225,130,.75)');r(660,2,8,18,'#ffe27a');r(655,7,18,8,'#ffe27a');
+ for(const [x,w,k,b] of [[590,30,'#2f7a55','#f4ead6'],[714,34,'#315f9e','#f2cf63']]){r(x,96-w,w,w,k);r(x+w/2-3,96-w,6,w,b);r(x,96-w*.65,w,5,b);}
+ g.strokeStyle='#2b1512';g.lineWidth=2;g.beginPath();for(let x=130;x<=620;x+=2){const y=9+9*Math.sin(((x-130)%98)/98*Math.PI);x===130?g.moveTo(x,y):g.lineTo(x,y);}g.stroke();
+ for(let x=142,n=0;x<615;x+=24,n++){const y=9+9*Math.sin(((x-130)%98)/98*Math.PI),k=['255,217,120','255,110,90','120,220,150','130,190,255'][n%4];glow(x,y+5,17,'rgba('+k+',.65)');r(x-3,y+1,6,8,'rgb('+k+')');}
+ return c.toDataURL('image/jpeg',.88);}
+setTimeout(()=>{for(const [k,u] of [['--wig-post',wigPost()],['--wig-strip',wigStrip()]])document.documentElement.style.setProperty(k,'url('+u+')');},0);
+$('playWig').onclick=()=>{freeSelect=false;mapId='wigilia';startChosen();};
 function renderStart(){
  renderCampaignButtons();
  const id=mapId,ok=mapUnlocked(id);
@@ -25607,7 +25853,7 @@ function startChosen(){
  if(!mapUnlocked(mapId,player))mapId=campaignTarget(player);
  if(freeSelect){startGame(player,true);return;}
  // Karty fabuły przed rozdziałami; Tornado ma własne wersje (klucz z „_t”).
- const tail=player==='tornado'?'_t':'',pre=CAMPAIGN_MAPS.includes(mapId)&&regionForMap(mapId)==='polska'?'intro':mapId==='egipt'?'egipt':mapId==='rzym'?'ufo':mapId==='grunwald'?'bitwa':mapId==='rok2050'?'przyszlosc':null;
+ const tail=player==='tornado'?'_t':'',pre=CAMPAIGN_MAPS.includes(mapId)&&regionForMap(mapId)==='polska'?'intro':mapId==='egipt'?'egipt':mapId==='rzym'?'ufo':mapId==='grunwald'?'bitwa':mapId==='rok2050'?'przyszlosc':wigOn()?'wigilia':null;
  const go=()=>player==='tornado'?startGame(player):mapId==='zakopane'?playWithTut('dzik'):startGame(player);
  if(pre&&!storySeen(pre+tail)){showStory(pre+tail,go);return;}
  if(player==='tornado'){startGame(player);return;}
@@ -25714,13 +25960,13 @@ function frame(now){requestAnimationFrame(frame);fpsTick(now);
  else if(slowMotion>0)dt*=1-0.65*Math.min(1,slowMotion/0.14);
  slowMotion=Math.max(0,slowMotion-Math.min(elapsed,0.25));clock+=dt;
  // Uderzenia dalej ustawiają 2,5 s. Magnes daje dodatkowy czas przed wyzerowaniem combo.
- if(state==='play'){if(!roundFree&&!(mapId==='dino'&&dino.won))timeLeft-=roundDt;comboT-=roundDt;if(comboT<=-roundUpgrades.combo)combo=0;updPlayer(cine>0?dt:roundDt);if(tuskCars.length)tickToss(roundDt);if(skyCars.length)flyCars9(roundDt);if(mapId==='grunwald'&&cine<=0)grBattle.update(roundDt);if(mapId==='rejs')linerMotion(dt);if(mapId==='rzym')updPompeii(dt);if(mapId==='dino')updDino(dt);if(in2050())upd2050(dt);if(mapId==='nevada')updNevada(dt,roundDt);if(mapId==='magia')updateMagic(roundDt);if(mapId==='chiny')updateChina(roundDt);releaseGrowth(roundDt);playT+=roundDt;cine=Math.max(0,cine-realDt);while(P.level<roundLevelLimit()&&xp>=roundThresholds()[P.level])levelUp();if(!roundFree&&finishT>0){finishT-=realDt;if(finishT<=0&&state==='play')finishWithTimeBonus();}if(duelLost||(mapId==='dino'&&dino.ast?.boom&&dino.ast.t>=10.9)||(!roundFree&&timeLeft<=0&&!eatBusy()&&!(mapId==='dino'&&dino.won&&pomp.suck)))endGame();}
+ if(state==='play'){if(!roundFree&&!(mapId==='dino'&&dino.won)&&!(wigOn()&&finishT>0))timeLeft-=roundDt;comboT-=roundDt;if(comboT<=-roundUpgrades.combo)combo=0;updPlayer(cine>0?dt:roundDt);if(tuskCars.length)tickToss(roundDt);if(skyCars.length)flyCars9(roundDt);if(mapId==='grunwald'&&cine<=0)grBattle.update(roundDt);if(mapId==='rejs')linerMotion(dt);if(mapId==='rzym')updPompeii(dt);if(mapId==='dino')updDino(dt);if(in2050())upd2050(dt);if(mapId==='nevada')updNevada(dt,roundDt);if(mapId==='magia')updateMagic(roundDt);if(mapId==='chiny')updateChina(roundDt);releaseGrowth(roundDt);playT+=roundDt;cine=Math.max(0,cine-realDt);while(P.level<roundLevelLimit()&&xp>=roundThresholds()[P.level])levelUp();if(!roundFree&&finishT>0){finishT-=realDt;if(finishT<=0&&state==='play')finishWithTimeBonus();}if(duelLost||(mapId==='dino'&&dino.ast?.boom&&dino.ast.t>=10.9)||(!roundFree&&timeLeft<=0&&!eatBusy()&&!(mapId==='dino'&&dino.won&&pomp.suck)))endGame();}
  for(let n=collapseQ.length-1;n>=0;n--){const q=collapseQ[n];if(q[1]<=clock){const i=q[0];collapseQ.splice(n,1);if(alive[i])breakV(i,(Math.random()-0.5)*2,-0.5-Math.random(),(Math.random()-0.5)*2);}}
  processDirty();
  updChunks(dt);
  updRoofSnow(dt);updateRooms(dt);
  if(statDirty){flushStat();statDirty=false;}
- if(mapId!=='grunwald'&&!wigOn()&&mapId!=='magia'&&mapId!=='chiny'&&mapId!=='rejs'&&mapId!=='dino'&&!(mapId==='nevada'&&nev.phase==='moon')){updLife(dt);updateStreet(dt);}updBooms(dt);if(state==='play'&&!roundFree)updMissions();updCoach(dt);updBarrier(dt);fx2050(dt);updEater(dt);updMut(dt);updDebris(dt);updCracks(dt);fracture8.update();updDragon(dt);updMetro(dt);updBoss(dt);updBoarEffects(dt);updNight(dt);environment7.update(dt);updateDust(dt);updChase(dt);if(reportRun)reportCamera(reportRun);else updCamera(realDt);updModels(dt);chaseVisual();updNet(dt);updArrow();if(state==='play')updMini(realDt);{const f=cine>0;$('film').classList.toggle('hide',!f);if(f){$('mission').style.visibility=$('arrow').style.visibility='hidden';}else if($('mission').style.visibility){$('mission').style.visibility=$('arrow').style.visibility='';}}if(state==='play')updHud();
+ if(mapId!=='grunwald'&&!wigOn()&&mapId!=='magia'&&mapId!=='chiny'&&mapId!=='rejs'&&mapId!=='dino'&&!(mapId==='nevada'&&nev.phase==='moon')){updLife(dt);updateStreet(dt);}updBooms(dt);if(state==='play'&&!roundFree)updMissions();if(wigOn())wigUpdate(dt,roundDt);updCoach(dt);updBarrier(dt);fx2050(dt);updEater(dt);updMut(dt);updDebris(dt);updCracks(dt);fracture8.update();updDragon(dt);updMetro(dt);updBoss(dt);updBoarEffects(dt);updNight(dt);environment7.update(dt);updateDust(dt);updChase(dt);if(reportRun)reportCamera(reportRun);else updCamera(realDt);updModels(dt);chaseVisual();updNet(dt);updArrow();if(state==='play')updMini(realDt);{const f=cine>0;$('film').classList.toggle('hide',!f);if(f){$('mission').style.visibility=$('arrow').style.visibility='hidden';}else if($('mission').style.visibility){$('mission').style.visibility=$('arrow').style.visibility='';}}if(state==='play')updHud();
  if(state==='play'&&mapId==='dino'&&dino.won&&pomp.escaped&&dino.ast&&!dino.ast.boom&&!dino.ast.film){
   dino.ast.film=beginImpact();
  }
