@@ -15740,7 +15740,7 @@ function krkLaunch(b,dx,dz,d){
 function krkRamStep(dt){
  const power=destructionLevel(),lim=worldHalf()-1.2,free=scatterT<=0&&cine<=0&&!P.jump,feast=krkFeast()||krkLast();
  for(const b of krk.rams){b.t+=dt;
-  if(b.mode==='brak'){if(b.t<(feast?1.2:KRK_RAM_WAIT))continue;const n=krkSpot();if(n===null)continue;const [x,z]=KRK_RAMS[n];krk.slot=n+1;Object.assign(b,{x,z,y:0,vx:0,vz:0,t:0,mode:'lezy',slot:n,dir:n*1.3});dustBurst(x,.3,z,PLASTER,6,.8,true);continue;}
+  if(b.mode==='brak'){if(krk.film===1||b.t<(feast?1.2:KRK_RAM_WAIT))continue;const n=krkSpot();if(n===null)continue;const [x,z]=KRK_RAMS[n];krk.slot=n+1;Object.assign(b,{x,z,y:0,vx:0,vz:0,t:0,mode:'lezy',slot:n,dir:n*1.3});dustBurst(x,.3,z,PLASTER,6,.8,true);continue;}
   // Przy karmieniu barany z drugiego końca mapy przenoszą się na plac.
   if(b.mode==='lezy'&&feast&&b.slot<KRK_ARENA_I&&Math.hypot(b.x-P.x,b.z-P.z)>16){b.mode='brak';b.t=9;continue;}
   const dx=b.x-P.x,dz=b.z-P.z,d=Math.hypot(dx,dz)||1;
@@ -31089,7 +31089,7 @@ function pickMap(id){mapId=id;renderMaps();}
 // Progi trzeciej gwiazdki: [dzik, tornado]. Trzecia gwiazdka wymaga wszystkich misji i tego wyniku.
 // Dzik: mniej więcej wynik bota, który robi wszystkie misje. Tornado: 80% progu dzika.
 const STAR3={kraina:[650000,750000],wigilia:[530000,430000],zakopane:[400000,320000],morze:[350000,280000],port:[450000,360000],poznan:[650000,750000],
- krakow:[450000,560000],warszawa:[400000,320000],egipt:[400000,320000],francja:[400000,320000],
+ krakow:[500000,640000],warszawa:[400000,320000],egipt:[400000,320000],francja:[400000,320000],
  japonia:[450000,360000],chiny:[1400000,1120000],nowyjork:[1500000,1200000],nevada:[400000,320000],
  rzym:[1000000,800000],dino:[450000,360000],rok2050:Y50_STAR3,rejs:[700000,560000],grunwald:[650000,520000]};
 function starGoal(id=mapId,who=mode){const g=STAR3[id];return g?g[who==='tornado'?1:0]:0;}

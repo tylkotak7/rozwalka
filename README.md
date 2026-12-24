@@ -221,9 +221,15 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 
 ## Mapa 5: Kraków (Claude)
 
-- Wieczór w różowo-złotym świetle. Rynek Główny z Sukiennicami (attyka z grzebieniem), Kościołem Mariackim (dwie wieże, hejnałowa z koroną; finał, podcięcie z dwóch stron), wieżą ratuszową, pomnikiem Mickiewicza, kamienicami, dorożkami, stoiskami z obwarzankami i kwiaciarniami. Na Plantach Barbakan i Brama Floriańska z murami, na południu Wawel ze złotą kopułą, Kazimierz i Wisła ze statkiem wycieczkowym (w Wiśle dzik brodzi i rozbryzguje wodę).
-- Smok Wawelski nad Wisłą zieje ogniem w stronę dzika, gdy ten podejdzie bliżej niż 24 jednostki (co 3–4,5 s seria małych wybuchów). Zniszczenia od ognia smoka nie dają punktów ani łańcuchów (`foe`).
-- Odblokowanie: 2★ w Poznaniu. 12 misji, pościg policji, własny motyw muzyczny, rekordy online.
+- „Smok jest głodny”: złota godzina na Rynku (Sukiennice, Kościół Mariacki, Wieża ratuszowa, Barbakan, Brama Floriańska), niżej Planty i ulica, na południu Wawel, Smocza Jama, warsztat szewca Skuby i Wisła. Start na Rynku między stoiskami.
+- Odblokowanie: 2★ w Poznaniu. 10 misji, finał: nakarm Smoka 3 baranami. Kościół Mariacki to premia od poz. 6, nie misja.
+- Barany z siarką (`krk.rams`): wypchane, lecą po uderzeniu i miażdżą rzeczy do poziomu gracza+1 (`rollStep`, wspólne z kulami śniegowymi i koziołkami). Tornado wciąga barana i wystrzeliwuje. Przy karmieniu lecą prosto do paszczy (szerokie wspomaganie, po pudle z każdej strony).
+- Smok (`krk.dragon`): od misji 4 co ok. 25 s hejnał i lot nad Rynkiem: dwa razy zieje ogniem (krąg na ziemi 1,3 s wcześniej), porywa obwarzanka i wraca. Do misji „Otwórz Smoczą Jamę” Jama jest nietykalna (`krkShield`).
+- Wisła: dno to optyczna miska (`krkBed`), a po każdym karmieniu lustro opada (`KRK_RIVER.levels`). Fizyka mapy zostaje płaska.
+- Finał: przekłuty smok lata jak balon po całym Krakowie (`KRK_POP`, zgrane z klipem `balon`), zwala basztę, wpada w błoto i zostaje mały. Film jest zawsze.
+- Dorożki (`krk.carts`): koń odbiega cały i zdrowy, pusty powóz się toczy. Od misji 9 niebo przechodzi w czerwony zmierzch (`krkSky`).
+- Policja odpuszcza, gdy lata smok i w finale (`krkCalm`). Online: ten sam układ, bez smoka, baranów i dorożek.
+- Układ jest w tabeli `KRK_OBJ`. Kontrola układu i mechaniki: `node tools/krakow.mjs`, z `-v` tabela i plan mapy.
 - Wynik pojedynku online: duży baner na górze ekranu końca (zielony WYGRAŁEŚ! / czerwony PRZEGRAŁEŚ / REMIS) z oboma wynikami i nickiem zwycięzcy; liczony z wyniku zamrożonego w chwili końca rundy; nick przeciwnika nad jego dzikiem znika po końcu.
 - Top 5 online na każdą mapę (Firebase `scores/{mapa}/{id}`: wynik, nick, czas; zapis tylko gdy wynik wchodzi do piątki, odczyt `orderByChild('score').limitToLast(5)`). W Rekordach zakładki map, lista 1–5 z podświetleniem twoich wyników i „Twój rekord”. Ekran końca: „NOWY TOP 1 ONLINE!” albo „Jesteś N. w top 5 online!”.
 - Przy pierwszym uruchomieniu gra pyta „Jak nazywa się twój dzik?” (nick, min. 2 znaki), potem zmiana w Rekordach.
