@@ -643,7 +643,9 @@ Po wykluciu przycisk obok Aurory zaznacza lub odznacza Pożeracza. Kafel Aurory 
 
 ## Studio: Kraina Mikołaja (mapa bonusowa `kraina`)
 
-Rozdział 2 po Wigilii. Wejście w kominek zapisuje odkrycie (`rozwalka_odkryta_kraina`, wspólne dla obu postaci) i daje przycisk „Do krainy Mikołaja”. `?odblokuj#kraina` otwiera mapę od razu.
+Druga część poziomu „Wigilia w salonie”. Salon (`wigilia`) i kraina to dwa mapId, ale jedna gra: wejście w kominek po cichu rozlicza salon (`xmasSettle`: monety, kariera, rekord, gwiazdki raz), zamieć `#blizzard` zasłania wczytanie, a gracz wyskakuje z komina. Blok `// ===== Święta: … =====`: `xmas.trip` (suma z salonu, żyje do menu lub zmiany mapy), `xmas.pass` (stan przejścia), `xmasReport` (suma i gwiazdki obu części). `score` w krainie to tylko kraina, HUD dolicza salon. „Jeszcze raz” powtarza krainę z sumą, „Od początku” zaczyna salon. Wspólny rekord poziomu: klucz `swieta` w `rozwalka_mapy`.
+
+Wejście w kominek zapisuje odkrycie (`rozwalka_odkryta_kraina`, wspólne dla obu postaci) i dodaje na kaflu przycisk „Od krainy”. `?odblokuj#kraina` otwiera mapę od razu.
 
 - Kod: bloki `// ===== Kraina: … =====` po blokach Wigilii. `KRA_OBJ` (116 obiektów, 20 typów, pozycje = środki), `kraBuildLand()` (teren w `kraLand`), `kraUpdate(dt,roundDt)`, `kraReset()`. Z Wigilii współdzieli `wigPeek` (prześwit), `wigCalm`, `wigNoChase`, `wigBoxes`.
 - Kule śniegowe (`kraBallStep`): kopnięte toczą się do 5 s, rosną, miażdżą obiekty do poziomu gracza+1 i lekko skręcają do celu. Odradzają się po 12 s w następnym miejscu z `KRA_BALLS`. Online ich nie ma.
