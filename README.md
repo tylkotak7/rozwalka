@@ -632,3 +632,12 @@ Czwarta mapa Podróży w czasie (`rok2050`, po Dolinie Dinozaurów). Kod w index
 Po pierwszej ukończonej rundzie solo w kampanii lub Aurorze przy kaflu Aurory pojawia się jajo. Dotknięcie pokazuje postęp. Po 12 takich rundach (wliczając powitalną) następuje wyklucie. Licznik zaczyna się od zera po wprowadzeniu funkcji. Zapis lokalny `rozwalka_jajo_v1` obejmuje też odblokowanie. Wyjście w trakcie, trening swobodny, online i sam Pożeracz nie zwiększają licznika.
 
 Po wykluciu przycisk obok Aurory zaznacza lub odznacza Pożeracza. Kafel Aurory uruchamia rundę, a „Jeszcze raz” zachowuje postać. Wybór Dzika lub Tornada wyłącza zaznaczenie. Kampania nadal korzysta z własnej postaci. Pożeracz zachowuje zasady prototypu bez monet, rekordów i rankingu. Link `?pozeracz` nadal służy do testów i omija jajo bez odblokowania go.
+
+## Studio: Zakopane 5.0
+- Śnieg: `zakSnowPaint()` to jedna tekstura 2080 px nałożona w shaderze `DRIFTS` (0,5 = bez zmian). Są na niej ścieżki, ślady nart, zaspy, pryzmy przy jezdni, staw (`ZPOND`) i trop dzika od południa. Kratery wycinają ją tak samo jak śnieg.
+- Tło: `gubalowka(x,z)` podaje wysokość zbocza za stacją, `zakLift` ustawia na nim las i zostawia puste trasy. Tatry z Giewontem mają światło zapisane w kolorach ścian i własną mgłę. Wagonik na zboczu jest dekoracją.
+- `zakLights`: girlandy między latarniami na Krupówkach. Każda zna swoje dwie latarnie i spada, gdy jedna z nich pęknie.
+- Stacja: wieżyczka, lukarny i lampki w `zakStation` przypięte do klocków dachu. Drzewa nie wyrastają już na torach, przed stacją i na zeskoku.
+- Skocznia: `zakKrokiew` dzieli model na 33 kawałki (`o.sectorSkins`) zgodnie z `toppleSplit`. Klocki i kolizje bez zmian, inne są tylko kolory. Trybuny (`zakStand`, `zakFan`), wieża sędziowska (`zakJudges`), zeskok (`zakLanding`).
+- `ZAK_SHOUTS`: krótkie okrzyki po zburzeniu obiektu (PL/EN), najwyżej co 2,8 s.
+- Przelot startowy w Zakopanem zaczyna się nisko nad Krupówkami, żeby pokazać Krokiew i Giewont.
