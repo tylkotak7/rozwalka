@@ -15629,7 +15629,7 @@ const krkParts={dragon:null,ram:null,water:null,horse:null,carriage:null,pigeon:
 let krkLandReady=false;
 // Koryto Wisły: siatka dna z kolorem wierzchołków (muł, mokry brzeg).
 function krkRiverBed(){
- const X=130,W=130,D=44,pos=[],col=[],ix=[],c=new THREE.Color(),a=new THREE.Color(0xc2a67c),b=new THREE.Color(0x947452);
+ const X=130,W=130,D=44,pos=[],col=[],ix=[],c=new THREE.Color(),a=new THREE.Color(0xa8a08a),b=new THREE.Color(0x7d7566);
  for(let j=0;j<=D;j++)for(let i=0;i<=W;i++){const x=-X+i*2*X/W,z=KRK_RIVER.z0+j*(KRK_RIVER.z1-KRK_RIVER.z0)/D,y=krkBed(x,z);pos.push(x,y-.02,z);c.copy(a).lerp(b,Math.min(1,-y/KRK_RIVER.deep)).multiplyScalar(.9+.2*kraNoise(x*.7,z*.7));col.push(c.r,c.g,c.b);}
  for(let j=0;j<D;j++)for(let i=0;i<W;i++){const q=j*(W+1)+i;ix.push(q,q+W+1,q+1,q+1,q+W+1,q+W+2);}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(ix);g.computeVertexNormals();
@@ -16027,7 +16027,7 @@ function krkLampModel(o,api){return krkP(o,api,'',(p,ball)=>{const I=0x2d3a36,G=
  for(const e of [-1,1]){p(X+e*.34,3.95,0,1,1,1,I,{geo:wigTorus(.32,.035,'F',Math.PI,9,4),a:A});p(X+e*.66,3.62,0,.2,.1,.2,I,{geo:wigCone(.3,1,8),a:A});p(X+e*.66,3.42,0,.2,.24,.2,0xf6d79a,{geo:wigBall(9,6),g:80.05,a:A});p(X+e*.66,3.18,0,.05,.07,.05,G,{geo:krkBallS(),a:A});}
  p(X,4.32,0,.09,.5,.09,I,{geo:pozCyl(6),a:A});p(X,4.65,0,.1,.13,.1,G,{geo:ball,g:5.1,a:A});p(X,2.78,0,.36,.16,.36,0x6b4a30,{geo:wigCone(1,.6,9)});for(let i=0;i<8;i++){const a=i*.785;p(X+.28*Math.sin(a),2.93,.28*Math.cos(a),.15,.13,.15,i%2?0x55703a:0x6a8442,{geo:wigIco()});p(X+.33*Math.sin(a+.3),3.02,.33*Math.cos(a+.3),.08,.08,.08,i%3?0xc43c34:0xf0b8a8,{geo:pozOct()});}
  },{});}
-function krkBenchModel(o,api){return krkP(o,api,o.id%3,(p,ball)=>{const w=0x9a6438,I=0x2d3a36,n=o.id%3;for(const e of [-1,1]){p(e*.95,.32,0,.1,.62,.5,I);p(e*.95,.95,-.26,.08,.75,.09,I,{});p(e*.95,.86,.02,.08,.07,.56,I);p(e*.95,.9,.28,.07,.07,.07,KRK_C.gold,{geo:ball});}
+function krkBenchModel(o,api){return krkP(o,api,'',(p,ball)=>{const w=0x9a6438,I=0x2d3a36,n=0;for(const e of [-1,1]){p(e*.95,.32,0,.1,.62,.5,I);p(e*.95,.95,-.26,.08,.75,.09,I,{});p(e*.95,.86,.02,.08,.07,.56,I);p(e*.95,.9,.28,.07,.07,.07,KRK_C.gold,{geo:ball});}
  for(let j=0;j<4;j++)p(0,.64,-.2+.16*j,2.5,.08,.13,j%2?w:kraDim(w,1.14),{tile:5});for(let j=0;j<3;j++)p(0,.86+j*.2,-.28,2.5,.14,.07,j%2?w:kraDim(w,1.14),{tile:5});
  for(let i=0;i<4;i++)p(-.8+i*.5,.7,-.05+.12*(i%2),.12,.03,.08,[0xd08a22,0xb5571f,0xe0a83a][i%3],{geo:pozOct(),turn:i});
  if(n===0){p(.55,.72,.02,.5,.06,.36,0xece4d2,{turn:.3});krkRing(p,.55,.78,.02,.15);}else if(n===1){p(-.55,.86,.0,.36,.3,.24,0x9c4a3a,{geo:wigBev(1,1,1,.2)});p(-.55,1.04,0,1,1,1,0x6b2f28,{geo:wigTorus(.12,.025,'F',Math.PI,7,4)});}
@@ -16136,10 +16136,18 @@ function krkFrame(){
  for(const k of statChunks)if(k.hi>=k.lo||k.wig===undefined){k.wig=1;const a=k.mesh.instanceMatrix.array;let on=false;for(let i=0;i<a.length;i+=16)if(a[i]||a[i+5]){on=true;break;}k.mesh.visible=on;}
  kraCull();while(krkShadeless.length)krkFlat.add(krkShadeless.pop().pool?.geometry);
  const film=!!flyover||cine>0,r=sun.shadow.camera.right+4,tx=sun.target.position.x,tz=sun.target.position.z;
+ krkCabs(!!flyover);
  for(const q of cityView.children)if(q.isInstancedMesh&&q.visible){const e=q.instanceMatrix.array;let on=!krkFlat.has(q.geometry)&&!(film&&q.geometry.boundingSphere?.radius<6.2);
   if(on){on=false;for(let i=0;i<q.count*16;i+=16)if((e[i]||e[i+2])&&Math.abs(e[i+12]-tx)<r+Math.min(20,q.geometry.boundingSphere?.radius||0)&&Math.abs(e[i+14]-tz)<r+Math.min(20,e[i+13]+(q.geometry.boundingSphere?.radius||0))){on=true;break;}}q.castShadow=on;}
  krkToyStep(.016*(state==='play'?Math.min(3,Math.max(0,(clock-(krkFrame.c??clock))/.016)):0));krkFrame.c=clock;
 }
+// W przelocie zaprzęgi rysuje jedna pula na każdą część wzoru, z nieruchomymi nogami: 4 dorożki kosztują tyle co jedna.
+let krkCab=null,krkCabOn=false;
+function krkCabs(on){if(!on&&!krkCabOn)return;const L=[];for(const c of krk.carts||[])for(const [g,k] of [[c.g,0],[c.horse?.g,1]])if(g)L.push([g,k]);
+ if(on!==krkCabOn){krkCabOn=on;for(const [g] of L){if(on)g.userData.krkSaw=g.visible;else if(g.userData.krkSaw!==undefined)g.visible=g.userData.krkSaw;}}
+ if(!krkCab){krkCab=[krkParts.carriage,krkParts.horse].map(src=>{src.updateMatrixWorld(true);const inv=src.matrixWorld.clone().invert(),pos=[],nor=[],col=[],uv=[],an=[],ix=[];src.traverse(m=>{if(!m.isMesh)return;const g=m.geometry.clone().applyMatrix4(inv.clone().multiply(m.matrixWorld)),b=pos.length/3,A=g.attributes;pos.push(...A.position.array);nor.push(...A.normal.array);col.push(...A.color.array);uv.push(...A.uv.array);an.push(...A.nyAnchor.array);for(const i of g.index.array)ix.push(b+i);});
+   const g=new THREE.BufferGeometry();for(const [k,a,n] of [['position',pos,3],['normal',nor,3],['color',col,3],['uv',uv,2],['nyAnchor',an,4]])g.setAttribute(k,new THREE.Float32BufferAttribute(a,n));g.setIndex(ix);const m=new THREE.InstancedMesh(g,wigSurface(),8);m.frustumCulled=false;m.castShadow=false;krkLand.add(m);return m;});}
+ const n=[0,0];if(on)for(const [g,k] of L){g.visible=false;if(g.userData.krkSaw===false||n[k]>7)continue;g.updateWorldMatrix(true,false);krkCab[k].setMatrixAt(n[k]++,g.matrixWorld);}krkCab.forEach((m,k)=>{m.count=n[k];m.visible=n[k]>0;m.instanceMatrix.needsUpdate=true;});}
 const krkPostUrl='ui/krakow2.webp'; // pocztówka i kafel w menu
 // ----- Drobne zabytki i rekwizyty -----
 // Obrazy na sztalugach: własne abstrakcje (smok, wieże, obwarzanek o zachodzie), paleta i kubek pędzli.
