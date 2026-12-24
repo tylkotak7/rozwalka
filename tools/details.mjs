@@ -17,7 +17,7 @@ const c={THREE,cityModels:new Map(),cityCutBox:null,tileCount:16,
  paint:x=>x,pick:a=>a[0],S:.5,METAL:1,GLASS:2,WOOD:3,SNOW:4,LIGHT:5,PLASTER:6};
 const line=name=>source.split('\n').find(l=>l.startsWith('function '+name+'('));
 runInNewContext([section('function cityModel(','// Rozmiar piętra'),section('function bambooDetail(','function basicStreetModel'),
- line('bench'),line('lamp'),section('function kram(','function koksownik('),
+ line('bench'),line('lamp'),section('function kram(','function latarniaNoc('),
  'bench(0,0);lamp(0,0);kram(0,0);',section('for(let n=0;n<44;n++){\n  const x=n<22','for(let i=0;i<8;i++){')].join('\n'),c);
 const api={prop(o,mesh,x,z){
  const key=(a,b,d)=>[a,b,d].map(v=>Math.floor(2*v)).join();
