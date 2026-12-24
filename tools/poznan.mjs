@@ -6,7 +6,7 @@ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 function part(a,b){const s=html.indexOf(a),e=html.indexOf(b,s);assert(s>=0&&e>s,a);return html.slice(s,e);}
 const line=n=>{const s=html.indexOf('\nfunction '+n+'(')+1;assert(s>0,n);return html.slice(s,html.indexOf('\n}',s)<0?undefined:Math.min(...['\nfunction ','\nconst ','\n//'].map(q=>html.indexOf(q,s)).filter(q=>q>0)));};
 const noop=()=>{};
-const c={POZ_RATUSZ_T:{hits:[1.5,2.25,3.2]},S:.5,MAXV:150000,objs:[],vx:[],vy:[],vz:[],vcol:[],vmat:[],vobj:[],alive:[],NV:0,nightSrc:[],mapId:'poznan',pick:a=>a[0],nightLight:noop};
+const c={wreckLeft:()=>false,addWreck:noop,POZ_RATUSZ_T:{hits:[1.5,2.25,3.2]},S:.5,MAXV:150000,objs:[],vx:[],vy:[],vz:[],vcol:[],vmat:[],vobj:[],alive:[],NV:0,nightSrc:[],mapId:'poznan',pick:a=>a[0],nightLight:noop};
 runInNewContext([part('const PLASTER=0,','\n'),part('const paint=(color,material)','\n'),part('function obj(name,minLevel','function box('),line('car'),line('lamp'),line('bench'),line('latarniaNoc'),
  part('const wigIn=','\n'),part('const kraSpruce=','const kraStable='),part('// ===== Poznań: dane i klocki =====','// ===== Poznań: teren ====='),
  part('const MISSIONS_POZ=','const MISSIONS_PORT='),'buildPoznan();this.t={M:MISSIONS_POZ,POZ_OBJ,POZ_START,POZ_RAIL,POZ_LANES,POZ_WHEEL,POZ_CLOCK,POZ_DOORS};'].join('\n'),c);
