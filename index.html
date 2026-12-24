@@ -14681,7 +14681,7 @@ function pozReset(){
  if(mapId!=='poznan')return;
  poz.town=pozObj('Ratusz');poz.mill=pozObj('Diabelski młyn');
  if(poz.mill){poz.mill.pozMill=true;poz.mill.legs0=poz.mill.ids.filter(i=>ciy[i]>1&&ciy[i]<7).length;}
- poz.watch=objs.filter(o=>o.name==='Choinka miejska'||o.name==='Koksownik');poz.lamps=nightSrc.slice();
+ poz.watch=objs.filter(o=>['Choinka miejska','Koksownik','Karuzela wenecka'].includes(o.name));poz.lamps=nightSrc.slice();
  poz.tram.a=POZ_RAIL.run-14;trainPlace(poz.tram,POZ_ROUTE);pozDraw(0);pozEmit('reset');
 }
 // Pierwsze trafienie: dźwięk. Klocki zbite przez koziołka liczą się do misji z koziołkiem.
@@ -14756,15 +14756,15 @@ function pozMillCheck(o){ // z checkObject, dopóki koło wisi na podporach
 function pozWheelStep(dt){
  const w=poz.wheel,R=POZ_WHEEL.r,Z=POZ_WHEEL.z;if(!pozRolling())return;w.t+=dt;
  if(!NET.on){cine=Math.max(cine,.25);if(!roundFree)timeLeft+=dt;} // film nie zabiera czasu
- if(w.mode==='rusza'){const u=Math.min(1,w.t/.45);w.y=POZ_WHEEL.y+(R-POZ_WHEEL.y)*u*u;w.a+=dt*.6*u;
-  if(u>=1){w.mode='toczy';w.t=0;shake=Math.max(shake,1);thump();haptic(160);dustBurst(w.x,.3,Z,SNOW,26,3,true);}
+ if(w.mode==='rusza'){const u=Math.max(0,Math.min(1,(w.t-1.02)/.32));if(!u)w.a+=Math.sin(w.t*24)*.004*w.t;w.y=POZ_WHEEL.y+(R-POZ_WHEEL.y)*u*u;w.a+=dt*.6*u;
+  if(u>=1){w.mode='toczy';w.t=0;pozFx('mlynToczy',w.x,Z);shake=Math.max(shake,1);thump();haptic(160);dustBurst(w.x,.3,Z,SNOW,26,3,true);}
   return;}
  if(w.mode==='toczy'){
   w.v=Math.min(32,9+w.t*22);const b=w.v*dt;w.x-=b;w.a+=b/R;w.y=R+Math.abs(Math.sin(w.t*5))*.35;shake=Math.max(shake,.3);
   const mine=!NET.on||poz.mill.hitBy!=='opp';let step=260,first=null;
   if(mine)query(w.x,Z,R+.4,i=>{if(step<=0||Math.abs(vz[i]-Z)>2.1||Math.hypot(vx[i]-w.x,vy[i]-w.y)>R+.4)return;const o=objs[vobj[i]];if(o===poz.mill||o.minLevel>5||o.filmMin)return;
    step--;first??=o;breakV(i,-w.v*.35+(Math.random()-.5)*4,4+Math.random()*5,(Math.random()-.5)*9,true);});
-  if(first&&first!==w.hit){w.hit=first;pozFx('mlynToczy',w.x,Z);pozEmit('mlynToczy',{x:w.x,z:Z,name:first.name});}
+  if(first&&first!==w.hit){w.hit=first;pozEmit('mlynToczy',{x:w.x,z:Z,name:first.name});}
   if(Math.abs(P.z-Z)<2+.6*P.scale&&Math.abs(P.x-w.x)<R*.8&&!P.jump){P.z=Z+(P.z<Z?-1:1)*(2+.6*P.scale);} // gracz odskakuje na bok
   if(quality&&Math.random()<dt*40)spawnRaw(w.x+(Math.random()-.5)*3,.3,Z+(Math.random()-.5)*2,0xdfe9f6,SNOW,8,3+Math.random()*3,(Math.random()-.5)*5);
   if(w.x<=POZ_WHEEL.x1){w.mode='kladzie';w.t=0;}
@@ -14784,13 +14784,14 @@ const POZ_ROUTE={cars:POZ_CARS2,half:2.7,parts:()=>pozParts.tram,
  back(T){T.d=-T.d;Object.assign(T,{a:0,mode:'jazda',t:0});trainPlace(T,this);pozFx('bimbaPowrot',T.x,T.z);pozEmit('bimbaPowrot',{x:T.x,z:T.z});}};
 // ===== Finał: zegar rusza, bije dwunasta, koziołki się trykają, Ratusz pada =====
 function pozStrike(o){ // pierwsze pęknięcie Ratusza: wskazówka wchodzi na dwunastą
- poz.strike={t:0,hits:0};pozFx('zegar',POZ_CLOCK.x,POZ_CLOCK.z);pozEmit('zegar',{...POZ_DOORS,final:true});
+ poz.strike={t:0,hits:0};pozFx('ratusz',POZ_CLOCK.x,POZ_CLOCK.z); // jeden klip na cały film: dwanaście uderzeń, pęknięcie, upadek
+ pozEmit('zegar',{...POZ_DOORS,final:true});
  for(const g of poz.goats)Object.assign(g,{mode:'gzyms',t:0,last:null});
  if(cine<=0){cine=3.4;slowMotion=Math.max(slowMotion,1.5);cineX=o.cx;cineZ=o.cz;cineDX=0;cineDZ=1;cineSide=1;$('film').classList.remove('hide');}}
 function pozFinale(dt,roundDt){
  const o=poz.town;if(!o)return;
  if(!poz.film&&!poz.strike&&o.cracking&&!pozGuarded())pozStrike(o);
- if(!poz.film&&filmReady(o)){if(!poz.strike)pozStrike(o);cine=0;filmForce(o);if(cine<7)cine=7.5;poz.film=1;poz.fall=0;pozFx('ratusz',o.cx,o.cz);pozEmit('ratusz',{x:o.cx,z:o.cz,dx:0,dz:1});}
+ if(!poz.film&&filmReady(o)){if(!poz.strike)pozStrike(o);cine=0;filmForce(o);cine=6;slowMotion=.7;poz.film=1;poz.fall=0;pozEmit('ratusz',{x:o.cx,z:o.cz,dx:0,dz:1});}
  if(NET.on&&!poz.film&&o.collapsed){poz.film=1;pozEmit('ratusz',{x:o.cx,z:o.cz,dx:0,dz:1});}
  const s=poz.strike;
  if(s){s.t+=dt;poz.clock=Math.max(0,1-s.t/.45);
@@ -14847,7 +14848,7 @@ function pozUpdate(dt,roundDt){
   trainStep(poz.tram,POZ_ROUTE,roundDt);pozBellStep(roundDt);pozGoatStep(cine>0?dt:roundDt);pozWheelStep(roundDt);pozFinale(dt,roundDt);pozLights();
   if(pozCalm()&&chaseOn&&!chaseFled)chaseBreak=Math.max(chaseBreak,2);
   for(let n=poz.watch.length;n--;){const q=poz.watch[n];if(!q.collapsed&&!q.done)continue;poz.watch.splice(n,1);
-   if(q.name==='Koksownik'){pozFx('syk',q.cx,q.cz);dustBurst(q.cx,1,q.cz,SNOW,8,.9,true);}else{pozFx('choinka',q.cx,q.cz);pozEmit('choinka',{x:q.cx,z:q.cz,dx:q.hx,dz:q.hz});}}
+   if(q.name==='Koksownik'){pozFx('syk',q.cx,q.cz);dustBurst(q.cx,1,q.cz,SNOW,8,.9,true);}else if(q.name==='Karuzela wenecka')pozFx('karuzela',q.cx,q.cz);else{pozFx('choinka',q.cx,q.cz);pozEmit('choinka',{x:q.cx,z:q.cz,dx:q.hx,dz:q.hz});}}
   if(MISSIONS.length&&mi>=MISSIONS.length&&!roundFree)pozMissionText();
  }
  wigPeek(state==='play'&&!pozRolling()&&!poz.strike,dt);
@@ -15583,7 +15584,7 @@ function inLab(x,z){
 }
 let rubbleCursor=0;
 // Słabsze telefony (niższa jakość) zostają przy mniejszym rumowisku.
-const rubbleLimit=()=>quality===0?14000:quality===1?20000:mapId==='kraina'?Math.min(RB,23000):RB; // w Krainie bogate modele zabierają część trójkątów
+const rubbleLimit=()=>quality===0?14000:quality===1?20000:mapId==='kraina'?Math.min(RB,23000):mapId==='poznan'?Math.min(RB,18000):RB; // w Krainie i Poznaniu bogate modele zabierają część trójkątów
 function lowerPile(r){
  const hk=hkey(rbx[r],rbz[r]);
  const height=(hmap.get(hk)||0)-rbs[r]*S*((rbm[r]===BRICK||rbm[r]===PLASTER)?1.05:.8);
@@ -15911,6 +15912,7 @@ let sfxBus=null,breakBus=null,windBus=null,theme=null,pendingTheme=null;
 function applyVolumes(){if(!AC)return;const v=prefs.vol;sfxBus.gain.value=.45*v.sfx/100;if(breakBus)breakBus.gain.value=.45*v.break/100;if(windBus)windBus.gain.value=.45*v.wind/100;}
 function themeId(){
  if(state!=='play')return 'menu';
+ if(mapId==='poznan'&&!POZ_MUSIC.blad)return 'poznan';
  if(mapId==='kraina'&&!KRA_MUSIC.blad)return 'kraina';
  if(mapId==='wigilia'&&!WIG_MUSIC.blad)return 'wigilia'; // liczona w telefonie, po błędzie gra zwykła
  if(mapId==='city3')return 'aurora';
@@ -15981,7 +15983,7 @@ async function syncTheme(){
  pendingTheme=id;
  try{
   let source;
-  if(id==='wigilia'||id==='kraina')source=await (id==='kraina'?KRA_MUSIC:WIG_MUSIC).zrodlo(AC);
+  if(id==='wigilia'||id==='kraina'||id==='poznan')source=await (id==='poznan'?POZ_MUSIC:id==='kraina'?KRA_MUSIC:WIG_MUSIC).zrodlo(AC);
   else{
    const raw=atob(await themeData(id));
    const bytes=new Uint8Array(raw.length);
@@ -25316,14 +25318,215 @@ function kraMusicUpdate(){
 // Po zmianie mapy (z genWorld): druga świąteczna mapa oddaje pamięć (ok. 14 MB muzyki i klipy), a nowa liczy swoje w tle.
 // Ta sama mapa zostaje w pamięci, więc „Jeszcze raz” gra od razu.
 function wigAudioMap(){
- for(const [id,B] of [['wigilia',WIG_BANK],['kraina',KRA_BANK]]){
+ for(const [id,B] of [['wigilia',WIG_BANK],['kraina',KRA_BANK],['poznan',POZ_BANK]]){
   if(mapId===id)continue;
   if(AC&&theme?.id===id){const g=theme.gain.gain;g.cancelScheduledValues(AC.currentTime);g.setTargetAtTime(0,AC.currentTime,.04);try{theme.source.stop(AC.currentTime+.25);}catch(e){}theme=null;}
   B.music().zwolnij();B.bank=B.job=null;B.nr++;
  }
  if(mapId==='kraina'&&prefs.sound)setTimeout(kraAudioReady,400);
+ if(mapId==='poznan'&&prefs.sound)setTimeout(pozAudioReady,400);
 }
 // ===== Koniec: dźwięk Krainy =====
+// ===== Poznań: dźwięk =====
+// Silnik wspólny z Wigilią i Krainą (wigTon, wigSzum, wigDrz, wigFiltr, wigSound(…,B), odtwarzacz warstw WIG_MUSIC). Tu tylko przepisy i nuty.
+// [wersje, długość s, szczyt, najwięcej naraz, najmniejszy odstęp s, rozrzut wysokości, najcichsza głośność z daleka, zawsze (poza wspólnym limitem)]
+const POZ_SND={
+ kram:[4,.95,.74,3,.09,.13,0,0],koksownik:[3,1.3,.66,2,.15,.1,0,0],lod:[3,1,.68,2,.16,.1,.1,0],zegar:[1,2.7,.72,1,2,0,.4,1],
+ koziolek:[4,.95,.6,2,.35,.07,.12,0],tryk:[3,.95,.8,3,.12,.09,.15,0],dzwonek:[2,1.4,.52,1,1,.02,.08,0],wykolejenie:[1,2.3,.85,1,2,.03,.5,1],
+ karuzela:[1,3.9,.52,1,3,0,.5,1],mlynUrwanie:[1,2.1,.88,1,3,0,.7,1],mlynToczy:[1,3.3,.7,1,5,0,.7,1],mlynKoniec:[1,1.7,.75,1,3,0,.6,1],choinka:[1,3.9,.9,1,4,0,.6,1],
+ swiatlo:[4,.32,.4,3,.05,.12,0,0],ratusz:[1,7.2,.95,1,4,0,.8,1]};
+// Uderzenie w blachę: kilka nieharmonicznych tonów i krótki stuk.
+function pozBlacha(ac,out,t,f,vol,dur){
+ for(const [r,a,d] of [[1,.5,1],[1.62,.36,.8],[2.41,.28,.6],[3.87,.16,.4]])wigTon(ac,out,t,r<2?'triangle':'sine',f*r*1.03,f*r,dur*d,vol*a,.001);
+ wigSzum(ac,out,t,'bandpass',f*3.4,f*2.2,1,.045,vol*1.1,.001);
+}
+// Koza z blachy: nosowe „m”, a potem drżące „eee” z dwóch formantów. Całość z oscylatora, bez nagrania.
+function pozMee(ac,out,t,f,dur,vol){
+ const w=wigDrz(ac,out,t,dur+.03,10,13,.42),ust=[[620,5,1],[1750,6,1.25],[2650,7,.55]];
+ wigTon(ac,wigFiltr(ac,out,'lowpass',620,.8),t,'sawtooth',f*.86,f*.95,.1,vol*.55,.02,.6);
+ for(const [hz,q,a] of ust){const o=wigTon(ac,wigFiltr(ac,w,'bandpass',hz,q),t+.07,'sawtooth',f,f,dur-.07,vol*a*1.5,.025,.65);
+  o.frequency.setValueAtTime(f*.93,t+.07);o.frequency.linearRampToValueAtTime(f*1.08,t+.07+dur*.25);o.frequency.linearRampToValueAtTime(f*.84,t+dur);}
+}
+const POZ_VOICES={
+ // Kram: pękające deski daszku, spadająca lada i brzęk drobiazgów.
+ kram(ac,out,t,v){
+  for(const [d,a] of [[0,1],[.07,.6],[.17,.8]]){const f=(430+v*45)*wigR(.85,1.15);wigTon(ac,out,t+d,'triangle',f,f*.55,.13,.7*a,.001);wigSzum(ac,out,t+d,'bandpass',f*3.4,f*1.6,.9,.09,1.1*a,.001);}
+  for(let i=0;i<8;i++){const f=wigR(650,1500);wigSzum(ac,out,t+.08+.045*i+wigR(0,.03),'bandpass',f,f*.7,2.2,wigR(.02,.05),wigR(.5,1)*(1-.08*i),.001);}
+  for(let i=0;i<9;i++){const u=i/9,f=wigR(1900,4600);wigTon(ac,out,t+.14+.62*u*u+wigR(0,.04),i%3?'sine':'triangle',f,f*.99,wigR(.07,.2),.42*(1-.6*u),.001);}
+ },
+ // Koksownik: kosz brzęka o bruk, żar syczy w śniegu, strzelają iskry.
+ koksownik(ac,out,t,v){
+  pozBlacha(ac,out,t,410+v*50,.5,.3);
+  wigSzum(ac,out,t+.03,'highpass',2600,4600,.7,1.2,.7,.03);wigSzum(ac,out,t+.03,'bandpass',1500+v*200,800,.8,.75,.7,.04);
+  for(let i=0;i<22;i++){const u=i/22;wigSzum(ac,out,t+.05+1.1*Math.pow(u,1.3),'highpass',wigR(2800,6000),4800,.9,wigR(.005,.018),wigR(.4,1.3)*(1-.7*u),.001);}
+ },
+ lod(ac,out,t,v){KRA_VOICES.lod(ac,out,t,v);},
+ // Zegar: mechanizm zgrzyta i zaskakuje, potem dwa uderzenia dzwonu.
+ zegar(ac,out,t){
+  const g=wigFiltr(ac,wigDrz(ac,out,t,.6,24,13,.45,'sawtooth'),'bandpass',1100,.8);wigTon(ac,g,t,'sawtooth',390,260,.58,.8,.05,.7);wigTon(ac,g,t,'sawtooth',571,390,.58,.5,.05,.7);
+  for(const [i,d] of [0,.11,.21,.33,.47,.6].entries()){wigSzum(ac,out,t+d,'bandpass',2300-i*90,1500,1.6,.028,.75,.001);wigTon(ac,out,t+d,'triangle',760,480,.04,.4,.001);}
+  for(const [d,a] of [[.68,1],[1.36,.92]]){kraDzwon(ac,out,t+d,523.25,.62*a,1.3);wigSzum(ac,out,t+d,'bandpass',2100,1400,1,.03,.6*a,.001);}
+ },
+ // Koziołek: cztery szybkie blaszane racice i oburzone „mee”.
+ koziolek(ac,out,t,v){
+  for(let i=0;i<4;i++){const a=i%2?.65:1;pozBlacha(ac,out,t+i*.075+wigR(0,.008),(i%2?1050:880)+v*40,.3*a,.075);}
+  pozMee(ac,out,t+.33,[392,440,349,466][v],[.5,.42,.56,.38][v],.6);
+ },
+ // Tryk: pusta blaszana puszka z rogami. BĘC i sprężynujące „oing”.
+ tryk(ac,out,t,v){
+  const f=330+v*42;wigTon(ac,out,t,'triangle',f*1.5,f*.62,.2,.85,.001);wigSzum(ac,out,t,'bandpass',1500,800,.8,.06,1.1,.001);pozBlacha(ac,out,t,f*1.35,.9,.9);
+  const o=wigTon(ac,wigDrz(ac,out,t+.03,.8,17,11,.45),t+.03,'triangle',f*2,f*2,.8,.75,.004,.2);o.frequency.setValueAtTime(f*2.3,t+.03);o.frequency.exponentialRampToValueAtTime(f*1.6,t+.7);
+ },
+ // Bimba: dwa szybkie dzwonki nogą i cichy szum kół.
+ dzwonek(ac,out,t,v){
+  for(const [d,a] of [[0,.85],[.2+.04*v,1]])for(const [r,q,k] of [[1,.5,1.15],[1.007,.3,1.15],[2.68,.3,.6],[4.9,.12,.2],[.5,.14,.7]])wigTon(ac,out,t+d,'sine',1318.5*r,1318.5*r,k,q*a,.001);
+  for(const d of [0,.2+.04*v])wigSzum(ac,out,t+d,'highpass',3000,4000,.8,.02,.5,.001);
+  wigSzum(ac,wigDrz(ac,out,t,1.35,9,7,.4),t,'bandpass',620,430,1.1,1.35,.32,.3);
+ },
+ // Wykolejenie: pisk obręczy, zeskok z szyn, bruk pod kołami, iskry i ostatni zdziwiony dzwonek.
+ wykolejenie(ac,out,t){
+  const w=wigDrz(ac,out,t,.75,43,26,.35,'triangle');for(const [f,a] of [[1720,.22],[2310,.14]])wigTon(ac,w,t,'sawtooth',f,f*.62,.75,a,.05,.6);
+  const k=t+.52;wigTon(ac,out,k,'triangle',310,120,.35,.95,.002);wigSzum(ac,out,k,'lowpass',2500,380,.6,.4,1.3,.002);pozBlacha(ac,out,k,366,.6,.6);
+  let at=.1;for(let i=0;i<9;i++){const a=Math.pow(.84,i);wigTon(ac,out,k+at,'triangle',wigR(260,360),150,.12,.6*a,.001);wigSzum(ac,out,k+at,'bandpass',wigR(700,1300),600,1,.07,1.1*a,.001);at+=.085+.012*i;}
+  const g=wigFiltr(ac,wigDrz(ac,out,k,1.4,31,12,.45),'bandpass',900,.7);wigTon(ac,g,k,'sawtooth',420,175,1.35,.55,.05,.4);wigSzum(ac,g,k,'bandpass',1300,600,.8,1.4,.7,.05);
+  for(let i=0;i<24;i++)wigSzum(ac,out,t+.1+1.3*i/24+wigR(0,.04),'highpass',wigR(3200,6000),5000,.9,wigR(.006,.018),wigR(.2,.6)*(1-i/30),.001);
+  for(const [r,a] of [[1,.3],[2.68,.12]]){const o=wigTon(ac,out,t+1.75,'sine',1318*r,1318*r,.5,a,.002);o.frequency.setValueAtTime(1318*r,t+1.75);o.frequency.linearRampToValueAtTime(1140*r,t+2.2);}
+ },
+ // Karuzela: katarynka gra główny motyw mapy, zwalnia, fałszuje i dogorywa z sapnięciem miecha.
+ karuzela(ac,out,t){
+  const N=[[8,.5],[8,.5],[5,1],[6,1],[5,.5],[3,.5],[5,1.5],[4,.5],[3,.5],[2,1],[1,1.6]];let at=.02;
+  pozBlacha(ac,out,t,520,.35,.3);
+  N.forEach(([d,l],i)=>{const u=i/(N.length-1),q=.27*(1+.75*u*u),f=POZ_MUSIC.hz(POZ_MUSIC.note(d)),k=l*q,wob=1+(i%2?1:-1)*.045*u*u-.07*u*u;
+   for(const [r,a,e] of [[1,.3,1],[2,.2,1-.035*u],[3,.09,1+.05*u]]){const o=wigTon(ac,out,t+at,'square',f*r,f*r,k*1.02,a*.6,.012,.8);o.frequency.setValueAtTime(f*r*wob*e,t+at);o.frequency.linearRampToValueAtTime(f*r*wob*e*(1-.09*u*u*u),t+at+k);}
+   if(l>=1){wigTon(ac,out,t+at,'triangle',f*.5*wob,f*.5*wob*(1-.05*u),k,.3,.01,.5);}
+   wigSzum(ac,out,t+at,'bandpass',1900,1500,1.4,.025,.35,.001);at+=k;});
+  wigSzum(ac,out,t+at-.15,'bandpass',1300,420,.9,.5,.45,.05);
+ },
+ // Młyn urywa się: jęk osi, strzelające nity, pęknięcie i ciężkie lądowanie na kole.
+ mlynUrwanie(ac,out,t){
+  const g=wigFiltr(ac,wigDrz(ac,out,t,1.05,13,27,.4),'bandpass',760,.8);wigTon(ac,g,t,'sawtooth',235,470,1,1,.15,.8);wigTon(ac,g,t,'sawtooth',348,690,1,.6,.15,.8);
+  for(const d of [.28,.55,.74,.88]){pozBlacha(ac,out,t+d,wigR(800,1150),.35,.16);wigSzum(ac,out,t+d,'highpass',2600,3600,.8,.03,.6,.001);}
+  const p=t+1.02;wigSzum(ac,out,p,'bandpass',2200,700,.6,.16,1.6,.001);pozBlacha(ac,out,p,440,.7,.7);
+  const k=t+1.34;wigTon(ac,out,k,'triangle',300,105,.5,1.1,.002);wigSzum(ac,out,k,'lowpass',2200,280,.6,.55,1.5,.002);
+  for(const [f,a] of [[293,.3],[467,.26],[781,.2],[1290,.12]])wigTon(ac,out,k,'sine',f,f*.985,.72,a,.001);
+  for(let i=0;i<20;i++){const f=wigR(2300,5200);wigTon(ac,out,k+.02+.55*i/20,'sine',f,f,wigR(.04,.12),.12*(1-i/24),.001);}
+ },
+ // Młyn się toczy: turkot rośnie i zwalnia, przy każdym obrocie brzęczą żarówki i gondole.
+ mlynToczy(ac,out,t){
+  const w=wigDrz(ac,out,t,3.25,8,5,.38),lp=wigFiltr(ac,w,'lowpass',900,.6);
+  for(const [f0,f1,a] of [[330,230,.42],[214,150,.5]])wigTon(ac,lp,t,'sawtooth',f0,f1,3.2,a,.25,.7);wigSzum(ac,lp,t,'bandpass',480,320,.7,3.2,1.6,.3);
+  let at=.06;for(let i=0;at<2.95;i++){const u=at/3,a=(1-.45*u)*(i%4?.6:1);wigTon(ac,out,t+at,'triangle',wigR(270,330),140,.14,.6*a,.002);wigSzum(ac,out,t+at,'bandpass',900,520,.9,.09,.8*a,.002);
+   for(let q=0;q<3;q++){const f=wigR(2500,5400);wigTon(ac,out,t+at+wigR(0,.1),'sine',f,f*.99,wigR(.04,.13),.17*a,.001);}if(i%4===2)pozBlacha(ac,out,t+at+.05,wigR(560,720),.22*a,.25);at+=.135+.055*u;}
+ },
+ // Młyn się kładzie: obręcz klepie o bruk coraz szybciej, jak moneta na stole, i sypią się żarówki.
+ mlynKoniec(ac,out,t){
+  let at=0;for(let i=0;i<8;i++){const a=Math.pow(.8,i);pozBlacha(ac,out,t+at,300+i*14,.7*a,.4);wigSzum(ac,out,t+at,'lowpass',2000,350,.6,.2,1.1*a,.002);at+=.26*Math.pow(.78,i);}
+  for(let i=0;i<34;i++){const u=i/34,f=wigR(2200,5400);wigTon(ac,out,t+.05+1.35*Math.pow(u,1.3)+wigR(0,.03),'sine',f,f*.99,wigR(.05,.16),.24*(1-.75*u),.001);}
+ },
+ // Choinka miejska: pień trzeszczy, gałęzie świszczą, upadek na bruk i toczące się bombki.
+ choinka(ac,out,t){
+  const b=wigFiltr(ac,out,'bandpass',620,.8);for(let i=0;i<24;i++){const u=i/24;wigTon(ac,b,t+.02+.85*u+wigR(0,.02),'sawtooth',wigR(290,420),230,.035,.5+.5*u,.002);}
+  for(const [d,a] of [[0,.8],[.45,.6],[.9,1.4]]){wigSzum(ac,out,t+d,'bandpass',1500,520,.7,.13,a,.001);wigTon(ac,out,t+d,'triangle',420,215,.16,a*.4,.001);}
+  wigSzum(ac,out,t+.6,'bandpass',900,4200,.6,1.5,.8,1.2);
+  const k=t+1.98;wigSzum(ac,out,k,'lowpass',2000,350,.6,.7,1.4,.002);wigTon(ac,out,k,'triangle',310,125,.4,.9,.002);wigSzum(ac,out,k,'bandpass',3200,1500,.6,.9,.55,.02);
+  const N=[1046.5,1174.7,1396.9,1760,2093,2349.3,2793.8,3520]; // F-dur bez kwarty i septymy
+  for(let i=0;i<120;i++){const c=i<45,at=c?.8+1.15*Math.sqrt(i/45):1.98+1.55*Math.pow((i-45)/75,1.5),f=N[Math.floor(wigR(0,8))]*wigR(.997,1.003);wigTon(ac,out,t+at+wigR(0,.04),'sine',f,f,wigR(.1,.3),wigR(.06,.15)*(c?.7:1.3*(1-(at-1.98)/1.9)),.001);}
+ },
+ // Lampka: szklany pstryk i gasnący żarnik. Krótko i cicho, bo gaśnie ich dużo.
+ swiatlo(ac,out,t,v){
+  const f=1900+v*260;wigSzum(ac,out,t,'highpass',3200,4400,.8,.018,1,.001);wigTon(ac,out,t,'triangle',f*.5,f*.36,.03,.5,.001);
+  wigTon(ac,out,t+.004,'sine',f*1.7,f*1.68,.1,.24,.001);wigTon(ac,out,t+.02,'sine',f*.55,f*.2,.26,.2,.004);
+ },
+ // Ratusz: mechanizm rusza, dwanaście coraz szybszych uderzeń (do 2,5 s), pęknięcie, długi jęk przechyłu, upadek wieży, a na końcu lądują blaszane koziołki.
+ ratusz(ac,out,t){
+  let at=.02;for(let i=0;i<12;i++){const a=.55+.035*i;kraDzwon(ac,out,t+at,523.25*(i>9?1.03:1),.5*a,i<11?.85:1.3);wigSzum(ac,out,t+at,'bandpass',2200,1400,1,.03,.7*a,.001);
+   if(i<11)wigSzum(ac,out,t+at+.06,'bandpass',2600,1700,1.8,.02,.4,.001);at+=.36-.0265*i;}
+  const p=t+2.3,k=t+4.75; // zgrane z filmem: przechył i uderzenie wieży o rynek
+  const g=wigFiltr(ac,wigDrz(ac,out,t+1.2,3.5,15,38,.45,'sawtooth'),'bandpass',900,.7);wigTon(ac,g,t+1.2,'sawtooth',200,520,3.45,.75,1.2,.85);
+  for(const [d,a] of [[0,1.5],[.05,.9],[.15,1.1]]){wigSzum(ac,out,p+d,'bandpass',2400,800,.6,.1,a,.001);wigTon(ac,out,p+d,'triangle',520,230,.1,.6*a,.001);}
+  for(const [d,a] of [[0,1.8],[.18,.9],[.38,1.2],[.66,.7],[.95,.4]]){wigSzum(ac,out,k+d,'lowpass',2800,290,.6,.6,a,.002);wigTon(ac,out,k+d,'triangle',350,100,.42,a*.6,.002);}
+  for(let i=0;i<34;i++){const u=i/34,f=wigR(500,1700);wigSzum(ac,out,k+.1+1.5*u*u+wigR(0,.04),'bandpass',f,f*.6,1.3,wigR(.03,.08),wigR(.5,1.1)*(1-.8*u),.001);}
+  let c=k+.72;for(const [i,d] of [0,.31,.23,.16,.12,.085,.06,.045].entries()){c+=d;pozBlacha(ac,out,c,i%2?690:560,.75*Math.pow(.84,i),.5-.045*i);}
+  pozMee(ac,out,k+1.85,370,.46,.32);
+ }
+};
+const POZ_BANK={snd:POZ_SND,voices:POZ_VOICES,tuned:['zegar','karuzela','choinka','ratusz'],bank:null,job:null,nr:0,music:()=>POZ_MUSIC};
+// Nazwy zdarzeń z mechaniki (uklad.md) wskazują na te same klipy. Uwaga: zdarzenie „bimba” to wykolejenie, a sam dzwonek tramwaju to „dzwonek”.
+const POZ_SND_ALIAS={koziolekStart:'koziolek',koziolekUderz:'tryk',koziolekKoniec:'tryk',bimba:'wykolejenie',bimbaPowrot:'dzwonek',mlynStart:'mlynUrwanie',szklo:'lod',syk:'koksownik'};
+function pozSound(name,x,z){wigSound(POZ_SND_ALIAS[name]||name,x,z,POZ_BANK);}
+
+// Muzyka własna w całości: melodia, sygnał trąbki i aranżacja. F-dur, żywe 3/4, 176 ćwierćnut na minutę, 32 takty w pętli (32,8 s), A A' B A''.
+// Motyw zaczyna się dwiema tymi samymi nutami, jak dwa tryknięcia, i kończy podwójnym przytupem.
+// Pętle: [0] dudy z burdonem i skrzypce, lekki przytup, [1] bas, stopa, klaśnięcia, talerzyki i skrzypcowe „um-pa-pa”, [2] finał: drugi głos, dęte, dzwony, trąbka.
+// „beat” odtwarzacza to tu półtorej ćwierćnuty, więc jego kawałek (4) to równo dwa takty 3/4. Nuty niżej są liczone w ćwierćnutach.
+const POZ_MUSIC={...WIG_MUSIC,
+ id:'poznan',beat:16380/WIG_HZ,beats:64,rate:1,blad:false,job:null,src:null,nr:0,levels:[1,.35,0],cut:[2700,3000,3000],mix:[.78,.8,.6],
+ // [stopień gamy, długość w ćwierćnutach]; 1 = F, 8 = F oktawę wyżej, null = pauza. Każdy wiersz to 8 taktów po 3.
+ melody:[
+  [8,.5],[8,.5],[5,1],[6,1],[5,.5],[3,.5],[5,2],[8,.5],[8,.5],[5,1],[6,1],[5,.5],[4,.5],[2,2],[4,.5],[4,.5],[6,1],[8,1],[7,.5],[6,.5],[5,1],[3,1],[4,.5],[3,.5],[2,.5],[4,.5],[3,.5],[2,.5],[1,1],[1,1],[null,1],
+  [8,.5],[8,.5],[5,1],[6,1],[5,.5],[3,.5],[5,2],[8,.5],[8,.5],[5,1],[6,1],[5,.5],[6,.5],[9,2],[4,.5],[4,.5],[6,1],[8,1],[7,.5],[6,.5],[5,1],[3,1],[5,.5],[6,.5],[7,.5],[9,.5],[8,.5],[7,.5],[8,1],[8,1],[null,1],
+  [10,1.5],[9,.5],[8,1],[6,.5],[8,.5],[6,2],[9,1.5],[8,.5],[7,1],[5,.5],[7,.5],[5,2],[8,1.5],[7,.5],[6,1],[4,.5],[6,.5],[8,2],[null,6],
+  [8,.5],[8,.5],[5,1],[6,1],[5,.5],[3,.5],[5,2],[8,.5],[8,.5],[10,1],[9,1],[8,.5],[7,.5],[5,2],[4,.5],[4,.5],[6,1],[8,1],[10,.5],[9,.5],[8,1],[5,1],[6,.5],[5,.5],[4,.5],[3,.5],[2,.5],[0,.5],[1,1],[1,1],[null,1]],
+ // Sygnał trąbki w dwóch ostatnich taktach części B: skoki o kwartę i kwintę, własny.
+ signal:[[66,8,.5],[66.5,5,.5],[67,9,1],[68,5,1],[69,10,.5],[69.5,9,.5],[70,12,2]],
+ chords:'F F F C B F C F F F F C B F C F d d C C B B C C F F d C B F C F'.split(' '), // jeden na takt
+ tones:{F:[60,65,69],C:[60,64,67],B:[58,62,65],d:[57,62,65]},bass:{F:53,C:48,B:46,d:50},
+ note(deg){const s=[0,2,4,5,7,9,11],i=deg-1;return 65+12*Math.floor(i/7)+s[(i%7+7)%7];},
+ // Gęste brzmienie dud jest głośniejsze od pozytywki Wigilii, więc cały utwór schodzi o 1,7 dB do jej poziomu.
+ async zrodlo(ac){
+  const s=await WIG_MUSIC.zrodlo.call(this,ac),g=ac.createGain(),wlacz=s.connect,wylacz=s.disconnect;g.gain.value=.82;wlacz(g);
+  s.connect=n=>g.connect(n);s.disconnect=()=>{wylacz();g.disconnect();};return s;
+ },
+ // Nuty melodii z początkiem w ćwierćnutach: f(początek, stopień, długość, czy powtórzona).
+ nuty(f){let b=0,was=null;for(const [d,l] of this.melody){if(d!==null)f(b,d,l,d===was);was=d;b+=l;}},
+ trabka(T,q,vol){for(const [b,d,l] of this.signal){const f=this.hz(this.note(d)),k=l*q*.92;
+  for(const x of [.998,1.002])T(1,b*q,'sawtooth',f*x,f*x,k,vol,.02,.7);T(0,b*q,'triangle',f,f,k,vol*1.1,.02,.7);T(0,b*q,'sine',f*3,f*3,k*.7,vol*.22,.03,.4);}},
+ przytup:[7,15,31], // takty z podwójnym przytupem
+ paint:[
+  function(T,S){ // Dudy: przebierka, ozdobniki przy powtórzonych nutach i burdon F-C. W części B śpiewają skrzypce.
+   const q=this.beat/1.5,takt=q*3,kaw=this.beat*4;
+   for(let k=0;k<16;k++)for(const [m,a] of [[53,.055],[60,.04],[65,.016]]){const f=Math.round(this.hz(m)*kaw)/kaw; // pełne okresy w kawałku, więc burdon nie ma szwów
+    T(1,k*kaw,'sawtooth',f,f,kaw+.06,a,.05,.95);T(1,k*kaw,'square',f,f,kaw+.06,a*.5,.05,.95);}
+   this.nuty((b,d,l,rep)=>{let t=b*q,k=l*q*(l>1?.9:.96);const f=this.hz(this.note(d));
+    if(b>=48&&b<72){for(const [x,a] of [[.9965,.09],[1.0035,.09],[2.001,.03]])T(1,t,'sawtooth',f*x,f*x,k*1.08,a,.045,.75);T(0,t,'triangle',f,f,k*1.05,.09,.04,.7);}
+    else{if(rep||l>1){const g=this.hz(this.note(d+(rep?3:1)));T(1,t,'square',g,g,.034,.1,.004,.7);t+=.03;k-=.03;}
+     T(1,t,'sawtooth',f,f,k,.13,.008,.85);T(1,t,'square',f*1.002,f*1.002,k,.085,.008,.85);T(0,t,'sine',f*2,f*2,k,.05,.008,.7);}
+    T(0,b*q,'sine',f*2,f*2,.5,.055,.003);T(0,b*q,'sine',f*4.02,f*4.02,.22,.02,.002);}); // mróz: ciche dzwoneczki nad melodią
+   this.trabka(T,q,.05);
+   for(let i=0;i<32;i++){const t=i*takt,c=this.tones[this.chords[i]],tup=this.przytup.includes(i);
+    T(0,t,'triangle',290,125,.14,.24,.002);for(const b of [1,2])if(!tup)for(const m of c)T(0,t+b*q,'triangle',this.hz(m),this.hz(m),.2,.05,.004);
+    if(tup)for(const b of [0,1]){T(0,t+b*q,'triangle',330,130,.16,.34,.002);S(0,t+b*q,'bandpass',900,600,.8,.08,.3,.001);}}
+  },
+  function(T,S){ // Rytm: ciepły bas, stopa i klaśnięcie, ósemki talerzyka, skrzypcowe odbicia na 2 i 3.
+   const q=this.beat/1.5,stopa=(t,a)=>{T(0,t,'triangle',310,112,.15,.4*a,.002);T(0,t,'sine',180,95,.2,.3*a,.002);},klask=(t,a)=>{for(const d of [0,.011,.022])S(0,t+d,'bandpass',1700,1300,.9,d>.02?.13:.02,.42*a,.001);};
+   for(let i=0;i<32;i++){const t=i*3*q,c=this.chords[i],r=this.bass[c],tup=this.przytup.includes(i),par=i%2;
+    for(const [b,m,l] of tup?[[0,r,.8],[1,r,.8]]:par?[[0,r,1.3],[1.5,r,.45],[2,r+(c==='F'?-5:7),.9]]:[[0,r,1.3],[2,r+(c==='F'?-5:7),.45],[2.5,r+12,.45]]){const f=this.hz(m),k=l*q;
+     T(0,t+b*q,'triangle',f,f,k,.24,.006,.5);T(0,t+b*q,'sine',f*2,f*2,k,.22,.006,.5);T(1,t+b*q,'sawtooth',f*2,f*2,k*.7,.035,.006,.3);}
+    if(tup){for(const b of [0,1]){stopa(t+b*q,1.1);klask(t+b*q,.9);}for(let n=0;n<4;n++)S(0,t+(2+n/4)*q,'bandpass',1900,1500,.8,.06,.12+.07*n,.001);}
+    else{stopa(t,1);stopa(t+(par?1:1.5)*q,.6);klask(t+2*q,1);
+     for(const b of [1,2])for(const m of this.tones[c])for(const x of [.997,1.003])T(1,t+b*q,'sawtooth',this.hz(m+12)*x,this.hz(m+12)*x,.11,.045,.006,.4);}
+    for(let n=0;n<6;n++)S(0,t+n*q/2,'highpass',5600,6600,.8,n===3?.09:.045,n%2?.09:.16,.002);
+    T(0,t,'sine',3730,3730,.12,.03,.002);T(0,t+2*q,'sine',4610,4610,.12,.03,.002);}
+  },
+  function(T,S){ // Finał: skrzypce oktawę wyżej w tercjach, dęte z melodią, dzwon Ratusza co dwa takty, trąbka i biegnące ósemki.
+   const q=this.beat/1.5;
+   this.nuty((b,d,l)=>{const t=b*q,k=l*q*.95;for(const [m,a] of [[this.note(d)+12,.055],[this.note(d-2)+12,.035],[this.note(d),.07],[this.note(d-2),.05]])for(const x of [.997,1.003])T(1,t,'sawtooth',this.hz(m)*x,this.hz(m)*x,k,a,.02,.7);
+    T(0,t,'sine',this.hz(this.note(d)+24),this.hz(this.note(d)+24),.3,.05,.002);});
+   this.trabka(T,q,.1);
+   for(let i=0;i<32;i++){const t=i*3*q,c=this.tones[this.chords[i]];
+    if(i%2===0){const f=this.hz(c[1]+(c[1]<64?12:0));for(const [r,a,k] of [[.5,.08,1.7],[1,.15,1.6],[1.19,.03,.8],[2,.08,1],[2.99,.04,.6]])T(0,t,'sine',f*r,f*r,k,a,.004);}
+    for(let n=0;n<12;n++){const f=this.hz(c[[0,1,2,1][n&3]]+(n%4===3?36:24));T(0,t+n*q/4,'sine',f,f,.13,n%4?.03:.05,.002);}
+    if(i%8===7)for(let n=0;n<(this.przytup.includes(i)?4:8);n++){const at=t+(this.przytup.includes(i)?2+n/4:1+n/4)*q;T(0,at,'triangle',233,150,.15,.12+.03*n,.002);S(0,at,'bandpass',800,550,.8,.07,.12+.03*n,.001);}
+    if(i%8===0)S(0,t,'highpass',4200,5600,.6,1.1,.16,.004);}
+  }]
+};
+function pozAudioReady(){if(mapId!=='poznan')return;wigEffects(POZ_BANK);POZ_MUSIC.przygotuj().catch(e=>console.warn('Błąd muzyki Poznania',e));}
+// Co klatkę: misje i seria dokładają rytm, a ostatnia misja (Ratusz) uruchamia finał: pół tonu wyżej i 6% szybciej. Bez misji liczy się sama seria.
+function pozMusicUpdate(){
+ const all=MISSIONS.length,done=all?mDone/all:.4;
+ POZ_MUSIC.nastroj(.3+.5*done+.07*comboHeat(),all>0&&mDone>=all-1);
+}
+// ===== Koniec: dźwięk Poznania =====
 
 // ===== Rok 2050: podłoże, tarcza Wieży Rdzeń i finał z impulsem EMP =====
 // [x, z, szerokość, głębokość] jezdni. Te same dane czyta minimapa, ruch i niebo.
@@ -29246,7 +29449,7 @@ function renderMaps(){
 function pickMap(id){mapId=id;renderMaps();}
 // Progi trzeciej gwiazdki: [dzik, tornado]. Trzecia gwiazdka wymaga wszystkich misji i tego wyniku.
 // Dzik: mniej więcej wynik bota, który robi wszystkie misje. Tornado: 80% progu dzika.
-const STAR3={kraina:[650000,750000],wigilia:[530000,430000],zakopane:[400000,320000],morze:[350000,280000],port:[450000,360000],poznan:[700000,560000],
+const STAR3={kraina:[650000,750000],wigilia:[530000,430000],zakopane:[400000,320000],morze:[350000,280000],port:[450000,360000],poznan:[650000,750000],
  krakow:[450000,360000],warszawa:[400000,320000],egipt:[400000,320000],francja:[400000,320000],
  japonia:[450000,360000],chiny:[1400000,1120000],nowyjork:[1500000,1200000],nevada:[400000,320000],
  rzym:[1000000,800000],dino:[450000,360000],rok2050:Y50_STAR3,rejs:[700000,560000],grunwald:[650000,520000]};
@@ -29538,6 +29741,7 @@ function frame(now){requestAnimationFrame(frame);fpsTick(now);
   dino.ast.film=beginImpact();
  }
  if(state==='play'&&mapId==='rejs'&&(roundFree?destroyedBy['Mostek']>0:mi===MISSIONS.length))splitLiner();
+ if(mapId==='poznan')pozMusicUpdate();
  flushBreakSounds();showComboHeat();
  if(state==='menu'){renderer.shadowMap.needsUpdate=true;updateMenuEffects(now);drawHome(now);egg.tick(now);}
  else{if(menuLast!==null)updateMenuEffects(now);render();}}

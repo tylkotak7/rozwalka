@@ -79,7 +79,7 @@ c.NET.on=true;{const x=poz.tram.x;P.x=x;P.z=-4;P.dash=1;step(T.tram,3);assert.eq
  const t0=c.timeLeft;let n=0;while(poz.wheel.mode!=='brak'&&n++<200)step(T.pozWheelStep,1);assert(n>50&&n<100,'młyn '+n);assert(c.timeLeft>t0+2);assert((c.destroyedBy.Kram||0)-k0>=2,'zgniecione kramy');assert(has('mlynStart')===1&&has('mlynToczy')>3&&has('mlynKoniec')===1);assert(!poz.town.broken);}
 // Finał: pęknięcie rusza zegar, potem film zawsze, także gdy Ratusz sypie się kawałkami.
 c.mi=9;c.cine=0;c.timeLeft=30;const o=poz.town;o.cracking=true;step(T.pozFinale,2);assert(poz.strike&&poz.goats.every(g=>g.mode==='gzyms')&&c.cine>0);step(T.pozFinale,12);assert.equal(poz.clock,0);assert(has('koziolekUderz:koziolek')>=1);
-o.cracking=false;for(const i of o.ids.slice(0,Math.ceil(o.total*.4)))c.breakV(i);step(T.pozFinale,1);assert(poz.film&&o.collapsed&&c.cine>=7);c.timeLeft=1;step(T.pozFinale,1);assert.equal(c.timeLeft,6);step(T.pozFinale,130);assert(o.done);assert.equal(has('ratusz'),1);
+o.cracking=false;for(const i of o.ids.slice(0,Math.ceil(o.total*.4)))c.breakV(i);step(T.pozFinale,1);assert(poz.film&&o.collapsed&&c.cine>=6);c.timeLeft=1;step(T.pozFinale,1);assert.equal(c.timeLeft,6);step(T.pozFinale,130);assert(o.done);assert.equal(has('ratusz'),1);
 // Restart czyści wszystko; online nie ma koziołków.
 T.pozReset();assert(!poz.film&&!poz.strike&&poz.clock===1&&poz.wheel.mode==='stoi'&&poz.goats.every(g=>g.mode==='brak'));c.NET.on=true;step(goats,400);assert(poz.goats.every(g=>g.mode==='brak'));
 console.log('OK: '+c.objs.length+' obiektów, '+c.NV+' klocków, przejścia, statyka, misje, koziołki, bimba, młyn, osłona, finał');
