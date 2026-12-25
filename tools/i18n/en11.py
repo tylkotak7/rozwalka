@@ -8,4 +8,11 @@ D={
  'cysterny, wagony i auta':'tankers, wagons and cars','kamienice, spichlerze i magazyny':'townhouses, granaries and warehouses','Żuraw, Zielona Brama i zbiorniki paliwa':'the old Crane, the Green Gate and fuel tanks','Ratusz i kontenerowiec':'the Town Hall and the container ship','WIELKI DŹWIG! Podetnij nogi z dwóch stron':'THE GREAT CRANE! Cut its legs from two sides',
  'Stragan z bursztynem':'Amber stall','Fontanna Neptuna':'Neptune’s Fountain','Zielona Brama':'Green Gate','Ratusz Głównego Miasta':'Main Town Hall','Mewa':'Seagull',
  'Czapka Mikołaja':'Santa hat',
+ 'Zgaś 4 neony':'Switch off 4 neon signs',
+ 'Rozwal 2 budki z zapiekankami':'Smash 2 zapiekanka stands',
+ 'Obudź Syrenkę: rozwal pomnik':'Wake the Mermaid: smash her statue',
+ 'Kamieniczka':'Townhouse',
+ 'Fontanna':'Fountain',
+ 'Bar mleczny':'Milk bar',
+ 'Neon':'Neon sign',
 }
