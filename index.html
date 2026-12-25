@@ -4495,8 +4495,8 @@ function kontenerowiec(x0,z0){const L=48,W=16,o=obj('Kontenerowiec',5,3,0.3),col
  for(let i=0;i<L;i++){const tp=i>L-7?i-(L-7):0;for(let k=tp;k<W-tp;k++)for(let j=0;j<6;j++){const sh=j===0||j===5||k===tp||k===W-1-tp||i===0||i===L-1;if(sh)put(o,x0,z0,i,j,k,paint(j<2?0xa32d2d:j===5?0x6b6b66:0x2a3a52,METAL));}}
  for(let i=8;i<36;i++)for(let k=2;k<14;k++)for(let j=6;j<8;j++)put(o,x0,z0,i,j,k,paint(cols[(Math.floor(i/4)+Math.floor(k/4)*2)%cols.length],METAL));
  for(let i=1;i<7;i++)for(let k=4;k<12;k++)for(let j=6;j<16;j++){const sh=i===1||i===6||k===4||k===11||j===15;if(sh)put(o,x0,z0,i,j,k,j===13?paint(0x9fd3ef,GLASS):paint(0xf6f6f6,METAL));}}
-function holownik(x0,z0){const o=obj('Holownik',2,6,0.4);for(let i=0;i<10;i++)for(let k=0;k<5;k++)for(let j=0;j<3;j++){const sh=j===0||j===2||k===0||k===4||i===0||i===9;if(sh)put(o,x0,z0,i,j,k,paint(j===2?0x6b6b66:0x1e1e1e,METAL));}
- for(let i=3;i<7;i++)for(let k=1;k<4;k++)for(let j=3;j<6;j++){const sh=i===3||i===6||k===1||k===3||j===5;if(sh)put(o,x0,z0,i,j,k,j===4?paint(0x9fd3ef,GLASS):paint(0xffffff,METAL));}for(let j=6;j<8;j++)put(o,x0,z0,4,j,2,paint(0xc8102e,METAL));}
+function holownik(x0,z0){const o=obj('Holownik',2,6,0.4);for(let i=0;i<10;i++)for(let k=0;k<5;k++)for(let j=0;j<3;j++){const sh=j===0||j===2||k===0||k===4||i===0||i===9;if(sh)put(o,x0,z0,i,j,k,paint(j===2?0xa9794a:0x2b6470,METAL));}
+ for(let i=3;i<7;i++)for(let k=1;k<4;k++)for(let j=3;j<6;j++){const sh=i===3||i===6||k===1||k===3||j===5;if(sh)put(o,x0,z0,i,j,k,j===4?paint(0x9fd3ef,GLASS):paint(0xf4e6c6,METAL));}for(let j=6;j<8;j++)put(o,x0,z0,4,j,2,paint(0xc65a3c,METAL));}
 function wagonTowarowy(x0,z0){const o=obj('Wagon',2,5,0.4),c=pick([0x6b3e1e,0x3c5a3c,0x7a2a2a]);for(let i=0;i<12;i++)for(let k=0;k<4;k++)for(let j=0;j<5;j++){const sh=j===0||j===4||k===0||k===3||i===0||i===11;if(!sh)continue;if(j===0&&(i===1||i===10)){put(o,x0,z0,i,j,k,paint(0x1e1e1e,METAL));continue;}if(j===0)continue;put(o,x0,z0,i,j,k,paint(c,METAL));}}
 function biurowiec(x0,z0){const w=12,d=10,h=16,o=obj('Biurowiec stoczni',4,3,0.3);box(o,x0,z0,w,h,d,(i,j,k)=>{if(j===h-1)return paint(0x5a5f66,METAL);const e=(i===0||i===w-1)?k:i;if(j%2===1&&e%3!==0)return paint(0x8fc6e6,GLASS);return paint(0xd8d4cc,BRICK);},true);}
 function dzwigStoczniowy(x0,z0){const o=obj('Dźwig stoczniowy',6,5,0.3);o.toppleAt=0.55;o.finale=true;const H=50;
@@ -17193,6 +17193,31 @@ function gdMewaFig(){const G=new THREE.Group(),w=0xfffaf0,gr=0x8fa3b3,k=0x34363e
  for(const [n,e] of [['skrzydloP',1],['skrzydloL',-1]])gdPart(G,'mew',n,e*.26,.76,.05,p=>{p(e*.36,.02,-.02,.42,.07,.25,gr,{geo:s});p(e*.8,.03,-.1,.42,.05,.19,kraDim(gr,1.12),{geo:s,turn:e*.25});p(e*1.12,.03,-.22,.26,.045,.12,k,{geo:s,turn:e*.45});for(let i=0;i<4;i++)p(e*(.25+i*.22),-.01,-.24-.03*i,.13,.03,.18,i>2?k:w,{geo:pozOct()});});
  gdPart(G,'mew','nogi',0,.36,.02,p=>{for(const e of [-1,1]){p(e*.14,-.17,0,.05,.32,.05,y);p(e*.14,-.33,.08,.19,.05,.26,y,{geo:pozOct()});}});return G;}
 
+// Holownik „Śledzik”: pękaty kadłub dziobem na +X, mostek, komin z rybką, opony na burtach, kot kapitana na dachu.
+function gdHolownikModel(o,api){return krkP(o,api,'gdhol',(p,ball)=>{const H=0x2b6470,H2=0x1f4a56,R=0xa84a36,C=0xf4e6c6,W=0xa9794a,G=KRK_C.gold,I=0x2f2d34,s=krkSphere(8);
+ const hull=(w,d,n)=>wigGeo('gdhk'+[w,d,n],()=>{const S=new THREE.Shape(),a=w/2,b=d/2;S.moveTo(-a+.25,-b);S.lineTo(a*.45,-b);S.quadraticCurveTo(a*.98,-b*.85,a,0);S.quadraticCurveTo(a*.98,b*.85,a*.45,b);S.lineTo(-a+.25,b);S.quadraticCurveTo(-a,b,-a,b-.35);S.lineTo(-a,-b+.35);S.quadraticCurveTo(-a,-b,-a+.25,-b);const g=new THREE.ExtrudeGeometry(S,{depth:1,bevelEnabled:false,curveSegments:6});g.rotateX(-Math.PI/2);g.translate(0,-.5,0);return g;});
+ // kadłub warstwami: czerwone dno, morska burta, żółty pas, kremowy nadburt
+ for(const [y,h,w,d,c] of [[.14,.28,4.75,2.25,R],[.55,.54,4.95,2.42,H],[.86,.12,5.06,2.52,G],[1.08,.34,5.02,2.48,H2],[1.29,.12,5.12,2.58,C]])p(0,y,0,1,h,1,c,{geo:hull(w,d,0),cut:0});
+ p(-.1,1.33,0,1,.08,1,W,{geo:hull(4.6,2.1,1)});for(let i=0;i<7;i++)p(0,1.385,(i-3)*.27,4.0-.16*Math.abs(i-3),.02,.03,0x7d5632);
+ // opony i odbijacz na dziobie
+ for(const e of [-1,1])for(const x of [-1.75,-.75,.25,1.2])p(x,.8,e*(1.27-(x>1?.1:0)),1,1,1,I,{geo:wigTorus(.24,.1,'F',6.283,12,6)});for(let i=0;i<3;i++)p(2.45,.72+i*.25,0,.2,.2,.75-.1*i,I,{geo:s});
+ for(const e of [-1,1])p(1.75,1.08,e*.98,.5,.16,.03,C,{turn:e*.42});
+ // mostek z pasem okien i daszkiem
+ p(.25,1.85,0,1.9,.95,1.5,C);p(.25,1.45,0,1.96,.12,1.56,H);p(.35,2.62,0,1.45,.62,1.36,C);p(.35,2.66,0,1.5,.4,1.4,0xffd68c,{g:.32});for(const x of [-.34,.35,1.04])for(const e of [-1,1])p(x,2.66,e*.7,.1,.46,.07,C);for(const e of [-1,0,1])p(1.09,2.66,e*.62,.07,.46,.1,C);
+ p(.38,3.0,0,1.85,.13,1.72,0xc65a3c);p(.38,3.09,0,1.55,.08,1.42,0xd97050);
+ for(const e of [-1,1]){for(const x of [-.25,.65])p(x,1.92,e*.77,1,1,1,G,{geo:wigTorus(.17,.05,'F',6.283,12,5)});for(const x of [-.25,.65])p(x,1.92,e*.76,.15,.15,.03,0x8fd0dc,{geo:s,g:.2});}
+ p(-.72,1.8,0,.05,.8,.5,0x7a4a2c);p(-.76,1.8,.16,.05,.07,.07,G);
+ // koło ratunkowe na dachu mostka z przodu, reflektor, maszt z flagą
+ p(1.29,1.92,0,1,1,1,0xf6f0e2,{geo:wigTorus(.24,.08,'R',6.283,14,6)});for(let i=0;i<4;i++){const a=i*1.571+.785;p(1.3,1.92+.24*Math.sin(a),.24*Math.cos(a),.1,.1,.1,0xd8502f,{geo:s});}
+ p(.9,3.25,0,.2,.2,.2,I,{geo:s});p(1.02,3.27,0,.1,.16,.16,0xfff0b8,{geo:s,g:.8});p(.3,3.7,0,.06,1.2,.06,W);p(.02,4.1,0,.5,.3,.04,0xe0b04a);p(.02,4.1,0,.5,.1,.05,0x2f8f80);
+ // komin z rybką
+ p(-1.05,2.35,0,.36,1.9,.36,0xc65a3c,{geo:pozCyl(12)});p(-1.05,2.75,0,.385,.34,.385,C,{geo:pozCyl(12)});p(-1.05,3.3,0,.4,.16,.4,I,{geo:pozCyl(12)});for(const e of [-1,1]){p(-1.0,2.75,e*.385,.15,.08,.03,H,{geo:s});p(-1.2,2.75,e*.375,.07,.09,.03,H,{geo:pozOct()});}
+ // rufa: pachoł, zwój liny, skrzynka śledzi
+ for(const e of [-1,1])p(-1.9,1.58,e*.42,.1,.42,.1,I,{geo:pozCyl(8)});p(-1.9,1.7,0,.12,.12,1.15,I);for(let i=0;i<3;i++)p(-1.62,1.42+i*.08,-.62,1,1,1,0xdcbc80,{geo:wigTorus(.25-.03*i,.05,'T',6.283,12,5)});
+ p(1.75,1.53,.35,.55,.26,.4,W);for(let i=0;i<4;i++)p(1.58+i*.12,1.68,.35,.05,.05,.17,i%2?0xb8cdd4:0x8fa9b4,{geo:s,turn:.3*i});p(1.95,1.5,-.4,.12,.3,.12,G,{geo:pozCyl(8)});
+ // rudy kot kapitana drzemie na dachu
+ p(-.08,3.24,.3,.3,.14,.2,0xd98a3a,{geo:s});p(.2,3.3,.3,.13,.12,.12,0xd98a3a,{geo:s});for(const e of [-1,1])p(.21,3.42,.3+e*.07,.04,.09,.04,0xb8682a,{geo:wigCone(.05,1,4)});p(-.34,3.2,.42,.18,.05,.05,0xb8682a,{geo:s,turn:.6});p(.2,3.43,.3,.13,.05,.13,H2,{geo:s});});}
+
 // ===== Gdańsk: mewa, Neptun i trójząb =====
 // Mewa kradnie Neptunowi trójząb na starcie rundy. Misja „Mewa”: siada kolejno na trzech dachach i ucieka, gdy dach się wali.
 // Potem siedzi na dźwigu stoczniowym (finał). Po upadku dźwigu trójząb wraca do Neptuna, a ten sprowadza wielką falę.
@@ -17532,8 +17557,8 @@ function gdAmberModel(o,api){const v=Math.max(0,GD_AMBER.indexOf(o.wigC));return
  if(v===1){p(.95,1.4,.55,.2,.34,.24,0xf4f0e6,{geo:ball});p(.95,1.68,.66,.14,.14,.14,0xf4f0e6,{geo:ball});p(.95,1.66,.84,.05,.05,.16,0xe8a030);}});}
 const GD_MAKE={'Stragan z bursztynem':gdAmberModel,'Kamienica':gdHouseModel,'Ratusz Głównego Miasta':gdTownHallModel,'Kwiaciarnia':krkFlowerModel,'Parasol':krkUmbrellaModel,'Latarnia':krkLampModel};
 if(typeof gdNeptunModel==='function')GD_MAKE['Fontanna Neptuna']=gdNeptunModel;if(typeof gdZurawModel==='function')GD_MAKE['Żuraw']=gdZurawModel;if(typeof gdBramaModel==='function')GD_MAKE['Zielona Brama']=gdBramaModel;
-for(const [n,f] of [['Dźwig stoczniowy',typeof gdDzwigStoczniowyModel==='function'&&gdDzwigStoczniowyModel],['Dźwig portowy',typeof gdDzwigPortowyModel==='function'&&gdDzwigPortowyModel],['Kontenerowiec',typeof gdKontenerowiecModel==='function'&&gdKontenerowiecModel],['Zbiornik paliwa',typeof gdZbiornikModel==='function'&&gdZbiornikModel]])if(f)GD_MAKE[n]=f;
-const GD_YARD=['Dźwig stoczniowy','Dźwig portowy','Kontenerowiec','Zbiornik paliwa'];
+for(const [n,f] of [['Holownik',gdHolownikModel],['Dźwig stoczniowy',typeof gdDzwigStoczniowyModel==='function'&&gdDzwigStoczniowyModel],['Dźwig portowy',typeof gdDzwigPortowyModel==='function'&&gdDzwigPortowyModel],['Kontenerowiec',typeof gdKontenerowiecModel==='function'&&gdKontenerowiecModel],['Zbiornik paliwa',typeof gdZbiornikModel==='function'&&gdZbiornikModel]])if(f)GD_MAKE[n]=f;
+const GD_YARD=['Holownik','Dźwig stoczniowy','Dźwig portowy','Kontenerowiec','Zbiornik paliwa'];
 STYLE3_KITS.port=cityKit({palette:{woodTile:CITY_TILE.wood,leaves:[0x3f7f32,0x4f9a3a,0x5fae45,0x7cc152]},object:(o,api,gfx)=>{if(o===objs[0]){wigCut.x=wigCut.y=wigCut.h=0;krkShadeless.length=0;}const f=(o.gd||GD_YARD.includes(o.name))&&GD_MAKE[o.name];if(f){const ok=f(o,api,gfx);if(ok&&o.name==='Kamienica')for(const k of o.skins||[])krkShadeless.push(k);return ok;}return o.gd?false:portStreet(o,api,gfx);}});
 
 function genWorld(){
