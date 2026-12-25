@@ -8612,7 +8612,8 @@ function fitSkins(){
  }
  const metro=isNY();
  // Bambus ma do 18 warstw, po 6 bitów na piksel maski.
- const tiers=mapId==='chiny'||mapId==='port'||mapId==='wigilia'||mapId==='kraina'||mapId==='poznan'||mapId==='krakow'?3:2;
+ // Szeroka maska jest też potrzebna wszędzie, gdzie budynki dzieli wigSector. Na wąskiej ich dziury wypadały poza obraz i hotel stał cały.
+ const tiers=mapId==='chiny'||mapId==='port'||mapId==='wigilia'||mapId==='kraina'||mapId==='poznan'||mapId==='krakow'||mapId==='morze'||mapId==='warszawa'?3:2;
  paneCuts=tiers===3?(chinaCuts??=paneAtlas(768,384)):metro?(metroCuts??=paneAtlas(512,640)):compactCuts;
  cutMap.value=paneCuts;cutSize.value.set(paneCuts.image.width,paneCuts.image.height);
  paneCuts.image.data.fill(0);paneCuts.needsUpdate=true;
@@ -17766,7 +17767,7 @@ const GD_MAKE={'Stragan z bursztynem':gdAmberModel,'Kamienica':gdHouseModel,'Rat
 if(typeof gdNeptunModel==='function')GD_MAKE['Fontanna Neptuna']=gdNeptunModel;if(typeof gdZurawModel==='function')GD_MAKE['Żuraw']=gdZurawModel;if(typeof gdBramaModel==='function')GD_MAKE['Zielona Brama']=gdBramaModel;
 for(const [n,f] of [['Holownik',gdHolownikModel],['Dźwig stoczniowy',typeof gdDzwigStoczniowyModel==='function'&&gdDzwigStoczniowyModel],['Dźwig portowy',typeof gdDzwigPortowyModel==='function'&&gdDzwigPortowyModel],['Kontenerowiec',typeof gdKontenerowiecModel==='function'&&gdKontenerowiecModel],['Zbiornik paliwa',typeof gdZbiornikModel==='function'&&gdZbiornikModel]])if(f)GD_MAKE[n]=f;
 const GD_YARD=['Holownik','Dźwig stoczniowy','Dźwig portowy','Kontenerowiec','Zbiornik paliwa'];
-STYLE3_KITS.port=cityKit({palette:{woodTile:CITY_TILE.wood,leaves:[0x3f7f32,0x4f9a3a,0x5fae45,0x7cc152]},object:(o,api,gfx)=>{if(o===objs[0]){wigCut.x=wigCut.y=wigCut.h=0;krkShadeless.length=0;}const f=(o.gd||GD_YARD.includes(o.name))&&GD_MAKE[o.name];if(f){const ok=f(o,api,gfx);if(ok&&o.name==='Kamienica')for(const k of o.skins||[])krkShadeless.push(k);return ok;}return o.gd?false:portStreet(o,api,gfx);}});
+STYLE3_KITS.port=cityKit({palette:{woodTile:CITY_TILE.wood,leaves:[0x3f7f32,0x4f9a3a,0x5fae45,0x7cc152]},object:(o,api,gfx)=>{if(o===objs[0]){wigCut.x=wigCut.h=0;wigCut.y=84;/* niżej leżą piętra spichlerzy, magazynów i wagonów */krkShadeless.length=0;}const f=(o.gd||GD_YARD.includes(o.name))&&GD_MAKE[o.name];if(f){const ok=f(o,api,gfx);if(ok&&o.name==='Kamienica')for(const k of o.skins||[])krkShadeless.push(k);return ok;}return o.gd?false:portStreet(o,api,gfx);}});
 
 // ===== Warszawa: plac przed Pałacem =====
 // Letnia noc po deszczu. Pałac ma stare klocki (finał bez zmian) i nowy model na wierzchu. Neony to rurki, a mokry plac odbija ich światło.
