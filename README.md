@@ -646,7 +646,7 @@ Czwarta mapa Podróży w czasie (`rok2050`, po Dolinie Dinozaurów). Kod w index
 
 ### Codex: jajo Pożeracza przy Aurorze
 
-Po pierwszej ukończonej rundzie solo w kampanii lub Aurorze przy kaflu Aurory pojawia się jajo. Dotknięcie pokazuje postęp. Po 12 takich rundach (wliczając powitalną) następuje wyklucie. Licznik zaczyna się od zera po wprowadzeniu funkcji. Zapis lokalny `rozwalka_jajo_v1` obejmuje też odblokowanie. Wyjście w trakcie, trening swobodny, online i sam Pożeracz nie zwiększają licznika.
+Każda ukończona runda solo (kampania, Aurora, święta) daje jajku łup z tej mapy: `LOOT` w module `egg` (oscypek, gofr, obwarzanek…). Łup podaje się w okienku jajka, z ekranu wyniku albo z Trybów. Powtórka to 1 kęs, nowy smak 2, wyklucie po 12 kęsach. Skorupa zostaje jajem, a Pożeracza (`eaterKit.hatchling()`) widać przez pęknięcia `gaps`: oczy od 3 kęsów, paszcza od 6, łapy od 9. Zapis `rozwalka_jajo_v1`: `rounds` (kęsy), `queue` (łupy do podania), `tastes` (próbowane mapy). Stary zapis z samym `rounds` działa. Trening swobodny, online i sam Pożeracz nie dają łupów. Test: `node tools/jajo.mjs`.
 
 Po wykluciu przycisk obok Aurory zaznacza lub odznacza Pożeracza. Kafel Aurory uruchamia rundę, a „Jeszcze raz” zachowuje postać. Wybór Dzika lub Tornada wyłącza zaznaczenie. Kampania nadal korzysta z własnej postaci. Pożeracz zachowuje zasady prototypu bez monet, rekordów i rankingu. Link `?pozeracz` nadal służy do testów i omija jajo bez odblokowania go.
 
@@ -687,7 +687,7 @@ Wejście w kominek zapisuje odkrycie (`rozwalka_odkryta_kraina`, wspólne dla ob
 - Głos: `audio/baca-*.mp3` (ElevenLabs v4, „Dziadek Wiktor”, plan Starter), po angielsku ten sam głos w plikach `-en`. `BACA_VOICE` trzyma plik i chwile startu zdań, więc po zmianie tekstu trzeba nagrać stronę od nowa i poprawić czasy.
 - `storyTell()` puszcza głos, ognisko (`audio/ognisko.mp3`) i napisy, `bacaStop()` je zatrzymuje. Głos słucha „Dźwięku” i głośności ogólnej, ognisko także suwaka efektów. Muzyka pod głosem cichnie. Gdy pliku brakuje, zostają same napisy.
 - Kliknięcia: `audio/klik.mp3` i `audio/start.mp3` (duże przyciski startu) w `menuTap()`.
-- Baca opowiada tylko w grze, bez slajdów, za każdym razem (także po „Jeszcze raz”). Początki: Zakopane, Egipt, Pompeje, Rok 2050 (wywołanie w `startGame()`).
+- Baca opowiada tylko w grze, bez slajdów, za każdym razem (także po „Jeszcze raz”). Początki: Zakopane, Kołobrzeg, Gdańsk, Warszawa, Egipt, Pompeje, Rok 2050 (wywołanie w `startGame()`).
 - Zakończenia: Warszawa, Nevada i Rok 2050. `epilogueRuns()` przejmuje koniec rundy: wynik jest zamrożony, pościg znika, gracz dalej rozwala, a po opowieści albo „Pomiń” `epilogueEnd()` woła `endGame()`. Wyjście z gry w tym czasie też od razu zapisuje wynik.
 
 ## Nagrane efekty (audio/, ElevenLabs, plan Starter)
