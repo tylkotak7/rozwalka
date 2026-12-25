@@ -20336,19 +20336,42 @@ function initAudio(){
 let sfxBus=null,breakBus=null,windBus=null,theme=null,pendingTheme=null;
 // Suwaki w Opcjach: osobna głośność muzyki, efektów, dźwięków rozwałki i wiatru tornada.
 function applyVolumes(){if(!AC)return;const v=prefs.vol,q=baca.src?.45:1;sfxBus.gain.value=.45*q*v.sfx/100;if(breakBus)breakBus.gain.value=.45*q*v.break/100;if(windBus)windBus.gain.value=.45*v.wind/100;}
+// Nagrane pętle (ElevenLabs, audio/muzyka-*.mp3): długość okresu w sekundach. Plik ma po 0,2 s zapasu z obu stron, więc pętla nie ma dziury.
+const MUSIC_LOOPS={menu:2116647/44100,rozgrywka:1984446/44100,boss:2116523/44100,dinozaury:2308786/44100,kosmici:2469182/44100,starozytnosc:2417771/44100,grunwald:2371247/44100,sklep:1881841/44100};
+const MAP_MUSIC={dino:'dinozaury',nevada:'kosmici',egipt:'starozytnosc',rzym:'starozytnosc',grunwald:'grunwald'};
+function bossFight(){
+ return mapId==='warszawa'?boss.on&&!boss.won:mapId==='dino'?!!dino.fight&&!dino.won:mapId==='nevada'?!!nev.mother&&!nev.mother.dead:false;
+}
 function themeId(){
- if(state!=='play')return 'menu';
+ if(state!=='play')return shopDialog.open?'sklep':'menu';
+ if(bossFight())return 'boss';
+ if(MAP_MUSIC[mapId])return MAP_MUSIC[mapId];
  if(mapId==='krakow'&&!KRK_MUSIC.blad)return 'krakow';
  if(mapId==='poznan'&&!POZ_MUSIC.blad)return 'poznan';
  if(mapId==='kraina'&&!KRA_MUSIC.blad)return 'kraina';
  if(mapId==='wigilia'&&!WIG_MUSIC.blad)return 'wigilia'; // liczona w telefonie, po błędzie gra zwykła
  if(mapId==='city3')return 'aurora';
  if(in2050())return '2050';
- return CAMPAIGN_MAPS.includes(mapId)&&regionForMap(mapId)!=='polska'?'swiat':'menu';
+ return CAMPAIGN_MAPS.includes(mapId)&&regionForMap(mapId)!=='polska'?'swiat':'rozgrywka';
 }
 function musicLevel(){
  if(!prefs.sound||!prefs.music||sdkMuted||adPending||document.hidden)return 0;
- return (state==='menu' ? .55 : state==='play' ? .31 : 0)*(baca.src?.22:1)*prefs.vol.master/100*prefs.vol.music/100;
+ return (state==='menu'||shopDialog.open ? .55 : state==='play' ? .31 : 0)*(baca.src?.22:1)*prefs.vol.master/100*prefs.vol.music/100;
+}
+// Boss i sklep zmieniają muzykę bez zmiany stanu gry, więc sprawdzamy to dwa razy na sekundę.
+let themeAsked=null;
+setInterval(()=>{if(AC&&themeId()!==themeAsked)syncTheme();},500);
+// Krótka melodyjka po rundzie. Gra poza efektami, bo te milkną na ekranie wyniku.
+let jingle=null;
+function jingleLevel(){return state==='end'&&!shopDialog.open&&prefs.sound&&prefs.music&&!sdkMuted&&!adPending&&!document.hidden?.75*prefs.vol.master/100*prefs.vol.music/100:0;}
+function jingleStop(){if(!jingle)return;const j=jingle;jingle=null;j.gain.gain.setTargetAtTime(0,AC.currentTime,.04);try{j.source.stop(AC.currentTime+.25);}catch(e){}}
+async function playJingle(name){
+ if(!AC||!jingleLevel())return;
+ const b=await clip(name);if(!b||!jingleLevel())return;
+ jingleStop();const source=AC.createBufferSource(),gain=AC.createGain();
+ source.buffer=b;gain.gain.value=jingleLevel();source.connect(gain).connect(AC.destination);
+ source.onended=()=>{if(jingle?.source===source)jingle=null;gain.disconnect();};
+ source.start();jingle={source,gain};
 }
 // Utwory (po ok. 0,5 MB) pobieramy dopiero, gdy mają zagrać, żeby nie opóźniały startu gry.
 async function themeData(id){
@@ -20399,7 +20422,8 @@ function showComboHeat(){
 }
 async function syncTheme(){
  if(!AC)return;
- const level=musicLevel(),id=themeId();
+ const level=musicLevel(),id=themeAsked=themeId();
+ if(jingle&&!jingleLevel())jingleStop();
  if(theme){
   const g=theme.gain.gain;
   g.cancelScheduledValues(AC.currentTime);
@@ -20411,6 +20435,11 @@ async function syncTheme(){
  try{
   let source;
   if(id==='wigilia'||id==='kraina'||id==='poznan'||id==='krakow')source=await (id==='krakow'?KRK_MUSIC:id==='poznan'?POZ_MUSIC:id==='kraina'?KRA_MUSIC:WIG_MUSIC).zrodlo(AC);
+  else if(MUSIC_LOOPS[id]){
+   const answer=await fetch('audio/muzyka-'+id+'.mp3');if(!answer.ok)throw new Error('Nie pobrano muzyki');
+   const buffer=await AC.decodeAudioData(await answer.arrayBuffer());
+   source=AC.createBufferSource();source.buffer=buffer;source.loop=true;source.loopStart=.1;source.loopEnd=.1+MUSIC_LOOPS[id];source.offset=.2;source.boost=1.5;
+  }
   else{
    const raw=atob(await themeData(id));
    const bytes=new Uint8Array(raw.length);
@@ -20420,9 +20449,11 @@ async function syncTheme(){
   }
   if(!musicLevel()||themeId()!==id||theme?.id===id)return;
   const gain=AC.createGain();
-  gain.gain.value=0;source.connect(gain);gain.connect(AC.destination);
-  source.onended=()=>{source.disconnect();gain.disconnect();};
-  source.start();
+  gain.gain.value=0;gain.connect(AC.destination);
+  // Nagrania są cichsze od starych utworów, stąd wyrównanie.
+  const even=AC.createGain();even.gain.value=source.boost||1;source.connect(even).connect(gain);
+  source.onended=()=>{source.disconnect();even.disconnect();gain.disconnect();};
+  source.start(0,source.offset||0);
   if(theme)theme.source.stop(AC.currentTime+.25);
   theme={id,source,gain};
   gain.gain.setTargetAtTime(musicLevel(),AC.currentTime,.065);
@@ -20464,7 +20495,7 @@ const nagrania=(n,...k)=>k.map(i=>n+i);
 const BREAK_FILES={[GLASS]:[nagrania('szklo',1,7,8,9,10,3),nagrania('szklo',2,3,4,5,6)],[WOOD]:[nagrania('drewno',1,3,4,5,6),nagrania('drewno',2,7,8,9,10)],[METAL]:[nagrania('metal',1,3,4,5,6),nagrania('metal',2,7,8,9)],[BRICK]:[['mur2'],['mur1']],
  [PLASTER]:[['tynk'],['mur1','tynk']],[LEAVES]:[['galaz']],[SNOW]:[['snieg']],[LIGHT]:[['lampa']],[SAND]:[['piasek']],[WATER]:[['woda']]};
 const FX_FILES=['auto','klakson','opony','alarm','wybuch','zawal','zawal-drewno','wykolejenie','pociag','syrena-pociagu','syrena','aaa1','aaa2',
- 'dzik-ryk','dzik-chrum','dzik-bieg','wiatr','wir','wyrzut','poziom','misja','cios','rozsypka','skrzynia','bariera'];
+ 'dzik-ryk','dzik-chrum','dzik-bieg','wiatr','wir','wyrzut','poziom','misja','cios','rozsypka','skrzynia','bariera','przegrana'];
 // Bossowie wczytują się tylko na swojej mapie.
 const BOSS_FILES={warszawa:['czolg-strzal','czolg-silnik','smiglowiec'],japonia:['robot-noga','robot-upadek'],nevada:['ufo-laser','ufo-statek'],
  dino:['trex-ryk','trex-klap','trex-lapa','raptor'],grunwald:['smok-ryk','smok-ogien']};
@@ -33394,7 +33425,7 @@ function openShop(event){
  const garage=event?.currentTarget===$('showUpgrades');
  showShopSection(garage,garage&&selChar==='tornado');
  shopList.scrollTop=coatList.scrollTop=0;
- shopDialog.showModal();shopDialog.scrollTop=0;
+ shopDialog.showModal();shopDialog.scrollTop=0;syncTheme();
  redrawGarage();menuTransition(shopDialog);
 }
 shopDialog.addEventListener('close',()=>{trialStart=null;homeDirty=true;menuTransition(state==='end'?$('end').firstElementChild:$('mainMenu'),true)});
@@ -34368,6 +34399,7 @@ function endGame(){coachHide();if(coach.on&&coach.step>=3)coach.on=false;
  clearCars9();
  if(mapId==='grunwald'&&grBattle){for(const u of grBattle.troops)u.flight=null;grBattle.frame();}
  hideRoundUi();showBoss(false);
+ if(duelLost||!roundFree&&!NET.on&&!eater&&roundStars()===0)playJingle('przegrana');
  let outro='',awardCoins=0,rewardId=null,newStars=0;
  if(!duelLost&&!roundFree&&!NET.on){
   if(mapId==='kraina'&&MISSIONS.length&&mDone>=MISSIONS.length)outro=mode==='tornado'?'kraina_end_t':'kraina_end';
@@ -35599,7 +35631,6 @@ bootGame().catch(error=>{
  $('retryLoad').onclick=()=>location.reload();
 });
 </script>
-<script type="audio/mpeg" id="music-menu"></script>
 <script type="audio/mpeg" id="music-aurora"></script>
 <script type="audio/mpeg" id="music-swiat"></script>
 <script type="audio/mpeg" id="music-2050"></script>
