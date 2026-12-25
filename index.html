@@ -22223,7 +22223,10 @@ const JAW_OPEN=-.366,JAW_SHUT=-.216;
 function bindDetails(model){
  const get=name=>model.getObjectByName(name);
  const series=(name,n)=>Array.from({length:n},(_,i)=>get(name+i));
- return {body:model.children[0].children[0],locks:series('crest',7),tail:series('tail',4),jaw:get('jaw'),
+ // Klon (menu, garaż) nie przejmuje pozy z trwającego biegu.
+ {const pose=model.children[0],trunk=pose.children[0];pose.scale.set(1,1,1);trunk.position.set(0,bodyLift,0);trunk.rotation.set(0,0,0);trunk.scale.set(1,1,1);trunk.children[0].rotation.set(0,0,0);
+  for(let n=1;n<5;n++){const leg=pose.children[n],u=leg?.userData;if(!u||u.bx===undefined)continue;leg.position.set(u.bx,legHeight,u.bz);leg.rotation.set(0,0,0);leg.scale.set(1,1,1);const dol=leg.getObjectByName('dol'+(n-1));if(dol)dol.rotation.set(0,0,0);}}
+ return {model,nogi:null,body:model.children[0].children[0],locks:series('crest',7),tail:series('tail',4),jaw:get('jaw'),
   sides:[-1,1].map(s=>({s,ear:get('ear'+s),eye:get('eye'+s),pupil:get('pupil'+s),fire:get('fire'+s)})),
   level:null,up:-1,charging:false,since:-2,release:-2,blink:null,flick:null};
 }
@@ -22301,47 +22304,51 @@ function poseDetails(r,t,speed,dash,chain,dizzy,hit,level,turn=0){
  // Sprężysty powrót po szarży i opóźnienie przy zmianie kierunku.
  const elapsed=Math.min(.1,Math.max(0,t-(r.prev??t)));
  const steer=quiet?0:turn*speed;
- r.sway=quiet?0:THREE.MathUtils.lerp(r.sway||0,steer,1-Math.exp(-elapsed*9));
+ if(quiet)r.sway=r.sway_v=0;else sprung(r,'sway',steer,13,.38,elapsed);
+ // Miękkie części doganiają tułów z opóźnieniem. Pola ruch, ziew, wzrok, smutek i radosc ustawia updModels, w menu są puste.
+ const swing=r.ruch||0,yawn=r.ziew||0,sad=r.smutek||0,joy=r.radosc||0;
+ if(quiet)r.lag=r.lag_v=0;else sprung(r,'lag',swing,17,.3,elapsed);
+ const flop=quiet?0:THREE.MathUtils.clamp((r.lag||0)-swing,-.3,.3),beat=r.takt===undefined?t*12:r.takt*12.566;
  const recoil=quiet?0:hit+.48*pulse(t-r.release-.11,.11);
  const wind=quiet?0:speed*(.6+.4*focus);
  // Paszcza jest zamknięta. Otwiera się przy szarży, uderzeniu i awansie, a w spoczynku przy żuciu i prychnięciu.
  const rest=t%7.5,chew=.3*(pulse(rest-1.1,.17)+pulse(rest-1.55,.17)+pulse(rest-2,.17))+.85*pulse(rest-4.5,.42);
- const gape=Math.min(1,Math.max(open,.85*focus,quiet?0:idle*chew,quiet?0:.13*speed*(1+Math.sin(t*9)),dizzy?.6:0));
+ const gape=Math.min(1,Math.max(open,.85*focus,yawn,.4*joy,quiet?0:idle*chew*(1-sad),quiet?0:.13*speed*(1+Math.sin(t*9)),dizzy?.6:0));
  r.gape=quiet||r.gape===undefined?gape:THREE.MathUtils.lerp(r.gape,gape,1-Math.exp(-elapsed*22));
  r.jaw.position.y=THREE.MathUtils.lerp(JAW_SHUT,JAW_OPEN,r.gape);
- r.jaw.rotation.x=.1*r.gape+.35*open;
+ r.jaw.rotation.x=.1*r.gape+.35*Math.max(open,yawn);
  r.body.scale.y=1+(quiet?0:.016*idle*Math.sin(t*3.1)+.075*proud-.09*dip);
  for(let i=0;i<7;i++){
-  const m=r.locks[i],wave=quiet?0:speed*Math.sin(t*12-(6-i)*.94);
+  const m=r.locks[i],wave=quiet?0:speed*Math.sin(beat-(6-i)*.94);
   m.scale.y=.98+.08*speed+.29*dash+.07*wave+(quiet?0:.32*pulse(age-.19-(6-i)*.032,.15));
   m.rotation.x=-.14*idle-.12*speed+.13*dash+.075*wave;
   // Fala przechodzi od karku do zadu, nasady pozostają w grzbiecie.
-  const ripple=quiet?0:wind*Math.sin(t*16-(6-i)*.83);
-  m.rotation.x+=.12*recoil-.24*wind+.085*ripple;
+  const ripple=quiet?0:wind*Math.sin(beat*1.5-(6-i)*.83);
+  m.rotation.x+=.12*recoil-.24*wind+.085*ripple+flop*(.7+.09*(6-i))-.1*sad;
   m.rotation.z=.14*r.sway+.09*ripple;
   m.position.y=.9+.025*dash+.012*wave;
  }
  for(const {s,ear,eye,pupil,fire} of r.sides){
   const u=(t-r.flick-(s>0?.09:0))/.21;
   ear.rotation.x=.25*r.lift-.27*speed-.62*dash+(quiet||u<0||u>1?0:idle*.38*Math.sin(2*Math.PI*u));
-  ear.rotation.x+=.41*recoil;
-  ear.rotation.z=-s*(.19+.23*recoil+.09*wind)+.16*r.sway;
-  eye.position.z=.529+.006*focus;eye.scale.y=(1-.14*focus)*(1-.97*blink);
+  ear.rotation.x+=.41*recoil+1.5*flop+.45*sad-.2*joy;
+  ear.rotation.z=-s*(.19+.23*recoil+.09*wind+.42*sad+.5*Math.abs(flop))+.3*r.sway;
+  eye.position.z=.529+.006*focus;eye.scale.y=(1-.14*focus-.22*sad)*(1-.97*Math.max(blink,Math.min(1,yawn*1.25)));
   fire.visible=focus>.02;fire.scale.set(focus,focus,1);
   pupil.visible=true;
-  pupil.position.x=-s*.059+(dizzy&&!quiet?.028*Math.cos(t*12):0);
-  pupil.position.y=-.024+(dizzy&&!quiet?.022*Math.sin(t*12):0);
+  pupil.position.x=-s*.059+(r.wzrok||0)*.03+(dizzy&&!quiet?.028*Math.cos(t*12):0);
+  pupil.position.y=-.024-.02*sad+(dizzy&&!quiet?.022*Math.sin(t*12):0);
  }
  const curl=1-dash;
- r.phase=(r.phase||0)+Math.min(.1,Math.max(0,t-(r.prev??t)))*(4+Math.min(12,chain)*.65);r.prev=t;
+ r.phase=(r.phase||0)+Math.min(.1,Math.max(0,t-(r.prev??t)))*(4+Math.min(12,chain)*.65+9*joy);r.prev=t;
  for(let i=0;i<4;i++){
   const flick=Math.sin(r.phase-i*.58);
   r.tail[i].rotation.y=quiet?0:(i===0?curl*.55:.08*speed)*flick
    -r.sway*(i===0?.52:.14)+.08*wind*Math.sin(17*t-i*.7);
  }
- r.tail[0].rotation.x=-.42-.43*curl;
+ r.tail[0].rotation.x=-.42-.43*curl-1.6*flop-.5*sad;
  r.tail[1].rotation.x=-.39*curl;r.tail[2].rotation.x=-.18*curl;
- r.tail[1].rotation.x+=.26*recoil;
+ r.tail[1].rotation.x+=.26*recoil-1.1*flop;
  r.tail[3].rotation.x=quiet?0:.24*speed*Math.sin(t*14-1.6);
 
 }
@@ -22974,7 +22981,7 @@ const spout=(()=>{let mesh,ring,k=0,snd=0;const d=new THREE.Object3D(),c=new THR
   if(over&&!reducedMotion.matches&&Math.random()<dt*9){splashBudget+=4;const a=Math.random()*6.283,r=1.1*P.scale;splash(P.x+Math.cos(a)*r,P.z+Math.sin(a)*r,2,3.5+P.scale);}
   if(over&&(snd-=dt)<0){snd=2.1;heroFx('woda',.35,1.5,.8);}
  };})();
-const stormFace={chomp:0,happy:0,dizzy:0,look:0};
+const stormFace={chomp:0,happy:0,dizzy:0,look:0,mood:'luz',blink:0,squint:0};
 const mistTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,2,32,32,31);r.addColorStop(0,'rgba(255,255,255,.95)');r.addColorStop(.55,'rgba(255,255,255,.45)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);})();
 function createStorm(mistCount=14,player=false){
  const root=new THREE.Group(),cube=new THREE.BoxGeometry();
@@ -28559,6 +28566,56 @@ function updDebris(dt){
 }
 
 let footDepth=0;
+// ===== Ruch bohaterów =====
+// Sprężyna z krokiem do 1/60 s: o[k] wartość, o[k+'_v'] prędkość, kick = jednorazowe pchnięcie prędkości.
+function sprung(o,k,to,w,z,dt,kick=0){
+ const kv=k+'_v';let x=o[k]||0,v=(o[kv]||0)+kick;const n=Math.max(1,Math.ceil(dt*60)),h=dt/n;
+ for(let i=0;i<n;i++){v+=(w*w*(to-x)-2*z*w*v)*h;x+=v*h;}
+ o[k]=x;o[kv]=v;return x;
+}
+const humpT=(t,a,b,e=.25)=>THREE.MathUtils.smoothstep(t,a,a+e)*(1-THREE.MathUtils.smoothstep(t,b-e,b));
+// Przesunięcia nóg w cyklu: przód L, przód P, tył L, tył P.
+const TRUCHT=[1,.5,.5,0],GALOP=[.82,.68,.32,.18],UDO=.27,LYDKA=.355;
+// Nogi liczone od racicy: racica stoi na ziemi i cofa się dokładnie o drogę dzika, biodro jedzie z tułowiem, kolano wynika z odległości.
+// g: ph faza, gal 0 trucht..1 galop, H pół kroku, duty czas podpory, amp siła, y/z/p/r przesunięcie i pochylenie tułowia, stopy [[z,y]..] cele dodatkowe.
+function boarLegs(r,g){
+ r.nogi??=r.model.children[0].children.slice(1,5).map((leg,n)=>{const u=leg.userData;u.bx??=leg.position.x;u.bz??=leg.position.z;const dol=leg.getObjectByName('dol'+n)||null;
+  // Czubek i pięta racicy z siatki: tyle trzeba unieść stopę, gdy się przechyla.
+  let toe=.1,heel=.1;for(const e of (dol||leg).children){const a=e.geometry?.attributes.position;if(!a)continue;const low=dol?-.355:-.625;for(let i=0;i<a.count;i++)if(a.getY(i)+e.position.y<low+.05){const z=a.getZ(i)+e.position.z;toe=Math.max(toe,z);heel=Math.max(heel,-z);}}
+  return {leg,dol,toe:Math.min(.26,toe),heel:Math.min(.22,heel),x:u.bx,z:u.bz};});
+ const sp=Math.sin(g.p),cp=Math.cos(g.p),sr=Math.sin(g.r),top=legHeight-bodyLift;
+ for(let n=0;n<4;n++){
+  const q=r.nogi[n],off=TRUCHT[n]+(GALOP[n]-TRUCHT[n])*g.gal;let u=(g.ph+off)%1;if(u<0)u++;
+  let z,y=0;
+  if(u<g.duty)z=g.H*(1-2*u/g.duty);
+  else{u=(u-g.duty)/(1-g.duty);z=-g.H*Math.cos(Math.PI*u);y=(.13+.08*g.gal)*Math.sin(Math.PI*u);}
+  z*=g.amp;y*=g.amp;const s=g.stopy?.[n];if(s){z+=s[0];y+=s[1];}
+  const hy=bodyLift+g.y+top*cp-q.z*sp+q.x*sr,hz=q.z*cp+top*sp+g.z,hx=q.x-top*sr;
+  const dz=q.z+z-hz;let k=1,bend=0,rot=0,up=0;
+  for(let pass=0;pass<3;pass++){
+   const h=Math.max(.12,hy-y-up),a=Math.atan2(-dz,h),d=Math.hypot(dz,h),gap=Math.max(0,.625-d);
+   if(q.dol){
+    k=d>.625?Math.min(1.16,d/.625):d/(d+.03*(1-Math.exp(-gap/.03)));
+    const e=Math.min(.6249,Math.max(.2,d/k));
+    bend=Math.PI-Math.acos((UDO*UDO+LYDKA*LYDKA-e*e)/(2*UDO*LYDKA));
+    rot=a-Math.acos(Math.min(1,(UDO*UDO+e*e-LYDKA*LYDKA)/(2*UDO*e)));
+   }else{k=Math.max(.6,Math.min(1.16,d/.625));rot=a;}
+   const tip=Math.sin(rot+bend);up=tip>0?q.toe*tip:-q.heel*tip;
+  }
+  if(q.dol)q.dol.rotation.x=bend;
+  q.leg.position.set(hx,hy,hz);q.leg.scale.y=k;q.leg.rotation.set(rot,0,Math.atan2(q.x-hx,hy));
+ }
+}
+// Fala tułowia. Trucht: dwa ugięcia na cykl. Galop: przód siada, gdy stoją przednie nogi, a zad się wtedy podbija.
+function boarBob(ph,gal,amp){
+ const c=2*Math.PI*(ph-.4);
+ return {y:amp*(-.024*(1-gal)*Math.cos(4*Math.PI*(ph-.25))-gal*(.034*Math.cos(2*c)-.012)),
+  p:amp*(gal*.115*Math.cos(c)+(1-gal)*.018*Math.sin(4*Math.PI*ph)),r:amp*(1-gal)*.035*Math.sin(2*Math.PI*ph),s:amp*gal*.045*Math.cos(c+1.57)};
+}
+const BOAR_ZAPOWIEDZ=.1; // cofnięcie i przysiad przed wystrzałem, dzik już wtedy jedzie
+const ruchD={ph:0,gal:0,v:0,pv:0,x:0,z:0,da:9,ha:9,sa:9,force:1,hard:0,still:0,ib:0,air:0,pit:0,rol:0,sq:0,et:0};
+const ruchT={v:0,vx:0,vz:0,lx:0,lz:0,bloom:0,da:9,still:0,gulp:0,hop:9,hopCd:0,joy:0,zlosc:0,twist:0,look:0,lookIn:0,aim:0,blinkAt:2,hitCd:0,slowT:0,combo:0,dir:0,end:0};
+const GULP_HOP=8; // tyle klocków w ok. ćwierć sekundy to duży łyk
 function resultPose8(){
  if(state!=='end'||!reportRun||!reportRun.pose||reducedMotion.matches)return 0;
  const t=Math.min(1,reportRun.age/1120);
@@ -28605,7 +28662,7 @@ function updModels(dt){
   }
   if(state==='play')trackBoar(surface,driving,boarFx.slip);
   if(driving&&P.dash>boarFx.dash){
-   boarFx.crouch=BOAR_WINDUP;
+   boarFx.crouch=BOAR_ZAPOWIEDZ;ruchD.da=0;
    if(!wet&&!reducedMotion.matches)boarDust(P.x+Math.sin(P.dir)*P.scale,.08,P.z+Math.cos(P.dir)*P.scale,surface?.kind==='snow'?SNOW:PLASTER,7,.38*P.scale);
   }
   if(driving&&ramT>0&&ramT>boarFx.ram){boarFx.brace=BOAR_BRACE;boarFx.crouch=0;}
@@ -28613,15 +28670,38 @@ function updModels(dt){
   if(!driving)boarFx.crouch=boarFx.brace=0;
   boarFx.crouch=Math.max(0,boarFx.crouch-dt);
   boarFx.brace=Math.max(0,boarFx.brace-dt);
-  boarFx.hard=driving?Math.max(0,boarFx.hard-dt):0;
+  const m=ruchD,still=reducedMotion.matches;
+  if(driving&&boarFx.hard>m.hard+.001){m.ha=0;m.force=1;if(m.sa>.5)m.sa=0;}
+  else if(driving&&boarFx.brace>0&&boarFx.brace>=BOAR_BRACE-dt-.001&&m.ha>.2){m.ha=0;m.force=.62;if(m.sa>.5)m.sa=0;}
+  boarFx.hard=driving?Math.max(0,boarFx.hard-dt):0;m.hard=boarFx.hard;
   const hard=Math.sin(Math.PI*boarFx.hard/BOAR_BRACE);
-  const brace=Math.max(0.52*Math.sin(Math.PI*boarFx.brace/BOAR_BRACE)**0.55,hard);
-  const crouch=Math.sin(Math.PI*boarFx.crouch/BOAR_WINDUP);
-  const sw=Math.sin(clock*P.spd*2.2)*Math.min(1,P.spd/3)*0.7*(1-0.8*brace)*(1-0.6*crouch);
-  boar.position.set(P.x,(P.y||0)-(P.jump?0:footDepth)+(P.jump?0:Math.abs(sw)*0.08*P.scale)+(mapId==='krakow'&&!P.jump?krkSink():-(wet?0.42*P.scale:0)),P.z);
+  // Faza kroku rośnie o przebytą drogę, więc racice nie ślizgają się także w zwolnionym tempie i w stop-klatce uderzenia.
+  const spd=state==='end'?m.v*Math.exp(-dt*36):Math.abs(P.spd);
+  let way=Math.min(Math.hypot(P.x-m.x,P.z-m.z),spd*dt*4+.02);m.x=P.x;m.z=P.z;
+  if(state!=='end'&&way<spd*dt*.3)way=spd*dt*.6; // przepychanie się przez ścianę: drobi w miejscu
+  const dv=THREE.MathUtils.clamp((spd-m.v)/P.scale,-4,4);m.v=spd;
+  const vs=spd/P.scale,run=THREE.MathUtils.smoothstep(spd,.12,.9);
+  const fast=P.dash>0&&spd>2||vs>(m.gal>.5?4.4:5.2);
+  m.gal+=((fast?1:0)-m.gal)*(1-Math.exp(-dt*15));
+  const half=THREE.MathUtils.lerp(Math.min(.3,.12+.05*vs),.4,m.gal),duty=THREE.MathUtils.lerp(vs<1.6?.6:.5,.3,m.gal);
+  m.ph+=way*duty/(2*half*P.scale);
+  m.da=P.dash>0?m.da+dt:9;m.ha+=dt;m.sa+=dt;
+  const windup=!still&&m.da<BOAR_ZAPOWIEDZ?Math.sin(Math.PI*m.da/BOAR_ZAPOWIEDZ):0;
+  const shotT=(m.da-.07)/.27,shot=!still&&shotT>0&&shotT<1?Math.sin(Math.PI*Math.pow(shotT,.55)):0;
+  const hx=m.ha/.3,rec=still||hx>=1?0:m.force*(hx<.2?hx/.2:(1-(hx-.2)/.8)**2);
+  const low=P.dash>0&&!still?Math.min(1,m.da/.14):0;
+  // Bezwładność: start zadziera przód, hamowanie wciska ryj, skręt kładzie tułów do środka łuku.
+  const spin=driving&&dt>0?THREE.MathUtils.clamp(turn/Math.max(.01,dt),-7,7):0;
+  if(still||scatterT>0){m.pit=m.pit_v=m.rol=m.rol_v=m.sq=m.sq_v=0;}
+  else{
+   sprung(m,'pit',0,13,.42,dt,-dv*(P.dash>0?.13:.34));sprung(m,'rol',-spin*.034*Math.min(1,spd/4),12,.5,dt);
+   sprung(m,'sq',0,17,.36,dt,(dv<0?-dv*.4:-dv*.22)+Math.min(.5,Math.abs(turn))*1.5*run+(m.air>.5&&!P.jump?2.6:0));
+  }
+  m.air+=((P.jump?1:0)-m.air)*(P.jump?1-Math.exp(-dt*14):1-Math.exp(-dt*22));
+  boar.position.set(P.x,(P.y||0)-(P.jump?0:footDepth)+(mapId==='krakow'&&!P.jump?krkSink():-(wet?0.42*P.scale:0)),P.z);
   boar.rotation.y=P.dir+suckSpin;boar.scale.setScalar(P.scale*suckK);if(suckK<1)boar.position.y+=suckLift;
   boar.rotation.x=tuskCars.length?-.38*Math.sin(Math.PI*Math.min(1,tuskCars.at(-1).age/.46)):P.jump?(P.jump.ph===1?0.55:P.jump.ph===2?-0.25:0):0;
-  boarPose.position.set(0,0.10*brace,-0.34*brace);boarPose.rotation.x=-0.27*brace;
+  boarPose.position.set(0,0,0);
   if(driving&&!wet&&!shakeOff&&!reducedMotion.matches&&scatterT<=0&&P.dash<=0&&
      boarFx.dustUntil>clock&&boarFx.dryReady<=clock){
    boarFx.dryShake=.52;boarFx.dustUntil=0;boarFx.dryReady=clock+3;
@@ -28642,31 +28722,59 @@ function updModels(dt){
   const oscillation=reducedMotion.matches?0:Math.sin(shakeOff*62)*shakeOff/.46+Math.sin(dry*49)*Math.sin(Math.PI*dry/.52);
   const fury=driving&&P.level>=6&&!reducedMotion.matches&&!scatterT?
     (.5+.5*Math.sin(clock*10))*Math.min(1,P.spd/6):0;
-  boar.position.y+=P.scale*.52*win;
-  boarPose.rotation.x+=.12*fury-.23*win+.16*loss;
-  boarPose.rotation.y=boarFx.slip*0.34+oscillation*0.19;
-  boarPose.rotation.z=-boarFx.slip*0.17+oscillation*0.11;
-  if(scatterT<=0)poseDetails(liveRig,clock,Math.min(1,Math.abs(P.spd)/7),P.dash>0?1:0,combo,hitCd>0,hard,P.level,driving?THREE.MathUtils.clamp(turn/Math.max(.01,dt)*.2,-1,1):0);
-  const lift=scatterT>0?0:liveRig.lift;
-  boarBody.position.y=bodyLift-0.14*crouch+.062*lift;boarHead.rotation.x=0.47*crouch-0.09*brace-.32*lift;
-  boarHead.rotation.x+=.18*fury-.26*win+.32*loss;
-  boarHead.rotation.y=oscillation*.24+fury*.09*Math.sin(clock*15);
-  boarBody.position.y-=loss*.15;
-  // Dzik ryje racicą na postoju, a po trafieniu podbija kłami gruz.
-  const gesture=driving&&!reducedMotion.matches&&!P.jump&&!wet&&!shakeOff&&!dry&&!tuskCars.length&&scatterT<=0;
-  const idle=gesture&&!moving&&!crouch&&!brace&&P.dash<=0;
-  const paw=idle?Math.min(1,(clock%5.6)*1.6):1;
-  const scrape=Math.sin(Math.PI*paw)**2;
+  // Koniec rundy: wygrana to dwa podskoki i dumna poza, przegrana to przysiad ze zwieszonym łbem.
+  if(state!=='end'){m.et=m.end=0;}else{if(reportRun?.pose)m.end=reportRun.pose;m.et=reportRun?Math.max(m.et,reportRun.age/1000):m.et+dt;}
+  const over=still?0:m.end,et=m.et,won=over>0?THREE.MathUtils.smoothstep(et,.05,.35):0,lost=over<0?THREE.MathUtils.smoothstep(et,.1,.75):0;
+  // Spojrzenia i drobne gesty na postoju. Pętla 13 s, ziewnięcie na jej końcu.
+  const gesture=driving&&!still&&!P.jump&&!wet&&!shakeOff&&!dry&&!tuskCars.length&&scatterT<=0;
+  const idle=gesture&&!moving&&P.dash<=0&&m.ha>.6;
+  if(idle)m.still+=dt;else if(m.ib<.02)m.still=0;
+  m.ib+=((idle?1:0)-m.ib)*(1-Math.exp(-dt*(idle?5:20)));
+  const c=m.still%13,ib=m.ib,glance=ib*humpT(c,1.1,2.7,.3),sniff=ib*humpT(c,3.2,5,.3),dig=ib*humpT(c,5.7,7.8,.25),peek=ib*humpT(c,8.5,9.7,.3),yawn=ib*humpT(c,10.6,12.4,.5);
+  const toCam=Math.atan2(camera.position.x-P.x,camera.position.z-P.z)-P.dir,camSide=THREE.MathUtils.clamp(Math.atan2(Math.sin(toCam),Math.cos(toCam)),-.8,.8);
+  const bob=still?{y:0,p:0,r:0,s:0}:boarBob(m.ph,m.gal,run*(1-.6*m.air));
+  // Awans: przysiad (poseDetails), podskok, lądowanie i dumne otrząśnięcie.
+  const upA=clock-liveRig.up,upOn=!still&&liveRig.up>0&&upA<1.7&&upA>=0;
+  liveRig.takt=m.ph;liveRig.ruch=m.pit+bob.p+rec*.12-bob.y*2;liveRig.ziew=yawn;liveRig.wzrok=camSide*glance-peek;
+  liveRig.smutek=lost;liveRig.radosc=won;
+  if(scatterT<=0)poseDetails(liveRig,clock,Math.min(1,spd/7),P.dash>0?1:0,combo,hitCd>0,rec,P.level,driving?THREE.MathUtils.clamp(spin*.2,-1,1):0);
+  const lift=scatterT>0?0:liveRig.lift,hopU=upOn?(upA-.17)/.31:-1,upHop=hopU>0&&hopU<1?4*hopU*(1-hopU)*.36*(1-.6*run):0;
+  const upShake=upOn&&upA>.55&&upA<1.2?Math.sin((upA-.55)*36)*Math.sin(Math.PI*(upA-.55)/.65):0,proudUp=upOn?humpT(upA,.2,1.6,.2):0;
+  const jumpA=(t0,len,h)=>{const u=(et-t0)/len;return u>0&&u<1?4*u*(1-u)*h:0;};
+  const cheer=over>0?jumpA(.12,.36,.5)+jumpA(.58,.36,.42)+(et>3?jumpA(3+Math.floor((et-3)/2.6)*2.6,.34,.2):0):0,cheerSq=over>0?humpT(et,.46,.6,.06)+humpT(et,.92,1.08,.07):0;
+  const cheerShake=over>0&&et>1.25&&et<1.95?Math.sin((et-1.25)*34)*Math.sin(Math.PI*(et-1.25)/.7):0;
+  const hop=upHop+cheer;boar.position.y+=P.scale*hop;
+  const headShake=still?0:Math.sin(m.sa*36-3.6)*(m.sa>.1&&m.sa<.62?Math.exp(-(m.sa-.1)*5):0)*(P.dash>0?.5:1);
+  const wobble=oscillation+upShake*.8+cheerShake*.7;
   const toss=gesture&&follow.age<.42?follow.kick*Math.sin(Math.PI*follow.age/.42)**2:0;
-  boarHead.rotation.x+=.22*scrape-.32*toss;
-  boarHead.rotation.y+=.14*scrape;
-  boarPose.rotation.z+=.08*scrape;
-  boarBody.position.y+=.085*toss;
-  legs.forEach((leg,n)=>{
-   leg.scale.y=1-0.2*crouch;leg.position.y=legHeight*leg.scale.y;
-   leg.rotation.x=(n%3===0?sw:-sw)+(n<2?-0.22:0.14)*brace;
-   if(n===0){leg.rotation.x+=scrape*Math.cos(paw*Math.PI)*1.4;leg.position.y+=.13*scrape;}
-  });
+  const breath=still?0:(1-run)*(.012+.014*lost)*Math.sin(clock*(lost?1.9:2.6));
+  const squash=THREE.MathUtils.clamp(m.sq+.13*windup+.12*rec+.1*cheerSq,-.17,.2);
+  // Grzebanie: racica stawia się z przodu, szoruje do tyłu po ziemi i wraca górą.
+  const st=(c-5.8)*1.75,sf=st-Math.floor(st),paw=m.paw??=[[0,0],[0,0],[0,0],[0,0]];
+  const px=sf<.45?THREE.MathUtils.lerp(.2,-.24,sf/.45):-.24+.44*(.5-.5*Math.cos(Math.PI*(sf-.45)/.55)),py=sf<.45?0:.17*Math.sin(Math.PI*(sf-.45)/.55);
+  const down=P.jump?.ph===2;
+  for(let n=0;n<4;n++){const front=n<2;
+   paw[n][0]=m.air*(front?(down?.13:.2):(down?.06:-.24))+(front?.05*proudUp:.13*lost)-(hop>0?(front?-.05:.08)*Math.min(1,hop*5):0);
+   paw[n][1]=m.air*(front?(down?.03:.2):(down?.08:.12))+Math.min(.14,hop*.5);}
+  paw[0][0]+=dig*px;paw[0][1]+=dig*py;
+  const g=m.g??={};
+  g.ph=m.ph;g.gal=m.gal;g.H=half;g.duty=duty;g.amp=run*(1-m.air)*(still?.7:1);g.stopy=paw;
+  g.y=bob.y-.11*windup-.03*shot-.035*run*m.gal+.085*toss+.062*lift-.12*lost-.02*dig+.02*proudUp;
+  g.z=-.17*windup+.12*shot-.2*rec-.05*dig-.05*yawn;
+  g.p=m.pit+bob.p-.1*windup+.07*shot-.1*rec-.27*lost+.05*dig-.05*(won+proudUp)-.1*toss+.03*sniff+.04*yawn;
+  g.r=m.rol+bob.r+wobble*.09+.045*dig;
+  g.p=THREE.MathUtils.clamp(g.p,-.36,.24);g.r=THREE.MathUtils.clamp(g.r,-.26,.26);
+  const long=1+.1*shot+bob.s-.05*windup;
+  boarBody.position.set(0,bodyLift+g.y,g.z);boarBody.rotation.set(g.p,wobble*.1,g.r);
+  boarBody.scale.set(1+.5*squash-.03*shot,boarBody.scale.y*(1-squash-.05*shot)+breath,long*(1+.25*squash));
+  boarPose.rotation.set(0,still?0:boarFx.slip*.3,0);
+  // Łeb kiwa w kontrze do tułowia i lekko się spóźnia, w szarży idzie nisko.
+  const hc=still?0:run*(m.gal*.09*Math.cos(2*Math.PI*(m.ph-.52))+(1-m.gal)*.035*Math.cos(4*Math.PI*(m.ph-.3)));
+  boarHead.rotation.set(-.62*g.p-hc+.34*windup+.24*low+.16*shot-.34*rec-.26*lift-.32*toss+.12*fury
+    -.2*glance*Math.cos(camSide)+sniff*(.3+.05*Math.sin(clock*21))+.3*dig-.36*yawn-.24*(won+proudUp)+.62*lost+.012*Math.sin(clock*2.6-.5),
+   camSide*glance+.3*sniff*Math.sin(c*2.4)-.55*peek+.12*dig+wobble*.24+headShake*.34+fury*.09*Math.sin(clock*15)+lost*.2*Math.sin(et*3.2)*humpT(et,1,3.2,.4)-m.rol*.8,
+   -.55*g.r+headShake*.2+.12*glance-.1*yawn*Math.sin(c*3)+.1*peek);
+  boarLegs(liveRig,g);
   boarFx.dustIn=Math.max(0,boarFx.dustIn-dt);
   const charging=P.dash>0&&boarFx.crouch===0;
   if(moving&&surface?.kind!=='snow'&&boarFx.dustIn===0&&(!boarFx.moving||charging)){
@@ -28700,31 +28808,69 @@ function updModels(dt){
    tor.scale.x*=width;tor.scale.z*=width;tor.scale.y*=strength*strength;
   }
   const pitch=.29;
-  const bank=state==='play'&&!reform&&!reducedMotion.matches?
-   Math.sin(P.dir-torYaw)*Math.min(1,Math.abs(P.spd)/7)*.32:0;
-  stormBank+=(bank-stormBank)*(1-Math.exp(-dt*10));
-  tor.rotation.set(0,torYaw,-stormBank+.19*loss,'YXZ');
+  // Góra leja to ciężar na sprężynie: przy starcie zostaje w tyle, potem wychyla się w stronę ruchu, po puszczeniu kiwa się i gaśnie.
+  const w=ruchT,live=!reform&&!reducedMotion.matches&&state!=='paused',fast=Math.min(1,Math.abs(P.spd)/7);
+  const vx=state==='play'?Math.sin(P.dir)*P.spd:0,vz=state==='play'?Math.cos(P.dir)*P.spd:0;
+  w.still=live&&Math.abs(P.spd)<.5?w.still+dt:0;
+  if(live){
+   const rest=THREE.MathUtils.smoothstep(w.still,.5,2.5),k=.021,push=v=>THREE.MathUtils.clamp(v,-6,6)*-.13;
+   sprung(w,'lx',vx*k+rest*.075*Math.sin(stormTime*1.05),6.4,.3,dt,push(vx-w.vx));
+   sprung(w,'lz',vz*k+rest*.05*Math.sin(stormTime*.73+1),6.4,.3,dt,push(vz-w.vz));
+  }else w.lx=w.lz=w.lx_v=w.lz_v=0;
+  w.vx=vx;w.vz=vz;
+  const sy=Math.sin(torYaw),cy=Math.cos(torYaw),leanF=THREE.MathUtils.clamp(w.lx*sy+w.lz*cy,-.3,.3),leanS=THREE.MathUtils.clamp(w.lx*cy-w.lz*sy,-.3,.3);
+  stormBank=leanS;
+  tor.rotation.set(leanF-.1*loss,torYaw,-leanS+.12*loss,'YXZ');
   tor.scale.y*=1+.28*win-.45*loss;
   tor.position.y+=win*.4;
   spout(dt);
   const active=P.dash>0;
   // Wir rozszerza się przy zasysaniu, po wypuszczeniu gruzu prostuje się sprężyście.
   const whirl=state==='play'&&!reform&&!reducedMotion.matches;
-  stormBloom=whirl?stormBloom+((active?1:0)-stormBloom)*(1-Math.exp(-dt*(active?12:5))):0;
+  // Przysiad 0,12 s, rozdęcie z lekkim przerostem, a po Wirze odbicie w górę.
+  if(active&&!wasWir)w.da=0;else w.da+=dt;
+  if(whirl)sprung(w,'bloom',active&&w.da>.07?1:0,active?17:13,active?.55:.3,dt);else w.bloom=w.bloom_v=0;
+  stormBloom=w.bloom;
+  let spinUp=0;
   if(whirl){
-   const gust=Math.sin(stormTime*4)*.025,catchPulse=Math.sin(Math.PI*chompT/.6)**2;
-   const flare=.16*stormBloom+.075*catchPulse+gust;
+   const duck=active&&w.da<.16?Math.sin(Math.PI*w.da/.16):0;
+   // Duży łyk (wiele klocków naraz) podrzuca tornado.
+   const got=Math.max(0,carried-lastCarried);w.gulp=w.gulp*Math.exp(-dt*4)+got;w.hopCd-=dt;w.hop+=dt;
+   if(w.gulp>GULP_HOP&&w.hopCd<=0){w.hop=0;w.hopCd=1.2;w.joy=Math.max(w.joy,.9);w.gulp=0;}
+   const hu=w.hop/.42,air=hu<1?Math.sin(Math.PI*Math.min(1,Math.max(0,(hu-.18)/.62)))*.5:0,press=hu<.18?Math.sin(Math.PI*hu/.18)*.07:hu>.8&&hu<1.2?Math.sin(Math.PI*(hu-.8)/.4)*.09:0;
+   tor.position.y+=air*P.scale*.55;
+   let dy=Math.atan2(Math.sin(P.dir-w.dir),Math.cos(P.dir-w.dir));if(!Number.isFinite(dy))dy=0;
+   sprung(w,'twist',Math.min(1.6,Math.abs(dy)/Math.max(dt,.008)*.3)*fast,9,.8,dt);spinUp=Math.max(0,w.twist);
+   const gust=Math.sin(stormTime*4)*.02,catchPulse=Math.sin(Math.PI*chompT/.6)**2;
+   const flare=.17*stormBloom+.06*catchPulse+gust+.09*duck+press-.035*spinUp-.05*air;
    tor.scale.x*=1+flare;tor.scale.z*=1+flare;
-   tor.scale.y*=1-.09*stormBloom+.085*catchPulse-gust;
-   tor.rotation.x=-.075*stormBloom+.045*Math.sin(stormTime*2.7);
+   tor.scale.y*=1-.09*stormBloom+.07*catchPulse-gust-.17*duck-press+.045*spinUp+.09*air;
+   tor.rotation.x-=.05*stormBloom*Math.sin(stormTime*5)*.6+.05*duck;
+   tor.rotation.z+=.035*stormBloom*Math.cos(stormTime*5);
   }
-  if(!reducedMotion.matches)stormTime+=dt*(reform?strength*(1+2.5*Math.sin(Math.PI*strength)):active?2.1:1);
+  w.dir=P.dir;
+  if(!reducedMotion.matches)stormTime+=dt*(reform?strength*(1+2.5*Math.sin(Math.PI*strength)):active?2.1:1+1.1*spinUp);
   storm.animate(stormTime,active,pitch,Math.min(quality,zoomI>=2?1:2),0);
   if(wind){const sp=Math.min(1,Math.abs(P.spd)/8),t=AC.currentTime;wind.f.frequency.setTargetAtTime(wind.k*(330+P.level*90+sp*260+(active?420:0)),t,0.15);wind.g.gain.setTargetAtTime(wind.v*strength*(0.045+P.level*0.025+sp*0.05+(active?0.06:0)),t,0.15);}
   if(wasWir&&!active)wirRelease();wasWir=active;
-  {const F=stormFace,k=Math.min(1,dt*6);if(carried>lastCarried)chompT=0.6;lastCarried=carried;chompT=Math.max(0,chompT-dt);
-   let dd=P.dir-lastDir;while(dd>Math.PI)dd-=6.283;while(dd<-Math.PI)dd+=6.283;lastDir=P.dir;
-   F.chomp+=((chompT>0?1:0)-F.chomp)*k;F.happy+=((combo>=8?1:0)-F.happy)*k;F.dizzy+=((hitCd>0.4||slowT>0.8?1:0)-F.dizzy)*k;F.look+=(Math.max(-1,Math.min(1,-dd/Math.max(dt,1e-3)*.35))-F.look)*k;}}
+  // Mina: nastrój wynika ze stanu gry, oczy patrzą w zakręt, a na prostej na najbliższy cel.
+  {const F=stormFace,k=Math.min(1,dt*9);if(carried>lastCarried&&chompT<=.05)chompT=.6;lastCarried=carried;chompT=Math.max(0,chompT-dt);
+   let dd=Math.atan2(Math.sin(P.dir-lastDir),Math.cos(P.dir-lastDir));lastDir=P.dir;
+   if(hitCd>w.hitCd+.2||slowT>w.slowT+.2)w.zlosc=1.6;w.hitCd=hitCd;w.slowT=slowT;
+   if(combo>=8&&Math.floor(combo/8)>Math.floor(w.combo/8))w.joy=1.6;w.combo=combo;
+   w.zlosc=Math.max(0,w.zlosc-dt);w.joy=Math.max(0,w.joy-dt);
+   const end=state==='end',good=end&&(reportRun?reportRun.pose>0:w.end>0);if(!end)w.end=0;else if(reportRun)w.end=reportRun.pose;
+   F.mood=end?(good?'radosc':w.end<0?'zlosc':'luz'):w.zlosc>0?'zlosc':active?'atak':w.joy>0?'radosc':'luz';
+   if((w.lookIn-=dt)<0){w.lookIn=.6;w.aim=0;
+    if(state==='play'){let best=196;for(const o of objs){if(o.broken>=o.total*.8||o.minLevel>P.level+1||!Number.isFinite(o.cx))continue;const x=o.cx-P.x,z=o.cz-P.z,d=x*x+z*z;if(d<best&&d>4){best=d;w.aim=THREE.MathUtils.clamp(Math.sin(Math.atan2(x,z)-torYaw)*1.1,-1,1);}}}}
+   const turning=Math.min(1,Math.abs(dd)/Math.max(dt,.001)*.6),look=THREE.MathUtils.lerp(w.aim*.8,Math.sign(dd),turning);
+   if(clock>w.blinkAt+.2||clock<w.blinkAt-9)w.blinkAt=clock+(F.mood==='luz'?1.8:3)+poseRandom()*2.6;
+   const lid=reducedMotion.matches?0:Math.max(0,1-Math.abs(clock-w.blinkAt-.1)/.1);
+   F.blink=F.mood==='atak'||F.mood==='zlosc'?0:lid;
+   F.squint+=((F.mood==='atak'?.55:F.mood==='zlosc'?.75:F.mood==='radosc'?.3:w.still>6?.35:0)-F.squint)*k;
+   F.chomp+=((chompT>0?1:0)-F.chomp)*k;F.happy+=((F.mood==='radosc'||combo>=8&&F.mood==='luz'?1:0)-F.happy)*k;
+   F.dizzy+=((hitCd>0.4||slowT>0.8?1:0)-F.dizzy)*k;F.look+=((dt>0?look:0)-F.look)*k;}
+ }
 }
 
 // Pogoda zmienia widoczność i światło. Jedna pula punktów animowana po stronie GPU.
@@ -36197,22 +36343,21 @@ function boarIdle(p,now,rush=0){
  if(snort>=0&&snort<.42&&!p.snorting)noise(.095,490,.32);
  p.snorting=snort>=0&&snort<.42;
  poseDetails(p.rig,t,dash,dash,0,false,0,2);
- const stride=Math.sin(u*29)*dash;
- head.rotation.set(.05*Math.sin(t*2)+.18*prep+.12*dash-.19*pulse(snort-.09,.21),run?0:.34*Math.sin(t*1.15),.055*Math.sin(t*1.8));
+ const ph=u*4.3,wave=reducedMotion.matches?{y:0,p:0,r:0,s:0}:boarBob(ph,1,dash),stride=Math.sin(ph*12.566)*dash;
+ head.rotation.set(.05*Math.sin(t*2)+.18*prep+.12*dash-.19*pulse(snort-.09,.21)-.8*wave.p,run?0:.34*Math.sin(t*1.15),.055*Math.sin(t*1.8));
  const shake=run||rush?0:pulse(t%7.5-6,.5)*Math.sin(29*t);
- head.rotation.z+=shake*.22;pose.rotation.z=shake*.075;
- pose.position.y=.014*Math.sin(t*3)+.065*Math.abs(stride)-.045*prep;
- pose.position.z=.49*dash-.14*prep;
+ head.rotation.z+=shake*.22;
+ pose.rotation.set(0,0,0);pose.position.set(0,0,.49*dash-.14*prep);
  p.contact.rotation.set(-Math.PI/2,p.model.rotation.y,0,'YXZ');
  p.contact.position.set(Math.sin(p.model.rotation.y)*pose.position.z,.014,Math.cos(p.model.rotation.y)*pose.position.z);
  p.contact.scale.set(1+.12*prep,1+.12*dash,1);
  p.contact.material.opacity=.29+.06*prep-.08*Math.abs(stride);
- pose.rotation.x=.07*prep+.055*stamp;
- pose.children.slice(1,5).forEach((leg,i)=>{
-  const step=i===0||i===3?stride:-stride;
-  leg.rotation.x=step*.62+(i===1?.7*stamp:0);
-  leg.position.y=legHeight+Math.max(0,step)*.12+(i===1?.2*stamp:0);
- });
+ // Te same nogi i ta sama fala tułowia co w grze.
+ const g=p.krok??={gal:1,H:.36,duty:.3,z:0,stopy:[[0,0],[0,0],[0,0],[0,0]]},body=pose.children[0];
+ g.ph=ph;g.amp=dash;g.y=wave.y-.09*prep-.03*dash+.02*stamp;g.p=wave.p-.09*prep+.04*stamp;g.r=shake*.075+.05*stamp;
+ g.stopy[1][0]=.16*stamp;g.stopy[1][1]=.2*stamp;
+ body.position.set(0,bodyLift+g.y,0);body.rotation.set(g.p,0,g.r);body.scale.z=1+wave.s;
+ boarLegs(p.rig,g);
  p.breath.visible=p.snorting;p.dust.visible=dash>.01;
  for(let i=0;i<14;i++){
   const v=(snort-i%7*.019)/.3;
