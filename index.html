@@ -683,7 +683,8 @@ html[lang=en] #act.dzik{background-image:url(ui/round.png);color:var(--cream);te
 #homeFigure:active{cursor:grabbing}
 /* Pasek informacji poza środkiem kadru, nad sterowaniem. */
 body #toast{top:auto!important;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 109px);background:#181412d9;border-radius:9px;padding:6px 11px;font-size:clamp(13px,3.8vw,18px);max-width:84vw;width:max-content;line-height:1.2;transform:translateX(-50%);box-sizing:border-box}
-@media(max-height:510px){body #toast{bottom:12px;max-width:52vw;font-size:13px}}
+body:has(#tale:not(.hide)) #toast{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 178px)}
+@media(max-height:510px){body #toast{bottom:12px;max-width:52vw;font-size:13px}body:has(#tale:not(.hide)) #toast{bottom:80px}}
 #coach{position:fixed;left:50%;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 175px);transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:10px;width:min(320px,84vw);box-sizing:border-box;padding:10px 14px;border-radius:14px;background:rgba(20,16,12,.82);border:3px solid #f2b705;color:#fff;font:800 15px/1.25 Rubik,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.45);pointer-events:none;animation:coachIn .35s ease-out}
 @media(max-height:510px){#coach{bottom:calc(150px + env(safe-area-inset-bottom))}}
 #coach.hide{display:none}
@@ -21444,6 +21445,9 @@ boarSeams.magFilter=THREE.LinearFilter;
 boarSeams.minFilter=THREE.LinearMipmapLinearFilter;
 boarSeams.generateMipmaps=true;boarSeams.needsUpdate=true;
 const boarMaterial=new THREE.MeshLambertMaterial({map:boarSeams,vertexColors:true});
+// Zimą dzik dostaje jaśniejszą sierść i ciepły obrys, żeby nie ginął w ciemnym gruzie.
+boarMaterial.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`outgoingLight+=frost.x*(diffuseColor.rgb*.55+vec3(1.,.62,.3)*.5*pow(1.-abs(dot(normal,normalize(vViewPosition))),2.));
+ #include <opaque_fragment>`);};
 // Matowy dzik korzysta z oświetlenia sceny. Zachowujemy fakturę spoin.
 const boarPupil=new THREE.Color(BC.hoof);
 const boarFaces=[
@@ -36589,6 +36593,8 @@ function finishWithTimeBonus(){
  score+=timeBonus;timeLeft=finishT=0;
 }
 function frame(now){requestAnimationFrame(frame);fpsTick(now);
+ // Pauza, wynik i wyjście do menu ucinają kwestię.
+ if(state!=='play'&&aur.talk>0){aur.talk=0;bacaStop(true);$('taleSkip').hidden=false;}
  if(shopDialog.open&&!stormTabActive&&(!reducedMotion.matches||trialStart!==null)&&now-lastGaragePose>(trialStart===null?65:25)){lastGaragePose=now;redrawGarage()}
  const elapsed=(now-last)/1000;last=now;
  if(reportRun)tickReport(now);
