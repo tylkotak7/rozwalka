@@ -20392,7 +20392,7 @@ function bossFight(){
  return mapId==='warszawa'?boss.on&&!boss.won:mapId==='dino'?!!dino.fight&&!dino.won:mapId==='nevada'?!!nev.mother&&!nev.mother.dead:false;
 }
 function themeId(){
- if(state!=='play')return shopDialog.open?'sklep':'menu';
+ if(state!=='play')return 'menu'; // w sklepie dalej leci muzyka z menu, bez przerwy
  if(bossFight())return 'boss';
  if(MAP_MUSIC[mapId])return MAP_MUSIC[mapId];
  if(mapId==='krakow'&&!KRK_MUSIC.blad)return 'krakow';
@@ -20408,7 +20408,7 @@ function musicLevel(){
  if(!prefs.sound||!prefs.music||sdkMuted||adPending||document.hidden)return 0;
  return (state==='menu'||shopDialog.open ? .55 : state==='play' ? .31 : 0)*(baca.src?.22:1)*prefs.vol.master/100*prefs.vol.music/100;
 }
-// Boss i sklep zmieniają muzykę bez zmiany stanu gry, więc sprawdzamy to dwa razy na sekundę.
+// Boss zmienia muzykę bez zmiany stanu gry, więc sprawdzamy to dwa razy na sekundę.
 let themeAsked=null;
 setInterval(()=>{if(AC&&themeId()!==themeAsked)syncTheme();},500);
 // Krótka melodyjka po rundzie. Gra poza efektami, bo te milkną na ekranie wyniku.
