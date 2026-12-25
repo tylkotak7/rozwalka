@@ -689,7 +689,19 @@ body #toast{top:auto!important;bottom:calc(max(18px,env(safe-area-inset-bottom))
 #coach.hide{display:none}
 /* Baca opowiada na starcie mapy: jedno zdanie naraz i „Pomiń” */
 #tale{position:fixed;left:50%;bottom:calc(max(22px,env(safe-area-inset-bottom)) + 104px);transform:translateX(-50%);z-index:31;box-sizing:border-box;width:min(540px,94vw);display:flex;align-items:center;gap:10px;padding:9px 9px 9px 14px;border-radius:10px;border-left:4px solid #f2b705;background:rgba(18,15,12,.84);box-shadow:0 5px 16px rgba(0,0,0,.45);pointer-events:none}
-#tale.hide{display:none}
+#tale.hide{display:none}#taleSkip[hidden]{display:none}
+#time.finale{color:#ff5a3c;animation:finaleBeat .5s ease-in-out infinite alternate}
+@keyframes finaleBeat{to{transform:scale(1.14)}}
+#finalCount{position:fixed;left:50%;top:21%;z-index:5;pointer-events:none;font:400 min(34vw,190px)/1 Bungee,Rubik,sans-serif;color:#fff;-webkit-text-stroke:5px #17314f;paint-order:stroke;text-shadow:0 8px 0 #17314f66;transform:translateX(-50%);animation:finalPop 1s ease-out both}
+#finalCount[hidden]{display:none}
+@keyframes finalPop{0%{transform:translateX(-50%) scale(1.9);opacity:0}14%{transform:translateX(-50%) scale(1);opacity:.95}65%{opacity:.8}100%{transform:translateX(-50%) scale(.9);opacity:0}}
+@media (prefers-reduced-motion:reduce){#time.finale,#finalCount{animation:none}}
+/* Szron na brzegach ekranu podczas zamieci w Aurorze */
+#frostEdge{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;background:
+ radial-gradient(ellipse 72% 66% at 50% 52%,transparent 62%,#d9ecff66 84%,#f4faffd9 104%),
+ repeating-conic-gradient(from 8deg at 0 0,#ffffff30 0 2deg,transparent 2deg 7deg),
+ repeating-conic-gradient(from 184deg at 100% 100%,#ffffff30 0 2deg,transparent 2deg 7deg);
+ -webkit-mask:radial-gradient(ellipse 74% 68% at 50% 52%,transparent 60%,#000 96%);mask:radial-gradient(ellipse 74% 68% at 50% 52%,transparent 60%,#000 96%)}
 #taleText{flex:1;margin:0;color:#fff3d8;font:600 15px/1.35 Rubik,sans-serif;text-shadow:0 1px 2px #000}
 #taleSkip{flex:none;min-width:72px;min-height:44px;padding:6px 10px;border:2px solid #8d8478;border-radius:8px;background:#37322c;color:#f6e7c8;font:800 13px Rubik,sans-serif;pointer-events:auto;cursor:pointer}
 body.telling #coach{visibility:hidden}
@@ -1498,6 +1510,7 @@ html #act.dzik,html[lang=en] #act.dzik{
  <div><small id="windStep"></small><strong id="windTitle"></strong><span id="windHint"></span></div>
 </div>
 <div id="windTarget" hidden aria-hidden="true"></div>
+<div id="frostEdge" aria-hidden="true"></div><div id="finalCount" aria-hidden="true" hidden></div>
 <div id="tale" class="hide"><p id="taleText"></p><button type="button" id="taleSkip">Pomiń</button></div>
 <div id="coach" class="hide" role="status" aria-live="polite"><span id="coachIcon"></span><span id="coachText"></span></div>
 <div id="cameraTools">
@@ -1962,6 +1975,38 @@ renderer.shadowMap.type=THREE.PCFShadowMap;
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0xa8d8f0);scene.fog=new THREE.Fog(0xa8d8f0,50,110);
 const camera=new THREE.PerspectiveCamera(50,1,0.1,320);
+// ===== Zima w Aurorze: śnieg kładzie się na wszystkim, co zwrócone ku górze =====
+// Dopisany do wspólnego kawałka shadera Lambert, więc działa na budynkach, autach, drzewach i gruzie naraz.
+// frost: [0..1 ile zimy, czas, siła zorzy, 1 = pełna jakość], frostP: miejsce i promień gracza, na którym śnieg się nie trzyma.
+// Float32Array, bo three.js nie kopiuje go przy tworzeniu materiałów: jedna tablica steruje całą sceną.
+const FROST=new Float32Array(4),FROST_P=new Float32Array(4);
+THREE.ShaderLib.lambert.uniforms.frost={value:FROST};THREE.ShaderLib.lambert.uniforms.frostP={value:FROST_P};
+THREE.ShaderChunk.lights_lambert_pars_fragment=`uniform vec4 frost,frostP;
+ vec3 frostWorld(vec3 eye){return cameraPosition-eye*mat3(viewMatrix);}
+ float frostHash(vec3 q){return fract(sin(dot(q,vec3(127.1,311.7,74.7)))*43758.5453);}
+ float frostNoise(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(frostHash(vec3(i,1.)),frostHash(vec3(i+vec2(1.,0.),1.)),f.x),mix(frostHash(vec3(i+vec2(0.,1.),1.)),frostHash(vec3(i+1.,1.)),f.x),f.y);}
+ // Fala śniegu idzie od północy (z góry ekranu) na południe.
+ float frostAt(vec3 q){return smoothstep(0.,.3,frost.x*1.55-(q.z+58.)/116.*.95-.24*frostNoise(q.xz*.22));}
+`+THREE.ShaderChunk.lights_lambert_pars_fragment;
+THREE.ShaderChunk.lights_lambert_fragment=`
+ if(frost.x>0.){
+  vec3 fw=frostWorld(vViewPosition),fn=normalize(normal)*mat3(viewMatrix);float fa=frostAt(fw);
+  if(fa>0.){
+   float rough=frost.w>.5?frostNoise(fw.xz*2.3)+.5*frostNoise(fw.xz*6.1):.75;
+   float top=smoothstep(.45,.8,fn.y)*smoothstep(-.16,-.02,fw.y)*smoothstep(.0,.5,fa*1.5-.45*rough);
+   float side=(1.-abs(fn.y))*fa*(frost.w>.5?.16+.3*smoothstep(.55,.95,frostNoise(vec2(fw.x+fw.z,fw.y*.5)*vec2(1.6,.9))):.2);
+   float keep=smoothstep(frostP.w,frostP.w*1.4+.01,length(fw.xz-frostP.xz)+.8*max(0.,.3-fw.y)*frostP.w);top*=keep;side*=keep;
+   vec3 snow=mix(vec3(.63,.75,.93),vec3(.95,.975,1.),clamp(.35+.55*rough,0.,1.));
+   diffuseColor.rgb=mix(diffuseColor.rgb,snow,top*.96);
+   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.6,.76,.96),side*.42);
+   // Iskry na śniegu i światło zorzy, które płynie po białych dachach i ulicach.
+   float glint=step(.985,frostHash(floor(fw*5.)))*pow(.5+.5*sin(frost.y*2.6+40.*frostHash(floor(fw*5.)+3.)),8.);
+   float band=pow(.5+.5*sin(fw.x*.085+fw.z*.05+1.6*sin(fw.z*.04+frost.y*.33)+frost.y*.42),3.),band2=pow(.5+.5*sin(fw.x*.06-fw.z*.075-frost.y*.3+2.),4.);
+   totalEmissiveRadiance+=top*(glint*.55+frost.z*(vec3(.01,.42,.22)*band+vec3(.3,.04,.38)*band2));
+   totalEmissiveRadiance+=side*frost.z*.22*vec3(.05,.4,.3)*band;
+  }
+ }
+`+THREE.ShaderChunk.lights_lambert_fragment;
 const hemi=new THREE.HemisphereLight(0xfff4e3,0x7a9a5a,1.45);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffddb3,2.25);
 sun.castShadow=true;
@@ -2353,6 +2398,7 @@ function cityReflections(shader){
   #ifdef USE_MAP
    if(v5Detail>.5 && floor(vMapUv.x*${tileCount}.0)==1.0){
     totalEmissiveRadiance+=windowRadiance(normalize(vViewPosition),normal,mat3(viewMatrix));
+    if(frost.x>0.){vec3 fc=frostWorld(vViewPosition);totalEmissiveRadiance+=frostAt(fc)*step(.52,frostHash(floor(fc*vec3(.55,.334,.55)+.01)))*vec3(.95,.36,.05)*.62;}
    }
   #endif
   #include <lights_lambert_fragment>`);
@@ -14736,6 +14782,84 @@ function kraMissionText(){$('mText').textContent=kra.santa?careerT('Mikołaj wol
 function kraNote(){ // zdanie na ekranie końcowym; wspólny element z Wigilią
  if(!kraSolo()||kra.done)return;const el=$('wigNote'),left=MISSIONS.length-mDone,o=kra.machine;
  el.textContent=(o&&o.broken>200&&!o.done?careerT('Prawie! Maszyna już się chwiała!','So close! The machine was wobbling!'):careerT('Święta jeszcze w papierze. Spróbuj znowu!','Christmas is still wrapped. Try again!'))+careerT(' Zostało misji: ',' Missions left: ')+left+'.';el.hidden=!left;}
+// Aurora: ciepły dzień, a od połowy minuty zima. Na mrozie mury są kruche, więc finał jest najbardziej niszczycielski.
+const AUR_AT=30,AUR_TIME=9,AUR_COLD={horizon:0x6d86c6,zenith:0x16245a,sun:0xa9b8ff,hemi:0x9db4f2,ground:0x4c5a8a,light:0xb4c4ff,hemiI:1.12,sunI:1.0,exp:1.04,night:.6};
+const aur={on:false,k:0,said:0,rounds:0,t:0,col:new THREE.Color(),col2:new THREE.Color(),look:-1,talk:0};
+const AUR_LINES={
+ start:['Masz minutę, a całe miasto jest twoje. Ruszaj w górę ulicy!','You have one minute, and the whole city is yours. Head up the street!'],
+ male:['Zacznij od małych rzeczy: skrzynie, auta, drzewa. Od tego rośniesz.','Start small: crates, cars, trees. That’s how you grow.'],
+ wir:['A teraz wir! Wciąga gruz i kruszy ściany.','And now, whirl! It pulls in debris and crumbles walls.'],
+ szarza:['A teraz szarża! Tym rozbijesz nawet ścianę.','And now, charge! That breaks even a wall.'],
+ zima:['Oho, idzie zima! Na mrozie mury są kruche. Wal w największe!','Oh, here comes winter! Frozen walls are brittle. Go for the biggest ones!'],
+ koniec:['Dziesięć sekund! Nie oszczędzaj niczego!','Ten seconds! Don’t hold back!']
+};
+const aurFile=id=>'aurora-'+id+(window.GAME_LANG==='en'?'-en':'');
+// Krótka kwestia bacy w trakcie gry: głos, a pod nim napis. Bez głosu zostaje sam napis.
+async function aurSay(id){
+ bacaStop(true);const run=baca.run,text=careerT(...AUR_LINES[id]);let b=null;
+ if(bacaOn()&&AC)b=await Promise.race([clip(aurFile(id)),new Promise(ok=>setTimeout(ok,1500,null))]);
+ if(run!==baca.run||state!=='play'||mapId!=='city3')return;
+ aur.talk=b?b.duration+.25:1.6+text.length*.05;
+ if(!coach.aurora||!coach.on||id==='zima'||id==='koniec'){$('taleText').textContent=text;$('taleSkip').hidden=true;$('tale').classList.remove('hide');document.body.classList.add('telling');}
+ if(!b)return;
+ if(!baca.gain){baca.gain=AC.createGain();baca.gain.connect(AC.destination);}
+ const s=baca.src=AC.createBufferSource();s.buffer=b;s.connect(baca.gain);refreshSamples();s.start();syncTheme();applyVolumes();
+}
+function aurLook(k){ // miesza kolory dnia i zimy
+ const a=skyColors.city3,b=AUR_COLD,mix=(target,key)=>target.copy(aur.col.setHex(a[key]).lerp(aur.col2.setHex(b[key]),k)),n=key=>(a[key]||0)+((b[key]||0)-(a[key]||0))*k;
+ mix(skyUniforms.horizon.value,'horizon');mix(skyUniforms.zenith.value,'zenith');mix(skyUniforms.sunTint.value,'sun');mix(scene.background,'horizon');mix(scene.fog.color,'horizon');
+ mix(hemi.color,'hemi');mix(hemi.groundColor,'ground');mix(sun.color,'light');hemi.intensity=n('hemiI');sun.intensity=n('sunI');renderer.toneMappingExposure=n('exp');skyUniforms.night.value=n('night');
+}
+function aurReset(){
+ FROST.fill(0);FROST_P.fill(0);snowFx.material.size=.14;snowFx.material.opacity=.85;aur.on=false;aur.k=aur.said=aur.t=aur.talk=0;aur.count=99;$('finalCount').hidden=true;$('time').classList.remove('finale');$('frostEdge').style.opacity=0;$('taleSkip').hidden=false;
+ if(mapId!=='city3')return;
+ aurLook(0);snowFx.visible=false;try{aur.rounds=+localStorage.getItem('rozwalka_aurora_lektor')||0;}catch{aur.rounds=0;}
+ if(!roundFree&&!NET.on)try{localStorage.setItem('rozwalka_aurora_lektor',aur.rounds+1);}catch{}
+}
+function aurWinter(){
+ aur.on=true;aur.k=0;snowFx.visible=true;
+ // Kruche mury: każdy obiekt jest o poziom łatwiejszy i szybciej traci podparcie.
+ for(const o of objs)if(!o.done){o.minLevel=Math.max(1,o.minLevel-1);if(o.toppleAt)o.toppleAt=Math.min(.8,o.toppleAt*1.12);}
+ {const p=snowFx.geometry.attributes.position,a=p.array;for(let i=0;i<a.length;i+=3){a[i]=camLook.x+(Math.random()*2-1)*30;a[i+1]=6+Math.random()*20;a[i+2]=camLook.z-10-Math.random()*40;}p.needsUpdate=true;}
+ toast(careerT('ZIMA! Mury są kruche','WINTER! Walls are brittle'));shake=Math.max(shake,.7);haptic(120);
+ playFx('wiatr',P.x,P.z,1.6,1,1,HERO);playFx('snieg',P.x,P.z,1.2,1,.8,HERO);aurSay('zima');
+}
+// Ostatnie sekundy: zegar pulsuje, a od piątki wielkie cyfry odliczają na środku.
+function aurCount(){
+ const n=Math.ceil(timeLeft),hot=n<=10&&n>0;$('time').classList.toggle('finale',hot);
+ if(n===aur.count||!hot)return;aur.count=n;
+ if(n>5){ring(520,.05,.18);return;}
+ const c=$('finalCount');c.textContent=n;c.style.animation='none';void c.offsetWidth;c.style.animation='';c.hidden=false;ring(n>1?620:880,.09,.3);haptic(40);
+}
+function aurTick(dt,roundDt){
+ if(state==='play'&&!flyover&&!loadMap.on){
+  aur.t+=roundDt;
+  if(aur.talk>0&&(aur.talk-=roundDt)<=0){bacaStop(true);$('taleSkip').hidden=false;}
+  if(!roundFree){
+   const teach=aur.rounds<3&&!NET.on&&!eater;
+   if(aur.said<1&&aur.t>.5){aur.said=1;if(!NET.on)aurSay('start');}
+   else if(aur.said<2&&aur.t>6.3&&aur.talk<=0){aur.said=2;if(teach)aurSay('male');}
+   else if(aur.said<3&&aur.t>13.5&&aur.talk<=0){aur.said=3;if(teach)aurSay(mode==='tornado'?'wir':'szarza');}
+   if(!aur.on&&timeLeft<=AUR_AT&&timeLeft>0){aur.said=3;aurWinter();}
+   aurCount();
+   if(aur.said<4&&aur.on&&timeLeft<=10.4&&timeLeft>5){aur.said=4;aurSay('koniec');}
+  }
+ }
+ if(state!=='play'&&!$('finalCount').hidden){$('finalCount').hidden=true;$('time').classList.remove('finale');}
+ if(!aur.on)return;
+ aur.k=Math.min(1,aur.k+roundDt/AUR_TIME);const k=aur.k,e=k*k*(3-2*k);
+ FROST[0]=k;FROST[1]=clock;FROST[3]=quality>1?1:0;FROST[2]=Math.max(0,Math.min(1,k*2-.9))*(.8+.2*Math.sin(clock*.7));
+ FROST_P[0]=P.x;FROST_P[1]=.6*P.scale;FROST_P[2]=P.z;FROST_P[3]=(mode==='tornado'?1.5:1.15)*P.scale;
+ if(k<1||aur.look!==1){aurLook(e);aur.look=k;}
+ // Uderzenie zamieci, potem spokojny gęsty śnieg.
+ const gust=Math.max(0,1-Math.abs(k-.28)/.3),a=snowFx.geometry.attributes.position.array;snowFx.material.opacity=.5+.4*Math.min(1,k*4);snowFx.material.size=.17+.1*gust;
+ for(let i=0;i<a.length;i+=3){
+  a[i+1]-=dt*(3.2+(i%7)*.35+5*gust);a[i]+=dt*(Math.sin(clock*1.3+i)*.8+2*gust);a[i+2]+=dt*(1.4+15*gust);
+  if(a[i+1]<0||Math.abs(a[i]-camLook.x)>32||a[i+2]-camLook.z>30){a[i]=camLook.x+(Math.random()*2-1)*30;a[i+1]=gust>.1?3+Math.random()*20:16+Math.random()*7;a[i+2]=camLook.z-26+Math.random()*(gust>.1?18:52);}
+ }
+ snowFx.geometry.attributes.position.needsUpdate=true;
+ $('frostEdge').style.opacity=(.95*gust+.42*Math.min(1,k*2)).toFixed(2);
+}
 function kraUpdate(dt,roundDt){
  if(typeof kraMusicUpdate==='function')kraMusicUpdate(); // muzyka: blok dźwięku
  if(state==='play'){
@@ -20220,6 +20344,8 @@ function extraChips(limit,id){
 }
 const DN=6000;
 const deb=new THREE.InstancedMesh(new THREE.BoxGeometry(S*0.92,S*0.92,S*0.92),new THREE.MeshLambertMaterial(),DN);
+// Świeży gruz tylko lekko prószy śniegiem, dzięki temu zniszczenia widać na białym mieście.
+deb.material.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <lights_lambert_fragment>',THREE.ShaderChunk.lights_lambert_fragment.replace('top*.96','top*.2'));};
 trackInstances(deb,true);
 deb.castShadow=deb.receiveShadow=true;deb.frustumCulled=false;scene.add(deb);
 deb.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -33078,7 +33204,7 @@ function drawMenu3D(canvas,preview){
   if(corner)menu3dRenderer.setViewport(0,0,w,h);
   else if(surface.width!==w||surface.height!==h)menu3dRenderer.setSize(w,h,false);
   preview.camera.aspect=w/h;preview.camera.updateProjectionMatrix();
-  menu3dRenderer.render(preview.scene,preview.camera);
+  const cold=FROST[0];FROST[0]=0;menu3dRenderer.render(preview.scene,preview.camera);FROST[0]=cold;
   const context=canvas.getContext('2d');
   context.clearRect(0,0,w,h);
   context.drawImage(surface,0,surface.height-h,w,h,0,0,w,h);
@@ -34875,7 +35001,7 @@ function startGame(m,free=false,auroraIntro=false,asEater=false){
  if(mapId==='rzym'){P.x=P.px=0;P.z=P.pz=52;}
  if(mapId==='dino'){P.x=P.px=-10;P.z=P.pz=50;}
  if(in2050()){P.x=P.px=Y50_START[0];P.z=P.pz=Y50_START[1];}
- resetPompeii();wigReset();kraReset();pozReset();krkReset();gdReset();waReset();koReset();zkaReset();dinoReset();reset2050();resetBarrier();zsContacts();zsGlow.reset();resetEater();resetMut();
+ resetPompeii();wigReset();kraReset();pozReset();krkReset();gdReset();waReset();koReset();zkaReset();dinoReset();reset2050();resetBarrier();zsContacts();zsGlow.reset();resetEater();resetMut();aurReset();
  if(mapId==='francja'){P.x=P.px=46;P.z=P.pz=-50;P.dir=0;}
  cracking.length=0;bossReset();metro.x=-70;metro.dir=1;metro.wait=3;metro.dead=0;metro.on=true;score=0;combo=0;comboT=0;maxCombo=0;destroyed=0;timeLeft=mapId==='rzym'?160+roundUpgrades.time:in2050()?Y50_TIME+roundUpgrades.time:mapId==='grunwald'?180+roundUpgrades.time:mapId==='dino'?180+roundUpgrades.time:mapId==='nevada'?170+roundUpgrades.time:mapId==='rejs'?140+roundUpgrades.time:mapId==='chiny'?180+roundUpgrades.time:mapId==='nydemo'?120:mapId==='nowyjork'?120+roundUpgrades.time:mapId==='magia'?150:inAurora()?60:mapId==='mega'?DEMO_XL_T:mapId==='miasto'?70:GAME_T+roundUpgrades.time;xpBoost=mapId==='magia'?1.25:isDemo()?3.2:1;demoTotal=Math.max(1,objs.reduce((a,o)=>a+o.total,0));
  const fromMenu=state==='menu'||state==='end';
@@ -34894,7 +35020,7 @@ function startGame(m,free=false,auroraIntro=false,asEater=false){
  syncAudio();syncGameplay();
  const tale=!free&&!NET.on&&{zakopane:'intro',morze:'morze',port:'port',warszawa:'warszawa',egipt:'egipt',rzym:'ufo',rok2050:'przyszlosc'}[mapId];const talePage=tale==='ufo'?1:0;if(tale)taleAfterIntro(tale,talePage);
  // Najpierw głos bacy, potem efekty, a na mapach z finałem od razu nagranie zakończenia.
- if(AC)Promise.resolve(tale&&clip(bacaVoice(tale,talePage).f)).then(loadFx).then(()=>{const end={warszawa:'outro',nevada:'ufo',rok2050:'sen'}[mapId];if(end)clip(bacaVoice(end).f);});
+ if(AC)Promise.resolve(tale?clip(bacaVoice(tale,talePage).f):mapId==='city3'&&!free?clip(aurFile('start')):0).then(()=>{if(mapId==='city3'&&!free)for(const id in AUR_LINES)clip(aurFile(id));}).then(loadFx).then(()=>{const end={warszawa:'outro',nevada:'ufo',rok2050:'sen'}[mapId];if(end)clip(bacaVoice(end).f);});
  if(eater){coach.on=false;coachHide();toast('Przytrzymaj NURKUJ, puść pod celem');}
  else if(!coach.aurora)toast(in2050()?Y50_TOAST.start:mapId==='wigilia'?'Gwiazdka sama nie spadnie!':mapId==='kraina'?'Papier w górę! Zacznij od paczek':mapId==='grunwald'?'Grunwald 1410 · Przebudzenie smoka':mapId==='city3'?(roundFree?'Aurora':'Aurora · 60 s demolki'):inAurora()?'Aurora · Rozbij zapory! Widok ulicy pod zoomem 1×':mapId==='rejs'?(roundFree?'Zburz mostek, aby zatopić statek':'M/S Laguna · Zacznij od leżaków na rufie'):isNY()?'Nowy Jork! Times Square przed tobą':mapId==='chiny'?(roundFree?'Zniszcz 50% tamy na północy':'Zacznij na targu pod lampionami'):mapId==='magia'?'Złoty krąg odnawia moc • kolory łączą portale':roundFree?'Tryb swobodny · bez limitu czasu':mapId==='japonia'?'Tokio! Zacznij od lampionów':mapId==='francja'?'Paryż! Zacznij od bagietek nad Sekwaną':mapId==='egipt'?'Egipt! Zacznij od dzbanów w osadzie':mapId==='warszawa'?'Warszawa! Uważaj na metro':mapId==='krakow'?'Smok zjada obwarzanki! Rozwal stoiska przed nim':mapId==='poznan'?'Zegar stanął! Zacznij od kramów na jarmarku':mapId==='mega'?`DEMOLKA XL! ${DEMO_XL_T} sekund, całe miasto do rozwalenia!`:mapId==='miasto'?'DEMOLKA! 70 sekund, rozwal wszystko!':mapId==='port'?'Port! Beczki z paliwem wybuchają, uważaj na reakcje łańcuchowe':mapId==='morze'?(m==='dzik'?'Plaża! Zacznij od parawanów':'Plaża! Porwij parawany i leżaki'):mapId==='zakopane'?(m==='dzik'?'Krupówki! Zacznij od oscypków':'Krupówki! Zacznij od bałwanów i straganów'):(m==='dzik'?'Taranuj stragany i płoty!':'Zacznij od drzew i straganów!'));
 }
@@ -36121,7 +36247,7 @@ function frame(now){requestAnimationFrame(frame);fpsTick(now);
  updChunks(dt);wreckStep(dt);
  updRoofSnow(dt);updateRooms(dt);
  if(statDirty){flushStat();statDirty=false;}
- if(mapId!=='grunwald'&&mapId!=='wigilia'&&mapId!=='kraina'&&mapId!=='magia'&&mapId!=='chiny'&&mapId!=='rejs'&&mapId!=='dino'&&!(mapId==='nevada'&&nev.phase==='moon')){updLife(dt);updateStreet(dt);}updBooms(dt);if(state==='play'&&!roundFree)updMissions();if(mapId==='wigilia')wigUpdate(dt,roundDt);if(mapId==='kraina')kraUpdate(dt,roundDt);if(mapId==='poznan')pozUpdate(dt,roundDt);if(mapId==='krakow')krkUpdate(dt,roundDt);if(mapId==='port')gdUpdate(dt,roundDt);if(mapId==='warszawa')waUpdate(dt,roundDt);zsStep(dt);if(mapId==='morze')koUpdate(dt,roundDt);if(mapId==='zakopane')zkaUpdate(dt,roundDt);updCoach(dt);updBarrier(dt);fx2050(dt);updEater(dt);updMut(dt);updDebris(dt);updCracks(dt);fracture8.update();updMetro(dt);updBoss(dt);updBoarEffects(dt);updNight(dt);environment7.update(dt);updateDust(dt);updChase(dt);if(reportRun)reportCamera(reportRun);else updCamera(realDt);updModels(dt);chaseVisual();if(mapId==='kraina')kraLate();updNet(dt);updArrow();if(state==='play')updMini(realDt);{const f=cine>0;$('film').classList.toggle('hide',!f);document.body.classList.toggle('filming',f&&(mapId==='wigilia'||mapId==='kraina'||mapId==='poznan'||mapId==='krakow'));if(f){$('mission').style.visibility=$('arrow').style.visibility='hidden';}else if($('mission').style.visibility){$('mission').style.visibility=$('arrow').style.visibility='';}}if(state==='play')updHud();
+ if(mapId!=='grunwald'&&mapId!=='wigilia'&&mapId!=='kraina'&&mapId!=='magia'&&mapId!=='chiny'&&mapId!=='rejs'&&mapId!=='dino'&&!(mapId==='nevada'&&nev.phase==='moon')){updLife(dt);updateStreet(dt);}updBooms(dt);if(state==='play'&&!roundFree)updMissions();if(mapId==='wigilia')wigUpdate(dt,roundDt);if(mapId==='kraina')kraUpdate(dt,roundDt);if(mapId==='city3')aurTick(dt,roundDt);if(mapId==='poznan')pozUpdate(dt,roundDt);if(mapId==='krakow')krkUpdate(dt,roundDt);if(mapId==='port')gdUpdate(dt,roundDt);if(mapId==='warszawa')waUpdate(dt,roundDt);zsStep(dt);if(mapId==='morze')koUpdate(dt,roundDt);if(mapId==='zakopane')zkaUpdate(dt,roundDt);updCoach(dt);updBarrier(dt);fx2050(dt);updEater(dt);updMut(dt);updDebris(dt);updCracks(dt);fracture8.update();updMetro(dt);updBoss(dt);updBoarEffects(dt);updNight(dt);environment7.update(dt);updateDust(dt);updChase(dt);if(reportRun)reportCamera(reportRun);else updCamera(realDt);updModels(dt);chaseVisual();if(mapId==='kraina')kraLate();updNet(dt);updArrow();if(state==='play')updMini(realDt);{const f=cine>0;$('film').classList.toggle('hide',!f);document.body.classList.toggle('filming',f&&(mapId==='wigilia'||mapId==='kraina'||mapId==='poznan'||mapId==='krakow'));if(f){$('mission').style.visibility=$('arrow').style.visibility='hidden';}else if($('mission').style.visibility){$('mission').style.visibility=$('arrow').style.visibility='';}}if(state==='play')updHud();
  if(state==='play'&&mapId==='dino'&&dino.won&&pomp.escaped&&dino.ast&&!dino.ast.boom&&!dino.ast.film){
   dino.ast.film=beginImpact();
  }
