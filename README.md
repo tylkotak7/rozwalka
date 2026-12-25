@@ -696,4 +696,6 @@ Wejście w kominek zapisuje odkrycie (`rozwalka_odkryta_kraina`, wspólne dla ob
 - `cryOut()` to krzyki przechodniów: co 11–17 s ze słowami, co 6–12 s same okrzyki, nigdy podczas opowieści bacy. Polskie słowa (`krzyk-*`) na polskich mapach, angielskie (`cry-*`) w całej angielskiej wersji i czasem na mapach świata w polskiej.
 - Pliki wczytują się po starcie pierwszej rundy. Bez pliku gra wraca do syntezy.
 
+Muzyka: pętle `audio/muzyka-*.mp3` (Eleven Music) z dokładnym okresem w `MUSIC_LOOPS` i zapasem 0,2 s z obu stron pliku. `themeId()` wybiera utwór: menu, sklep, rozgrywka (mapy Polski), `MAP_MUSIC` (dinozaury, Nevada, Egipt i Rzym, Grunwald), a podczas walki z bossem (`bossFight()`) `boss`. Poznań, Kraków, Wigilia, Kraina, Aurora, Rok 2050 i pozostałe mapy świata mają dawne utwory. `playJingle('przegrana')` gra po rundzie bez gwiazdek albo po przegranym pojedynku.
+
 Postacie, drobiazgi i bossowie: `heroFx(nazwa)` gra dźwięki gracza (ryk, chrumkanie i galop dzika, wir i wyrzut tornada, poziom, misja, cios, skrzynia, bariera), a `playFx` dźwięki w miejscu na mapie. Nagrany wiatr (`wiatr.mp3`) jest zapętlony w `windStart()`. Dźwięki bossów są w `BOSS_FILES` i wczytują się tylko na ich mapie: czołg i śmigłowce (Warszawa), robot (Japonia), UFO (Nevada), dinozaury (Dolina), smok (Grunwald). Bez pliku gra wraca do syntezy.
