@@ -20337,8 +20337,13 @@ let sfxBus=null,breakBus=null,windBus=null,theme=null,pendingTheme=null;
 // Suwaki w Opcjach: osobna głośność muzyki, efektów, dźwięków rozwałki i wiatru tornada.
 function applyVolumes(){if(!AC)return;const v=prefs.vol,q=baca.src?.45:1;sfxBus.gain.value=.45*q*v.sfx/100;if(breakBus)breakBus.gain.value=.45*q*v.break/100;if(windBus)windBus.gain.value=.45*v.wind/100;}
 // Nagrane pętle (ElevenLabs, audio/muzyka-*.mp3): długość okresu w sekundach. Plik ma po 0,2 s zapasu z obu stron, więc pętla nie ma dziury.
-const MUSIC_LOOPS={menu:2116647/44100,rozgrywka:1984446/44100,boss:2116523/44100,dinozaury:2308786/44100,kosmici:2469182/44100,starozytnosc:2417771/44100,grunwald:2371247/44100,sklep:1881841/44100};
-const MAP_MUSIC={dino:'dinozaury',nevada:'kosmici',egipt:'starozytnosc',rzym:'starozytnosc',grunwald:'grunwald'};
+const MUSIC_LOOPS={menu:2116647/44100,rozgrywka:1984446/44100,boss:2116523/44100,dinozaury:2308786/44100,kosmici:2469182/44100,starozytnosc:2417771/44100,grunwald:2371247/44100,sklep:1881841/44100,
+ kolobrzeg:2152863/44100,gdansk:2267869/44100,warszawa:2390240/44100,aurora:2576267/44100,azja:2429251/44100};
+const MAP_MUSIC={dino:'dinozaury',nevada:'kosmici',egipt:'starozytnosc',rzym:'starozytnosc',grunwald:'grunwald',city3:'aurora',japonia:'azja',chiny:'azja'};
+// Pozostałe mapy: pierwsza runda zawsze z własnym utworem, w kolejnych czasem gra wspólna „rozgrywka” (podana szansa).
+const MAP_MIX={zakopane:['menu',.35],morze:['kolobrzeg',.25],port:['gdansk',.25],warszawa:['warszawa',.25]},mixHeard=new Set();
+let mixCommon=false;
+function drawMix(){mixCommon=mixHeard.has(mapId)&&Math.random()<(MAP_MIX[mapId]?.[1]??.5);mixHeard.add(mapId);}
 function bossFight(){
  return mapId==='warszawa'?boss.on&&!boss.won:mapId==='dino'?!!dino.fight&&!dino.won:mapId==='nevada'?!!nev.mother&&!nev.mother.dead:false;
 }
@@ -20350,8 +20355,9 @@ function themeId(){
  if(mapId==='poznan'&&!POZ_MUSIC.blad)return 'poznan';
  if(mapId==='kraina'&&!KRA_MUSIC.blad)return 'kraina';
  if(mapId==='wigilia'&&!WIG_MUSIC.blad)return 'wigilia'; // liczona w telefonie, po błędzie gra zwykła
- if(mapId==='city3')return 'aurora';
  if(in2050())return '2050';
+ if(mixCommon)return 'rozgrywka';
+ if(MAP_MIX[mapId])return MAP_MIX[mapId][0];
  return CAMPAIGN_MAPS.includes(mapId)&&regionForMap(mapId)!=='polska'?'swiat':'rozgrywka';
 }
 function musicLevel(){
@@ -20447,7 +20453,7 @@ async function syncTheme(){
   else if(MUSIC_LOOPS[id]){
    const answer=await fetch('audio/muzyka-'+id+'.mp3');if(!answer.ok)throw new Error('Nie pobrano muzyki');
    const buffer=await AC.decodeAudioData(await answer.arrayBuffer());
-   source=AC.createBufferSource();source.buffer=buffer;source.loop=true;source.loopStart=.1;source.loopEnd=.1+MUSIC_LOOPS[id];source.offset=.2;source.boost=1.5;
+   source=AC.createBufferSource();source.buffer=buffer;source.loop=true;source.loopStart=.1;source.loopEnd=.1+MUSIC_LOOPS[id];source.offset=id==='aurora'?17:.2;source.boost=1.5; // Aurora zaczyna od mocnej części, spokojna wraca raz na okrążenie
   }
   else{
    const raw=atob(await themeData(id));
@@ -34341,7 +34347,7 @@ function hideRoundUi(){heatLast=heatNext=0;delete $('hud').dataset.heat;if(typeo
 let roundFree=false,auroraVisit=false;
 function startGame(m,free=false,auroraIntro=false,asEater=false){
  coach.aurora=auroraIntro&&m==='tornado'&&mapId==='city3'&&!free&&!NET.on;
- clearImpact();bacaStop(true);epi=null;xmasStart(m,free);
+ clearImpact();bacaStop(true);epi=null;drawMix();xmasStart(m,free);
  duelLost=false;
  clearLinerFilm();
  activateAudio();stopInput();cryNext=0;for(const k in fxNext)delete fxNext[k];
@@ -35642,7 +35648,6 @@ bootGame().catch(error=>{
  $('retryLoad').onclick=()=>location.reload();
 });
 </script>
-<script type="audio/mpeg" id="music-aurora"></script>
 <script type="audio/mpeg" id="music-swiat"></script>
 <script type="audio/mpeg" id="music-2050"></script>
 </body>
