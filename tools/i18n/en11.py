@@ -7,4 +7,5 @@ D={
  'Rozdział 3. Letni wieczór na Długim Targu. Bezczelna mewa ukradła Neptunowi trójząb i uciekła z nim na dachy. Ktoś musi te dachy zwalić. A potem największy dźwig w stoczni.':'Chapter 3. A summer evening on the Long Market. A cheeky seagull stole Neptune’s trident and fled to the rooftops. Somebody has to bring those roofs down. And then the biggest crane in the shipyard.',
  'cysterny, wagony i auta':'tankers, wagons and cars','kamienice, spichlerze i magazyny':'townhouses, granaries and warehouses','Żuraw, Zielona Brama i zbiorniki paliwa':'the old Crane, the Green Gate and fuel tanks','Ratusz i kontenerowiec':'the Town Hall and the container ship','WIELKI DŹWIG! Podetnij nogi z dwóch stron':'THE GREAT CRANE! Cut its legs from two sides',
  'Stragan z bursztynem':'Amber stall','Fontanna Neptuna':'Neptune’s Fountain','Zielona Brama':'Green Gate','Ratusz Głównego Miasta':'Main Town Hall','Mewa':'Seagull',
+ 'Czapka Mikołaja':'Santa hat',
 }
