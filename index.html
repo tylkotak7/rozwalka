@@ -2759,7 +2759,7 @@ function updateUtilities(){
     r.water?(j%3?0x64ceff:0xe5faff):(j%2?0xffaa33:0xfff4a1),a*t);
   }
  }
- utilities.instanceMatrix.needsUpdate=utilities.instanceColor.needsUpdate=true;
+ utilities.instanceMatrix.needsUpdate=true;if(utilities.instanceColor)utilities.instanceColor.needsUpdate=true; // bez ani jednej iskry kolorów jeszcze nie ma
 }
 function strikeGround(x,z,size,speed,angle=0,stretch=1,dig=false){
  if(size<22||inWater(x,z)||Math.abs(x)>122||Math.abs(z)>122)return;
@@ -3588,6 +3588,25 @@ function decorRing(group,opt){
    m.getMatrixAt(n,d.matrix);const e=d.matrix.elements,y=opt.lift(e[12],e[14],m===km);
    if(y===null)d.matrix.makeScale(0,0,0);else e[13]+=y;
    m.setMatrixAt(n,d.matrix);
+  }
+  // Domki w tle: ciepłe okna, drzwi, bale i okap, żeby z bliska nie były gołym pudełkiem.
+  if(opt.houses){
+   const glow=new THREE.InstancedMesh(box,new THREE.MeshBasicMaterial({color:0xffc26a}),opt.houses*8),wood=new THREE.InstancedMesh(box,new THREE.MeshLambertMaterial(),opt.houses*24);
+   glow.count=wood.count=0;
+   const add=(m,x,y,z,w,h,q,col)=>{d.position.set(x,y,z);d.rotation.set(0,0,0);d.scale.set(w,h,q);d.updateMatrix();if(col!==undefined)m.setColorAt(m.count,c.setHex(col));m.setMatrixAt(m.count++,d.matrix);};
+   for(let n=0;n<opt.houses;n++){
+    hm.getMatrixAt(n,d.matrix);const e=d.matrix.elements,w=e[0],h=e[5],q=e[10],x=e[12],z=e[14],y=e[13]-h/2;if(!w)continue;
+    add(wood,x,y+h-.1,z,w+.5,.22,q+.5,0x4a2c1a);add(wood,x,y+.2,z,w+.2,.5,q+.2,0x8b8f98);
+    for(let j=1;j*.6<h-.5;j++)if(j<4)add(wood,x,y+.35+j*.6,z,w+.07,.08,q+.07,0x5c371f);
+    for(const s of [-1,1]){
+     for(const t of [-.27,.27]){
+      if(!(s>0&&t<0)){add(wood,x+t*w,y+h*.52,z+s*q/2,.98,1.02,.14,0xf1e3c8);add(glow,x+t*w,y+h*.52,z+s*q/2,.74,.78,.2);}
+      else add(wood,x+t*w,y+.95,z+s*q/2,.95,1.7,.18,0x3d2414);
+      add(wood,x+s*w/2,y+h*.52,z+t*q,.14,1.02,.98,0xf1e3c8);if(n%3||t>0)add(glow,x+s*w/2,y+h*.52,z+t*q,.2,.78,.74);else add(wood,x+s*w/2,y+h*.52,z+t*q,.2,.78,.74,0x3a4a66);
+     }
+    }
+   }
+   group.add(glow,wood);
   }
   for(let n=0;n<opt.trees;n++){
    tm.getMatrixAt(n,d.matrix);d.matrix.decompose(d.position,d.quaternion,d.scale);
@@ -21998,6 +22017,15 @@ const BN=16,birds=[],birdMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,
 birdMesh.frustumCulled=false;birdMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(birdMesh);
 for(let n=0;n<BN;n++)birds.push({x:0,y:0.1,z:0,vx:0,vy:0,vz:0,st:0,t:0,yaw:0});
 const traffic=[];
+// Auto trzyma odstęp od poprzedniego na tym samym pasie. Dawniej szybsze wjeżdżało w wolniejsze i jechały jako jedno.
+function carGap(c,want){
+ for(const q of traffic){
+  if(q===c||q.lane!==c.lane||q.dead>0||q.flying9)continue;
+  const gap=q.t-c.t;
+  if(gap>0&&gap<8||gap===0&&traffic.indexOf(q)<traffic.indexOf(c))want=Math.min(want,gap<5?q.cur*.5:q.cur);
+ }
+ return want;
+}
 const LANES=[{ax:'z',c:-1.4,d:-1},{ax:'z',c:1.4,d:1},{ax:'x',c:1.4,d:-1},{ax:'x',c:-1.4,d:1}];
 function carMesh(){const g=new THREE.Group(),col=pick([0xd63c3c,0x3c78d6,0xf0c040,0xf2f2f2,0x3a3a3a,0x4aa05a,0xff8c3a]);
  box3(1.9,0.55,3.8,col,0,0.55,0,g);box3(1.7,0.5,2,0x9fd3ef,0,1.07,-0.1,g);box3(1.75,0.12,2.05,col,0,1.38,-0.1,g);
@@ -24335,6 +24363,7 @@ function updLife(dt,preview=false){
   let want=c.sp;
   if(play){const rx=P.x-px,rz2=P.z-pz,ahead=rx*fwx+rz2*fwz,side=Math.abs(rx*fwz-rz2*fwx);if(ahead>0&&ahead<5+P.scale&&side<1.6+P.scale*0.4){want=0;if(c.cur>2&&Math.random()<dt*2)noise(0.18,520,0.25,'bandpass');}}
   if(mapId==='egipt')want*=.72;
+  want=carGap(c,want);
   c.cur+=(want-c.cur)*Math.min(1,dt*3);c.t+=c.cur*dt;{const L=isDemo()?84*DX():worldHalf()+2;if(c.t>L)c.t=-L;}
   px=L.ax==='z'?L.c:c.t*L.d;pz=L.ax==='z'?c.t*L.d:L.c;
   const rx=P.x-px,rzWind=P.z-pz,dist=Math.hypot(rx,rzWind)||.01;
@@ -24420,7 +24449,7 @@ const MISSIONS_SEA=[
  {t:'FINAŁ: przewróć latarnię w Kołobrzegu',name:'Latarnia morska',need:1,lvl:6}
 ];
 const MISSIONS_WAW=[
- {t:'Rozwal 4 kioski',name:'Kiosk Ruchu',need:4,lvl:1},
+ {t:'Rozwal 3 kioski',name:'Kiosk Ruchu',need:3,lvl:1},
  {t:'Przestrasz 12 przechodniów',scare:true,need:12,lvl:1},
  {t:'Zgaś 4 neony',name:'Neon',need:4,lvl:1},
  {t:'Rozwal 2 budki z zapiekankami',name:'Budka z zapiekankami',need:2,lvl:1},

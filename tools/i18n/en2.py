@@ -132,7 +132,7 @@ D = {
 "Rozwal 3 zamki z piasku": "Smash 3 sandcastles",
 "Rozwal 3 łaziki w kosmodromie": "Smash 3 rovers at the spaceport",
 "Rozwal 4 kamienice z cegły": "Smash 4 brick townhouses",
-"Rozwal 4 kioski": "Smash 4 kiosks",
+"Rozwal 3 kioski": "Smash 3 kiosks",
 "Rozwal 4 kontenery": "Smash 4 containers",
 "Rozwal 4 kramy z daktylami": "Smash 4 date stalls",
 "Rozwal 4 palmy na skraju oazy": "Smash 4 palms at the edge of the oasis",

@@ -27,6 +27,7 @@ const c={NET:{on:false},reducedMotion:{matches:false},tuskCars:[],tossCar(t){t.d
 runInNewContext([
  section('const ck=(cx,cz)', '\n'),
  section('function facadeReach(', 'function updDebris('),
+ section('function carGap(', 'const LANES='),
  section('function updLife(', '// ===== Misje'),
  section('function separateDino(', 'function dnPlayerHitsDino('),
  section('function followPlayer(', 'function updCamera('),
@@ -60,6 +61,13 @@ for(const fps of [15,30,60,120]){
   reset();wall(facade);c.vy.fill(30);c.P.spd=6;
   c.updPlayer(1/fps);assert(c.P.z>0);
  }
+}
+// Szybkie auto dogania wolne na tym samym pasie i zwalnia, zamiast w nie wjechać.
+{
+ reset();c.P.x=c.P.px=400;c.P.z=c.P.pz=400;
+ const lane={ax:'x',d:1,c:1.4},auto=(t,sp)=>({mesh:new THREE.Group(),lane,t,dead:0,sp,cur:sp});
+ c.traffic=[auto(-30,7.5),auto(-20,5)];
+ for(let i=0;i<600;i++){c.updLife(1/60);assert(c.traffic[1].t-c.traffic[0].t>3.9||c.traffic[1].t<c.traffic[0].t-20,'auta w sobie');}
 }
 for(const ax of ['x','z'])for(const d of [-1,1]){
  function car(side,along){
