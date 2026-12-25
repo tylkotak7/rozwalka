@@ -19461,11 +19461,20 @@ let themeAsked=null;
 setInterval(()=>{if(AC&&themeId()!==themeAsked)syncTheme();},500);
 // Krótka melodyjka po rundzie. Gra poza efektami, bo te milkną na ekranie wyniku.
 let jingle=null;
+// Na początku rundy losujemy po jednej melodyjce (inną niż ostatnio) i tylko te dwa pliki pobieramy.
+const JINGLES={wygrana:['wygrana1','wygrana2','wygrana3'],przegrana:['przegrana','przegrana2']},jingleNow={};
+function drawJingles(){
+ for(const kind in JINGLES){
+  const pool=JINGLES[kind].filter(n=>n!==jingleNow[kind]);
+  clip(jingleNow[kind]=pool[Math.floor(Math.random()*pool.length)]);
+ }
+}
 function jingleLevel(){return state==='end'&&!shopDialog.open&&prefs.sound&&prefs.music&&!sdkMuted&&!adPending&&!document.hidden?.75*prefs.vol.master/100*prefs.vol.music/100:0;}
 function jingleStop(){if(!jingle)return;const j=jingle;jingle=null;j.gain.gain.setTargetAtTime(0,AC.currentTime,.04);try{j.source.stop(AC.currentTime+.25);}catch(e){}}
-async function playJingle(name){
+async function playJingle(kind){
  if(!AC||!jingleLevel())return;
- const b=await clip(name);if(!b||!jingleLevel())return;
+ if(!jingleNow[kind])drawJingles();
+ const b=await clip(jingleNow[kind]);if(!b||!jingleLevel())return;
  jingleStop();const source=AC.createBufferSource(),gain=AC.createGain();
  source.buffer=b;gain.gain.value=jingleLevel();source.connect(gain).connect(AC.destination);
  source.onended=()=>{if(jingle?.source===source)jingle=null;gain.disconnect();};
@@ -19592,7 +19601,7 @@ let breakSlot=0,blockedSoundAt=0,breakSeed=36173;
 const BREAK_FILES={[GLASS]:[['szklo1','szklo2']],[WOOD]:[['drewno2','drewno1']],[METAL]:[['metal1','metal2'],['metal2']],[BRICK]:[['mur2'],['mur1']],
  [PLASTER]:[['tynk'],['mur1','tynk']],[LEAVES]:[['galaz']],[SNOW]:[['snieg']],[LIGHT]:[['lampa']],[SAND]:[['piasek']],[WATER]:[['woda']]};
 const FX_FILES=['auto','klakson','opony','alarm','wybuch','zawal','zawal-drewno','wykolejenie','pociag','syrena-pociagu','syrena','aaa1','aaa2',
- 'dzik-ryk','dzik-chrum','dzik-bieg','wiatr','wir','wyrzut','poziom','misja','cios','rozsypka','skrzynia','bariera','przegrana'];
+ 'dzik-ryk','dzik-chrum','dzik-bieg','wiatr','wir','wyrzut','poziom','misja','cios','rozsypka','skrzynia','bariera'];
 // Bossowie wczytują się tylko na swojej mapie.
 const BOSS_FILES={warszawa:['czolg-strzal','czolg-silnik','smiglowiec'],japonia:['robot-noga','robot-upadek'],nevada:['ufo-laser','ufo-statek'],
  dino:['trex-ryk','trex-klap','trex-lapa','raptor'],grunwald:['smok-ryk','smok-ogien']};
@@ -19601,6 +19610,7 @@ const CRY_FILES_EN=['boar','run','huge','tornado','hats','lookout','car','paid']
 let fxLoading=false;
 async function loadFx(){
  if(!AC)return;
+ drawJingles();
  for(const n of BOSS_FILES[mapId]||[])clip(n);
  if(fxLoading)return;fxLoading=true;clip('wiatr').then(b=>{if(b&&wind){windStop();windStart();}});
  const cries=window.GAME_LANG==='en'?CRY_FILES_EN:[...CRY_FILES,...CRY_FILES_EN];
@@ -33441,7 +33451,8 @@ function endGame(){coachHide();if(coach.on&&coach.step>=3)coach.on=false;
  clearCars9();
  if(mapId==='grunwald'&&grBattle){for(const u of grBattle.troops)u.flight=null;grBattle.frame();}
  hideRoundUi();showBoss(false);
- if(duelLost||!roundFree&&!NET.on&&!eater&&roundStars()===0)playJingle('przegrana');
+ if(duelLost)playJingle('przegrana');
+ else if(!roundFree&&!NET.on&&!eater)playJingle(roundStars()?'wygrana':'przegrana');
  let outro='',awardCoins=0,rewardId=null,newStars=0;
  if(!duelLost&&!roundFree&&!NET.on){
   if(mapId==='kraina'&&MISSIONS.length&&mDone>=MISSIONS.length)outro=mode==='tornado'?'kraina_end_t':'kraina_end';
