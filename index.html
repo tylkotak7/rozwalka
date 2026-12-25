@@ -1374,6 +1374,29 @@ html #act.dzik,html[lang=en] #act.dzik{
 #mainMenu .home-tools button span{font-size:18px;color:#ffd66e}
 #mainMenu .campaign-switch button[aria-pressed=true]{color:#ffda77}
 #mainMenu #wigRow #playWig .aurora-name{font-size:.9em}
+/* Menu główne ma tylko: postać, GRAJ, mapy, tryby i narzędzia. Reszta trybów czeka w osobnym panelu. */
+#mainMenu .campaign-row{grid-template-columns:minmax(0,1fr)}
+#mainMenu .campaign-row #continueCampaign{min-height:clamp(58px,10.4dvh,88px)}
+#mainMenu .campaign-row #continueLabel{font-size:clamp(25px,min(8.4vw,4.8dvh),40px)}
+#mainMenu .menu-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+#mainMenu .menu-two button{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;gap:9px;min-height:clamp(50px,8.6dvh,72px);padding:2px 8px 5px;border:0;background:none;color:#fff4d8;cursor:pointer;text-shadow:0 2px 0 #17120e,0 0 5px #17120e}
+#mainMenu .menu-two button::before{content:"";position:absolute;inset:0;z-index:-1;background:url(ui/slab.png) center/100% 100% no-repeat;filter:var(--slab-steel)}
+#mainMenu .menu-two #showModes::before{filter:sepia(1) saturate(2.3) hue-rotate(222deg) brightness(.88)}
+#mainMenu .menu-two svg{width:clamp(22px,7vw,32px);flex:none}
+#mainMenu .two-text{display:grid;gap:3px;justify-items:start;text-align:left;font:400 var(--name-l)/1 Bungee,Rubik,sans-serif}
+#mainMenu .two-text small{font:var(--note);white-space:nowrap}
+#modesPanel{display:none;gap:7px}
+#mainMenu.modes .menu-actions>*{display:none}#mainMenu.modes #modesPanel{display:grid}
+.modes-head{display:grid;grid-template-columns:48px 1fr 48px;align-items:center}
+#mainMenu #modesTitle{margin:0;text-align:center;font:400 var(--name-l)/1 Bungee,Rubik,sans-serif;color:#ffe3a5;text-shadow:0 2px 0 #17120e,0 0 6px #17120e,0 0 10px #17120e;outline:0}
+#mainMenu #modesBack{position:relative;isolation:isolate;height:44px;padding:0 0 5px;border:0;background:none;color:#ffe3a5;font:800 32px/1 Rubik,sans-serif;cursor:pointer}
+#mainMenu #modesBack::before,#mainMenu .mode-row::before{content:"";position:absolute;inset:0;z-index:-1;background:url(ui/slab.png) center/100% 100% no-repeat;filter:var(--slab-neutral)}
+#mainMenu .mode-row{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:clamp(48px,8dvh,66px);padding:1px 12px 4px;border:0;background:none;cursor:pointer;color:#fff4d8;font:400 var(--name-l)/1 Bungee,Rubik,sans-serif;text-shadow:0 2px 0 #17120e,0 0 5px #17120e}
+#mainMenu .mode-row .aurora-name{font-size:.9em}#mainMenu .mode-row .aurora-sub{font:var(--note)}
+#mainMenu #homeOnline::before{filter:var(--slab-steel)}#mainMenu #showFreeMode::before{filter:var(--slab-olive)}
+#mainMenu #homeOnline{color:#fff4d8}@media(max-height:700px){#mainMenu.modes #homeFigure{visibility:hidden}}
+@media(max-height:480px){#mainMenu .campaign-row #continueCampaign,#mainMenu .menu-two button,#mainMenu .mode-row{min-height:42px}#mainMenu .two-text small{display:none}
+ #mainMenu.modes #modesPanel{grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}#modesPanel .modes-head{grid-column:1/-1}}
 #mainMenu .play-sub,#mainMenu #demoCity3 .aurora-name+.aurora-sub:last-child,#mainMenu #playWig .aurora-sub,#mainMenu #wigSt{font:var(--note);letter-spacing:0}
 </style>
 </head>
@@ -1471,21 +1494,23 @@ html #act.dzik,html[lang=en] #act.dzik{
     <h1 id="menuTitle" class="game-logo" tabindex="-1">Demolka – Tornado i Dzik</h1>
     <div class="menu-actions">
       <div class="campaign-switch" role="group" aria-label="Kampania"><button id="homeTornado" type="button" aria-pressed="true">Tornado</button><button id="homeDzik" type="button" aria-pressed="false">Dzik</button></div>
-      <div class="campaign-row">
-        <button class="btn play-btn" id="continueCampaign" type="button"><span id="continueLabel">Graj</span><span class="play-sub"><span>Kampania</span> · <span id="continueSub"></span></span></button>
-        <button id="showCharacters" type="button" aria-label="Mapy kampanii"><svg viewBox="0 0 32 28" aria-hidden="true"><path d="M2 6l9-4 10 4 9-4v20l-9 4-10-4-9 4z" fill="#e9d3a0" stroke="#241a10" stroke-width="2" stroke-linejoin="round"/><path d="M11 2v20M21 6v20" stroke="#8a6a3c" stroke-width="1.6"/><path d="M5 19l4-4M13 13l4 3" stroke="#b5452f" stroke-width="2" stroke-dasharray="2 2"/><path d="M25 8a3.6 3.6 0 0 1 3.6 3.6c0 2.600-3.600 6.400-3.600 6.400s-3.600-3.800-3.600-6.400A3.600 3.600 0 0 1 25 8z" fill="#e2452c" stroke="#241a10" stroke-width="1.400"/></svg><span>Mapy</span></button>
-      </div>
-      <div id="auroraRow"><button id="demoCity3" type="button"><span class="aurora-name"><span>Aurora</span><span id="city3St"></span></span><span class="aurora-sub">60 s demolki</span></button>
-      <button id="eggPick" type="button" translate="no" hidden><canvas id="eggIcon" width="192" height="192"></canvas><span id="eggInfo"><span id="eggLabel"></span><span id="eggBar"><i></i></span><span id="eggCount"></span></span></button></div>
-      <div id="wigRow"><button id="playWig" type="button"><span class="aurora-name"><span>Wigilia w salonie</span></span><span class="aurora-sub">Salon i kraina Mikołaja</span><span id="wigSt" translate="no"></span></button></div>
-      <div class="home-links">
-        <button id="homeOnline" type="button"><span>Online</span></button>
-        <button id="showFreeMode" type="button"><span>Tryb swobodny</span></button>
+      <div class="campaign-row"><button class="btn play-btn" id="continueCampaign" type="button"><span id="continueLabel">Graj</span><span class="play-sub"><span>Kampania</span> · <span id="continueSub"></span></span></button></div>
+      <div class="menu-two">
+        <button id="showCharacters" type="button"><svg viewBox="0 0 32 28" aria-hidden="true"><path d="M2 6l9-4 10 4 9-4v20l-9 4-10-4-9 4z" fill="#e9d3a0" stroke="#241a10" stroke-width="2" stroke-linejoin="round"/><path d="M11 2v20M21 6v20" stroke="#8a6a3c" stroke-width="1.6"/><path d="M5 19l4-4M13 13l4 3" stroke="#b5452f" stroke-width="2" stroke-dasharray="2 2"/><path d="M25 8a3.6 3.6 0 0 1 3.6 3.6c0 2.600-3.600 6.400-3.600 6.400s-3.600-3.800-3.600-6.400A3.600 3.600 0 0 1 25 8z" fill="#e2452c" stroke="#241a10" stroke-width="1.400"/></svg><span class="two-text"><span>Mapy</span><small>Wybierz miasto</small></span></button>
+        <button id="showModes" type="button" aria-controls="modesPanel"><svg viewBox="0 0 32 28" aria-hidden="true"><path d="M18 1L5 16h8l-3 11 15-17h-9z" fill="#ffd24a" stroke="#241a10" stroke-width="2" stroke-linejoin="round"/></svg><span class="two-text"><span>Tryby</span><small>Święta, Online…</small></span></button>
       </div>
       <div class="home-tools" aria-label="Opcje gry">
         <button id="showUpgrades" type="button"><span aria-hidden="true">◆</span>Garaż</button>
         <button id="showRecords" type="button"><span aria-hidden="true">★</span>Rekordy</button>
         <button id="menuSettings" type="button"><span aria-hidden="true">⚙</span>Opcje</button>
+      </div>
+      <div id="modesPanel" role="group" aria-labelledby="modesTitle">
+        <div class="modes-head"><button id="modesBack" type="button" aria-label="Wróć">‹</button><h2 id="modesTitle" tabindex="-1">Tryby gry</h2></div>
+        <div id="auroraRow"><button id="demoCity3" type="button"><span class="aurora-name"><span>Aurora</span><span id="city3St"></span></span><span class="aurora-sub">60 s demolki</span></button>
+      <button id="eggPick" type="button" translate="no" hidden><canvas id="eggIcon" width="192" height="192"></canvas><span id="eggInfo"><span id="eggLabel"></span><span id="eggBar"><i></i></span><span id="eggCount"></span></span></button></div>
+        <div id="wigRow"><button id="playWig" type="button"><span class="aurora-name"><span>Wigilia w salonie</span></span><span class="aurora-sub">Salon i kraina Mikołaja</span><span id="wigSt" translate="no"></span></button></div>
+        <button id="showFreeMode" class="mode-row" type="button"><span class="aurora-name">Tryb swobodny</span><span class="aurora-sub">Dowolna mapa bez misji</span></button>
+        <button id="homeOnline" class="mode-row" type="button"><span class="aurora-name">Online</span><span class="aurora-sub">Graj na żywo ze znajomymi</span></button>
       </div>
     </div>
   </section>
@@ -2528,6 +2553,8 @@ const fieldTex=new THREE.DataTexture(fieldData,fieldN,fieldN);
 fieldTex.magFilter=fieldTex.minFilter=THREE.LinearFilter;
 const fieldIndex=(x,z)=>Math.abs(x)>=128||Math.abs(z)>=128?-1:4*((Math.floor(z*2)+256)*512+Math.floor(x*2)+256);
 // Mapy z niszczeniem 5.0: głębokie kratery, zerwane stropy, dym z ruin i kopuła na granicy.
+// Kopuła zamyka każdą mapę; w salonie wigilijnym granicą są prawdziwe ściany.
+const domed=()=>mapId!=='wigilia';
 const ruins5=()=>mapId==='city3'||mapId==='zakopane'||mapId==='rok2050';
 // Głębokie kratery są wszędzie poza pokładem statku i wyspami Akademii, pod którymi nie ma ziemi.
 const deepDig=()=>mapId!=='rejs'&&mapId!=='magia';
@@ -4167,7 +4194,8 @@ const groundWaw=new THREE.Group();scene.add(groundWaw);groundWaw.visible=false;
  plane(100,2.4,0,8.5,0x6a5a48,0.008,'stone');for(let x=-48;x<48;x+=1.2)plane(0.25,2.2,x,8.5,0x3a2a20,0.012);plane(100,0.18,0,7.8,0xb0b0b8,0.016);plane(100,0.18,0,9.2,0xb0b0b8,0.016);
  plane(42,34,-25,29,0x6a6c72,0.006,'asphalt');plane(40,4,-25,34,0x2e2e32,0.009,'asphalt');for(let x=-44;x<-6;x+=3)plane(1.6,0.3,x,34,0xf2f2f2,0.014);
  plane(42,34,25,29,0x4f7a3e,0.006,'grass','trails');for(let n=0;n<6;n++)plane(4,20,16+n*4+2,30,n%2?0x3c9a3a:0x4aa84a,0.01,'grass');plane(46,30,0,-28,0x8a8478,0.006,'stone');
- for(const x of[-47.5,47.5]){const m=new THREE.Mesh(new THREE.BoxGeometry(2,3.4,4),new THREE.MeshLambertMaterial({color:0x2a2a2e}));m.position.set(x,1.7,8.5);groundWaw.add(m);}
+ // Wjazdy do tunelu: betonowy portal z ciemnym wlotem, żółtym pasem i lampką.
+ for(const x of[-47.5,47.5]){const sx=Math.sign(x);for(const [w,h,d,dx,y,dz,c,glow] of [[2.4,3,.5,0,1.5,-1.75,0x9a93a0],[2.4,3,.5,0,1.5,1.75,0x9a93a0],[2.6,.5,4.2,0,3.2,0,0xb3abb6],[2.8,.14,4.4,0,3.52,0,0x7d7684],[.12,.26,3,-1.32,3.2,0,0xf2c02c],[1.1,2.95,3,.6,1.48,0,0x15131c],[.14,.2,.5,-1.36,2.8,0,0xffe2a0,1]]){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color:c,emissive:glow?0xffc860:0}));m.position.set(x+sx*dx,y,8.5+dz);groundWaw.add(m);}}
  groundTarget=prev;}
 {
  const rows=[],line=(...r)=>rows.push(r),white=0xf5f2de;
@@ -10938,6 +10966,37 @@ function edgeMaterial(){
  return edgeMat;
 }
 function followSight(){edgeSight.value.set(P.x,1.5,P.z);}
+// To samo prześwitywanie dla domów i drzew za granicą na pozostałych mapach. Materiał bywa wspólny z planszą, więc dostają kopię.
+const sightMats=new Map(),edgeLim={value:48};
+function sightMaterial(mat){
+ if(sightMats.has(mat))return sightMats.get(mat);
+ const copy=mat.clone(),prev=mat.onBeforeCompile,key=mat.customProgramCacheKey();
+ copy.onBeforeCompile=function(shader,...rest){prev.call(this,shader,...rest);shader.uniforms.viewSight=edgeSight;shader.uniforms.edgeLim=edgeLim;
+  shader.vertexShader='varying vec3 edgeAt;\n'+shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+   {vec4 q=vec4(transformed,1.);
+   #ifdef USE_INSTANCING
+    q=instanceMatrix*q;
+   #endif
+   edgeAt=(modelMatrix*q).xyz;}`);
+  shader.fragmentShader='varying vec3 edgeAt;uniform vec3 viewSight;uniform float edgeLim;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
+   {vec3 sight=viewSight-cameraPosition,ray=edgeAt-cameraPosition;float along=dot(ray,sight)/dot(sight,sight),away=length(ray-sight*along)/max(.01,along*11.);
+   float hide=(1.-smoothstep(.8,1.3,away))*(1.-smoothstep(.90,.98,along))*step(0.,along)*step(.35,edgeAt.y)*step(edgeLim,max(abs(edgeAt.x),abs(edgeAt.z)));
+   vec2 cell=mod(floor(gl_FragCoord.xy),4.),low=mod(cell,2.),high=floor(cell*.5);
+   if((4.*(2.*abs(low.x-low.y)+low.y)+2.*abs(high.x-high.y)+high.y+.5)/16.<hide*.94)discard;}`);};
+ copy.customProgramCacheKey=()=>key+'-widok';sightMats.set(mat,copy);return copy;
+}
+function clearEdgeView(){
+ if(!domed())return;
+ edgeLim.value=worldHalf()+.3;
+ const lim=worldHalf()+.5,box=new THREE.Box3(),m4=new THREE.Matrix4();scene.updateMatrixWorld();
+ scene.traverseVisible(o=>{
+  if(!o.isMesh||o.userData.sight||!o.geometry||Array.isArray(o.material)||!/Lambert|Standard|Basic/.test(o.material.type)||o.material.customProgramCacheKey()==='aurora-edge')return;
+  if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();const g=o.geometry.boundingBox;
+  const out=m=>{box.copy(g).applyMatrix4(m);const x=(box.min.x+box.max.x)/2,z=(box.min.z+box.max.z)/2;return box.max.y>1.5&&box.max.x-box.min.x<70&&Math.max(Math.abs(x),Math.abs(z))>lim&&Math.max(Math.abs(x),Math.abs(z))<lim+45;};
+  if(o.isInstancedMesh){if(!o.count||o.count>4000)return;let n=0;for(let i=0;i<o.count;i++){o.getMatrixAt(i,m4);m4.premultiply(o.matrixWorld);if(out(m4))n++;}if(n<o.count*.12)return;}else if(!out(o.matrixWorld))return;
+  o.userData.sight=true;o.material=sightMaterial(o.material);
+ });
+}
 // Budynek tła w tej samej stylistyce co Aurora: okna z ramami, gzymsy, sklep na parterze i dach z instalacjami.
 function edgeBuilding(part,gfx,{x,z,w,d,floors,style,k}){
  const {glass,lit,awnings}=gfx.palette,H=floors*3,ink=0x1d2936;
@@ -11038,13 +11097,10 @@ function buildBarrier(){
  mesh.renderOrder=980;mesh.frustumCulled=false;barrier.mesh=mesh;scene.add(mesh);
 }
 const domeRim=()=>worldHalf()+1.65;
+function fitBarrier(){const k=domeRim()/DOME;barrier.mesh.scale.set(k,1,k);barrier.mesh.material.uniforms.rim.value=domeRim();}
 function resetBarrier(){
  Object.assign(barrier,{power:0,age:9,kx:0,kz:0,warm:2});
- if(ruins5()){
-  if(!barrier.mesh)buildBarrier();
-  const k=domeRim()/DOME;
-  barrier.mesh.scale.set(k,1,k);barrier.mesh.material.uniforms.rim.value=domeRim();
- }
+ if(domed()){if(!barrier.mesh)buildBarrier();fitBarrier();}
  if(barrier.mesh)barrier.mesh.visible=false;
 }
 // Gracz dotknął granicy: błysk, trzask i lekkie odepchnięcie w stronę miasta.
@@ -11052,6 +11108,7 @@ function touchBarrier(){
  const b=barrier;
  b.power=Math.max(b.power,1);
  if(b.mesh){
+  fitBarrier(); // część map zmienia rozmiar w trakcie rundy
   const e=Math.max(Math.abs(P.x),Math.abs(P.z)),k=domeRim()/e,X=Math.abs(P.x)>=Math.abs(P.z);
   b.mesh.material.uniforms.hit.value.set(X?P.x*k:P.x,1.2+P.scale*.8,X?P.z:P.z*k);
  }
@@ -11066,8 +11123,12 @@ function touchBarrier(){
 }
 function updBarrier(dt){
  const b=barrier;
- if(!ruins5()||!b.mesh)return;
+ followSight();
+ if(!domed()||!b.mesh)return;
  b.age+=dt;b.power*=Math.exp(-dt*2.1);
+ // Zapowiedź: im bliżej granicy, tym wyraźniej iskrzy, zanim gracz w nią wpadnie.
+ {const e=Math.max(Math.abs(P.x),Math.abs(P.z)),near=THREE.MathUtils.smoothstep(e,worldHalf()-9,worldHalf()-1)*.42;
+  if(near>b.power&&state==='play'){b.power=near;const k=domeRim()/e,X=Math.abs(P.x)>=Math.abs(P.z);if(b.age>1.2){fitBarrier();b.mesh.material.uniforms.hit.value.set(X?P.x*k:P.x,1.2+P.scale*.8,X?P.z:P.z*k);}}}
  if(b.kx||b.kz){
   P.x+=b.kx*dt;P.z+=b.kz*dt;
   const drag=Math.exp(-dt*7);b.kx*=drag;b.kz*=drag;
@@ -17753,7 +17814,7 @@ function waGround(mat){mat.onBeforeCompile=function(s){shadeStreet.call(this,s);
     float s=exp(-sd*sd*(1.1+.12*al*al*0.))*exp(-pow((al-hit)/(1.6+.35*L.z),2.));float pool=exp(-dot(d,d)*.10)*.07;add+=waCols[i]*L.w*(s*(.55+1.5*fr)*aWet*(.5+.9*aWet)+pool);}
    outgoingLight+=add;}
   #include <opaque_fragment>`);};mat.customProgramCacheKey=()=>'wa-ziemia';mat.needsUpdate=true;return mat;}
-function waBuildLand(){if(waLandReady)return;waLandReady=true;const prev=groundTarget;groundTarget=waLand;const G=plane(100,33.6,0,-6.2,0xffffff,.022,'stone'),M=waGround(G.material);for(const q of [[100,27.4,0,-36.7],[53,39.6,-24.5,30.4]])plane(...q,0xffffff,.022,'stone').material=M;
+function waBuildLand(){if(waLandReady)return;waLandReady=true;const prev=groundTarget;groundTarget=waLand;const G=plane(100,33.6,0,-6.2,0xffffff,.022,'stone'),M=waGround(G.material);for(const q of [[100,27.4,0,-36.7],[53,39.6,-24.5,30.4],[90,33.6,-95,-6.2],[90,33.6,95,-6.2],[90,27.4,-95,-36.7],[90,27.4,95,-36.7],[89,39.6,-95.5,30.4],[280,60,0,80.2]])plane(...q,0xffffff,.022,'stone').material=M;
  const k=[];for(let x=-50;x<50;x+=2)for(const z of [-3.1,3.1])k.push([x+1,.07,z,1.94,.14,.26,x%4?0x8a8494:0x7a7484]);for(const z of [7.8,9.2])k.push([0,.08,z,100,.1,.12,0xb8b8c8]);pozBoxes(k,waLand);groundTarget=prev;}
 function waUpdate(dt,roundDt){if(mapId!=='warszawa')return;waT.value+=dt;waLife(dt,roundDt);let n=0;for(const s of nightCandidates){if(n>=(quality>1?14:quality?9:4))break;const a=waLamps.value[n],c=waCols.value[n];gdCol.setHex(s.color);const v=(s.energy===undefined?environment7.voltage(s.x,s.z):s.energy)*wa.prad;a.set(s.x,s.z,s.y,v*(s.o.name==='Neon'?2.6:s.o.name==='Latarnia'?.32:.9));c.set(gdCol.r,gdCol.g,gdCol.b);n++;}for(;n<14;n++)waLamps.value[n].w=0;}
 const gdCol=new THREE.Color();
@@ -18291,23 +18352,20 @@ function koSealStep(dt){const f=ko.foka,b=ko.pilka;f.t+=dt;if(f.mode==='brak')re
  if(f.mode==='zagroda'){face(P.x,P.z,3);b.x=f.x+.62*Math.sin(f.dir);b.z=f.z+.62*Math.cos(f.dir);b.y=2.9+Math.abs(Math.sin(f.t*3.1))*.55;if((f.gada-=dt)<0){f.gada=9;if(Math.hypot(P.x-f.x,P.z-f.z)<16)koSay('Arf! Zagrodzili mnie!','Arf! They fenced me in!');}
   if(ko.plot.some(koLost)){f.mode='radosc';f.t=0;b.on=true;b.r=1.15;b.y=3.2;const t=koAim(),a=t?Math.atan2(t[0]-f.x,t[2]-f.z):0;b.vx=6*Math.sin(a);b.vz=6*Math.cos(a)+(t?0:5);b.vy=7;b.szlaban=.5;shake=Math.max(shake,.3);koSay('WOLNOŚĆ! GRAMY!','FREEDOM! LET’S PLAY!','red');toast(careerT('Foka Balbina podaje ci piłkę. Turlaj nią przez plażę!','Balbina the seal passes you a ball. Roll it across the beach!'));heroFx('woda',.6,.1,1.5);}return;}
  if(f.mode==='radosc'){f.dir+=dt*9;if(f.t>1.1){f.mode='gra';f.t=0;}return;}
- // foka ślizga się do piłki i odbija ją graczowi, gdy leży daleko albo utknęła
- const far=Math.hypot(b.x-P.x,b.z-P.z),sp=Math.hypot(b.vx,b.vz),D=Math.hypot(b.x-f.x,b.z-f.z);
- if(b.on&&(far>13||sp<.6&&far>5)){f.mode='goni';}else if(f.mode==='goni'&&far<6)f.mode='gra';
- let tx,tz,v=0;if(f.mode==='goni'){tx=b.x;tz=b.z;v=Math.min(17,5+D);if(D<b.r+1.25){const lead=.25,gx=P.x+(P.x-(P.px??P.x))*lead,gz=P.z+(P.z-(P.pz??P.z))*lead,a=Math.atan2(gx-b.x,gz-b.z),q=Math.min(21,5+far*.95);b.vx=q*Math.sin(a);b.vz=q*Math.cos(a);b.vy=6.5+far*.12;b.szlaban=.12;f.mode='gra';f.t=0;f.hop=.6;thump();if(clock>(f.cisza||0)){f.cisza=clock+14;{const n=Math.floor(Math.random()*3);koSay(['Łap!','Arf arf!','Do ciebie!'][n],['Catch!','Arf arf!','Over to you!'][n]);}}}}
- else{const a=P.dir+2.5,q=3.2+1.3*P.scale;tx=P.x+q*Math.sin(a);tz=P.z+q*Math.cos(a);const e=Math.hypot(tx-f.x,tz-f.z);v=e>1.5?Math.min(15,e*1.6):0;}
- const X=tx-f.x,Z=tz-f.z,L=Math.hypot(X,Z)||1;if(v){face(tx,tz,8);f.x+=X/L*v*dt;f.z+=Z/L*v*dt;}else face(b.x,b.z,5);f.v=v;f.hop=Math.max(0,f.hop-dt);
+ // Foka oddaje piłkę na dobre: zsuwa się nad wodę i tam się wyleguje. Nie biega za graczem.
+ const tx=-12.5,tz=-19.4,D=Math.hypot(tx-f.x,tz-f.z);let v=0;if(D>.5&&f.mode==='gra'&&f.t<7)v=Math.min(8,1.5+D*1.5);else if(f.mode==='gra'){f.mode='plaza';f.t=0;}
+ const X=tx-f.x,Z=tz-f.z,L=D||1;if(v){face(tx,tz,8);f.x+=X/L*v*dt;f.z+=Z/L*v*dt;}else face(P.x,P.z,1.5);f.v=v;f.hop=Math.max(0,f.hop-dt);
  // foka nie siedzi w murze: przeskakuje nad tym, co stoi na drodze
  if((f.sonda=(f.sonda||0)-dt)<0){f.sonda=.12;let h=0;for(let i=0;i<NV;i++)if(alive[i]&&vy[i]<7){const A=vx[i]-f.x,B=vz[i]-f.z;if(A*A+B*B<.8)h=Math.max(h,vy[i]+.3);}f.nad=f.z<-20.5?-.25:h;}f.y+=((f.nad||0)-f.y)*Math.min(1,dt*9);}
 function koPose(dt){const f=ko.foka,b=ko.pilka,F=koParts.foka,B=koParts.pilka;if(!F||!f)return;const calm=reducedMotion.matches,t=clock;F.visible=f.mode!=='brak';B.visible=F.visible;if(!F.visible)return;const bit=n=>(F.userData[n]??=F.getObjectByName(n)),slide=(f.v||0)>1,joy=f.mode==='radosc'||f.hop>0,ph=calm?0:Math.sin(t*(slide?13:4));
- F.position.set(f.x,f.y+(joy&&!calm?1.1*Math.abs(Math.sin(f.t*5.7)):slide&&!calm?.12*Math.abs(ph):0),f.z);F.rotation.set(slide?.18+.08*ph:0,f.dir,0,'YXZ');F.scale.setScalar(1.12);bit('glowa').rotation.set(f.mode==='zagroda'?-.55:slide?-.25:.08*ph,slide?0:.25*Math.sin(t*1.7),0);bit('ogon').rotation.set(.25*ph,0,0);bit('pL').rotation.set(0,0,-(joy?1.1+.5*Math.sin(t*22):slide?.45*ph:.12*ph));bit('pP').rotation.set(0,0,joy?1.1+.5*Math.sin(t*22):slide?.45*ph:.12*ph);
+ F.position.set(f.x,f.y+(joy&&!calm?1.1*Math.abs(Math.sin(f.t*5.7)):slide&&!calm?.12*Math.abs(ph):0),f.z);F.rotation.set(slide?.18+.08*ph:0,f.dir,0,'YXZ');F.scale.setScalar(1.12);bit('glowa').rotation.set(f.mode==='zagroda'?-.55:slide?-.25:f.mode==='plaza'?-.12+.05*Math.sin(t*1.3):.08*ph,slide?0:.25*Math.sin(t*1.7),0);bit('ogon').rotation.set(.25*ph,0,0);bit('pL').rotation.set(0,0,-(joy?1.1+.5*Math.sin(t*22):slide?.45*ph:.12*ph));bit('pP').rotation.set(0,0,joy?1.1+.5*Math.sin(t*22):slide?.45*ph:.12*ph);
  B.position.set(b.x,b.y,b.z);B.scale.setScalar(b.r);if(dt&&b.on){const sp=Math.hypot(b.vx,b.vz);if(sp>.05){koQ.setFromAxisAngle(koAx.set(b.vz/sp,0,-b.vx/sp),sp*dt/b.r);B.quaternion.premultiply(koQ);}}else if(dt&&!calm)B.rotation.y+=dt*2;}
 const koQ=new THREE.Quaternion(),koAx=new THREE.Vector3();
 function koUpdate(dt,roundDt){if(!reducedMotion.matches)koU.koT.value+=dt;koU.koQ.value=quality>0?1:0;if(!ko.foka||NET.on)return;if(state==='play'){koSealStep(dt);koBallStep(dt);
   const o=objs.find(o=>o.finale);if(o&&(o.collapsed||o.done)&&!ko.koniec&&ko.foka.mode!=='zagroda'){ko.koniec=1;ko.foka.mode='radosc';ko.foka.t=-2;koSay('PLAŻA NASZA!','THE BEACH IS OURS!','red');}}koPose(dt);}
 // Pierwsza misja prowadzi do zagrody foki.
 function koTarget(){if(MISSIONS[mi]?.name!=='Parawan'||ko.foka?.mode!=='zagroda')return;const o=ko.plot.filter(o=>!koLost(o)).sort((a,b)=>Math.hypot(a.cx-P.x,a.cz-P.z)-Math.hypot(b.cx-P.x,b.cz-P.z))[0];return o?[o.cx,2,o.cz]:undefined;}
-function koNote(){if(roundFree||NET.on)return;const el=$('wigNote'),left=MISSIONS.length-mDone;el.textContent=(ko.foka?.mode==='zagroda'?careerT('Balbina dalej siedzi za parawanami.','Balbina is still stuck behind the windbreaks.'):careerT('Balbina czeka z piłką na rewanż.','Balbina is waiting with the ball for a rematch.'))+careerT(' Zostało misji: ',' Missions left: ')+left+'.';el.hidden=!left;}
+function koNote(){if(roundFree||NET.on)return;const el=$('wigNote'),left=MISSIONS.length-mDone;el.textContent=(ko.foka?.mode==='zagroda'?careerT('Balbina dalej siedzi za parawanami.','Balbina is still stuck behind the windbreaks.'):careerT('Balbina wyleguje się nad wodą. Piłka jest twoja!','Balbina is lounging by the water. The ball is yours!'))+careerT(' Zostało misji: ',' Missions left: ')+left+'.';el.hidden=!left;}
 
 function genWorld(){
  if(typeof wigAudioMap==='function')wigAudioMap(); // dźwięk świątecznych map
@@ -26108,7 +26166,7 @@ function updPlayer(dt){
  const inSea=(mapId==='dino'&&dinoWet(P.x,P.z))||(mapId==='chiny'&&cnWet(P.x,P.z))||(mapId==='morze'&&P.z<-20)||(mapId==='port'&&P.z<-22),base=((mode==='dzik'?5.5:4.5)+destructionLevel()*0.7)*(1+((roundUpgrades&&roundUpgrades.speed)||0))*(inSea&&mode==='dzik'?0.62:1),target=mag*base*(mapId==='magia'&&!onIsland(P.x,P.z)&&P.dash<=0 ? .42 : 1)*(eater?eatPace():P.dash>0?2.1:1)*(slowT>0?0.5:1)*(mapId==='kraina'?kraPace():1);
  P.spd+=((flyingDragon()?Math.max(3.2,target):target)-P.spd)*Math.min(1,dt*6);
  if(mag>0.1){const want=Math.atan2(ix,iz);let d=want-P.dir;while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;P.dir+=d*Math.min(1,dt*(mode==='dzik'?8:14));}
- P.px=P.x;P.pz=P.z;P.x+=Math.sin(P.dir)*P.spd*dt;P.z+=Math.cos(P.dir)*P.spd*dt;{const e=Math.max(Math.abs(P.x),Math.abs(P.z)),lim=ruins5()?worldHalf()-1.3:isDemo()?77*DX():worldHalf()-3;if(e>lim){P.spd*=1-Math.min(0.5,(e-lim)*0.18*dt*10);if(ruins5()&&e>worldHalf()-.12)touchBarrier();if(blockMsgT<=0&&e>Math.min(lim+2,worldHalf()-.4)&&!wig.suck){toast(mapId==='wigilia'?'Dalej tylko ściana! Wracaj na dywan':mapId==='kraina'?'Dalej tylko zaspy, wracaj do wioski!':mapId==='city3'||in2050()?'Koniec mapy! Wracaj do miasta':mapId==='magia'?'Wróć na wyspy Akademii':mapId==='warszawa'?'Dalej tylko korki, wracaj do centrum!':mapId==='krakow'?'Dalej tylko Planty, wracaj na Rynek!':mapId==='poznan'?'Dalej ciemne zaułki, wracaj na jarmark!':mapId==='morze'&&P.z<0?'Dalej tylko otwarte morze!':mapId==='zakopane'?'Dalej las i góry, wracaj na Krupówki!':'Dalej tylko spokojne przedmieścia, wracaj!');blockMsgT=3;}}}
+ P.px=P.x;P.pz=P.z;P.x+=Math.sin(P.dir)*P.spd*dt;P.z+=Math.cos(P.dir)*P.spd*dt;{const e=Math.max(Math.abs(P.x),Math.abs(P.z)),lim=domed()?worldHalf()-1.3:isDemo()?77*DX():worldHalf()-3;if(e>lim){P.spd*=1-Math.min(0.5,(e-lim)*0.18*dt*10);if(domed()&&e>worldHalf()-.12)touchBarrier();if(blockMsgT<=0&&e>Math.min(lim+2,worldHalf()-.4)&&!wig.suck){toast(mapId==='wigilia'?'Dalej tylko ściana! Wracaj na dywan':mapId==='kraina'?'Dalej tylko zaspy, wracaj do wioski!':mapId==='city3'||in2050()?'Koniec mapy! Wracaj do miasta':mapId==='magia'?'Wróć na wyspy Akademii':mapId==='warszawa'?'Dalej tylko korki, wracaj do centrum!':mapId==='krakow'?'Dalej tylko Planty, wracaj na Rynek!':mapId==='poznan'?'Dalej ciemne zaułki, wracaj na jarmark!':mapId==='morze'&&P.z<0?'Dalej tylko otwarte morze!':mapId==='zakopane'?'Dalej las i góry, wracaj na Krupówki!':'Dalej tylko spokojne przedmieścia, wracaj!');blockMsgT=3;}}}
  {const B=worldHalf();if(mapId==='chiny')P.z=Math.max(floodCN.open?-55:-54.25,P.z);P.x=Math.max(-B,Math.min(B,P.x));P.z=Math.max(-B,Math.min(B,P.z));}
  P.scale+=(growthTarget()-P.scale)*Math.min(1,dt*3);
  if(flyingDragon())return;
@@ -32416,6 +32474,10 @@ function renderRecords(){recChar=selChar||'dzik';recMap=REC_MAPS.some(m=>m[0]!==
 // Nick podajemy dopiero przy pierwszym wejściu do menu, po pierwszej rundzie.
 let nickAsked=false;const waitingTops=new Map();
 function hasNick(){try{return !!(localStorage.getItem('rozwalka_nick')||'').trim();}catch(e){return true;}}
+// Panel „Tryby” to druga strona menu głównego: Aurora, święta, tryb swobodny i online.
+function showModes(on){mainMenu.classList.toggle('modes',on);fitHomeFigure();}
+$('showModes').onclick=()=>{showModes(true);$('modesTitle').focus({preventScroll:true});};
+$('modesBack').onclick=()=>{showModes(false);$('showModes').focus({preventScroll:true});};
 function showMenu(view='mainMenu',focusId){
  xmasClear(true);
  if(eater){eaterKit.clear();$('act').classList.remove('eater');}
@@ -32433,7 +32495,7 @@ function showMenu(view='mainMenu',focusId){
  const menu=$('menu');
  for(const screen of menu.children)screen.classList.toggle('hide',screen.id!==view);
  if(view==='recordsMenu'){renderRecords();showRecordsTab(false);}
- if(view==='mainMenu'){readWallet();homeDirty=true;updateCampaignHome();}
+ if(view==='mainMenu'){showModes(focusId==='homeOnline'||focusId==='showFreeMode');readWallet();homeDirty=true;updateCampaignHome();}
  menu.classList.remove('hide');
  if(changing&&loaded){
   const path=['mainMenu','worldMenu','characterMenu'];
@@ -32952,7 +33014,7 @@ const egg=(()=>{
   reveal(){if(!pending)return false;open();return true;}
  };
 })();
-const BUILD='1225104745';
+const BUILD='1225110905';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -33317,7 +33379,7 @@ function startGame(m,free=false,auroraIntro=false,asEater=false){
  freeZoom=null;zoomI=zoomPrefs[m];showZoom();
  Object.assign(follow,{speed:0,dash:0,contact:0,kick:0,age:1,ready:0});
  followPlayer(0,true);
- resetMissions();resetChase();resetMapRewards();beginFlyover();
+ resetMissions();resetChase();resetMapRewards();beginFlyover();clearEdgeView();
  if(fromMenu)menuTransition($('hud'));
  $('mission').classList.toggle('hide',roundFree||mapId==='city3'&&!NET.on);
  updHud();
@@ -33644,7 +33706,7 @@ const homeFigure=$('homeFigure');
 let homeBoar,homeStorm,homeAngle=.64,homeType='',homeDirty=true,homeLast=-1000;
 function fitHomeFigure(){
  if(mainMenu.classList.contains('hide'))return;
- const rect=mainMenu.getBoundingClientRect(),bottom=$('homeDzik').getBoundingClientRect().top-rect.top-3;
+ const rect=mainMenu.getBoundingClientRect(),bottom=$(mainMenu.classList.contains('modes')?'modesPanel':'homeDzik').getBoundingClientRect().top-rect.top-3;
  if(!rect.height)return;
  const h=1.25*1.07*Math.min(rect.height*.15,Math.max(0,bottom-rect.height*.337));
  homeFigure.style.top=(bottom-h+rect.height*.014)+'px';homeFigure.style.height=h+'px';homeDirty=true;

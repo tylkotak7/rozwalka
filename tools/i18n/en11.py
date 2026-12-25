@@ -18,4 +18,10 @@ D={
  'Rozwal muszlę koncertową':'Smash the concert shell',
  'Muszla koncertowa':'Concert shell',
  'Uwolnij fokę: rozwal 6 parawanów':'Free the seal: smash 6 windbreaks',
+ 'Wybierz miasto':'Pick a city',
+ 'Tryby':'Modes',
+ 'Święta, Online…':'Xmas, Online…',
+ 'Tryby gry':'Game modes',
+ 'Dowolna mapa bez misji':'Any map, no missions',
+ 'Graj na żywo ze znajomymi':'Play live with friends',
 }
