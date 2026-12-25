@@ -684,14 +684,16 @@ Wejście w kominek zapisuje odkrycie (`rozwalka_odkryta_kraina`, wspólne dla ob
 ## Opowieść bacy (karty fabuły)
 - Teksty: `BACA` w `index.html` (polski i angielski obok siebie, bez słownika i18n). Jeden tekst dla Dzika i Tornada. `ufo` ma dwie strony: koniec Świata i początek Podróży w czasie.
 - `storyLines()` pokazuje tekst zdanie po zdaniu, dotknięcie odsłania całość. Bez nagrania zdania idą w tempie czytania, z nagraniem wchodzą razem z głosem.
-- Głos: `audio/baca-*.mp3` (ElevenLabs v4, „Dziadek Wiktor”, plan Starter), tylko po polsku. `BACA_VOICE` trzyma plik i chwile startu zdań, więc po zmianie tekstu trzeba nagrać stronę od nowa i poprawić czasy.
+- Głos: `audio/baca-*.mp3` (ElevenLabs v4, „Dziadek Wiktor”, plan Starter), po angielsku ten sam głos w plikach `-en`. `BACA_VOICE` trzyma plik i chwile startu zdań, więc po zmianie tekstu trzeba nagrać stronę od nowa i poprawić czasy.
 - `storyTell()` puszcza głos, ognisko (`audio/ognisko.mp3`) i napisy, `bacaStop()` je zatrzymuje. Głos słucha „Dźwięku” i głośności ogólnej, ognisko także suwaka efektów. Muzyka pod głosem cichnie. Gdy pliku brakuje, zostają same napisy.
 - Kliknięcia: `audio/klik.mp3` i `audio/start.mp3` (duże przyciski startu) w `menuTap()`.
 - Baca opowiada tylko w grze, bez slajdów, za każdym razem (także po „Jeszcze raz”). Początki: Zakopane, Egipt, Pompeje, Rok 2050 (wywołanie w `startGame()`).
 - Zakończenia: Warszawa, Nevada i Rok 2050. `epilogueRuns()` przejmuje koniec rundy: wynik jest zamrożony, pościg znika, gracz dalej rozwala, a po opowieści albo „Pomiń” `epilogueEnd()` woła `endGame()`. Wyjście z gry w tym czasie też od razu zapisuje wynik.
 
 ## Nagrane efekty (audio/, ElevenLabs, plan Starter)
-- `BREAK_FILES` podmienia syntezę dla szkła, drewna, metalu, cegły, tynku, liści, śniegu i lamp. Piasek i woda dalej są z syntezy. Lekkie trafienie gra skrót 0,55 s, ciężkie całość. Suwak „Rozwałka”.
-- `playFx(plik,x,z,głośność,przerwa,tempo,zasięg)` gra zdarzenie w świecie (auta, wybuchy, zawalenia, pociągi, syrena), najwyżej 9 naraz. Suwak „Efekty”.
-- `cryOut()` to krzyki przechodniów: co 11–17 s ze słowami, co 6–12 s same okrzyki, nigdy podczas opowieści bacy. Słowa tylko po polsku i na polskich mapach.
+- `BREAK_FILES` podmienia syntezę dla szkła, drewna, metalu, cegły, tynku, liści, śniegu, lamp, piasku i wody. Lekkie trafienie gra skrót 0,55 s, ciężkie całość. Suwak „Rozwałka”.
+- `playFx(plik,x,z,głośność,przerwa,tempo,zasięg)` gra zdarzenie w świecie (auta, wybuchy, zawalenia, pociągi, syrena), najwyżej 9 naraz (gracz i bossowie do 14). Suwak „Efekty”.
+- `cryOut()` to krzyki przechodniów: co 11–17 s ze słowami, co 6–12 s same okrzyki, nigdy podczas opowieści bacy. Polskie słowa (`krzyk-*`) na polskich mapach, angielskie (`cry-*`) w całej angielskiej wersji i czasem na mapach świata w polskiej.
 - Pliki wczytują się po starcie pierwszej rundy. Bez pliku gra wraca do syntezy.
+
+Postacie, drobiazgi i bossowie: `heroFx(nazwa)` gra dźwięki gracza (ryk, chrumkanie i galop dzika, wir i wyrzut tornada, poziom, misja, cios, skrzynia, bariera), a `playFx` dźwięki w miejscu na mapie. Nagrany wiatr (`wiatr.mp3`) jest zapętlony w `windStart()`. Dźwięki bossów są w `BOSS_FILES` i wczytują się tylko na ich mapie: czołg i śmigłowce (Warszawa), robot (Japonia), UFO (Nevada), dinozaury (Dolina), smok (Grunwald). Bez pliku gra wraca do syntezy.
