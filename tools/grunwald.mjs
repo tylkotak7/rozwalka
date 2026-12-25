@@ -12,11 +12,14 @@ function part(a,b){
 const c={THREE,scene:new THREE.Scene(),groundTarget:null,plane:()=>{},nightLight:()=>{},pick:a=>a[0],
  P:{x:0,z:0,scale:1},reducedMotion:{matches:false},quality:3,playT:0,S:.5,MAXV:150000,
  objs:[],vx:[],vy:[],vz:[],vcol:[],vmat:[],vobj:[],alive:[],NV:0};
+// Smok to model z Krakowa. Tu wystarczy atrapa z częściami, którymi rusza kod walki.
+c.krkHeatU={value:0};c.krkTime={value:0};
+c.krkDragonModel=()=>{const g=new THREE.Group();for(const n of ['szyja','glowa','szczeka','skrzydloL','skrzydloP','ogon1','ogon2','ogon3','powiekaL','powiekaP']){assert(html.includes(`'${n}'`)||html.includes(`'${n.slice(0,-1)}'+c`));const p=new THREE.Group();p.name=n;g.add(p);}return g;};
 runInNewContext([part('const PLASTER=0,','\n'),part('const paint=(color,material)','\n'),
  part('function obj(name,minLevel','function house(x0,z0)'),
  part('function tree(x,z)','function bin('),part('function fence(x0,z0)','\n'),part('function hay(x0,z0)','\n'),
  part('const grLand=', '// ===== Wigilia: dane i klocki ====='),'buildGrunwald();this.battle=grBattle;'].join('\n'),c);
-const mesh=c.scene.children[0].children.at(-1);
+const mesh=c.scene.children[0].children.find(m=>m.isInstancedMesh);
 for(const quality of [0,1,2,3])for(let n=0;n<80;n++){
  c.quality=quality;c.playT=n*.12;c.battle.frame();
  assert(mesh.count>200&&mesh.count<=mesh.instanceMatrix.count);

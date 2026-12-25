@@ -156,8 +156,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 :root{--cream:#f6e7c8;--gold:#ffcf3d;--hz:repeating-linear-gradient(135deg,#f2b705 0 8px,#1d1b19 8px 16px)}
 #menu.menu-screen{padding:0;background:#1d1a17;overflow:hidden}
 #menu>*{position:relative;z-index:1}
-#menu.menu-screen::before{content:"";position:absolute;z-index:0;inset:-30px;background:url(ui/menu-demolka.jpg?v=2) center/cover;filter:blur(16px) brightness(.7)}
-#mainMenu.menu-home{position:relative;display:block;gap:0;flex:none;--mw:min(100vw,calc(100dvh*941/1600));--mtop:calc((100dvh - var(--mw)*1.7768)/2);--mshift:clamp(0px,calc(50px - var(--mtop)),24px);top:var(--mshift);width:var(--mw);height:auto;min-height:0;aspect-ratio:941/1672;padding:0;background:url(ui/menu-demolka.jpg?v=2) center/100% 100% no-repeat;box-shadow:0 0 40px rgba(0,0,0,.6);isolation:isolate}
+#menu.menu-screen::before{content:"";position:absolute;z-index:0;inset:-30px;background:url(ui/menu-demolka.jpg?v=3) center/cover;filter:blur(16px) brightness(.7)}
+#mainMenu.menu-home{position:relative;display:block;gap:0;flex:none;--mw:min(100vw,calc(100dvh*941/1600));--mtop:calc((100dvh - var(--mw)*1.7768)/2);--mshift:clamp(0px,calc(50px - var(--mtop)),24px);top:var(--mshift);width:var(--mw);height:auto;min-height:0;aspect-ratio:941/1672;padding:0;background:url(ui/menu-demolka.jpg?v=3) center/100% 100% no-repeat;box-shadow:0 0 40px rgba(0,0,0,.6);isolation:isolate}
 /* Czapka na dziku z logo: osobna nakładka, po świętach wystarczy usunąć ten wiersz. */
 #logoHat{position:absolute;left:16.3%;top:.2%;width:18.3%;height:auto;z-index:1;pointer-events:none}
 /* Wysoki telefon: niebo i trawa ciągną się dalej, aż do krawędzi ekranu. */
@@ -11889,6 +11889,50 @@ function grField(){
    }
   }
  }
+ // Ten sam smok co w Krakowie, w większych skrzydłach. Stopy leżą 2,4 pod dr.y, a paszcza wypada tam, skąd leci ogień.
+ let smok=null;
+ function dragon(){
+  if(smok)return smok;
+  const g=krkDragonModel(),p={};
+  g.traverse(o=>{if(o.name)p[o.name]=o;});
+  grLand.add(g);
+  return smok={g,p,at:0,jaw:0,neck:0,head:0,up:.3,fold:0,tilt:0,squash:1,lid:.3,heat:0,dir:0,sway:0,mouth:new THREE.Vector3()};
+ }
+ function dragonPose(bob){
+  const m=dragon(),{g,p}=m,still=reducedMotion.matches,t=playT,land=dr.state==='land',ride=dr.state==='ride';
+  const dt=Math.min(.1,Math.max(0,t-m.at));const jump=m.at<0;m.at=t;
+  g.visible=true;
+  const ease=(name,to,speed)=>{m[name]+=(to-m[name])*(jump?1:1-Math.exp(-dt*speed));};
+  const windup=dr.state==='aim'&&dr.t<.9,fire=dr.fire>0||dr.state==='dive';
+  const beat=still?0:Math.sin(t*(windup?13:8.5)),down=fire?1:0;
+  ease('jaw',fire?.75:windup?.4:land?.3:.07,14);
+  ease('neck',windup?-.6:down?.12:land?.3:.12,9);
+  ease('head',windup?-.2:down?.1:land?.2+(still?0:.12*Math.sin(t*5)):-.2,9);
+  ease('fold',land?.7:0,8);ease('tilt',land?0:dr.state==='dive'?.55:.26,7);
+  ease('squash',land&&dr.t>3.7?.78:1,18);
+  ease('lid',land?.7:fire||windup?0:.3,9);
+  // Czerwienieje przed atakiem i po każdym trafieniu. Oswojony znów jest zielony.
+  ease('heat',ride?(fire?.2:0):Math.min(1,(windup?.35:fire?.2:0)+(3-dr.hp)*.2),6);
+  krkHeatU.value=m.heat;krkTime.value=still?0:t;
+  const turn=Math.atan2(Math.sin(dr.dir-m.dir),Math.cos(dr.dir-m.dir));m.dir=dr.dir;
+  ease('sway',still?0:Math.max(-.5,Math.min(.5,-turn/Math.max(dt,.016)*.12)),5);
+  const S=1.12,w=S*(1.5-.5*m.squash);
+  g.scale.set(w,S*m.squash,w);g.rotation.set(m.tilt,dr.dir,m.sway*.5,'YXZ');
+  // Pochylenie wokół brzucha, nie wokół stóp.
+  const lean=2*S*Math.sin(m.tilt);
+  g.position.set(dr.x-Math.sin(dr.dir)*lean,dr.y-2.4+2*S*(1-Math.cos(m.tilt))+(land?0:bob-.22*beat),dr.z-Math.cos(dr.dir)*lean);
+  p.szyja.rotation.set(m.neck,0,0);p.glowa.rotation.set(m.head,m.sway*.6,0);p.szczeka.rotation.x=m.jaw;
+  const flap=land?-.1:.25+.8*beat;
+  for(const [name,side] of [['skrzydloL',-1],['skrzydloP',1]]){
+   p[name].scale.setScalar(land?1.35:1.7);p[name].rotation.set(0,side*m.fold,side*flap);
+  }
+  for(const [name,k] of [['ogon1',.5],['ogon2',.8],['ogon3',1.1]])
+   p[name].rotation.set(land?0:.12*k,m.sway*k+(still?.2:.22*k*Math.sin(t*2.6-k*2)),0);
+  for(const name of ['powiekaL','powiekaP']){p[name].visible=m.lid>.06;p[name].scale.y=Math.max(.02,m.lid);}
+  // Koniec żuchwy w układzie smoka: stąd wychodzi ogień.
+  p.szczeka.updateWorldMatrix(true,false);const v=m.mouth.set(0,.6,1.9).applyMatrix4(p.szczeka.matrixWorld);
+  return v.set(0,v.y-dr.y-bob,(v.x-dr.x)*Math.sin(dr.dir)+(v.z-dr.z)*Math.cos(dr.dir));
+ }
  function siege(t){
   for(const f of burns){
    const heat=Math.min(1,f.life*.7);
@@ -11935,7 +11979,10 @@ function grField(){
    circle(g.tx,g.tz,3);
    piece(g.x+(g.tx-g.x)*k,3*(1-k)+13*Math.sin(k*Math.PI),-13+(g.tz+13)*k,1.3,1.3,1.3,0xff7220,t*6);
   }
-  if(dr.state==='sleep')return;
+  if(dr.state==='sleep'){
+   // Na starcie rundy rysujemy go raz jako okruszek pod ziemią, żeby telefon nie zaciął się przy wejściu smoka.
+   const m=dragon();m.at=-1;m.g.visible=playT<.5;m.g.scale.setScalar(.01);m.g.position.set(P.x,-.3,P.z);return;
+  }
   if(dr.state==='dive'){
    circle(dr.tx,dr.tz,4);
    for(let j=0;j<12;j++){
@@ -11947,41 +11994,18 @@ function grField(){
   function block(x,y,z,w,h,d,col,roll=0){
    piece(dr.x+c*x+s*z,dr.y+y+bob,dr.z+c*z-s*x,w,h,d,col,roll,a);
   }
-  const green=0x187052,gold=0xf5bc54;
-  block(0,0,0,2.2,1.84,3.8,green);
-  block(0,-.54,.48,1.72,1.02,3.17,gold);
-  block(0,.63,1.66,1.26,1.76,1.54,green);
-  block(0,1.34,2.55,1.83,1.29,1.69,0x23845d);
-  block(0,1.03,3.55,1.49,.62,1.13,green);
-  block(0,dr.fire>0?.27:.62,3.47,1.36,.25,1.08,gold);
-  for(let j=0;j<6;j++){
-   const w=1.34-j*.18;
-   block(Math.sin(t*3-j*.5)*j*.17,.14*j,-2-j*.68,w,w,.87,green);
-   block(0,1,-1.7+j*.52,.31,.52,.37,gold);
-  }
-  for(const side of [-1,1]){
-   block(.69*side,1.62,3.39,.38,.31,.1,0xffdb4a);
-   block(.69*side,1.62,3.46,.11,.25,.06,0x261726);
-   block(.73*side,2.15,2.1,.29,1,.37,0xffedb5,-side*.37);
-   for(const z of [-1,1])block(side,-.85,z,.55,1.13,.7,0x164637);
-   const flap=dr.state==='land'?.75:.34+.56*Math.sin(t*6);
-   for(let j=0;j<7;j++){
-    const x=side*(.8+j*.68*Math.cos(flap)),y=.52+j*.68*Math.sin(flap);
-    block(x,y,.8,.83,.4,.46,green,side*flap);
-    if(dr.state==='ride'||j<4+dr.hp)block(x,y,-.68+j*.14,.8,.17,3.02-j*.29,j%3?0xb93c26:0xeb7629,side*flap);
-   }
-  }
+  const mouth=dragonPose(bob),my=mouth.y,mz=mouth.z;
   if(dr.state==='entrance'&&dr.fire){
    for(let j=0;j<38;j++){
     const u=(j/38+t*2)%1,w=.46+u*1.35;
-    block(Math.sin(j*13)*u*1.2,.72-(dr.y+.45)*u,4+5*u,w,w*1.4,w,j%3?0xff6419:0xffe779);
+    block(Math.sin(j*13)*u*1.2,my-(dr.y+my-.27)*u,mz+5*u,w,w*1.4,w,j%3?0xff6419:0xffe779);
    }
    return;
   }
   const flame=fireReach()/12;
   if(dr.fire>0)for(let j=0;j<26;j++){
    const k=(j/26+t*2)%1,w=.32+k;
-   block(Math.sin(j*13)*k*1.8,.72-k*(dr.y-1.4)+Math.cos(j*7)*k,4+k*(fireReach()-4),w*flame,w*flame,1.55*flame,j%2?0xff6620:0xffdc40);
+   block(Math.sin(j*13)*k*1.8,my-k*(dr.y-1.4)+Math.cos(j*7)*k,mz+k*(fireReach()-mz),w*flame,w*flame,1.55*flame,j%2?0xff6620:0xffdc40);
   }
  }
  function frame(){
@@ -34937,7 +34961,7 @@ if(menuContext){
   ballPatch=cutMenuPatch(351,0,120,139,0,0);
   logoPatch=cutMenuPatch(14,130,443,124,10,10);
  };
- menuArt.src='ui/menu-demolka.jpg?v=2';
+ menuArt.src='ui/menu-demolka.jpg?v=3';
 }
 function paintMenuPatch({patch,x,y,w,h}){
  menuContext.drawImage(patch,x,y,w,h);
