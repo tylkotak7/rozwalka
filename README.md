@@ -266,7 +266,9 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 
 ## Rozdział II · Egipt
 
-Egipt otwiera się po zdobyciu trzech gwiazdek w Warszawie. To jedna runda z 10 misjami. Na bazarze są dzbany, skrzynie z pamiątkami i kramy z daktylami. Dalej czekają palmy, obeliski, brama Sfinksa i sam Sfinks. Przy piramidzie do rozbicia są paleniska, a w finale do podcięcia jest cokół Złotego Dzika. Do komnaty można wjechać od południa. Posąg i kolumny korzystają z istniejącej statyki i efektu domina. Karta Egiptu pokazuje kadr mapy. Egipt ma własną minimapę, motyw muzyczny i rekordy. W obu kampaniach odblokowanie Egiptu wymaga trzech gwiazdek w Warszawie w odpowiedniej kampanii.
+Egipt otwiera się po zdobyciu trzech gwiazdek w Warszawie. Mapa jest zrobiona od nowa (teren ±48): na południu bazar, na wschodzie Nil z felukami, pośrodku droga karawan, na północy Giza. Układ, nazwy, poziomy i rozmiary trzyma tablica `EZ_OBJ`, klocki i modele zestawy `EB_KIT` (bazar) i `EG_KIT` (Giza), ziemię i wodę `ezGround()` i `ezNile()`.
+
+Pomysł: w Wielkiej Piramidzie od 4500 lat chrapie Złoty Dzik (`ezs`, `ezUpdate()`). Uderzonemu Sfinksowi odpada nos, który można kopać. Wielbłądy uciekają z zagród całe i zdrowe. Po zbiciu 10% klocków piramida pęka w filmie i odsłania skarbiec. Trzy stuknięcia budzą śpiocha: kicha burzą piaskową i zasypia z powrotem. W trybie swobodnym i online piramida pęka, ale dzika nie da się obudzić. Test: `node tools/egipt.mjs` (nakładanie się obiektów, dojścia, misje).
 
 ## Garaż 3D, globus i animacje menu
 
