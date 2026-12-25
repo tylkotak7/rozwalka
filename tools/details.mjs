@@ -154,3 +154,12 @@ assert.equal(c.supportLimit({toppleAt:.55}),.55);
 assert(c.supportLimit({toppleAt:.55,finale:true})<.5);
 assert(c.supportLimit({split:true,finale:true})<.6);
 console.log('OK: 1–4 containers, roof anchors, 16 damage layers and landmark support thresholds');
+
+// Każda mapa z budynkami ciętymi przez wigSector musi mieć szeroką maskę dziur, inaczej zburzone budynki wyglądają na całe.
+{
+ const wideMaps=source.match(/const tiers=(.*?)\?3:2;/)[1];
+ const reset=/wigCut\.x=(?:wigCut\.y=)?wigCut\.h=0/;
+ for(const [,map,body] of source.matchAll(/STYLE3_KITS\.(\w+)=cityKit\((.*)/g))
+  if(reset.test(body))assert(wideMaps.includes(`'${map}'`),'wąska maska dziur: '+map);
+ for(const map of ['morze','warszawa','port','krakow','poznan'])assert(wideMaps.includes(`'${map}'`),map);
+}

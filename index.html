@@ -20403,7 +20403,8 @@ async function playJingle(kind){
  if(!jingleNow[kind])drawJingles();
  const b=await clip(jingleNow[kind]);if(!b||!jingleLevel())return;
  jingleStop();const source=AC.createBufferSource(),gain=AC.createGain();
- source.buffer=b;gain.gain.value=jingleLevel();source.connect(gain).connect(AC.destination);
+ source.buffer=b;gain.gain.value=jingleLevel();const even=AC.createGain();even.gain.value=jingleNow[kind]==='wygrana3'?.7:1; // ta wersja jest nagrana głośniej
+ source.connect(even).connect(gain).connect(AC.destination);
  source.onended=()=>{if(jingle?.source===source)jingle=null;gain.disconnect();};
  source.start();jingle={source,gain};
 }
