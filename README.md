@@ -131,8 +131,11 @@ Przeglądarkowa gra 3D (three.js) w stylu voxel: grasz dzikiem albo trąbą powi
 - Okolice map (`decorRing`): niezniszczalne tło z domów i drzew za żywopłotem/granicą (Miasteczko: przedmieścia, Zakopane: las świerkowy i chaty, Nad morzem: miasteczko i las, morze na północy); drogi ciągną się dalej. Przy krawędzi gracz łagodnie zwalnia, a komunikat mówi, żeby wracał.
 - Tornado dostępne jest od początku i ma własną kampanię.
 
-## Mapa 4: Port Gdańsk z wybuchami (Claude)
-- Odblokowanie: 2★ na mapie Nad morzem. Nabrzeże z wodą portową, terminal kontenerowy (stosy kontenerów do przewracania), skład paliwa (3 zbiorniki z beczkami między nimi), cysterny, wózki widłowe, dwa dźwigi portowe, kontenerowiec i holownik, stare miasto ze spichlerzami i Żurawiem, magazyny, wagony na torach, biurowiec stoczni i finał: dźwig stoczniowy (podciąć nogi z dwóch stron). 11 misji, w tym „Zrób reakcję łańcuchową x3”.
+## Mapa 4: Gdańsk (Claude)
+- Klucz mapy dalej `port`. Odblokowanie: 2★ nad morzem. Zachód: Długi Targ (kamienice z przedprożami i pokojami, Ratusz, Fontanna Neptuna, stragany z bursztynem), Zielona Brama, Żuraw. Wschód: stocznia z finałem.
+- Układ: `GD_OBJ` i `buildGdansk()`, teren `gdBuildLand()`, modele `GD_MAKE` (miasto po `o.gd`, stocznia po nazwie z `GD_YARD`). Klocki dźwigów, statku i zbiorników zostały stare, model leży na wierzchu.
+- Fabuła (`gd`, `gdUpdate`, `gdPose`): w przelocie mewa kradnie trójząb. Misja „Mewa” wybiera dachy przez `gdPickRoof()` (tylko takie, które gracz może już zburzyć). Po zburzeniu fontanny Neptun schodzi na plac. Po upadku dźwigu `gdFilm()` oddaje trójząb i puszcza falę. Online: bez mewy, Neptun stoi z trójzębem.
+- 11 misji. Boty: Dzik ok. 75-80 s, Tornado ok. 50-73 s.
 - Wybuchy (tylko w porcie): obiekty z `o.explode={r,p,at}` wybuchają po zniszczeniu części (`at`). Wybuch (`explode`) kruszy klocki w promieniu przez `damageVoxel` (twarde obiekty słabiej: dzielone przez 1+0,6×różnica poziomów), odpycha gruz, odpala kolejne ładunki. Kolejne wybuchy w ciągu 1,6 s to łańcuch: popup „REAKCJA ŁAŃCUCHOWA xN!” i bonus 200×N. Rozbite auto w porcie też wybucha. Efekty z puli: kula ognia, dym, błysk światła. Klocki z wybuchów dają tylko 0,35 xp, żeby łańcuch nie wystrzeliwał dzika o kilka poziomów.
 
 ## Klimat świateł i sypiący się napis (Claude)
@@ -498,7 +501,6 @@ Zestaw `STYLE3_KITS.morze` (funkcje `sea*` obok zestawu Zakopanego), zrobiony be
 Zestaw `STYLE3_KITS.port` (`portParts`, `portStreet`), na wspólnym silniku z Kołobrzegiem (`seaBuilding(o,api,gfx,partsFn)`, `seaBand` z opcjami tile/glass/frame).
 - Budynki i pojazdy z kruszonymi modelami: spichlerze (cegła, drewniane luki, dach dwuspadowy), Żuraw (dwie ceglane wieże, drewniany środek, belka), magazyny (blacha, brama rolowana), biurowiec stoczni (szyld), cysterny, wagony, holownik. 33/81 pięter.
 - Kontenery (kolor każdego piętra stosu), beczki paliwa, wózki widłowe – kruszone lokalnie (42/105).
-- Zostają voxelowe: kontenerowiec, zbiorniki paliwa (wybuchają), dźwigi portowe, dźwig stoczniowy (finał).
 - Efekty 4.0 włączone (`fxMap`). Misje bez zmian; bot Dzikiem 11/11 w 131 s.
 
 ## Claude: Rozdział III – Rzym (v138)
