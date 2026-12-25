@@ -15,4 +15,7 @@ D={
  'Fontanna':'Fountain',
  'Bar mleczny':'Milk bar',
  'Neon':'Neon sign',
+ 'Rozwal muszlę koncertową':'Smash the concert shell',
+ 'Muszla koncertowa':'Concert shell',
+ 'Uwolnij fokę: rozwal 6 parawanów':'Free the seal: smash 6 windbreaks',
 }
