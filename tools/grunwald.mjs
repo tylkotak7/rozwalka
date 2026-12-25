@@ -37,7 +37,7 @@ console.log(c.NV,c.objs.length,mesh.count);
 const noop=()=>{},button={};
 let craters=0;
 let hits=0,shots=0,roars=0,carts=0;
-Object.assign(c,{netRemote:false,shake:0,noise:noop,dinoRoar(){roars++},scatterT:0,mi:8,MISSIONS:Array(9).fill({name:'Smok'}),timeLeft:0,score:0,roundFree:false,toast:noop,popup:noop,
+Object.assign(c,{netRemote:false,shake:0,noise:noop,playFx:()=>false,heroFx:noop,dinoRoar(){roars++},scatterT:0,mi:8,MISSIONS:Array(9).fill({name:'Smok'}),timeLeft:0,score:0,roundFree:false,toast:noop,popup:noop,
  $:()=>button,bossHitPlayer:noop,bossDebris:noop,strikeGround(){craters++},stampDamage:noop,thump:noop,dustBurst:noop,
  queueBoom(){shots++},query(x,z,r,cb){for(let i=0;i<c.NV;i++)if(Math.abs(c.vx[i]-x)<=r+1&&Math.abs(c.vz[i]-z)<=r+1)cb(i)},
  damageVoxel(i){if(c.objs[c.vobj[i]].name==='Wóz z zapasami')carts++;if(c.objs[c.vobj[i]].name==='Baszta')hits++}});

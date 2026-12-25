@@ -688,7 +688,9 @@ Wejście w kominek zapisuje odkrycie (`rozwalka_odkryta_kraina`, wspólne dla ob
 - Zakończenia: Warszawa, Nevada i Rok 2050. `epilogueRuns()` przejmuje koniec rundy: wynik jest zamrożony, pościg znika, gracz dalej rozwala, a po opowieści albo „Pomiń” `epilogueEnd()` woła `endGame()`. Wyjście z gry w tym czasie też od razu zapisuje wynik.
 
 ## Nagrane efekty (audio/, ElevenLabs, plan Starter)
-- `BREAK_FILES` podmienia syntezę dla szkła, drewna, metalu, cegły, tynku, liści, śniegu i lamp. Piasek i woda dalej są z syntezy. Lekkie trafienie gra skrót 0,55 s, ciężkie całość. Suwak „Rozwałka”.
-- `playFx(plik,x,z,głośność,przerwa,tempo,zasięg)` gra zdarzenie w świecie (auta, wybuchy, zawalenia, pociągi, syrena), najwyżej 9 naraz. Suwak „Efekty”.
+- `BREAK_FILES` podmienia syntezę dla szkła, drewna, metalu, cegły, tynku, liści, śniegu, lamp, piasku i wody. Lekkie trafienie gra skrót 0,55 s, ciężkie całość. Suwak „Rozwałka”.
+- `playFx(plik,x,z,głośność,przerwa,tempo,zasięg)` gra zdarzenie w świecie (auta, wybuchy, zawalenia, pociągi, syrena), najwyżej 9 naraz (gracz i bossowie do 14). Suwak „Efekty”.
 - `cryOut()` to krzyki przechodniów: co 11–17 s ze słowami, co 6–12 s same okrzyki, nigdy podczas opowieści bacy. Polskie słowa (`krzyk-*`) na polskich mapach, angielskie (`cry-*`) w całej angielskiej wersji i czasem na mapach świata w polskiej.
 - Pliki wczytują się po starcie pierwszej rundy. Bez pliku gra wraca do syntezy.
+
+Postacie, drobiazgi i bossowie: `heroFx(nazwa)` gra dźwięki gracza (ryk, chrumkanie i galop dzika, wir i wyrzut tornada, poziom, misja, cios, skrzynia, bariera), a `playFx` dźwięki w miejscu na mapie. Nagrany wiatr (`wiatr.mp3`) jest zapętlony w `windStart()`. Dźwięki bossów są w `BOSS_FILES` i wczytują się tylko na ich mapie: czołg i śmigłowce (Warszawa), robot (Japonia), UFO (Nevada), dinozaury (Dolina), smok (Grunwald). Bez pliku gra wraca do syntezy.

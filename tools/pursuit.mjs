@@ -16,7 +16,7 @@ const c={THREE,P,chasers:[car,{dead:30},{dead:30}],state:'play',mapId:'miasto',m
  NET:{on:false},reducedMotion:{matches:false},flyingDragon:()=>false,clock:0,startChase(){c.chaseOn=true},
  updScatter:noop,wading:()=>false,isDemo:()=>false,CHASE_LOOK:{miasto:{body:1,stripe:2,name:'Patrol'}},
  spawnRaw:noop,carWreck:()=>null,tossed:[],DN:8,dHead:1,GLASS:1,METAL:2,query:noop,strikeGround:noop,score:0,combo:0,
- comboT:0,maxCombo:0,popup:noop,thump:noop,haptic:noop,shake:0,toast:noop,noise:noop,
+ comboT:0,maxCombo:0,popup:noop,thump:noop,haptic:noop,shake:0,toast:noop,noise:noop,heroFx:()=>true,playFx:()=>true,
  spawnChaser(v){v.on=true;v.g.visible=true;v.x=20;v.z=20}};
 runInNewContext([part('const destructionLevel=', '\n'),part('const skyCars=[]','function smashCar(c)'),part('function smashChaser(','function scatterPlayer('),
  part('function updChase(dt)','function chaseVisual(')].join('\n'),c);
