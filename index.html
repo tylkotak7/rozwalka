@@ -23361,7 +23361,8 @@ function makeDzikus(face,F){
   const own=1-THREE.MathUtils.smoothstep(Math.abs(t-blinkAt-.09),0,.09),blink=Math.round(4*Math.max(power?0:own,F.blink||0))/4;
   const bite=Math.round(4*F.chomp*Math.abs(Math.sin(t*15)))/4,spin=power||F.dizzy>.25?Math.round(t*9)%6+1:0,look=Math.round(5*F.look)/5,jit=power?Math.round(t*12)%2:0;
   const cy=t%12.5,wink=!power&&!F.eyes&&cy>9.6&&cy<10.1?1:0,eyes=F.eyes||(mood==='radosc'?'luk':''),shut=out<.3&&!power?1:0,faz=eyes==='spir'?Math.round(t*10)%8:eyes==='x'?Math.round(t*9)%2:eyes==='gwiazda'?Math.round(t*8)%2:0;
-  const key=[skin,mood,blink,bite,spin,look,jit,wink,eyes,shut,faz].join();if(key===previous)return;
+  const peek=F.peek||0,wow=F.wow||0;
+  const key=[skin,mood,blink,bite,spin,look,jit,wink,eyes,shut,faz,peek,wow].join();if(key===previous)return;
   const now=performance.now();if(power===lastPower&&now-lastDraw<100)return;
   lastDraw=now;lastPower=power;previous=key;
   g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);
@@ -23380,7 +23381,7 @@ function makeDzikus(face,F){
   g.restore();
   // Oczy: lewe wielkie, prawe mniejsze i wyżej, stykają się.
   for(const [cx,cy,rx,ry,s] of [[182,184,70,76,-1],[293,172,54,59,1]]){
-   const k=1-.88*Math.max(eyes?0:blink,wink&&s>0?1:0),X=rx,Y=ry*k,oct=[];for(let i=0;i<8;i++){const a=(i+.5)*Math.PI/4;oct.push(cx+X*1.06*Math.cos(a),cy+Y*1.06*Math.sin(a));}
+   const k=1-.88*Math.max(eyes?0:blink,wink&&s>0?1:0),X=rx*(1+.11*wow),Y=ry*k*(1+.16*wow-.48*Math.max(0,peek*s)),oct=[];for(let i=0;i<8;i++){const a=(i+.5)*Math.PI/4;oct.push(cx+X*1.06*Math.cos(a),cy+Y*1.06*Math.sin(a));}
    poly(oct,white,18);g.save();poly(oct,null);g.clip();
    if(eyes){g.lineCap='round';g.lineJoin='round';g.strokeStyle=ink;const q=rx*.52;g.save();g.translate(cx,cy+4);
     if(eyes==='x'){g.rotate(faz?.10*s:-.10*s);g.lineWidth=rx*.30;g.beginPath();g.moveTo(-q,-q);g.lineTo(q,q);g.moveTo(-q,q);g.lineTo(q,-q);g.stroke();}
@@ -23388,7 +23389,7 @@ function makeDzikus(face,F){
     else if(eyes==='spir'){g.rotate(faz*Math.PI/4*s);g.lineWidth=rx*.15;g.beginPath();for(let i=0;i<=34;i++){const a=i*.42,r=rx*.045*i*.52+2;g.lineTo(Math.cos(a)*r,Math.sin(a)*r);}g.stroke();}
     else{const pts=[];for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2+(faz?.12:-.12),r=rx*(i%2?.34:.78);pts.push(Math.cos(a)*r,Math.sin(a)*r);}poly(pts,'#ffd23c',rx*.12);}
     g.restore();g.restore();continue;}
-   const a=spin*Math.PI/3,ix=cx+18*look+(spin?rx*.28*Math.cos(a*s):-s*rx*.20),iy=cy+ry*.10+(spin?ry*.28*Math.sin(a):0),r=rx*(s<0?.50:.46);
+   const a=spin*Math.PI/3,ix=cx+rx*.46*peek+18*look+(spin?rx*.28*Math.cos(a*s):-s*rx*.20),iy=cy+ry*(.10-.19*wow)+(spin?ry*.28*Math.sin(a):0),r=rx*(s<0?.50:.46)*(1-.46*wow);
    const gr=g.createLinearGradient(0,iy-r,0,iy+r);gr.addColorStop(0,iris[0]);gr.addColorStop(1,iris[1]);g.fillStyle=ink;g.fillRect(ix-r-7,iy-r-7,2*r+14,2*r+14);g.fillStyle=gr;g.fillRect(ix-r,iy-r,2*r,2*r);
    const q=r*(mad?.34:s<0?.55:.42);g.fillStyle=ink;g.fillRect(ix-q,iy-q,2*q,2*q);g.fillStyle='#fff';g.fillRect(ix-r*.72,iy-r*.76,r*.5,r*.5);
    // Żyłki szaleństwa.
@@ -23397,7 +23398,7 @@ function makeDzikus(face,F){
   }
   // Postrzępione brwi, każda pod innym kątem.
   const brow=(x,y,a,k)=>{g.save();g.translate(x,y);g.rotate(a);g.scale(k,Math.abs(k));poly([-104,16,-122,-26,-84,-14,-70,-50,-40,-22,-16,-56,8,-24,40,-48,56,-18,98,-22,84,22,20,26,-50,30],ink,8,skin==='voidWind'?'#5a2fb0':'#fff4e6');g.restore();};
-  brow(178,(mad?116:98)-(mood==='radosc'?12:0),mad?.34:.10,.74);brow(302,(mad?118:96)-(mood==='radosc'?13:0),mad?-.40:-.28,-.60);
+  brow(178,(mad?116:98)-27*wow-24*Math.max(0,peek)-(mood==='radosc'?12:0),mad?.34:.10,.74);brow(302,(mad?118:96)-26*wow-24*Math.max(0,-peek)-(mood==='radosc'?13:0),mad?-.40:-.28,-.60);
   tex.needsUpdate=true;
  };
 }
@@ -36346,10 +36347,17 @@ function sampleMaterial(id){
  s.onended=()=>{if(sampleSource===s)sampleSource=null;};
 }
 // Dźwięk postaci w menu: działa poza rozgrywką, na głośności interfejsu.
-function uiClip(name,rate=1){
+function uiClip(name,rate=1,volume=1,trigger=null){
  if(!AC||!prefs.sound||sdkMuted||adPending||document.hidden||!prefs.vol.sfx||!prefs.vol.master)return;
  if(!uiGain){uiGain=AC.createGain();uiGain.connect(AC.destination);refreshSamples();}
- clip(name).then(b=>{if(!b||state==='play')return;const s=AC.createBufferSource();s.buffer=b;s.playbackRate.value=rate;s.connect(uiGain);s.start();});
+ clip(name).then(b=>{
+  if(!b||state==='play'||!prefs.sound||sdkMuted||adPending||document.hidden)return;
+  if(trigger!==null&&(whirlStart!==trigger||performance.now()-trigger>350||selChar!=='tornado'))return;
+  const s=AC.createBufferSource();s.buffer=b;s.playbackRate.value=rate;
+  if(volume===1)s.connect(uiGain);
+  else{const gain=AC.createGain();gain.gain.value=volume;s.connect(gain).connect(uiGain);}
+  s.start();
+ });
 }
 function menuTap(event){
  if(!event.target.closest('button:not(:disabled)')||event.target.closest('[data-sample]')||
@@ -36772,7 +36780,11 @@ function chargeHome(){
  if(selChar==='tornado'){
   const now=performance.now();
   if(reducedMotion.matches||now-whirlStart<1450)return;
-  whirlStart=now;homeDirty=true;return;
+  whirlStart=now;homeDirty=true;
+  if(prefs.sound&&!sdkMuted&&!adPending&&prefs.vol.sfx&&prefs.vol.master){
+   activateAudio();uiClip('wir',1.65,.42,now);
+  }
+  return;
  }
  if(selChar!=='dzik'||performance.now()-chargeStart<930)return;
  chargeStart=performance.now();homeDirty=true;uiClip('dzik-chrum');
@@ -37025,6 +37037,7 @@ function drawHome(now){
  homeDirty=false;homeLast=now;
  if(homeSwap&&homeStorm){
   homeStorm.model.expressionState.eyes='';
+  homeStorm.model.expressionState.peek=homeStorm.model.expressionState.wow=0;
   homeStorm.model.expressionState.wind=0;
   whirlStart=-2000;
  }
@@ -37038,7 +37051,12 @@ function drawHome(now){
   const crouch=age<.24?Math.sin(Math.PI*age/.24):0;
   const spin=THREE.MathUtils.smoothstep(age,.14,.88);
   const kick=Math.sin(Math.PI*spin),dazed=age>=.88&&age<1.38;
-  m.expressionState.eyes=dazed?'spir':'';
+  // Podejrzliwe zerknięcia i zaskoczenie wyłącznie w podglądzie menu.
+  const idle=age>1.45&&!reducedMotion.matches,cycle=t%12.5;
+  const beat=(c,w)=>Math.round(4*Math.max(0,1-Math.abs(cycle-c)/w))/4;
+  m.expressionState.peek=idle?beat(1.7,.64)-beat(2.62,.49):0;
+  m.expressionState.wow=idle?Math.min(1,2*beat(3.43,.44)):0;
+  m.expressionState.eyes=dazed?'spir':idle&&cycle>3.9&&cycle<4.52?'luk':'';
   m.expressionState.wind=kick;
   m.root.rotation.z=.085*Math.sin(1.7*t)+.18*kick*Math.sin(11*age);
   m.root.scale.y=1+.055*Math.sin(2.7*t)-.14*crouch-.045*kick;
