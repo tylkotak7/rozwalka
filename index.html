@@ -36138,7 +36138,7 @@ const egg=(()=>{
   reveal(){if(n>=goal||!queue.length||n+waiting()<goal)return false;open();return true;}
  };
 })();
-const BUILD='1226022345';
+const BUILD='1226022640';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -36787,6 +36787,67 @@ function homeBlock(mesh,i,x,y,z,size,a){
  previewPose.rotation.set(a,a*.8,a*.4);previewPose.updateMatrix();
  mesh.setMatrixAt(i,previewPose.matrix);mesh.instanceMatrix.needsUpdate=true;
 }
+// Jedna siatka na efekt. Wszystkie elementy obracają się wraz z modelem.
+function menuVoxels(parent,colors){
+ const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshBasicMaterial({toneMapped:false}),colors.length);
+ const pose=new THREE.Object3D();
+ colors.forEach((c,i)=>mesh.setColorAt(i,new THREE.Color(c)));
+ mesh.frustumCulled=false;parent.add(mesh);
+ return {mesh,box(i,x,y,z,w,h,d,angle=0){
+  pose.position.set(x,y,z);pose.scale.set(w,h,d);pose.rotation.set(0,0,angle);
+  pose.updateMatrix();mesh.setMatrixAt(i,pose.matrix);mesh.instanceMatrix.needsUpdate=true;
+ }};
+}
+function chargeEmbers(p,u){
+ const on=u>0&&u<1.12&&!reducedMotion.matches;
+ if(!on){if(p.embers)p.embers.mesh.visible=false;return;}
+ const fx=p.embers??=menuVoxels(p.model,Array.from({length:42},(_,i)=>[0xff7516,0xffd12d,0xfff5ac,0xe54412,0xffaa15][i%5]));
+ fx.mesh.visible=true;
+ const burst=Math.sin(Math.PI*u/1.12);
+ for(let i=0;i<42;i++){
+  const side=i%2?1:-1,k=(i*.618+u*1.7)%1,f=Math.sin(k*Math.PI)*burst;
+  if(i<10){
+   const z=.38-(i>>1)*.38;
+   fx.box(i,side*(.35+.23*k),.07+.22*k*k,z,.072*f,.038*f,(.16+.27*k)*burst);
+  }else{
+   const size=f*(.032+.018*(i%3));
+   fx.box(i,side*(.35+k*(.35+.12*(i%5))),.06+k*k*(.4+i%7*.19),.2-k*(1.55+i%5*.25),size,size,size*(1+2*(i%3)),i+u*8);
+  }
+ }
+}
+function whirlwindProps(p,age){
+ const on=age>0&&age<1.38&&!reducedMotion.matches;
+ if(!on){if(p.taxi)p.taxi.mesh.visible=p.bolts.mesh.visible=false;return;}
+ if(!p.taxi){
+  const tire=0x211c28;
+  p.taxi=menuVoxels(p.model.root,[0xff9c09,0xffdd3e,0x243849,0x86d6ea,0xffd020,tire,tire,tire,tire,0xfffada,0xfffada,0xe62e25,0xffffff]);
+  const b=p.taxi.box;
+  b(0,0,0,0,1.65,.32,.78);b(1,0,.16,0,1.72,.13,.8);
+  b(2,-.08,.38,0,1.02,.37,.71);b(3,-.08,.39,0,.88,.25,.73);b(4,-.08,.59,0,1.07,.1,.76);
+  for(let i=0;i<4;i++)b(5+i,i%2?.54:-.54,-.15,i<2?.37:-.37,.32,.32,.15);
+  b(9,.83,.09,.26,.09,.13,.2);b(10,.83,.09,-.26,.09,.13,.2);b(11,-.83,.07,0,.1,.14,.72);b(12,-.08,.72,0,.39,.17,.35);
+  p.bolts=menuVoxels(p.model.root,Array.from({length:16},(_,i)=>i<8?0x439fff:0xe9ffff));
+ }
+ const car=p.taxi.mesh,bolt=p.bolts;
+ car.visible=true;
+ const u=age/1.38,a=u*6.6+.42,r=3.45-.6*u+2.7*THREE.MathUtils.smoothstep(u,.78,1);
+ car.position.set(r*Math.cos(a),.62+u*4.2,Math.sin(a)*r*.77);
+ car.rotation.set(.28*Math.sin(u*11),.48*Math.sin(a),-.56+u*.88+3.6*THREE.MathUtils.smoothstep(u,.76,1));car.scale.setScalar(Math.min(1,age*5,(1.38-age)*7)*1.02);
+ const light=THREE.MathUtils.smoothstep(age,.2,.39)*(1-THREE.MathUtils.smoothstep(age,.67,.91));
+ bolt.mesh.visible=light>0;
+ if(!light)return;
+ for(const side of [-1,1]){
+  let x=side*1.72,y=5.28+(side<0?.29:0);
+  for(let j=0;j<4;j++){
+   const i=(side<0?4:0)+j;
+   const dx=side*((j%2?-.46:.9)+.13*Math.sin(age*12+i)),dy=-.64;
+   const angle=Math.atan2(-dx,dy),len=Math.hypot(dx,dy);
+   bolt.box(i,x+dx/2,y+dy/2,0,.19*light,len+.1,.08,angle);
+   bolt.box(i+8,x+dx/2,y+dy/2,.07,.092*light,len+.06,.08,angle);
+   x+=dx;y+=dy;
+  }
+ }
+}
 function boarIdle(p,now,rush=0){
  const pose=p.model.children[0],head=pose.children[0].children[0];
  if(!p.breath){
@@ -36797,6 +36858,7 @@ function boarIdle(p,now,rush=0){
  const pulse=(x,w)=>Math.abs(x)<w?Math.cos(x/w*1.5708)**2:0;
  const run=u>=0&&u<.95&&!reducedMotion.matches;
  const dash=rush||(run?pulse(u-.51,.43):0),prep=run?pulse(u-.14,.14):0;
+ chargeEmbers(p,rush?2:u);
  const snort=run?u-.08:t%7.5-4.25,stamp=run?0:pulse(t%7.5-2,.23)+pulse(t%7.5-2.46,.22);
  if(snort>=0&&snort<.42&&!p.snorting)noise(.095,490,.32);
  p.snorting=snort>=0&&snort<.42;
@@ -37024,6 +37086,7 @@ function drawHome(now){
  if(!homeFigure.clientHeight)return;
  homeDirty=false;homeLast=now;
  if(homeSwap&&homeStorm){
+  whirlwindProps(homeStorm,2);
   homeStorm.model.expressionState.eyes='';
   homeStorm.model.expressionState.wind=0;
   whirlStart=-2000;
@@ -37043,6 +37106,7 @@ function drawHome(now){
   m.root.rotation.z=.085*Math.sin(1.7*t)+.18*kick*Math.sin(11*age);
   m.root.scale.y=1+.055*Math.sin(2.7*t)-.14*crouch-.045*kick;
   m.animate(reducedMotion.matches?.9:t+.32*Math.sin(1.52*t)+.24*kick,age>=.17&&age<.88,.1);
+  whirlwindProps(homeStorm,age);
   drawSuction(homeStorm,reducedMotion.matches?.9:t,spin);drawMenu3D(homeFigure,homeStorm);
  }else{
   prepareHomeBoar();
