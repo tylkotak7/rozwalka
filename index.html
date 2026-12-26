@@ -22518,7 +22518,7 @@ function updBonk(dt){const b=bonk;b.t=Math.max(0,b.t-dt);b.cd=Math.max(0,b.cd-dt
   {w:1.24,hump:.12,mane:.3744,tusk:.31,eye:.96,leg:1.24}];
 
  function hbBody(L){
-  const q=HB[L],w=q.w,h=q.hump,baby=L===1;
+  const q=HB[L],w=q.w*(1+.024*(L-1)/5),h=q.hump+.025*(L-1)/5,baby=L===1;
   return hbBuild(k=>{
    const coat=(x,y,z,n,quad)=>{
     const low=y<(baby?.40:.47+.05*Math.sin(z*9));
@@ -22697,16 +22697,18 @@ function updBonk(dt){const b=bonk;b.t=Math.max(0,b.t-dt);b.cd=Math.max(0,b.cd-dt
 
  // --- nogi: górna część = children[0], dolna na zawiasie dolN ---
  legs.forEach((leg,i)=>{
-  const front=i<2,s=i%2?1:-1;
+  const front=i<2;
   leg.children[0].geometry=hbBuild(k=>{
-   k.loft([[-.14,0,.15,.17,.15],[-.08,0,.19,.2,.18],[.08,0,.18,front?.19:.21,.18],[.20,0,.145,.155,.145],[.31,front?0:.02,.115,.12,.12]],10,8,(x,y,z)=>[hbF,1.12-.28*hbStep(-y,.05,.35)],{rot:[Math.PI/2,0,0],flat:.55});
+   k.loft([[-.14,0,.15,.17,.15],[-.08,0,front?.202:.19,.21,.18],[.075,front?-.016:.012,front?.193:.18,front?.205:.215,.19],[.20,front?-.022:.025,.142,.16,.145],[.31,front?0:.02,.108,.115,.116]],10,8,(x,y,z)=>[hbF,1.12-.28*hbStep(-y,.05,.35)],{rot:[Math.PI/2,0,0],flat:.55});
   });
   const low=new THREE.Group();low.name='dol'+i;low.position.set(0,-.27,0);leg.add(low);
   const m=new THREE.Mesh(hbBuild(k=>{
-   k.loft([[-.05,0,.10,.10,.10],[.05,front?0:.012,.12,.125,.12],[.17,front?0:.012,.108,.11,.11],[.235,0,.125,.13,.125]],9,6,(x,y)=>[hbD,y<-.16?1.35:1.2],{rot:[Math.PI/2,0,0],flat:.55});
-   // racica: dwa palce i ostroga
+   k.loft([[-.05,0,.10,.10,.10],[.05,front?0:.026,.114,.122,.11],[.14,front?.013:.027,.094,.095,.102],[.213,0,.114,.112,.12],[.25,-.012,.118,.123,.114]],9,6,(x,y)=>[hbD,y<-.16?1.35:1.2],{rot:[Math.PI/2,0,0],flat:.55});
+   // Rozdzielone palce z ciemną podeszwą i dwiema małymi raciczkami z tyłu.
    for(const e of [-1,1]){
-    k.loft([[-.11,-.285,.055,.05,.06],[-.02,-.275,.074,.08,.08],[.09,-.29,.074,.06,.065],[.19,-.325,.045,.022,.03]],8,5,(x,y,z,n)=>[HB_HOOF,n.y>.3?1.5:1.05],{at:[e*.072,0,0],flat:.6});
+    k.loft([[-.105,-.288,.051,.056,.06],[-.015,-.273,.078,.092,.082],[.092,-.286,.072,.077,.069],[.183,-.31,.054,.042,.044],[.21,-.328,.027,.02,.025]],10,7,
+     (x,y,z,n)=>[y<-.33||e*n.x<-.55?HB_HOOFD:HB_HOOF,n.y>.35?1.66:1.04],{at:[e*.079,0,0],flat:.68});
+    k.horn([[e*.06,-.164,-.062],[e*.075,-.193,-.111],[e*.079,-.235,-.138]],.034,.029,HB_HOOF,{n:3,m:5});
    }
   }),boarMaterial);
   m.castShadow=false;low.add(m);leg.children[0].castShadow=true;
@@ -36762,7 +36764,12 @@ function boarIdle(p,now,rush=0){
  const pulse=(x,w)=>Math.abs(x)<w?Math.cos(x/w*1.5708)**2:0;
  const run=u>=0&&u<.95&&!reducedMotion.matches;
  const dash=rush||(run?pulse(u-.51,.43):0),prep=run?pulse(u-.14,.14):0;
- const snort=run?u-.08:t%7.5-4.25,stamp=run?0:pulse(t%7.5-2,.23)+pulse(t%7.5-2.46,.22);
+ const snort=run?u-.08:t%7.5-4.25;
+ // Dwie krótkie próby zagrzebania racicą, bez dodatkowego kołysania tułowia.
+ const paw=run||rush||reducedMotion.matches?-1:t%7.5-1.6;
+ const scrape=paw>=0&&paw<1.32?(paw%.66)/.66:0;
+ const lift=Math.sin(Math.PI*Math.min(1,scrape/.44));
+ const stamp=pulse(scrape-.45,.11);
  if(snort>=0&&snort<.42&&!p.snorting)noise(.095,490,.32);
  p.snorting=snort>=0&&snort<.42;
  poseDetails(p.rig,t,dash,dash,0,false,0,2);
@@ -36779,15 +36786,20 @@ function boarIdle(p,now,rush=0){
  // Te same nogi i ta sama fala tułowia co w grze.
  const g=p.krok??={gal:1,H:.36,duty:.3,z:0,stopy:[[0,0],[0,0],[0,0],[0,0]]},body=pose.children[0];
  g.ph=ph;g.amp=dash;g.y=wave.y-.09*prep-.03*dash+.02*stamp;g.p=wave.p-.09*prep+.04*stamp;g.r=shake*.075+.05*stamp;
- g.stopy[1][0]=.16*stamp;g.stopy[1][1]=.2*stamp;
+ g.stopy[0][0]=.18*THREE.MathUtils.smoothstep(scrape,0,.42)-.31*THREE.MathUtils.smoothstep(scrape,.42,.81)+.13*THREE.MathUtils.smoothstep(scrape,.81,1);
+ g.stopy[0][1]=.105*lift;
+ head.rotation.x+=.105*lift;
  body.position.set(0,bodyLift+g.y,0);body.rotation.set(g.p,0,g.r);body.scale.z=1+wave.s;
  boarLegs(p.rig,g);
- p.breath.visible=p.snorting;p.dust.visible=dash>.01;
+ p.breath.visible=p.snorting;p.dust.visible=dash>.01||scrape>.45;
  for(let i=0;i<14;i++){
   const v=(snort-i%7*.019)/.3;
   if(p.snorting)homeBlock(p.breath,i,(i%2?1:-1)*(.1+.21*v),-.1+.16*v*v+.05*Math.sin(i*7)*v,1+.43*v,v>0&&v<1?.065*Math.sin(v*Math.PI):0,i+v);
   const a=(i/14+u*3)%1;
-  if(p.dust.visible)homeBlock(p.dust,i,(i%2?1:-1)*(.32+.45*a),.05+.22*a,-.4-a*1.12,.13*(1-a)*dash,i+a*4);
+  if(scrape>.45){
+   const f=(scrape-.45)/.55;
+   homeBlock(p.dust,i,-.339+.15*Math.sin(i*3)*f,.025+Math.sin(f*Math.PI)*(.04+.025*(i%4)),.26-f*(.3+.045*i),.044*Math.sin(f*Math.PI),i+4*f);
+  }else if(p.dust.visible)homeBlock(p.dust,i,(i%2?1:-1)*(.32+.45*a),.05+.22*a,-.4-a*1.12,.13*(1-a)*dash,i+a*4);
  }
 }
 function drawSuction(p,t){
