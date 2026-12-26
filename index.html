@@ -22499,14 +22499,18 @@ let boarLid=null; // kreska zamkniętego oka
   const q=HB[L],w=q.w,h=q.hump,baby=L===1;
   return hbBuild(k=>{
    const coat=(x,y,z,n,quad)=>{
-    const side=Math.abs(x),low=y<.47+.05*Math.sin(z*9);
+    const low=y<(baby?.40:.47+.05*Math.sin(z*9));
     if(low&&n.y<.1)return [hbL,.84];
-    // pręgi warchlaka: trzy jasne pasy na bok
-    if(baby&&quad>=0&&z<.22&&z>-.84){const i=quad%18;if([0,2,4,12,14,16].includes(i))return [hbL,1.02];}
     return [hbF,.84+.26*hbStep(y,.4,1.15)];
    };
    k.loft([[-.93,.68,.10,.10,.10],[-.88,.68,.26,.22,.24],[-.70,.66,.39*hbMix(1,w,.4),.33,.34],[-.42,.65,.43*hbMix(1,w,.55),.36,.40],
      [-.12,.66,.49*hbMix(1,w,.8),.47+h*.5,.43],[.12,.69,.57*w,.58+h,.44],[.36,.71,.57*w,.57+h,.42],[.56,.76,.45*w,.42+h*.6,.36],[.68,.78,.28,.28,.25]],18,16,coat,{flat:.55,cap:.02,quads:baby});
+   // pręgi warchlaka: równe paski leżące na skórze, zwężone na końcach
+   if(baby)for(const s of [-1,1])for(const [t,w0,z0,z1] of [[.62,.042,.16,-.80],[1.06,.046,.08,-.78],[1.50,.040,-.06,-.42]]){
+    const K=[[-.88,.68,.25,.22],[-.70,.66,.37,.33],[-.42,.65,.397,.36],[-.12,.66,.437,.405],[.12,.69,.49,.45],[.36,.71,.49,.44]],at=z=>{let i=0;while(i<4&&z>K[i+1][0])i++;const u=(z-K[i][0])/(K[i+1][0]-K[i][0]);return [1,2,3].map(n=>hbMix(K[i][n],K[i+1][n],u));};
+    const pts=[];for(let i=0;i<=6;i++){const z=hbMix(z0,z1,i/6),[cy,w,u]=at(z);pts.push([s*w*1.015*Math.sin(t)**.86,cy+u*1.015*Math.max(0,Math.cos(t))**.86,z]);}
+    k.horn(pts,w0,.022,u=>[hbL,1.08],{wide:[s*Math.cos(t),-Math.sin(t),0],n:10,m:6,belly:true,flat:.4});
+   }
    for(const s of [-1,1]){
     const m=baby?.78:1; // warchlak ma drobne mięśnie, więc pręgi są widoczne
     // łopatka i zad jako osobne, okrągłe mięśnie
@@ -23243,16 +23247,16 @@ function makeDzikus(face){
  let previous='',blinkAt=2,lastDraw=-1e9,lastPower=null,out=1,lastT=0;
  const at=new THREE.Vector3(),next=new THREE.Vector3(),dirV=new THREE.Vector3();
  function lick(t,power,F){
-  const dt=Math.min(.1,Math.abs(t-lastT)),want=F.mood==='zlosc'?.45:power?1.25:1;lastT=t;out+=(want-out)*(1-Math.exp(-dt*6));
-  const wind=Math.min(1,F.wind||0),slurp=F.chomp*Math.abs(Math.sin(t*9)),len=(.128+.045*wind+.025*(power?1:0))*out*(1-.45*slurp);
-  at.set(.10,-.58,-.36);
+  const dt=Math.min(.1,Math.abs(t-lastT)),want=F.mood==='zlosc'?.45:power?1.02:1;lastT=t;out+=(want-out)*(1-Math.exp(-dt*6));
+  const wind=Math.min(1,F.wind||0),slurp=F.chomp*Math.abs(Math.sin(t*9)),len=(.092+.036*wind+.02*(power?1:0))*out*(1-.45*slurp);
+  at.set(.08,-.52,-.32);
   for(let i=0;i<N;i++){
    const u=i/(N-1),wave=Math.sin(t*(power?15:5.5+5*wind)-i*.62);
    // Na postoju zwisa i dynda, w biegu łopocze w bok i do góry.
    const drop=THREE.MathUtils.lerp(-1.25*Math.min(1,u*2.6)+.10*wave,-.22+.62*wave*u,Math.max(wind,power?.9:0));
    dirV.set((.34+.95*Math.max(wind,power?1:0))*u+.45*wave*u*(1-.5*wind),drop,1.15*(1-Math.min(1,u*1.7))+.10).normalize();
    next.copy(at).addScaledVector(dirV,len);
-   const w=(.56-.10*u)*(i===N-1?.50:i===N-2?.80:i===N-3?.95:1)*(1+.10*Math.sin(u*3.1)),th=.15-.03*u;
+   const w=(.42-.08*u)*(i===N-1?.50:i===N-2?.80:i===N-3?.95:1)*(1+.10*Math.sin(u*3.1)),th=.12-.02*u;
    pose.position.copy(at).add(next).multiplyScalar(.5);pose.up.set(0,.3,1);pose.lookAt(0,0,0);
    pose.quaternion.setFromUnitVectors(UP_Z,dirV);pose.scale.set(w,th,len*1.35);pose.updateMatrix();tongue.setMatrixAt(i,pose.matrix);
    pose.translateY(th*.42);pose.scale.set(w*.13,th*.5,i>N-3?.0001:len*1.36);pose.updateMatrix();tongue.setMatrixAt(N+i,pose.matrix);
@@ -23273,6 +23277,7 @@ function makeDzikus(face){
   const iris=DZIKUS_OCZY[skin]||DZIKUS_OCZY.storm,mad=mood==='atak'||mood==='zlosc';
   // Paszcza od ucha do ucha, krzywo uchylona na prawo.
   const o=16*bite+(mood==='atak'?26:mood==='radosc'?14:0),gape=mood==='zlosc'?-34:0;
+  g.save();g.translate(243,300);g.scale(.86,.86);g.translate(-243,-312);
   const jaw=[34,258,92,286,170,300,250,298,340,280,404,250,452,214,446,300,412,372+o+gape,340,424+o+gape,240,440+o+gape,146,420+o+gape,80,362+o+gape,44,310];
   poly(jaw,'#3d1026',20);
   g.save();poly(jaw,null);g.clip();
@@ -23281,8 +23286,9 @@ function makeDzikus(face){
   for(const [x,y,w,h] of [[62,268,44,46],[112,286,38,34],[156,296,46,72],[208,298,40,34],[254,296,42,40],[302,288,48,80],[356,272,38,36],[400,246,42,54]])poly([x,y-26,x+w,y-26,x+w-5,y+h*.55,x+w*.55,y+h,x+5,y+h*.5],white,7);
   for(const [x,y,w,h] of [[86,398,38,44],[136,430,40,38],[330,432,42,58],[380,396,36,40]])poly([x,y+o+gape+30,x+w*.45,y+o+gape-h,x+w,y+o+gape+30],white,7);
   g.restore();
+  g.restore();
   // Oczy: lewe wielkie, prawe mniejsze i wyżej, stykają się.
-  for(const [cx,cy,rx,ry,s] of [[166,158,96,104,-1],[318,140,74,80,1]]){
+  for(const [cx,cy,rx,ry,s] of [[182,184,70,76,-1],[293,172,54,59,1]]){
    const k=1-.88*blink,X=rx,Y=ry*k,oct=[];for(let i=0;i<8;i++){const a=(i+.5)*Math.PI/4;oct.push(cx+X*1.06*Math.cos(a),cy+Y*1.06*Math.sin(a));}
    poly(oct,white,18);g.save();poly(oct,null);g.clip();
    const a=spin*Math.PI/3,ix=cx+18*look+(spin?rx*.28*Math.cos(a*s):-s*rx*.20),iy=cy+ry*.10+(spin?ry*.28*Math.sin(a):0),r=rx*(s<0?.50:.46);
@@ -23294,121 +23300,79 @@ function makeDzikus(face){
   }
   // Postrzępione brwi, każda pod innym kątem.
   const brow=(x,y,a,k)=>{g.save();g.translate(x,y);g.rotate(a);g.scale(k,Math.abs(k));poly([-104,16,-122,-26,-84,-14,-70,-50,-40,-22,-16,-56,8,-24,40,-48,56,-18,98,-22,84,22,20,26,-50,30],ink,8,skin==='voidWind'?'#5a2fb0':'#fff4e6');g.restore();};
-  brow(160,(mad?72:46)-(mood==='radosc'?14:0),mad?.34:.10,1);brow(330,(mad?74:42)-(mood==='radosc'?16:0),mad?-.40:-.30,-.80);
+  brow(178,(mad?116:98)-(mood==='radosc'?12:0),mad?.34:.10,.74);brow(302,(mad?118:96)-(mood==='radosc'?13:0),mad?-.40:-.28,-.60);
   tex.needsUpdate=true;
  };
 }
 const UP_Z=new THREE.Vector3(0,0,1);
+// Lej z półprzezroczystych klocków: ciemny rdzeń, pierścienie szklanych kostek (każdy kręci się swoim tempem) i dwie wstęgi lecące szybciej.
+const SZKLO_RZEDY=[8,10,12].map(R=>Array.from({length:R},(_,j)=>{const h=(j+.45)/R,r=.17+1.66*h**1.55,size=(4.9/R)*(.50+.52*h),n=Math.max(4,Math.floor(6.283*r/(size*1.13)));
+ return {h,r,size,n,speed:4.3-1.9*h,phase:j*2.4};}));
 function createStorm(mistCount=14,player=false){
- const root=new THREE.Group(),cube=new THREE.BoxGeometry();
- const cloud=new THREE.InstancedMesh(cube,new THREE.MeshLambertMaterial({transparent:true,opacity:player ? .81 : .58,depthWrite:false}),288);
- const plate=new THREE.InstancedMesh(cube,new THREE.MeshLambertMaterial({transparent:true,opacity:.15,depthWrite:false}),28);
+ const root=new THREE.Group(),cube=new THREE.BoxGeometry(),MAX=240;
+ const glass=new THREE.MeshLambertMaterial({transparent:true,opacity:.76,depthWrite:false});
+ // Jaśniejsze krawędzie robią z kostki szklany klocek zamiast płaskiej plamy.
+ glass.onBeforeCompile=s=>{
+  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vKost;').replace('#include <begin_vertex>','#include <begin_vertex>\nvKost=position;');
+  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vKost;').replace('#include <opaque_fragment>',`vec3 kq=abs(vKost)*2.;float kMax=max(kq.x,max(kq.y,kq.z)),kMin=min(kq.x,min(kq.y,kq.z)),kMid=kq.x+kq.y+kq.z-kMax-kMin;
+  float brzeg=smoothstep(.70,.90,kMid);outgoingLight=mix(outgoingLight*1.04,outgoingLight*1.30+vec3(.13),brzeg);diffuseColor.a=min(1.,diffuseColor.a+brzeg*.30);
+  #include <opaque_fragment>`);};
+ glass.customProgramCacheKey=()=>'szklany-klocek';
+ const cloud=new THREE.InstancedMesh(cube,glass,MAX);
+ const core=new THREE.InstancedMesh(cube,new THREE.MeshLambertMaterial(),30);
  const sparks=new THREE.InstancedMesh(cube,new THREE.MeshBasicMaterial({toneMapped:false}),30);
- for(const m of [cloud,plate,sparks]){m.frustumCulled=false;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);root.add(m)}
- cloud.castShadow=false;
+ for(const m of [cloud,core,sparks]){m.frustumCulled=false;m.castShadow=m.receiveShadow=false;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);root.add(m);for(let i=0;i<m.instanceMatrix.count;i++)m.setColorAt(i,new THREE.Color(1,1,1));m.instanceColor.setUsage(THREE.DynamicDrawUsage);}
+ cloud.renderOrder=1;
  const face=new THREE.Group();root.add(face);
  const expression=makeDzikus(face);
- // Miękka mgła wewnątrz leja: wygładza kanciaste zwoje.
- const mist=[];for(let i=0;i<mistCount;i++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:mistTex,transparent:true,depthWrite:false,opacity:.3}));root.add(sp);mist.push(sp);}
- let skin,colors,dirty=true;
- function equip(id){
-  const next=stormSkins.find(c=>c.id===id)||stormSkins[0];if(next===skin)return;
-  skin=next;colors=skin.colors.map(c=>new THREE.Color(c));dirty=true;
- }
+ let skin,colors;
+ function equip(id){const next=stormSkins.find(c=>c.id===id)||stormSkins[0];if(next===skin)return;skin=next;colors=(next.id==='storm'?[0x16172e,0x232a5c,0x35459a,0x4f68cc,0x86a0f0,0xd3deff,0xff5a48]:skin.colors).map(c=>new THREE.Color(c));}
  equip('storm');
- // Trzy łańcuchy chmur. Środkowy obraca się pod prąd.
- const tiltAxis=new THREE.Vector3(1,0,0);
- const profiles=[42,56,76].map(n=>[3.25,-2.55,4.15].map((speed,k)=>{
-  const turns=[20.8,18.4,21.9][k];
-  return Array.from({length:n},(_,i)=>{
-   const u=(i+.5)/n,h=1-(1-u)**1.35,r=(.065+1.77*h**1.73)*[1,.9,1.04][k];
-   return {h,r,speed,theta:turns*u+k*2.094,bend:Math.sin(h*5.45),
-    arc:r*turns/n,jitter:Math.sin(i*17.1+k*3)};
-  });
- }));
- function block(mesh,x,y,z,w,h,d,co,si,tilt,k){
-  const n=mesh.count++,a=mesh.instanceMatrix.array,i=n*16;
-  a[i]=w*co;a[i+1]=tilt*w;a[i+2]=w*si;
-  a[i+4]=-co*tilt*h;a[i+5]=h;a[i+6]=-si*tilt*h;
-  a[i+8]=-si*d;a[i+9]=0;a[i+10]=co*d;
-  a[i+12]=x;a[i+13]=y;a[i+14]=z;
-  if(dirty)mesh.setColorAt(n,colors[k]);
- }
- let lastDetail=-1,lastPower=false;
- function animate(t,power,pitch,detail=2,tilt=Math.min(.59,pitch*.68)){
-  if(detail!==lastDetail||lastPower!==power){lastDetail=detail;lastPower=power;dirty=true}
-  cloud.count=plate.count=sparks.count=0;
-  const view=pitch-tilt;
-  cloud.rotation.x=plate.rotation.x=sparks.rotation.x=-tilt;
-  const drift=.34*Math.sin(t*1.72),curl=.47+.24*Math.cos(t*1.26),boost=power?1.12:1;
-  const roll=.17*Math.cos(t*1.63),rows=profiles[detail];
-  const frost=skin.id==='frost',fire=skin.id==='magma';
-  // Gęsty rdzeń i dwie spiralne smugi w wolnych miejscach puli chmur.
-  // 3 × 76 + 28 + 2 × 14 = 284 z 288 instancji, bez dodatkowego materiału.
-  if(player){
-   const n=detail?28:18;
-   for(let j=0;j<n;j++){
-    const h=(j+.5)/n,a=14*h-t*3,b=Math.sin(h*5.45),w=(.26+1.62*h*h)*boost;
-    block(cloud,drift*h+curl*b,.12+5.25*h,roll*b,w,6/n,w,Math.cos(a),Math.sin(a),.04,j%4===0?1:0);
-   }
-   const len=detail?14:9;
-   for(let side=0;side<2;side++)for(let j=0;j<len;j++){
-    const u=j/(len-1),h=.14+.74*u,a=u*7.9+side*Math.PI-t*(power?5:3.4);
-    const b=Math.sin(h*5.45),r=(.36+1.99*h**1.65)*boost,c=Math.cos(a),v=Math.sin(a);
-    block(cloud,drift*h+curl*b+r*c,.12+5.43*h,r*v+roll*b,.10,.08+.11*u,r*6.8/len,c,v,.08,side?0:4);
-   }
-  }
-  for(let k=0;k<rows.length;k++){
-   const chain=rows[k];
-   for(let i=0;i<chain.length;i++){
-    const {h,theta,r,bend,arc,jitter,speed}=chain[i];
-    const a=theta-t*speed+.12*Math.sin(t*2.15+h*9+k);
-    const co=Math.cos(a),si=Math.sin(a),rad=r*boost*(1+.035*jitter);
-    const size=(.12+.24*h)*(1+.13*jitter)*(1-.55*THREE.MathUtils.smoothstep(h,.96,1));
-    block(cloud,drift*h+curl*bend+rad*co,.12+5.43*h+.04*jitter+.09*si*h,
-     si*rad+roll*bend,size,size*(player?1.57:1.14),arc*boost*1.06+.055,co,si,.07*jitter,
-     player&&k===2&&h<.94?1:Math.min(4,Math.floor(h*2.25)+k+(i%7===1?1:0)));
-   }
-  }
-  const fy=4.23+.065*Math.sin(t*2.5),fx=drift*.76-.71*curl;
-  // Drobne łuki za oczami zaokrąglają maskę także w widoku z boku.
-  for(let row=0;row<4;row++)for(let j=-3;j<=3;j++){
-   const a=j*.184+.035*Math.sin(t*3+row*2),co=Math.cos(a),si=Math.sin(a);
-   const r=boost*(1.15+.055*row);
-   block(plate,fx+r*si,fy+(row-1.6)*.222+.04*si,r*co,
-    .22,.24,.253*boost,si,co,.04,power&&row>0?1:row===0?3:4);
-  }
-  for(let i=0;i<6+detail*4;i++){
-   const u=(i*.7549+t*.32)%1,a=i*2.4-t*(3+i%3),co=Math.cos(a),si=Math.sin(a);
-   const r=(.71+1.59*u+.27*co)*boost,v=(.07+i%4*.025)*Math.min(1,u*9,(1-u)*9);
-   block(sparks,drift*u+curl*Math.sin(u*5.45)+co*r,.14+u*5.71,si*r,v,v*(fire?2.45:frost?1.8:1),v,co,si,.35,i%4?4:5);
-  }
-  // Oczy pływają po wirze: wolne ósemki w górę, w dół i na boki oraz lekkie rozglądanie się.
-  const wx=.26*Math.sin(t*.83)+.08*Math.sin(t*2.1),wy=.48*Math.sin(t*.61+1.3)+.12*Math.sin(t*1.7);
-  face.position.set(fx+wx,fy+.11+view*.44+wy,boost*1.53);
-  face.rotation.set(-view,.22*Math.sin(t*.53),.048*Math.sin(t*2.35)+.06*Math.sin(t*.83));
-  face.scale.setScalar(power?1.41:1.38);
-  // Niewielkie zagłębienie w wirze pozostawia oczy widoczne z góry.
-  const sp=Math.sin(view),cp=Math.cos(view);
-  for(const mesh of [cloud,plate,sparks]){
-   const data=mesh.instanceMatrix.array;
-   for(let i=12;i<mesh.count*16;i+=16){
-    const x=data[i]-face.position.x,y=data[i+1]-face.position.y,z=data[i+2]-face.position.z;
-    const edge=Math.max(Math.abs(x)/face.scale.x,Math.abs(y*cp-z*sp)*1.3/face.scale.x);
-    const push=Math.max(0,y*sp+z*cp+.49)*Math.min(1,Math.max(0,(1.15-edge)*4));
-    data[i+1]-=sp*push;data[i+2]-=cp*push;
-   }
-   mesh.instanceMatrix.needsUpdate=true;if(dirty)mesh.instanceColor.needsUpdate=true;
-  }
-  face.position.applyAxisAngle(tiltAxis,-tilt);face.rotation.x=-pitch;
-  dirty=false;
+ // Szkło rysujemy od najdalszego klocka, więc kierunek kamery bierzemy z poprzedniej klatki.
+ const eye=new THREE.Vector3(0,.55,1),inv=new THREE.Matrix4();
+ cloud.onBeforeRender=(r,sc,cam)=>{inv.copy(cloud.matrixWorld).invert();eye.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(inv);eye.y-=2.8;eye.normalize();};
+ const buf=new Float32Array(MAX*20),order=Array.from({length:MAX},(_,i)=>i),depth=new Float32Array(MAX),mix=new THREE.Color();
+ function put(a,i,x,y,z,w,h,d,co,si,tilt){
+  a[i]=w*co;a[i+1]=tilt*w;a[i+2]=w*si;a[i+3]=0;a[i+4]=-co*tilt*h;a[i+5]=h;a[i+6]=-si*tilt*h;a[i+7]=0;
+  a[i+8]=-si*d;a[i+9]=0;a[i+10]=co*d;a[i+11]=0;a[i+12]=x;a[i+13]=y;a[i+14]=z;a[i+15]=1;}
+ let swell=0,lastT=0;
+ function animate(t,power,pitch,detail=2){
+  const dt=Math.min(.1,Math.abs(t-lastT));lastT=t;swell+=((power?1:0)-swell)*(1-Math.exp(-dt*7));
+  const drift=.34*Math.sin(t*1.72),curl=.47+.24*Math.cos(t*1.26),roll=.17*Math.cos(t*1.63),boost=1+.13*swell;
+  const bx=h=>drift*h+curl*Math.sin(h*5.45),bz=h=>roll*Math.sin(h*5.45);
+  // Twarz: unosi się lekko na froncie leja.
+  const wx=.10*Math.sin(t*.83),wy=.10*Math.sin(t*1.7)+.05*Math.sin(t*2.5),fh=.74;
+  face.position.set(bx(fh)*.8+wx,4.22+wy,boost*1.50+bz(fh)*.5);
+  face.rotation.set(-pitch*.55,.16*Math.sin(t*.53),.05*Math.sin(t*2.35)+(power?0:.12*stormFace.dizzy*Math.sin(t*9)));face.scale.setScalar(1.36+.05*swell);
+  let n=0;
+  const add=(x,y,z,s,hh,d,co,si,tilt,c,k)=>{if(n>=MAX)return;const dx=x-face.position.x,dy=y-face.position.y;
+   // Klocki rozsuwają się przed twarzą, żeby nie zasłaniały oczu.
+   if(z>0){const e=Math.max(Math.abs(dx)/1.25,Math.abs(dy)/1.35);if(e<1.15){const lim=boost*1.12;if(z>lim)z=THREE.MathUtils.lerp(lim,z,THREE.MathUtils.smoothstep(e,.8,1.15));}}
+   const i=n*20;put(buf,i,x,y,z,s,hh,d,co,si,tilt);mix.copy(colors[c]).multiplyScalar(k);buf[i+16]=mix.r;buf[i+17]=mix.g;buf[i+18]=mix.b;depth[n]=x*eye.x+(y-2.8)*eye.y+z*eye.z;n++;};
+  const rows=SZKLO_RZEDY[detail],top=rows.length-1;
+  for(let j=0;j<rows.length;j++){const q=rows[j],h=q.h,r=q.r*boost*(1+.03*Math.sin(t*3+j)),cx=bx(h),cz=bz(h);
+   for(let i=0;i<q.n;i++){const g=Math.sin(i*12.9+j*7.7)*.5+.5,a=q.phase+i/q.n*6.283-t*q.speed*(1+.35*swell),co=Math.cos(a),si=Math.sin(a);
+    const out=r*(1+.07*(g-.5)),s=q.size*(.82+.24*g),tone=j===top?(g>.45?5:4):Math.min(4,Math.max(1,Math.round(h*2.7+g*1.4)));
+    add(cx+co*out,.14+5.35*h+.07*Math.sin(a*2+t*2),cz+si*out,s*.86,s*.92,s,co,si,.10+.05*g,tone,j===top?.90:.92+.22*g);}}
+  // Dwie wstęgi mniejszych kostek pną się po zewnętrznej stronie.
+  const L=[9,13,17][detail];
+  for(let k=0;k<2;k++)for(let i=0;i<L;i++){const u=(i/L+t*.16)%1,h=.05+.90*u,a=k*3.1416+u*8.2-t*4.6,r=(.40+1.90*h**1.5)*boost,s=(.13+.20*h)*Math.min(1,u*8,(1-u)*7);
+   add(bx(h)+Math.cos(a)*r,.14+5.35*h,bz(h)+Math.sin(a)*r,s*.8,s*.8,s*1.35,Math.cos(a),Math.sin(a),.22,k&&i%3===0?6:5,1);}
+  for(let i=0;i<n;i++)order[i]=i;
+  const sorted=order.slice(0,n).sort((p,q)=>depth[p]-depth[q]),M=cloud.instanceMatrix.array,C=cloud.instanceColor.array;
+  for(let k=0;k<n;k++){const i=sorted[k]*20;for(let e=0;e<16;e++)M[k*16+e]=buf[i+e];C[k*3]=buf[i+16];C[k*3+1]=buf[i+17];C[k*3+2]=buf[i+18];}
+  cloud.count=n;cloud.instanceMatrix.needsUpdate=cloud.instanceColor.needsUpdate=true;
+  // Rdzeń: ciemne obracające się płyty, w środku od góry zostaje lejkowate wgłębienie.
+  const K=detail?24:16,A=core.instanceMatrix.array;
+  for(let j=0;j<K;j++){const h=(j+.5)/K*.58,a=13*h-t*3.4,w=(.17+1.25*h**1.55)*boost*(1-.35*Math.max(0,h-.45)/.13);put(A,j*16,bx(h),.10+5.35*h,bz(h),w,3.5/K,w,Math.cos(a),Math.sin(a),.05);core.setColorAt(j,mix.copy(colors[0]).lerp(colors[1],h*.9+(j%3===0?.25:0)));}
+  core.count=K;core.instanceMatrix.needsUpdate=core.instanceColor.needsUpdate=true;
+  // Iskry i drobinki.
+  const fire=skin.id==='magma',frost=skin.id==='frost',S=6+detail*4,B=sparks.instanceMatrix.array;
+  for(let i=0;i<S;i++){const u=(i*.7549+t*.32)%1,a=i*2.4-t*(3+i%3),r=(.9+1.7*u)*boost,v=(.06+i%4*.022)*Math.min(1,u*9,(1-u)*9);put(B,i*16,bx(u)+Math.cos(a)*r,.14+5.6*u,Math.sin(a)*r,v*(fire?2.4:frost?1.8:1),v,v,Math.cos(a),Math.sin(a),.35);sparks.setColorAt(i,colors[i%4?4:5]);}
+  sparks.count=S;sparks.instanceMatrix.needsUpdate=sparks.instanceColor.needsUpdate=true;
   expression(t,power,skin.id);
-  if(!power)face.rotation.z+=.12*stormFace.dizzy*Math.sin(t*9);
-  {const mc=colors[2]||colors[0];for(let i=0;i<mist.length;i++){const u=(i+.5)/mist.length*.68,h=u,a=i*2.1-t*(2.2+u),r=(.05+1.5*h**1.5)*boost*.55;
-   const m=mist[i];m.material.color.copy(mc);m.position.set(drift*h+curl*Math.sin(h*5.45)+Math.cos(a)*r,.3+5.2*h,Math.sin(a)*r);m.position.applyAxisAngle(tiltAxis,-tilt);
-   const sc=(.45+1.6*h**1.2)*boost*(1+.08*Math.sin(t*3+i));m.scale.set(sc*1.4,sc*1.1,1);m.material.opacity=(.18+.2*h)*(detail?1:.7);}}
  }
-  return {root,equip,animate,face};
+ return {root,equip,animate,face};
 }
 const storm=createStorm(14,true),tor=storm.root;scene.add(tor);let stormTime=.8,torYaw=0,stormBank=0,stormBloom=0;
 const bolt9=new THREE.Line(new THREE.BufferGeometry().setFromPoints(
