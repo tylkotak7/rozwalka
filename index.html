@@ -36733,6 +36733,34 @@ function homeBlock(mesh,i,x,y,z,size,a){
  previewPose.rotation.set(a,a*.8,a*.4);previewPose.updateMatrix();
  mesh.setMatrixAt(i,previewPose.matrix);mesh.instanceMatrix.needsUpdate=true;
 }
+// Jedna siatka na efekt. Wszystkie elementy obracają się wraz z modelem.
+function boarMenuVoxels(parent,colors){
+ const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshBasicMaterial({toneMapped:false}),colors.length);
+ const pose=new THREE.Object3D();
+ colors.forEach((c,i)=>mesh.setColorAt(i,new THREE.Color(c)));
+ mesh.frustumCulled=false;parent.add(mesh);
+ return {mesh,box(i,x,y,z,w,h,d,angle=0){
+  pose.position.set(x,y,z);pose.scale.set(w,h,d);pose.rotation.set(0,0,angle);
+  pose.updateMatrix();mesh.setMatrixAt(i,pose.matrix);mesh.instanceMatrix.needsUpdate=true;
+ }};
+}
+function chargeEmbers(p,u){
+ const on=u>0&&u<1.12&&!reducedMotion.matches;
+ if(!on){if(p.embers)p.embers.mesh.visible=false;return;}
+ const fx=p.embers??=boarMenuVoxels(p.model,Array.from({length:42},(_,i)=>[0xff7516,0xffd12d,0xfff5ac,0xe54412,0xffaa15][i%5]));
+ fx.mesh.visible=true;
+ const burst=Math.sin(Math.PI*u/1.12);
+ for(let i=0;i<42;i++){
+  const side=i%2?1:-1,k=(i*.618+u*1.7)%1,f=Math.sin(k*Math.PI)*burst;
+  if(i<10){
+   const z=.38-(i>>1)*.38;
+   fx.box(i,side*(.35+.23*k),.07+.22*k*k,z,.072*f,.038*f,(.16+.27*k)*burst);
+  }else{
+   const size=f*(.032+.018*(i%3));
+   fx.box(i,side*(.35+k*(.35+.12*(i%5))),.06+k*k*(.4+i%7*.19),.2-k*(1.55+i%5*.25),size,size,size*(1+2*(i%3)),i+u*8);
+  }
+ }
+}
 function boarIdle(p,now,rush=0){
  const pose=p.model.children[0],head=pose.children[0].children[0];
  if(!p.breath){
@@ -36743,6 +36771,7 @@ function boarIdle(p,now,rush=0){
  const pulse=(x,w)=>Math.abs(x)<w?Math.cos(x/w*1.5708)**2:0;
  const run=u>=0&&u<.95&&!reducedMotion.matches;
  const dash=rush||(run?pulse(u-.51,.43):0),prep=run?pulse(u-.14,.14):0;
+ chargeEmbers(p,rush?2:u);
  const snort=run?u-.08:t%7.5-4.25,stamp=run?0:pulse(t%7.5-2,.23)+pulse(t%7.5-2.46,.22);
  if(snort>=0&&snort<.42&&!p.snorting)noise(.095,490,.32);
  p.snorting=snort>=0&&snort<.42;
