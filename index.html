@@ -22354,6 +22354,19 @@ function poseDetails(r,t,speed,dash,chain,dizzy,hit,level,turn=0){
   pupil.position.x=-s*.059+(r.wzrok||0)*.03+(dizzy&&!quiet?.028*Math.cos(t*12):0);
   pupil.position.y=-.024-.02*sad+(dizzy&&!quiet?.022*Math.sin(t*12):0);
  }
+ {// Miny: „x x” po walnięciu, „^ ^” z radości, puszczone oko, zdziwione źrenice; język liże ryj, zwisa w biegu i po ciosie.
+  const live=r===liveRig,bam=live&&!quiet?bonk.t:0,cyk=t%15,win=(a,b,k=.18)=>THREE.MathUtils.smoothstep(cyk,a,a+k)*(1-THREE.MathUtils.smoothstep(cyk,b-k,b)),calm=quiet||bam||charging||sad>.2||yawn>.1?0:idle;
+  const lick=calm*Math.max(win(5.3,7.2),win(12.9,14.4)),pant=quiet||charging||bam?0:THREE.MathUtils.smoothstep(speed,.55,.9)*(t%8>3.6?1:0),wink=calm*win(9.6,10.05,.08),happy=!bam&&(joy>.4||live&&combo>=14&&!charging&&t%6<2.2);
+  for(const q of r.sides){q.iks??=q.eye.getObjectByName('iks'+q.s);q.luk??=q.eye.getObjectByName('luk'+q.s);if(!q.iks)continue;
+   q.iks.visible=bam>0;q.luk.visible=happy;q.pupil.visible=!bam&&!happy;if(bam){q.eye.scale.y=1;q.eye.children[0].material=q.eye.children[0].userData.open;q.fire.visible=false;q.iks.rotation.z=.12*Math.sin(t*16+q.s);}
+   if(happy)q.eye.scale.y=1;if(q.s>0&&wink>.05&&!happy){q.eye.scale.y*=1-.96*wink;if(wink>.8)q.eye.children[0].material=boarLid;}
+   q.pupil.scale.setScalar(1+.28*proud-.30*pulse(age-.95,.35)+.14*lick);}
+  r.jez??=[0,1,2,3].map(i=>r.model.getObjectByName('jez'+i));
+  if(r.jez[0]){const want=bam?1:Math.max(lick,.85*pant,.8*joy);r.jout=quiet?0:THREE.MathUtils.lerp(r.jout||0,want,1-Math.exp(-elapsed*(want>(r.jout||0)?13:9)));
+   const o=r.jout,j=r.jez;j[0].visible=o>.04;if(o>.04){const side=bam?.55:.35*pant+lick*Math.sin((cyk%7.6)*5.2)*.75,flap=Math.sin(t*(pant>.3?15:7)),up=lick*o;
+    j[0].scale.set(1,1,Math.max(.05,o));j[0].position.y=-.262-.03*r.gape-.055*up;j[0].position.z=.70+.16*up;j[0].rotation.set(.10+.22*(1-up)-.04*up,side*.30,0);
+    for(let i=1;i<4;i++)j[i].rotation.set((i===1?-1.45:i===2?-.32:.10)*up+(1-up)*(bam?.42:.24+.20*flap*(pant+.15)),side*(up>.3?.12:.42)+(pant>.3?.12*Math.sin(t*15-i):0),up>.3&&i===1?-side*.55:0);
+    r.jaw.position.y=Math.min(r.jaw.position.y,THREE.MathUtils.lerp(JAW_SHUT,JAW_OPEN,.42*o));}}}
  const curl=1-dash;
  r.phase=(r.phase||0)+Math.min(.1,Math.max(0,t-(r.prev??t)))*(4+Math.min(12,chain)*.65+9*joy);r.prev=t;
  for(let i=0;i<4;i++){
@@ -22386,6 +22399,14 @@ const legs=[[-.339,.37],[.339,.37],[-.264,-.618],[.264,-.618]].map(([x,z])=>{
  return leg;
 });
 let boarLid=null; // kreska zamkniętego oka
+// Walnięcie: nagła utrata prędkości albo cios. Przez chwilę obie postacie mają oczy „x x” i wywalony język.
+const bonk={t:0,cd:0,last:0,hit:0,slow:0,spir:0,dash:0};
+function updBonk(dt){const b=bonk;b.t=Math.max(0,b.t-dt);b.cd=Math.max(0,b.cd-dt);b.spir=Math.max(0,b.spir-dt);
+ if(state!=='play'||scatterT>0||cine>0){b.t=b.spir=b.last=b.dash=0;b.hit=hitCd;b.slow=slowT;return;}
+ const cios=hitCd>b.hit+.6||slowT>b.slow+.4,mur=b.last>5.2&&P.spd<b.last*.5&&!P.jump;
+ if((mur||cios)&&b.cd<=0){b.t=cios?1.5:1.05;b.cd=3.2;}
+ if(P.dash>0)b.dash+=dt;else{if(b.dash>.7&&b.t<=0&&Math.abs(clock-(b.kiedy??-9))>7){b.spir=1.1;b.kiedy=clock;}b.dash=0;}
+ b.last=P.spd;b.hit=hitCd;b.slow=slowT;}
 // ===== Nowy model Dzika. Zawiasy i nazwy części zostają, podmieniamy geometrie i wpisy boarStages. =====
 {
  // Cieplejszy, jaśniejszy brąz domyślnej skórki: [ciemna sierść, sierść, jasny pysk i brzuch, grzywa]
@@ -22626,6 +22647,7 @@ let boarLid=null; // kreska zamkniętego oka
  // źrenica z błyskiem w jednej siatce
  const hbDisc=(P,C,x,y,z,rx,ry,c,n=12)=>{for(let i=0;i<n;i++)for(const a of [null,i,i+1]){const t=a===null?0:a/n*Math.PI*2;P.push(x+(a===null?0:rx*Math.cos(t)),y+(a===null?0:ry*Math.sin(t)),z);C.push(...c);}};
  const hbFlatGeo=(P,C,k)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,k));return g;};
+ const hbMarkMat=new THREE.MeshBasicMaterial({color:0x1b1118,side:THREE.DoubleSide,toneMapped:false});
  for(const s of [-1,1]){
   const eye=hbGet('eye'+s),pupil=hbGet('pupil'+s),fire=hbGet('fire'+s),ear=hbGet('ear'+s);
   eye.position.set(s*.205,.175,.53);eye.rotation.set(-.34,s*.16,0);
@@ -22637,8 +22659,21 @@ let boarLid=null; // kreska zamkniętego oka
   P=[];C=[];const n=14;for(let i=0;i<n;i++)for(const a of [null,i,i+1]){const t=a===null?0:a/n*6.2832,r=a===null?0:.135;P.push(r*Math.cos(t),r*Math.sin(t),0);C.push(1,a===null?.72:.30,.06,a===null?1:.55);}
   while(fire.children.length>1)fire.remove(fire.children[1]);
   const f=fire.children[0];f.material=hbFireMat;f.geometry=hbFlatGeo(P,C,4);f.scale.setScalar(1);f.position.set(0,0,0);fire.position.z=.069;
+  // „x” i „^” rysowane w miejscu źrenicy, język z czterech członów
+  {const bar=(P,ax,ay,bx,by,w)=>{const dx=bx-ax,dy=by-ay,l=Math.hypot(dx,dy),nx=-dy/l*w,ny=dx/l*w;P.push(ax+nx,ay+ny,0,ax-nx,ay-ny,0,bx-nx,by-ny,0,ax+nx,ay+ny,0,bx-nx,by-ny,0,bx+nx,by+ny,0);};
+   const mk=(name,seg)=>{const P=[];for(const q of seg)bar(P,...q,.020);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));const m=new THREE.Mesh(g,hbMarkMat);m.name=name;m.visible=false;m.position.set(-s*.02,-.01,.092);eye.add(m);};
+   mk('iks'+s,[[-.085,-.095,.085,.095],[-.085,.095,.085,-.095]]);mk('luk'+s,[[-.10,-.05,-.055,.045],[-.055,.045,0,.075],[0,.075,.055,.045],[.055,.045,.10,-.05]]);}
   ear.position.set(s*.345,.235,-.02);ear.geometry=boarStages[2].ears[s>0?1:0];
  }
+
+ // --- język ---
+ {let up=boarHead;const mat=new THREE.MeshLambertMaterial({vertexColors:true,emissive:0x2a0308});
+  for(let i=0;i<4;i++){const w=[.115,.125,.12,.085][i],g=new THREE.Group();g.name='jez'+i;g.position.set(0,i?0:-.262,i?.125:.70);
+   const b=new THREE.BoxGeometry(w*2,.05,.15).toNonIndexed(),p=b.attributes.position,c=[];
+   for(let n=0;n<p.count;n++){if(i===3&&p.getZ(n)>0)p.setX(n,p.getX(n)*.45);const m=(i%2?1:.86)*(Math.abs(p.getX(n))<.01?.7:1);c.push(.80*m,.10*m,.17*m);}
+   b.translate(0,0,.0625);b.setAttribute('color',new THREE.Float32BufferAttribute(c,3));b.computeVertexNormals();
+   g.add(new THREE.Mesh(b,mat));up.add(g);up=g;}
+  boarHead.getObjectByName('jez0').visible=false;}
 
  // --- nogi: górna część = children[0], dolna na zawiasie dolN ---
  legs.forEach((leg,i)=>{
@@ -23227,7 +23262,7 @@ const spout=(()=>{let mesh,ring,k=0,snd=0;const d=new THREE.Object3D(),c=new THR
   if(over&&!reducedMotion.matches&&Math.random()<dt*9){splashBudget+=4;const a=Math.random()*6.283,r=1.1*P.scale;splash(P.x+Math.cos(a)*r,P.z+Math.sin(a)*r,2,3.5+P.scale);}
   if(over&&(snd-=dt)<0){snd=2.1;heroFx('woda',.35,1.5,.8);}
  };})();
-const stormFace={chomp:0,happy:0,dizzy:0,look:0,mood:'luz',blink:0,squint:0,wind:0};
+const stormFace={chomp:0,happy:0,dizzy:0,look:0,mood:'luz',blink:0,squint:0,wind:0,eyes:''};
 const mistTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,2,32,32,31);r.addColorStop(0,'rgba(255,255,255,.95)');r.addColorStop(.55,'rgba(255,255,255,.45)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);})();
 // Dzikus: zwariowana twarz na klockowym leju. Dwoje nierównych oczu, postrzępione brwi, krzywe kły i trójwymiarowy jęzor.
 const DZIKUS_OCZY={storm:['#d98a10','#ffe23d'],magma:['#a8300c','#ffc23a'],frost:['#0f63b0','#59e0ff'],auroraWind:['#0b8a6d','#5dffc0'],duneWind:['#0c7f8c','#4fe3e8'],candyWind:['#1679b8','#6fe0ff'],venomWind:['#6a22b0','#c583ff'],rubyWind:['#b07a10','#ffd95a'],voidWind:['#c2500a','#ffb04a'],goldWind:['#7a4205','#e09a20']};
@@ -23244,17 +23279,24 @@ function makeDzikus(face){
  for(let i=0;i<N;i++){tongue.setColorAt(i,tc.setHex(i%2?0xff6f8e:0xf65a7c));tongue.setColorAt(N+i,tc.setHex(0xc93358));}
  const ink='#1d1828',white='#fff8ec';
  const poly=(pts,fill,w=0,line=ink)=>{g.beginPath();for(let i=0;i<pts.length;i+=2)g.lineTo(pts[i],pts[i+1]);g.closePath();if(w){g.lineJoin='round';g.lineWidth=w;g.strokeStyle=line;g.stroke();}if(fill){g.fillStyle=fill;g.fill();}};
- let previous='',blinkAt=2,lastDraw=-1e9,lastPower=null,out=1,lastT=0;
- const at=new THREE.Vector3(),next=new THREE.Vector3(),dirV=new THREE.Vector3();
+ let previous='',blinkAt=2,lastDraw=-1e9,lastPower=null,out=1,lastT=0,lickK=0;
+ const at=new THREE.Vector3(),next=new THREE.Vector3(),dirV=new THREE.Vector3(),lizV=new THREE.Vector3();
  function lick(t,power,F){
-  const dt=Math.min(.1,Math.abs(t-lastT)),want=F.mood==='zlosc'?.45:power?1.02:1;lastT=t;out+=(want-out)*(1-Math.exp(-dt*6));
-  const wind=Math.min(1,F.wind||0),slurp=F.chomp*Math.abs(Math.sin(t*9)),len=(.092+.036*wind+.02*(power?1:0))*out*(1-.45*slurp);
-  at.set(.08,-.52,-.32);
+  const dt=Math.min(.1,Math.abs(t-lastT)),wind=Math.min(1,F.wind||0),bam=F.eyes==='x',c=t%12.5,calm=!power&&!bam&&wind<.3;lastT=t;
+  // Na postoju: zwisa, chowa się, oblizuje wargi, znowu się chowa i wraca.
+  lickK=calm&&F.mood!=='zlosc'?THREE.MathUtils.smoothstep(c,4.9,5.2)*(1-THREE.MathUtils.smoothstep(c,7.5,7.8)):0;
+  const want=bam?1.15:power?1.02:F.mood==='zlosc'?0:!calm?1:c<3.6?1:c<4.9?0:c<7.8?.92:c<9?0:1;
+  out+=(want-out)*(1-Math.exp(-dt*(want<out?11:8)));tongue.visible=out>.05;if(!tongue.visible)return;
+  const slurp=F.chomp*Math.abs(Math.sin(t*9)),len=(.092+.036*wind+.02*(power?1:0))*out*(1-.45*slurp),sweep=Math.sin((c-4.9)*4.3);
+  at.set(.08*(1-lickK),-.52+.05*lickK,-.32);
   for(let i=0;i<N;i++){
    const u=i/(N-1),wave=Math.sin(t*(power?15:5.5+5*wind)-i*.62);
    // Na postoju zwisa i dynda, w biegu łopocze w bok i do góry.
    const drop=THREE.MathUtils.lerp(-1.25*Math.min(1,u*2.6)+.10*wave,-.22+.62*wave*u,Math.max(wind,power?.9:0));
-   dirV.set((.34+.95*Math.max(wind,power?1:0))*u+.45*wave*u*(1-.5*wind),drop,1.15*(1-Math.min(1,u*1.7))+.10).normalize();
+   dirV.set((.34+.95*Math.max(wind,power?1:0))*u+.45*wave*u*(1-.5*wind),drop,1.15*(1-Math.min(1,u*1.7))+.10);
+   if(bam)dirV.set(.75*u+.10*Math.sin(t*5-i*.5),-1.1*Math.min(1,u*2.2),1.0*(1-Math.min(1,u*2))+.08);
+   if(lickK>0){lizV.set(sweep*(.35+1.0*u),-.25+2.1*u,1.05*(1-u)**1.5+.02);dirV.lerp(lizV,lickK);}
+   dirV.normalize();
    next.copy(at).addScaledVector(dirV,len);
    const w=(.42-.08*u)*(i===N-1?.50:i===N-2?.80:i===N-3?.95:1)*(1+.10*Math.sin(u*3.1)),th=.12-.02*u;
    pose.position.copy(at).add(next).multiplyScalar(.5);pose.up.set(0,.3,1);pose.lookAt(0,0,0);
@@ -23270,13 +23312,14 @@ function makeDzikus(face){
   const mood=power?'atak':F.mood==='zlosc'?'zlosc':F.mood==='radosc'||F.happy>.6?'radosc':'luz';
   const own=1-THREE.MathUtils.smoothstep(Math.abs(t-blinkAt-.09),0,.09),blink=Math.round(4*Math.max(power?0:own,F.blink||0))/4;
   const bite=Math.round(4*F.chomp*Math.abs(Math.sin(t*15)))/4,spin=power||F.dizzy>.25?Math.round(t*9)%6+1:0,look=Math.round(5*F.look)/5,jit=power?Math.round(t*12)%2:0;
-  const key=[skin,mood,blink,bite,spin,look,jit].join();if(key===previous)return;
+  const cy=t%12.5,wink=!power&&!F.eyes&&cy>9.6&&cy<10.1?1:0,eyes=F.eyes||(mood==='radosc'?'luk':''),shut=out<.3&&!power?1:0,faz=eyes==='spir'?Math.round(t*10)%8:eyes==='x'?Math.round(t*9)%2:eyes==='gwiazda'?Math.round(t*8)%2:0;
+  const key=[skin,mood,blink,bite,spin,look,jit,wink,eyes,shut,faz].join();if(key===previous)return;
   const now=performance.now();if(power===lastPower&&now-lastDraw<100)return;
   lastDraw=now;lastPower=power;previous=key;
   g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);
   const iris=DZIKUS_OCZY[skin]||DZIKUS_OCZY.storm,mad=mood==='atak'||mood==='zlosc';
   // Paszcza od ucha do ucha, krzywo uchylona na prawo.
-  const o=16*bite+(mood==='atak'?26:mood==='radosc'?14:0),gape=mood==='zlosc'?-34:0;
+  const o=16*bite+(mood==='atak'?26:mood==='radosc'?14:0),gape=mood==='zlosc'?-34:shut?-46:eyes==='x'?14:0;
   g.save();g.translate(243,300);g.scale(.86,.86);g.translate(-243,-312);
   const jaw=[34,258,92,286,170,300,250,298,340,280,404,250,452,214,446,300,412,372+o+gape,340,424+o+gape,240,440+o+gape,146,420+o+gape,80,362+o+gape,44,310];
   poly(jaw,'#3d1026',20);
@@ -23289,8 +23332,14 @@ function makeDzikus(face){
   g.restore();
   // Oczy: lewe wielkie, prawe mniejsze i wyżej, stykają się.
   for(const [cx,cy,rx,ry,s] of [[182,184,70,76,-1],[293,172,54,59,1]]){
-   const k=1-.88*blink,X=rx,Y=ry*k,oct=[];for(let i=0;i<8;i++){const a=(i+.5)*Math.PI/4;oct.push(cx+X*1.06*Math.cos(a),cy+Y*1.06*Math.sin(a));}
+   const k=1-.88*Math.max(eyes?0:blink,wink&&s>0?1:0),X=rx,Y=ry*k,oct=[];for(let i=0;i<8;i++){const a=(i+.5)*Math.PI/4;oct.push(cx+X*1.06*Math.cos(a),cy+Y*1.06*Math.sin(a));}
    poly(oct,white,18);g.save();poly(oct,null);g.clip();
+   if(eyes){g.lineCap='round';g.lineJoin='round';g.strokeStyle=ink;const q=rx*.52;g.save();g.translate(cx,cy+4);
+    if(eyes==='x'){g.rotate(faz?.10*s:-.10*s);g.lineWidth=rx*.30;g.beginPath();g.moveTo(-q,-q);g.lineTo(q,q);g.moveTo(-q,q);g.lineTo(q,-q);g.stroke();}
+    else if(eyes==='luk'){g.lineWidth=rx*.28;g.beginPath();g.moveTo(-q*1.15,q*.55);g.lineTo(-q*.5,-q*.35);g.lineTo(0,-q*.6);g.lineTo(q*.5,-q*.35);g.lineTo(q*1.15,q*.55);g.stroke();}
+    else if(eyes==='spir'){g.rotate(faz*Math.PI/4*s);g.lineWidth=rx*.15;g.beginPath();for(let i=0;i<=34;i++){const a=i*.42,r=rx*.045*i*.52+2;g.lineTo(Math.cos(a)*r,Math.sin(a)*r);}g.stroke();}
+    else{const pts=[];for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2+(faz?.12:-.12),r=rx*(i%2?.34:.78);pts.push(Math.cos(a)*r,Math.sin(a)*r);}poly(pts,'#ffd23c',rx*.12);}
+    g.restore();g.restore();continue;}
    const a=spin*Math.PI/3,ix=cx+18*look+(spin?rx*.28*Math.cos(a*s):-s*rx*.20),iy=cy+ry*.10+(spin?ry*.28*Math.sin(a):0),r=rx*(s<0?.50:.46);
    const gr=g.createLinearGradient(0,iy-r,0,iy+r);gr.addColorStop(0,iris[0]);gr.addColorStop(1,iris[1]);g.fillStyle=ink;g.fillRect(ix-r-7,iy-r-7,2*r+14,2*r+14);g.fillStyle=gr;g.fillRect(ix-r,iy-r,2*r,2*r);
    const q=r*(mad?.34:s<0?.55:.42);g.fillStyle=ink;g.fillRect(ix-q,iy-q,2*q,2*q);g.fillStyle='#fff';g.fillRect(ix-r*.72,iy-r*.76,r*.5,r*.5);
@@ -28908,6 +28957,7 @@ function resultPose8(){
  return reportRun.pose*Math.sin(t*Math.PI);
 }
 function updModels(dt){
+ updBonk(dt);
  const reaction=resultPose8(),win=Math.max(0,reaction),loss=Math.max(0,-reaction);
  footDepth+=(Math.min(deepDig()?.65*P.scale:3,depthAt(P.x,P.z))-footDepth)*(1-Math.exp(-dt*13));
  boar.visible=!flyingDragon()&&mode==='dzik'&&!eater&&state!=='menu';const tv=!flyingDragon()&&mode==='tornado'&&state!=='menu';tor.visible=tv;
@@ -29141,7 +29191,7 @@ function updModels(dt){
   if(wind){const sp=Math.min(1,Math.abs(P.spd)/8),t=AC.currentTime;wind.f.frequency.setTargetAtTime(wind.k*(330+P.level*90+sp*260+(active?420:0)),t,0.15);wind.g.gain.setTargetAtTime(wind.v*strength*(0.045+P.level*0.025+sp*0.05+(active?0.06:0)),t,0.15);}
   if(wasWir&&!active)wirRelease();wasWir=active;
   // Mina: nastrój wynika ze stanu gry, oczy patrzą w zakręt, a na prostej na najbliższy cel.
-  {const F=stormFace,k=Math.min(1,dt*9);F.wind+=((state==='play'?fast:0)-F.wind)*Math.min(1,dt*4);if(carried>lastCarried&&chompT<=.05)chompT=.6;lastCarried=carried;chompT=Math.max(0,chompT-dt);
+  {const F=stormFace,k=Math.min(1,dt*9);F.wind+=((state==='play'?fast:0)-F.wind)*Math.min(1,dt*4);F.eyes=reducedMotion.matches?'':bonk.t>0?'x':bonk.spir>0&&!active?'spir':state==='play'&&combo>=16&&clock%6<2.4&&!active?'gwiazda':'';if(carried>lastCarried&&chompT<=.05)chompT=.6;lastCarried=carried;chompT=Math.max(0,chompT-dt);
    let dd=Math.atan2(Math.sin(P.dir-lastDir),Math.cos(P.dir-lastDir));lastDir=P.dir;
    if(hitCd>w.hitCd+.2||slowT>w.slowT+.2)w.zlosc=1.6;w.hitCd=hitCd;w.slowT=slowT;
    if(combo>=8&&Math.floor(combo/8)>Math.floor(w.combo/8))w.joy=1.6;w.combo=combo;
