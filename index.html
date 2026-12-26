@@ -22558,12 +22558,21 @@ function updBonk(dt){const b=bonk;b.t=Math.max(0,b.t-dt);b.cd=Math.max(0,b.cd-dt
     return m?[hbL,.94+.1*hbStep(y,-.35,.1)]:[hbF,.95+.26*hbStep(y,-.25,.36)];
    },{flat:.5});
    // ryj: szeroka tarcza z wałkiem i dziurkami
-   k.loft([[.755,-.08,.24,.155,.155],[.79,-.08,.315,.205,.2],[.86,-.08,.325,.215,.205],[.905,-.08,.27,.17,.165]],14,6,(x,y,z,n)=>[n.z>.8?HB_NOSE:HB_NOSE,n.z>.8?1.06:.94],{flat:.35,cap:.006,pw:.8});
+   k.loft([[.755,-.08,.24,.155,.155],[.79,-.08,.315,.205,.2],[.86,-.08,.325,.215,.205],[.905,-.08,.27,.17,.165]],14,6,(x,y,z,n)=>[y<-.18&&n.z<.7?HB_NOSED:HB_NOSE,.86+.27*hbStep(y,-.2,.1)],{flat:.35,cap:.006,pw:.8});
    for(const s of [-1,1]){
-    k.ball(s*.115,-.07,.905,.052,.082,.022,HB_DARK,{w:8,h:5});
+    // Obwódka nozdrzy i dwa drobne refleksy na ryju.
+    k.ball(s*.115,-.07,.905,.073,.098,.017,HB_NOSED,{w:9,h:6});
+    k.ball(s*.115,-.074,.919,.053,.077,.014,HB_DARK,{w:9,h:6});
+    k.ball(s*.156,.066,.895,.047,.015,.013,'#ffb797',{w:6,h:4});
     // policzki i jasne bokobrody
     k.ball(s*.36,-.12,.32,.17,.2,.21,(x,y)=>[y<-.17?hbL:hbF,1.05],{w:9,h:6,flat:.55});
     if(!baby)for(let i=0;i<2;i++){const g=1.1+.07*L,z=.23-i*.19,y=.01-.13*i;k.horn([[s*.38,y,z],[s*(.52+.02*L*.4),y-.05,z-.08],[s*(.55+.02*L*.4),y-.13*g,z-.21*g]],.10*g,.05,u=>u>.55?[hbL,1.02]:[hbF,1.08],{wide:[0,1,.3],n:4,m:5});}
+    // Bokobrody w trzech warstwach, odchylone ku karkowi.
+    if(!baby)for(let j=0;j<3;j++){
+     const y=.045-j*.111,span=.575+.019*L+(j===1?.018:j===2?-.056:0);
+     k.horn([[s*.36,y,.405],[s*.505,y-.025,.33],[s*span,y-.065-.035*j,.21],[s*(span+.035),y-.14-.072*j,.09-.065*j]],
+      .11,.075,u=>u>(j===1?.56:.69)?[hbL,1.00-.07*j]:[hbF,1.15],{wide:[0,1,0],leaf:true,n:5,m:5});
+    }
     // grube, gniewne brwi: nisko przy nosie, wysoko na zewnątrz
     const t=baby?.75:1+.05*L,up=baby?.03:0;
     k.horn(baby?[[s*.09,.315,.565],[s*.17,.35,.565],[s*.26,.38,.525],[s*.33,.395,.46]]:[[s*.035,.255+up,.575],[s*.14,.305+up,.60],[s*.29,.405+up,.55],[s*.40,.485+up,.44]],.058*t,.062*t,[hbM][0],{belly:true,wide:[0,.6,1],n:5,m:6,s:1.0});
@@ -22587,11 +22596,17 @@ function updBonk(dt){const b=bonk;b.t=Math.max(0,b.t-dt);b.cd=Math.max(0,b.cd-dt
 
  // Pasma grzywy 0 (zad) .. 6 (kark). Zawias y=.9, kępy kładą się ku tyłowi.
  function hbLock(L,i){
-  const q=HB[L],prof=[.48,.68,.66,1.0,.95,1.2,.9][i],len=q.mane*prof,top=[.0,.06,.12,.21,.32,.34,.25][i]+q.hump*[0,.2,.4,.7,1,1,.7][i];
+  const q=HB[L],prof=[.48,.68,.66,1.0,.95,1.2,.9][i],len=q.mane*prof*(L===1?1:L<4?1.23:1.04),top=[.0,.06,.12,.21,.32,.34,.25][i]+q.hump*[0,.2,.4,.7,1,1,.7][i];
   return hbBuild(k=>{
    const w=(.10+.014*L)*(.8+.04*i),off=i===6?-.12:0;
    const tuft=(x,l,ww,s,tip)=>k.horn([[x*.6,top-.15,.10+off],[x*1.2,top+l*.42,.08+off],[x*2,top+l*.88,-.05-l*.18+off],[x*2.5,top+l*1.0,-.12-l*.75+off]],ww*1.3,.075+.012*L,u=>u>.6?tip:[hbM,s],{n:7,m:4,leaf:true,flat:.75});
    if(L>1)for(const s of [-1,1])tuft(s*(.052+.007*L)*(i>3?1.75:1),len*(.58+(i+(s>0))%2*.2),w*.7,1.2,[hbF,1.12]);
+   // Dodatkowe pasma na bokach karku, czytelne spod kamery nad graczem.
+   if(L>1&&i>=2)for(const s of [-1,1]){
+    const x=(.24+.022*L)*(i<4?.82:1)*s;
+    k.horn([[x*.52,top-.12,.04],[x*.86,top+.02,.02],[x*1.1,top+len*.28,-.16],[x*1.28,top+len*.22,-.32-len*.21]],
+     w*.85,.085,u=>u>.72?[hbF,1.38]:[hbM,1.38],{leaf:true,n:5,m:5});
+   }
    tuft(0,len,w,1.35,[hbL,.66]);
   });
  }
@@ -22605,13 +22620,13 @@ function updBonk(dt){const b=bonk;b.t=Math.max(0,b.t-dt);b.cd=Math.max(0,b.cd-dt
     let w=w0;if(chip&&e===1)w*=[1,1,.12,.95,1][j];
     V.push(new THREE.Vector3(s*(l*.86-(side?0:.0)),l*.5+(e?.0:-.045)+(side?-.035:.03)-(e?.01:0),e*w-.10*l));
    }
-   for(const v of V){v.x*=.88;v.y*=1.35;v.applyAxisAngle(new THREE.Vector3(1,0,0),.75);}
+   for(const v of V){v.x*=.88;v.y*=1.84;v.applyAxisAngle(new THREE.Vector3(1,0,0),.42);}
    const n=W.length,I=[];
    const quad=(a,b,c,d)=>{s>0?I.push(a,b,c,a,c,d):I.push(a,c,b,a,d,c);};
    for(let j=0;j<n-1;j++)for(let e=0;e<2;e++){const a=j*3+e,o=n*3;quad(a,a+1,a+4,a+3);quad(o+a,o+a+3,o+a+4,o+a+1);}
    for(let j=0;j<n-1;j++)for(const e of [0,2]){const a=j*3+e,o=n*3;e?quad(a,o+a,o+a+3,a+3):quad(a,a+3,o+a+3,o+a);}
    const o=n*3-3;quad(o,o+1,n*3+o+1,n*3+o);quad(o+1,o+2,n*3+o+2,n*3+o+1);
-   k.add(V,I,(x,y,z,nn)=>nn.z>.25&&Math.abs(x)>.04&&Math.abs(x)<.31?[HB_NOSE,.92]:[hbF,1.12],.6);
+   k.add(V,I,(x,y,z,nn)=>nn.z>.25&&Math.abs(x)>.04&&Math.abs(x)<.31?[HB_NOSED,.95]:[hbM,1.26],.6);
   });
  }
 
@@ -22664,7 +22679,7 @@ function updBonk(dt){const b=bonk;b.t=Math.max(0,b.t-dt);b.cd=Math.max(0,b.cd-dt
   {const bar=(P,ax,ay,bx,by,w)=>{const dx=bx-ax,dy=by-ay,l=Math.hypot(dx,dy),nx=-dy/l*w,ny=dx/l*w;P.push(ax+nx,ay+ny,0,ax-nx,ay-ny,0,bx-nx,by-ny,0,ax+nx,ay+ny,0,bx-nx,by-ny,0,bx+nx,by+ny,0);};
    const mk=(name,seg)=>{const P=[];for(const q of seg)bar(P,...q,.020);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));const m=new THREE.Mesh(g,hbMarkMat);m.name=name;m.visible=false;m.position.set(-s*.02,-.01,.092);eye.add(m);};
    mk('iks'+s,[[-.085,-.095,.085,.095],[-.085,.095,.085,-.095]]);mk('luk'+s,[[-.10,-.05,-.055,.045],[-.055,.045,0,.075],[0,.075,.055,.045],[.055,.045,.10,-.05]]);}
-  ear.position.set(s*.345,.235,-.02);ear.geometry=boarStages[2].ears[s>0?1:0];
+  ear.position.set(s*.37,.255,.015);ear.geometry=boarStages[2].ears[s>0?1:0];
  }
 
  // --- język ---
