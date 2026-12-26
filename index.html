@@ -23314,7 +23314,7 @@ function makeDzikus(face){
   const mood=power?'atak':F.mood==='zlosc'?'zlosc':F.mood==='radosc'||F.happy>.6?'radosc':'luz';
   const own=1-THREE.MathUtils.smoothstep(Math.abs(t-blinkAt-.09),0,.09),blink=Math.round(4*Math.max(power?0:own,F.blink||0))/4;
   const bite=Math.round(4*F.chomp*Math.abs(Math.sin(t*15)))/4,spin=power||F.dizzy>.25?Math.round(t*9)%6+1:0,look=Math.round(5*F.look)/5,jit=power?Math.round(t*12)%2:0;
-  const cy=t%12.5,wink=!power&&!F.eyes&&cy>9.6&&cy<10.1?1:0,eyes=F.eyes||(power?'wir':mood==='radosc'?'luk':''),krec=power?Math.round(Math.min(1,(wirT+=Math.min(.1,Math.abs(t-wirL)))/1.1)*5)/5:(wirT=0),zlo=(face.parent?.userData.old||0)>.5?1:0,shut=out<.3&&!power?1:0,faz=(wirL=t,eyes==='wir')?Math.round(t*4.2%6.283*5)/5:eyes==='spir'?Math.round(t*10)%8:eyes==='x'?Math.round(t*9)%2:eyes==='gwiazda'?Math.round(t*8)%2:0;
+  const cy=t%12.5,wink=!power&&!F.eyes&&cy>9.6&&cy<10.1?1:0,eyes=face.userData.bezOczu?'brak':F.eyes||(power?'wir':mood==='radosc'?'luk':''),krec=power?Math.round(Math.min(1,(wirT+=Math.min(.1,Math.abs(t-wirL)))/1.1)*5)/5:(wirT=0),zlo=(face.parent?.userData.old||0)>.5?1:0,shut=out<.3&&!power?1:0,faz=(wirL=t,eyes==='wir')?Math.round(t*4.2%6.283*5)/5:eyes==='spir'?Math.round(t*10)%8:eyes==='x'?Math.round(t*9)%2:eyes==='gwiazda'?Math.round(t*8)%2:0;
   const key=[skin,mood,blink,bite,spin,look,jit,wink,eyes,shut,faz,krec,zlo].join();if(key===previous)return;
   const now=performance.now();if(power===lastPower&&now-lastDraw<100)return;
   lastDraw=now;lastPower=power;previous=key;
@@ -23334,6 +23334,8 @@ function makeDzikus(face){
   g.restore();
   // Oczy: lewe wielkie, prawe mniejsze i wyżej, stykają się.
   for(const [cx,cy,rx,ry,s] of [[182,184,70,76,-1],[293,172,54,59,1]]){
+   if(eyes==='brak'){ // puste oczodoły: gałki akurat latają w wirze
+    const pts=[];for(let i=0;i<8;i++){const a=(i+.5)*Math.PI/4;pts.push(cx+rx*.80*Math.cos(a),cy+ry*.72*Math.sin(a));}poly(pts,'#120d1c',14,'#5b5480');g.strokeStyle='#5b5480';g.lineWidth=6;g.lineCap='round';g.beginPath();for(let i=0;i<=16;i++){const a=i*.42,q=rx*.5*i/16;g.lineTo(cx+Math.cos(a)*q,cy+Math.sin(a)*q);}g.stroke();continue;}
    const k=1-.88*Math.max(eyes?0:blink,wink&&s>0?1:0),X=rx,Y=ry*k,oct=[];for(let i=0;i<8;i++){const a=(i+.5)*Math.PI/4;oct.push(cx+X*1.06*Math.cos(a),cy+Y*1.06*Math.sin(a));}
    poly(oct,white,18);g.save();poly(oct,null);g.clip();
    if(eyes){g.lineCap='round';g.lineJoin='round';g.strokeStyle=ink;const q=rx*.52;g.save();g.translate(cx,cy+4);
@@ -23358,6 +23360,28 @@ function makeDzikus(face){
  };
 }
 const UP_Z=new THREE.Vector3(0,0,1);
+// Gałki, które wir wyrywa z twarzy i wciąga do środka trąby. Rysunek zmienia się tylko ze skórką, kręci się sam duszek.
+const DZIKUS_GALKI=[[182,184,70,76],[293,172,54,59]];
+function makeGalki(root,face){
+ const list=DZIKUS_GALKI.map(([cx,cy,rx],j)=>{const c=document.createElement('canvas');c.width=c.height=160;const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false,toneMapped:false}));sp.renderOrder=4;sp.visible=false;root.add(sp);
+  const x=(cx-240)/480*2.12;return {sp,tex,g:c.getContext('2d'),j,rx,dom:new THREE.Vector3(x,-.12+(235-cy)/470*2.08,-.14-.46*x*x)};});
+ let k=0,time=0,skin='';const a=new THREE.Vector3(),b=new THREE.Vector3();
+ function draw(id){skin=id;const iris=DZIKUS_OCZY[id]||DZIKUS_OCZY.storm;for(const e of list){const g=e.g;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,160,160);g.translate(80,80);g.lineJoin=g.lineCap='round';
+   const oct=r=>{g.beginPath();for(let i=0;i<8;i++){const q=(i+.5)*Math.PI/4;g.lineTo(r*Math.cos(q),r*Math.sin(q));}g.closePath();};
+   oct(66);g.fillStyle='#fff8ec';g.fill();g.lineWidth=13;g.strokeStyle='#1d1828';g.stroke();
+   const gr=g.createLinearGradient(0,-40,0,40);gr.addColorStop(0,iris[0]);gr.addColorStop(1,iris[1]);oct(44);g.fillStyle=gr;g.fill();g.lineWidth=7;g.stroke();
+   g.beginPath();for(let i=0;i<=26;i++){const q=i*.42,r=34*i/26;g.lineTo(Math.cos(q)*r,Math.sin(q)*r);}g.lineWidth=8;g.stroke();
+   g.fillStyle='#fff';g.fillRect(-38,-38,17,17);e.tex.needsUpdate=true;}}
+ return (dt,power,id,bx,bz,boost)=>{
+  // Najpierw wylatują łukiem nad krawędź, potem krążą w głąb leja i z powrotem; po wirze wskakują na miejsce.
+  k=THREE.MathUtils.clamp(k+(power?dt*1.35:-dt*3.4),0,1);const out=k>.02;face.userData.bezOczu=out;if(!out){time=0;for(const e of list)e.sp.visible=false;return;}
+  if(id!==skin)draw(id);time+=dt;face.updateMatrix();const u=k*k*(3-2*k);
+  for(const e of list){const dive=.5-.5*Math.cos(time*1.5+e.j*2.4),ang=-(time*4.6+2.4*dive)+e.j*Math.PI+1.2,h=1.03-.33*dive,R=(1.62-1.12*dive)*boost;
+   a.copy(e.dom).applyMatrix4(face.matrix);b.set(bx(Math.min(1,h))+Math.cos(ang)*R,.10+5.35*h+.25,bz(Math.min(1,h))+Math.sin(ang)*R);
+   e.sp.position.copy(a).lerp(b,u);e.sp.position.y+=1.5*Math.sin(Math.PI*u);if(u<.6)e.sp.position.z+=.5*Math.sin(Math.PI*u);
+   const s=e.rx/70*THREE.MathUtils.lerp(1.02,1.42-.35*dive,u);e.sp.scale.set(s,s,1);e.sp.material.rotation=-(time*7+e.j*2)*u;e.sp.visible=true;}
+ };}
 // Trąba z półprzezroczystych klocków: ciemny rdzeń, cztery skręcone pasma, postrzępiona chmura u góry i pył przy ziemi.
 const TW_N=[20,27,34];
 // Sylwetka: cienki ogon, brzuch na wysokości twarzy, przewężenie i rozlana chmura.
@@ -23381,7 +23405,7 @@ function createStorm(mistCount=14,player=false){
  for(const m of [cloud,core,sparks,junk]){m.frustumCulled=false;m.castShadow=m.receiveShadow=false;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);root.add(m);for(let i=0;i<m.instanceMatrix.count;i++)m.setColorAt(i,new THREE.Color(1,1,1));m.instanceColor.setUsage(THREE.DynamicDrawUsage);}
  cloud.renderOrder=1;
  const face=new THREE.Group();root.add(face);
- const expression=makeDzikus(face);
+ const expression=makeDzikus(face),galki=makeGalki(root,face);
  let skin,colors;
  function equip(id){const next=stormSkins.find(c=>c.id===id)||stormSkins[0];if(next===skin)return;skin=next;colors=(next.id==='storm'?[0x16172e,0x232a5c,0x35459a,0x4f68cc,0x86a0f0,0xd3deff,0xff5a48]:skin.colors).map(c=>new THREE.Color(c));if(next.id==='storm')uKolor.value.setHex(0x7a6bff);else uKolor.value.copy(colors[4]).lerp(BLADY,.25);}
  equip('storm');
@@ -23451,6 +23475,7 @@ function createStorm(mistCount=14,player=false){
    jd.updateMatrix();junk.setMatrixAt(i,jd.matrix);const L=stage===0?LISC:big?DACH:DESKA;junk.setColorAt(i,mix.setHex(L[i%L.length]));}
   junk.count=J;junk.instanceMatrix.needsUpdate=junk.instanceColor.needsUpdate=true;
   root.userData.old=old;
+  galki(dt,power,skin.id,bx,bz,boost);
   expression(t,power,skin.id);
  }
  return {root,equip,animate,face,flash};
