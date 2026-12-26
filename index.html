@@ -1396,6 +1396,7 @@ html #act.dzik,html[lang=en] #act.dzik{
 #act:is(.windKey,.dzik):not(.cd)::after{inset:0;border:2px solid #2c2014;box-shadow:inset 0 0 0 1px #ffda8366}
 @media(max-height:550px),(max-width:360px){html #act.dzik,html[lang=en] #act.dzik{font-size:12px}}
 /* Jeden przestrzenny grot, bez ramki na obiekcie. */
+#arrow.xp-guide{filter:hue-rotate(100deg) drop-shadow(0 2px 2px #14281c)}
 #arrow{border:0;width:32px;height:24px;margin:-12px 0 0 -16px;transform-origin:center;
  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 24'%3E%3Cpath stroke='%2332261b' stroke-width='2' fill='%23ffbc19' d='M1 13L16 2l15 11v9L16 14 1 22Z'/%3E%3Cpath fill='%23fff2a1' d='M2 14L16 4l14 10v3L16 8 2 17Z'/%3E%3C/svg%3E") center/contain no-repeat;
  filter:drop-shadow(0 2px 2px #1b1209b3)}
@@ -26088,7 +26089,7 @@ function missionProg(m){
 // Za misję +6 s (wcześniej 12, przez co w Miasteczku zostawało ponad minutę). Po finale runda kończy się sama po 4,5 s,
 // a pozostały czas zamienia się na premię: +1% wyniku za każdą sekundę (maks. +60%) plus 500 zł za sekundę.
 const MISSION_TIME=6;let finishT=0,timeBonus=0;
-function resetMissions(){mi=0;mDone=0;finishT=0;timeBonus=0;$('mission').classList.remove('hide');showMission();}
+function resetMissions(){resetGuide();mi=0;mDone=0;finishT=0;timeBonus=0;$('mission').classList.remove('hide');showMission();}
 let demoTotal=1,demoShowT=0;
 function demoPct(){let b=0;for(const o of objs)b+=Math.min(o.broken,o.total);if(mapId==='nevada'&&nev.phase==='moon')return Math.min(100,Math.floor((b+nev.earthBroken)/(demoTotal+nev.earthTotal)*100));if(mapId==='rzym')b-=pomp.lavaBroken;return Math.min(100,Math.floor(b/demoTotal*100));}
 function showMission(){const el=$('mission');
@@ -26141,7 +26142,73 @@ function openMiddle(o){
  const clear=(dx,dz)=>!low.some(i=>{const x=vx[i]-o.cx,z=vz[i]-o.cz,along=x*dx+z*dz;return along>-1&&Math.abs(x*dz-z*dx)<1;});
  return o.passage=low.length>0&&reach>2&&(clear(1,0)&&clear(-1,0)||clear(0,1)&&clear(0,-1));
 }
+// Tymczasowa droga po XP. Tylko aktualizacja gry zmienia cel, HUD i mapa go odczytują.
+const guideMaps=new Set(['zakopane','morze','port','poznan','krakow','warszawa']);
+let guide=null;
+function resetGuide(){
+ guide=null;
+ $('arrow').classList.remove('xp-guide');
+}
+function updateGuide(dt){
+ const m=MISSIONS[mi];
+ if(mode!=='dzik'||eater||NET.on||!guideMaps.has(mapId)||!m||m.boss||(coach.on&&coach.step!==4)||P.level>=m.lvl||timeLeft<7){
+  if(guide)resetGuide();
+  return;
+ }
+ const progress=missionProg(m);
+ if(!guide||guide.m!==m||guide.level!==P.level||guide.progress!==progress){
+  resetGuide();
+  guide={m,level:P.level,progress,wait:4,target:null,skip:new Set(),left:0};
+ }
+ const g=guide;
+ if(g.target){
+  const o=g.target;
+  g.left-=dt;
+  g.ttl-=dt;
+  if(g.ttl<=0){
+   resetGuide();
+   return;
+  }
+  if(!o.done&&!o.collapsed&&o.broken<o.total&&g.left>0)return;
+  g.skip.add(o);
+  g.target=null;
+  $('arrow').classList.remove('xp-guide');
+ }
+ if((g.wait-=dt)>0)return;
+ const goal=mainMissionTarget();
+ if(!goal||(!g.ttl&&Math.hypot(goal[0]-P.x,goal[2]-P.z)>13)){
+  g.wait=.5;
+  return;
+ }
+ // Ograniczony wybór: bliskie obiekty dostępne na tym poziomie, z premią za grupy.
+ const nearby=[];
+ for(const o of objs){
+  const blocks=o.total-o.broken;
+  if(o.done||o.collapsed||o.name===m.name||o.minLevel>P.level||blocks<5||blocks>380||g.skip.has(o))continue;
+  const d=Math.hypot(o.cx-P.x,o.cz-P.z);
+  if(d>=2&&d<=32)nearby.push({o,d,blocks});
+ }
+ nearby.sort((a,b)=>a.d-b.d);
+ nearby.length=Math.min(24,nearby.length);
+ let best=-Infinity;
+ for(const a of nearby){
+  let value=Math.min(a.blocks,140)-6*a.d;
+  for(const b of nearby)if(a!==b&&Math.hypot(a.o.cx-b.o.cx,a.o.cz-b.o.cz)<7)value+=Math.min(32,b.blocks);
+  if(value>best){best=value;g.target=a.o;}
+ }
+ if(!g.target){g.wait=2;g.ttl=0;return;}
+ if(!g.ttl){
+  g.ttl=12;
+  toast(window.GAME_LANG==='en'?'Follow the green arrow to level up':'Zielona strzałka prowadzi po XP');
+ }
+ g.left=4;
+ $('arrow').classList.add('xp-guide');
+}
 function missionTarget(){
+ const o=guide?.target;
+ return o?[o.cx,1.5,o.cz]:mainMissionTarget();
+}
+function mainMissionTarget(){
  if(coach.on&&!coach.aurora&&coach.step===1){const o=coach.starters.find(o=>!o.exploded);if(o){let x=0,z=0;for(const i of o.ids){x+=vx[i];z+=vz[i];}return[x/o.ids.length,1,z/o.ids.length];}}
  if(mapId==='wigilia'){const t=wigTarget();if(t!==undefined)return t;}
  if(mapId==='kraina'){const t=kraTarget();if(t!==undefined)return t;}
@@ -26193,7 +26260,7 @@ function missionTarget(){
   }
   // Stadion (pierścień) ma pusty środek: celem jest najbliższy stojący kawałek trybun, a nie murawa.
   if(o.ring){for(let n=0;n<o.ids.length;n+=5){const i=o.ids[n];if(!alive[i]||ciy[i]>3)continue;const d=Math.hypot(vx[i]-P.x,vz[i]-P.z);if(d<bd){bd=d;best=[vx[i],2,vz[i]];}}continue;}
-  if(o.total>150&&openMiddle(o)){
+  if((mode==='dzik'&&mapId==='zakopane'&&o.name==='Wielka Krokiew')||(o.total>150&&openMiddle(o))){
    let found=false;
    for(const i of o.ids)if(alive[i]&&ciy[i]<3){found=true;const d=Math.hypot(vx[i]-P.x,vz[i]-P.z);if(d<bd){bd=d;best=[vx[i],2,vz[i]];}}
    if(found)continue;
@@ -33959,7 +34026,7 @@ function updMini(dt){
  mutMini(RZ);
  const px=mpx(P.x),pz=mpx(P.z),a=P.dir;
  {const t=missionTarget();if(t){const q=mctx.getTransform().transformPoint(new DOMPoint(mpx(t[0]),mpx(t[2])));let dx=q.x-MS/2,dy=q.y-MS/2;const d=Math.hypot(dx,dy),R=MS/2-12;if(d>R){dx*=R/d;dy*=R/d;}
-  mctx.save();mctx.setTransform(1,0,0,1,0,0);mctx.fillStyle='#ffd35a';mctx.strokeStyle='#1d1b19';mctx.lineWidth=3;mctx.beginPath();mctx.arc(MS/2+dx,MS/2+dy,d>R?9:7+pulse*3,0,7);mctx.fill();mctx.stroke();mctx.restore();}}
+  mctx.save();mctx.setTransform(1,0,0,1,0,0);mctx.fillStyle=guide?.target?'#58ff99':'#ffd35a';mctx.strokeStyle='#1d1b19';mctx.lineWidth=3;mctx.beginPath();mctx.arc(MS/2+dx,MS/2+dy,d>R?9:7+pulse*3,0,7);mctx.fill();mctx.stroke();mctx.restore();}}
  mctx.save();mctx.translate(px,pz);mctx.rotate(-a+Math.PI);mctx.scale(1.6/RZ,1.6/RZ);mctx.fillStyle=mode==='dzik'?'#ff9a3d':'#e8e8e8';mctx.strokeStyle='#fff';mctx.lineWidth=2;
  mctx.beginPath();mctx.moveTo(0,-9);mctx.lineTo(7,7);mctx.lineTo(-7,7);mctx.closePath();mctx.fill();mctx.stroke();mctx.restore();mctx.setTransform(1,0,0,1,0,0);
 }
@@ -35974,7 +36041,7 @@ const egg=(()=>{
   reveal(){if(n>=goal||!queue.length||n+waiting()<goal)return false;open();return true;}
  };
 })();
-const BUILD='1226015825';
+const BUILD='1226020801';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -36350,7 +36417,7 @@ function startGame(m,free=false,auroraIntro=false,asEater=false){
  if(eater){coach.on=false;coachHide();toast('Przytrzymaj NURKUJ, puść pod celem');}
  else if(!coach.aurora)toast(in2050()?Y50_TOAST.start:mapId==='wigilia'?'Gwiazdka sama nie spadnie!':mapId==='kraina'?'Papier w górę! Zacznij od paczek':mapId==='grunwald'?'Grunwald 1410 · Przebudzenie smoka':mapId==='city3'?(roundFree?'Aurora':'Aurora · 60 s demolki'):inAurora()?'Aurora · Rozbij zapory! Widok ulicy pod zoomem 1×':mapId==='rejs'?(roundFree?'Zburz mostek, aby zatopić statek':'M/S Laguna · Zacznij od leżaków na rufie'):isNY()?'Nowy Jork! Times Square przed tobą':mapId==='chiny'?(roundFree?'Zniszcz 50% tamy na północy':'Zacznij na targu pod lampionami'):mapId==='magia'?'Złoty krąg odnawia moc • kolory łączą portale':roundFree?'Tryb swobodny · bez limitu czasu':mapId==='japonia'?'Tokio! Zacznij od lampionów':mapId==='francja'?'Paryż! Zacznij od bagietek nad Sekwaną':mapId==='egipt'?'Egipt! Zacznij od dzbanów w osadzie':mapId==='warszawa'?'Warszawa! Uważaj na metro':mapId==='krakow'?'Smok zjada obwarzanki! Rozwal stoiska przed nim':mapId==='poznan'?'Zegar stanął! Zacznij od kramów na jarmarku':mapId==='mega'?`DEMOLKA XL! ${DEMO_XL_T} sekund, całe miasto do rozwalenia!`:mapId==='miasto'?'DEMOLKA! 70 sekund, rozwal wszystko!':mapId==='port'?'Port! Beczki z paliwem wybuchają, uważaj na reakcje łańcuchowe':mapId==='morze'?(m==='dzik'?'Plaża! Zacznij od parawanów':'Plaża! Porwij parawany i leżaki'):mapId==='zakopane'?(m==='dzik'?'Krupówki! Zacznij od oscypków':'Krupówki! Zacznij od bałwanów i straganów'):(m==='dzik'?'Taranuj stragany i płoty!':'Zacznij od drzew i straganów!'));
 }
-function endGame(){coachHide();if(coach.on&&coach.step>=3)coach.on=false;
+function endGame(){resetGuide();coachHide();if(coach.on&&coach.step>=3)coach.on=false;
  if(state!=='play')return;
  egg.finish();
  // Pożeracz to postać bonusowa: zarabia monety, ale nie liczy się do rekordów, gwiazdek, kariery i rankingu.
@@ -37575,7 +37642,7 @@ function frame(now){requestAnimationFrame(frame);fpsTick(now);
  updChunks(dt);wreckStep(dt);
  updRoofSnow(dt);updateRooms(dt);
  if(statDirty){flushStat();statDirty=false;}
- if(mapId!=='grunwald'&&mapId!=='wigilia'&&mapId!=='kraina'&&mapId!=='magia'&&mapId!=='chiny'&&mapId!=='rejs'&&mapId!=='dino'&&!(mapId==='nevada'&&nev.phase==='moon')){updLife(dt);updateStreet(dt);}updBooms(dt);if(state==='play'&&!roundFree)updMissions();if(mapId==='wigilia')wigUpdate(dt,roundDt);if(mapId==='kraina')kraUpdate(dt,roundDt);if(mapId==='city3')aurTick(dt,roundDt);if(mapId==='poznan')pozUpdate(dt,roundDt);if(mapId==='krakow')krkUpdate(dt,roundDt);if(mapId==='port')gdUpdate(dt,roundDt);if(mapId==='egipt')ezUpdate(dt,roundDt);if(mapId==='warszawa')waUpdate(dt,roundDt);zsStep(dt);if(mapId==='morze')koUpdate(dt,roundDt);if(mapId==='zakopane')zkaUpdate(dt,roundDt);updCoach(dt);updBarrier(dt);fx2050(dt);updEater(dt);updMut(dt);updDebris(dt);updCracks(dt);fracture8.update();updMetro(dt);updBoss(dt);updBoarEffects(dt);updNight(dt);environment7.update(dt);updateDust(dt);updChase(dt);if(reportRun)reportCamera(reportRun);else updCamera(realDt);updModels(dt);chaseVisual();if(mapId==='kraina')kraLate();updNet(dt);updArrow();if(state==='play')updMini(realDt);{const f=cine>0;$('film').classList.toggle('hide',!f);document.body.classList.toggle('filming',f&&(mapId==='wigilia'||mapId==='kraina'||mapId==='poznan'||mapId==='krakow'));if(f){$('mission').style.visibility=$('arrow').style.visibility='hidden';}else if($('mission').style.visibility){$('mission').style.visibility=$('arrow').style.visibility='';}}if(state==='play')updHud();
+ if(mapId!=='grunwald'&&mapId!=='wigilia'&&mapId!=='kraina'&&mapId!=='magia'&&mapId!=='chiny'&&mapId!=='rejs'&&mapId!=='dino'&&!(mapId==='nevada'&&nev.phase==='moon')){updLife(dt);updateStreet(dt);}updBooms(dt);if(state==='play'&&!roundFree){updMissions();updateGuide(roundDt);}if(mapId==='wigilia')wigUpdate(dt,roundDt);if(mapId==='kraina')kraUpdate(dt,roundDt);if(mapId==='city3')aurTick(dt,roundDt);if(mapId==='poznan')pozUpdate(dt,roundDt);if(mapId==='krakow')krkUpdate(dt,roundDt);if(mapId==='port')gdUpdate(dt,roundDt);if(mapId==='egipt')ezUpdate(dt,roundDt);if(mapId==='warszawa')waUpdate(dt,roundDt);zsStep(dt);if(mapId==='morze')koUpdate(dt,roundDt);if(mapId==='zakopane')zkaUpdate(dt,roundDt);updCoach(dt);updBarrier(dt);fx2050(dt);updEater(dt);updMut(dt);updDebris(dt);updCracks(dt);fracture8.update();updMetro(dt);updBoss(dt);updBoarEffects(dt);updNight(dt);environment7.update(dt);updateDust(dt);updChase(dt);if(reportRun)reportCamera(reportRun);else updCamera(realDt);updModels(dt);chaseVisual();if(mapId==='kraina')kraLate();updNet(dt);updArrow();if(state==='play')updMini(realDt);{const f=cine>0;$('film').classList.toggle('hide',!f);document.body.classList.toggle('filming',f&&(mapId==='wigilia'||mapId==='kraina'||mapId==='poznan'||mapId==='krakow'));if(f){$('mission').style.visibility=$('arrow').style.visibility='hidden';}else if($('mission').style.visibility){$('mission').style.visibility=$('arrow').style.visibility='';}}if(state==='play')updHud();
  if(state==='play'&&mapId==='dino'&&dino.won&&pomp.escaped&&dino.ast&&!dino.ast.boom&&!dino.ast.film){
   dino.ast.film=beginImpact();
  }
