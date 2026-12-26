@@ -22401,11 +22401,57 @@ const legs=[[-.339,.37],[.339,.37],[-.264,-.618],[.264,-.618]].map(([x,z])=>{
 });
 let boarLid=null; // kreska zamkniętego oka
 // Walnięcie: nagła utrata prędkości albo cios. Przez chwilę obie postacie mają oczy „x x” i wywalony język.
-const bonk={t:0,cd:0,last:0,hit:0,slow:0,spir:0,dash:0};
+const bonk={duration:0,t:0,cd:0,last:0,hit:0,slow:0,spir:0,dash:0};
+// Gwiazdki po ciosie. Trzy klockowe gwiazdy we wspólnym buforze, bez dodatkowego zegara gry.
+const impactStars=(()=>{
+ const rows=['.....#.....','....#Y#....','....#Y#....','####YYY####','#HYYYYYYYY#','.#YYYYYYY#.','..#YYYYY#..','..#YYOYY#..','.#YO#.#OY#.','.#O#...#O#.','.##.....##.'];
+ const palette={'#':0x432108,Y:0xffda19,H:0xfff9bd,O:0xff9700};
+ const pos=[],rgb=[],cube=new THREE.BoxGeometry().toNonIndexed(),v=cube.attributes.position;
+ for(let y=0;y<rows.length;y++)for(let x=0;x<11;x++){
+  const pixel=rows[y][x];if(pixel==='.')continue;
+  const col=new THREE.Color(palette[pixel]),depth=pixel==='#'?1.5:2.4;
+  for(let n=0;n<v.count;n++){
+   pos.push((x-5+v.getX(n))/11,(5-y+v.getY(n))/11,v.getZ(n)*depth/11);
+   const light=v.getZ(n)>0?1:.42;
+   rgb.push(col.r*light,col.g*light,col.b*light);
+  }
+ }
+ cube.dispose();
+ const geo=new THREE.BufferGeometry();
+ geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+ geo.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));
+ const mesh=new THREE.InstancedMesh(geo,new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false,fog:false,depthWrite:false}),3);
+ mesh.frustumCulled=false;mesh.visible=false;mesh.renderOrder=6;scene.add(mesh);
+ const pose=new THREE.Object3D(),center=new THREE.Vector3();
+ function update(){
+  const wind=tor.visible;
+  mesh.visible=bonk.t>0&&state==='play'&&!reducedMotion.matches&&(wind||boar.visible);
+  if(!mesh.visible)return;
+  if(wind){center.set(0,5.95,0);tor.localToWorld(center);}
+  else{center.set(0,1.02,0);boarHead.localToWorld(center);}
+  // Stała czytelność przy zmianie zoomu. Orbita jest lekko nachylona do kamery.
+  camera.updateMatrixWorld();
+  const unit=-pose.position.copy(center).applyMatrix4(camera.matrixWorldInverse).z*2/(camera.projectionMatrix.elements[5]*innerHeight);
+  if(unit<=0){mesh.visible=false;return;}
+  if(wind)center.add(pose.position.set(0,unit*22,unit*42).applyQuaternion(camera.quaternion));
+  const age=bonk.duration-bonk.t,pop=THREE.MathUtils.smoothstep(age,0,.12)*THREE.MathUtils.smoothstep(bonk.t,0,.23);
+  const radius=Math.max(wind?2.45*tor.scale.x:1.04*boar.scale.x,unit*24)*(.55+.45*pop);
+  for(let i=0;i<3;i++){
+   const a=age*6.4+i*2*Math.PI/3,z=Math.sin(a);
+   pose.position.set(Math.cos(a)*radius,-z*radius*.44+Math.sin(2*a)*unit*2,.45*z*radius).applyQuaternion(camera.quaternion).add(center);
+   pose.quaternion.copy(camera.quaternion);
+   pose.rotateZ(.35*Math.sin(a*2)+.18);pose.rotateY(.32*Math.cos(a));
+   pose.scale.setScalar(unit*(16+2*z)*pop);
+   pose.updateMatrix();mesh.setMatrixAt(i,pose.matrix);
+  }
+  mesh.instanceMatrix.needsUpdate=true;
+ }
+ return {update,reset(){mesh.visible=false;Object.assign(bonk,{t:0,cd:0,last:0,hit:0,slow:0,spir:0,dash:0,kiedy:-9});}};
+})();
 function updBonk(dt){const b=bonk;b.t=Math.max(0,b.t-dt);b.cd=Math.max(0,b.cd-dt);b.spir=Math.max(0,b.spir-dt);
  if(state!=='play'||scatterT>0||cine>0){b.t=b.spir=b.last=b.dash=0;b.hit=hitCd;b.slow=slowT;return;}
  const cios=hitCd>b.hit+.6||slowT>b.slow+.4,mur=b.last>5.2&&P.spd<b.last*.5&&!P.jump;
- if((mur||cios)&&b.cd<=0){b.t=cios?1.5:1.05;b.cd=3.2;}
+ if((mur||cios)&&b.cd<=0){b.t=b.duration=cios?1.5:1.05;b.cd=3.2;}
  if(P.dash>0)b.dash+=dt;else{if(b.dash>.7&&b.t<=0&&Math.abs(clock-(b.kiedy??-9))>7){b.spir=1.1;b.kiedy=clock;}b.dash=0;}
  b.last=P.spd;b.hit=hitCd;b.slow=slowT;}
 // ===== Nowy model Dzika. Zawiasy i nazwy części zostają, podmieniamy geometrie i wpisy boarStages. =====
@@ -23263,11 +23309,12 @@ const spout=(()=>{let mesh,ring,k=0,snd=0;const d=new THREE.Object3D(),c=new THR
   if(over&&!reducedMotion.matches&&Math.random()<dt*9){splashBudget+=4;const a=Math.random()*6.283,r=1.1*P.scale;splash(P.x+Math.cos(a)*r,P.z+Math.sin(a)*r,2,3.5+P.scale);}
   if(over&&(snd-=dt)<0){snd=2.1;heroFx('woda',.35,1.5,.8);}
  };})();
-const stormFace={chomp:0,happy:0,dizzy:0,look:0,mood:'luz',blink:0,squint:0,wind:0,eyes:''};
+const newStormFace=()=>({chomp:0,happy:0,dizzy:0,look:0,mood:'luz',blink:0,squint:0,wind:0,eyes:''});
+const stormFace=newStormFace();
 const mistTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,2,32,32,31);r.addColorStop(0,'rgba(255,255,255,.95)');r.addColorStop(.55,'rgba(255,255,255,.45)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);})();
 // Dzikus: zwariowana twarz na klockowym leju. Dwoje nierównych oczu, postrzępione brwi, krzywe kły i trójwymiarowy jęzor.
 const DZIKUS_OCZY={storm:['#d98a10','#ffe23d'],magma:['#a8300c','#ffc23a'],frost:['#0f63b0','#59e0ff'],auroraWind:['#0b8a6d','#5dffc0'],duneWind:['#0c7f8c','#4fe3e8'],candyWind:['#1679b8','#6fe0ff'],venomWind:['#6a22b0','#c583ff'],rubyWind:['#b07a10','#ffd95a'],voidWind:['#c2500a','#ffb04a'],goldWind:['#7a4205','#e09a20']};
-function makeDzikus(face){
+function makeDzikus(face,F){
  const W=480,H=470,canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
  const g=canvas.getContext('2d'),tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;
  const geo=new THREE.PlaneGeometry(2.12,2.08,24,1),p=geo.attributes.position;
@@ -23308,7 +23355,7 @@ function makeDzikus(face){
   tongue.instanceMatrix.needsUpdate=true;
  }
  return function expression(t,power,skin){
-  const F=stormFace;lick(t,power,F);
+  lick(t,power,F);
   if(t>blinkAt+.18||t<blinkAt-8)blinkAt=t+1.6+Math.random()*3.2;
   const mood=power?'atak':F.mood==='zlosc'?'zlosc':F.mood==='radosc'||F.happy>.6?'radosc':'luz';
   const own=1-THREE.MathUtils.smoothstep(Math.abs(t-blinkAt-.09),0,.09),blink=Math.round(4*Math.max(power?0:own,F.blink||0))/4;
@@ -23359,7 +23406,7 @@ const UP_Z=new THREE.Vector3(0,0,1);
 const TW_N=[20,27,34];
 // Sylwetka: cienki ogon, brzuch na wysokości twarzy, przewężenie i rozlana chmura.
 const twR=h=>.12+.36*h+.50*Math.exp(-(((h-.66)/.18)**2))+1.35*Math.pow(h,4.6);
-function createStorm(mistCount=14,player=false){
+function createStorm(mistCount=14,player=false,expressionState=stormFace){
  const root=new THREE.Group(),cube=new THREE.BoxGeometry(),MAX=290;
  const glass=new THREE.MeshLambertMaterial({transparent:true,opacity:.76,depthWrite:false});
  // Jaśniejsze krawędzie robią z kostki szklany klocek zamiast płaskiej plamy.
@@ -23375,7 +23422,7 @@ function createStorm(mistCount=14,player=false){
  for(const m of [cloud,core,sparks]){m.frustumCulled=false;m.castShadow=m.receiveShadow=false;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);root.add(m);for(let i=0;i<m.instanceMatrix.count;i++)m.setColorAt(i,new THREE.Color(1,1,1));m.instanceColor.setUsage(THREE.DynamicDrawUsage);}
  cloud.renderOrder=1;
  const face=new THREE.Group();root.add(face);
- const expression=makeDzikus(face);
+ const expression=makeDzikus(face,expressionState);
  let skin,colors;
  function equip(id){const next=stormSkins.find(c=>c.id===id)||stormSkins[0];if(next===skin)return;skin=next;colors=(next.id==='storm'?[0x16172e,0x232a5c,0x35459a,0x4f68cc,0x86a0f0,0xd3deff,0xff5a48]:skin.colors).map(c=>new THREE.Color(c));}
  equip('storm');
@@ -23395,7 +23442,7 @@ function createStorm(mistCount=14,player=false){
   // Twarz: unosi się lekko na froncie leja.
   const wx=.05*Math.sin(t*.83),wy=.08*Math.sin(t*1.7),fh=.68;
   face.position.set(bx(fh)+wx,4.02+wy,boost*1.42+bz(fh));
-  face.rotation.set(-pitch*.55,.16*Math.sin(t*.53),.05*Math.sin(t*2.35)+(power?0:.12*stormFace.dizzy*Math.sin(t*9)));face.scale.setScalar(1.36+.05*swell);
+  face.rotation.set(-pitch*.55,.16*Math.sin(t*.53),.05*Math.sin(t*2.35)+(power?0:.12*expressionState.dizzy*Math.sin(t*9)));face.scale.setScalar(1.36+.05*swell);
   let n=0;
   const add=(x,y,z,s,hh,d,co,si,tilt,c,k,rise=0)=>{if(n>=MAX)return;const dx=x-face.position.x,dy=y-face.position.y;
    // Klocki rozsuwają się przed twarzą, żeby nie zasłaniały oczu.
@@ -23428,7 +23475,7 @@ function createStorm(mistCount=14,player=false){
   sparks.count=S;sparks.instanceMatrix.needsUpdate=sparks.instanceColor.needsUpdate=true;
   expression(t,power,skin.id);
  }
- return {root,equip,animate,face};
+ return {root,equip,animate,face,expressionState};
 }
 const storm=createStorm(14,true),tor=storm.root;scene.add(tor);let stormTime=.8,torYaw=0,stormBank=0,stormBloom=0;
 const bolt9=new THREE.Line(new THREE.BufferGeometry().setFromPoints(
@@ -34611,7 +34658,7 @@ function makeGarage3D(){
  return {scene,camera,model,colors,rig,contact,coat:null};
 }
 function makeStormPreview(){
-  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(33,1,.1,40),model=createStorm(14,true);
+  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(33,1,.1,40),model=createStorm(14,true,newStormFace());
   const light=new THREE.DirectionalLight(0xffeddb,2.1);light.position.set(-5,9,6);
   scene.add(model.root,light,new THREE.HemisphereLight(0xe4efff,0x8293b2,1.9));
   camera.position.set(0,5.3,12);camera.lookAt(0,3,0);
@@ -35346,7 +35393,7 @@ function showMenu(view='mainMenu',focusId){
  const previous=$('menu').querySelector('section:not(.hide)')?.id;
  const changing=state!=='menu'||$(view).classList.contains('hide');
  const loaded=$('loading').classList.contains('hide')&&(!$('menu').classList.contains('hide')||state==='end');
- state='menu';syncTheme();
+ state='menu';impactStars.reset();syncTheme();
  $('end').classList.add('hide');
  const menu=$('menu');
  for(const screen of menu.children)screen.classList.toggle('hide',screen.id!==view);
@@ -36091,7 +36138,7 @@ const egg=(()=>{
   reveal(){if(n>=goal||!queue.length||n+waiting()<goal)return false;open();return true;}
  };
 })();
-const BUILD='1226021315';
+const BUILD='1226022345';
 const FIREBASE_CONFIG={apiKey:"AIzaSyAAN0PNxFTBCBizSPm_EAMzwG_dABIWTXA",authDomain:"rozwalka-ae527.firebaseapp.com",databaseURL:"https://rozwalka-ae527-default-rtdb.europe-west1.firebasedatabase.app",projectId:"rozwalka-ae527",storageBucket:"rozwalka-ae527.firebasestorage.app",messagingSenderId:"831456728699",appId:"1:831456728699:web:243a93412da2db74b234de"};
 const NET={on:false,tr:null,uid:null,code:null,host:false,seed:0,room:null,oppId:null,opp:null,out:[],sendT:0,started:false,final:false,ghost:null,tag:null,gx:0,gz:0};
 function netGenWorld(){if(!(NET.on&&NET.seed)){genWorld();return;}const old=Math.random;let a=NET.seed>>>0;
@@ -36393,7 +36440,7 @@ $('vibrationSetting').onchange=e=>{
 $('leaveRound').onclick=()=>{
  if(state!=='paused')return;
  if(epi&&!epi.over){epilogueEnd();return;} // runda jest wygrana, więc najpierw zapis i wynik
- state='menu';syncTheme();
+ state='menu';impactStars.reset();syncTheme();
  cine=0;
  settingsDialog.close();
  hideRoundUi();
@@ -36412,6 +36459,7 @@ function hideRoundUi(){heatLast=heatNext=0;delete $('hud').dataset.heat;if(typeo
 
 let roundFree=false,auroraVisit=false;
 function startGame(m,free=false,auroraIntro=false,asEater=false){
+ impactStars.reset();
  coach.aurora=auroraIntro&&m==='tornado'&&mapId==='city3'&&!free&&!NET.on;
  clearImpact();bacaStop(true);epi=null;drawMix();xmasStart(m,free);
  duelLost=false;
@@ -36467,7 +36515,7 @@ function startGame(m,free=false,auroraIntro=false,asEater=false){
  if(eater){coach.on=false;coachHide();toast('Przytrzymaj NURKUJ, puść pod celem');}
  else if(!coach.aurora)toast(in2050()?Y50_TOAST.start:mapId==='wigilia'?'Gwiazdka sama nie spadnie!':mapId==='kraina'?'Papier w górę! Zacznij od paczek':mapId==='grunwald'?'Grunwald 1410 · Przebudzenie smoka':mapId==='city3'?(roundFree?'Aurora':'Aurora · 60 s demolki'):inAurora()?'Aurora · Rozbij zapory! Widok ulicy pod zoomem 1×':mapId==='rejs'?(roundFree?'Zburz mostek, aby zatopić statek':'M/S Laguna · Zacznij od leżaków na rufie'):isNY()?'Nowy Jork! Times Square przed tobą':mapId==='chiny'?(roundFree?'Zniszcz 50% tamy na północy':'Zacznij na targu pod lampionami'):mapId==='magia'?'Złoty krąg odnawia moc • kolory łączą portale':roundFree?'Tryb swobodny · bez limitu czasu':mapId==='japonia'?'Tokio! Zacznij od lampionów':mapId==='francja'?'Paryż! Zacznij od bagietek nad Sekwaną':mapId==='egipt'?'Egipt! Zacznij od dzbanów w osadzie':mapId==='warszawa'?'Warszawa! Uważaj na metro':mapId==='krakow'?'Smok zjada obwarzanki! Rozwal stoiska przed nim':mapId==='poznan'?'Zegar stanął! Zacznij od kramów na jarmarku':mapId==='mega'?`DEMOLKA XL! ${DEMO_XL_T} sekund, całe miasto do rozwalenia!`:mapId==='miasto'?'DEMOLKA! 70 sekund, rozwal wszystko!':mapId==='port'?'Port! Beczki z paliwem wybuchają, uważaj na reakcje łańcuchowe':mapId==='morze'?(m==='dzik'?'Plaża! Zacznij od parawanów':'Plaża! Porwij parawany i leżaki'):mapId==='zakopane'?(m==='dzik'?'Krupówki! Zacznij od oscypków':'Krupówki! Zacznij od bałwanów i straganów'):(m==='dzik'?'Taranuj stragany i płoty!':'Zacznij od drzew i straganów!'));
 }
-function endGame(){resetGuide();coachHide();if(coach.on&&coach.step>=3)coach.on=false;
+function endGame(){impactStars.reset();resetGuide();coachHide();if(coach.on&&coach.step>=3)coach.on=false;
  if(state!=='play')return;
  egg.finish();
  // Pożeracz to postać bonusowa: zarabia monety, ale nie liczy się do rekordów, gwiazdek, kariery i rankingu.
@@ -36718,9 +36766,15 @@ const menuChips=Array.from({length:140},()=>({life:0}));
 const logoEdges=[[45,274],[110,269],[151,260],[207,266],[268,265],[321,267],[392,263],[438,271]];
 const logoColors=[['#e9cf9c','#fff1cc','#8e6c47'],['#dcbf8a','#f7e2b4','#7a5a3a'],['#cfae78','#efd6a6','#6e4f32'],['#8a8178','#b5aca2','#4c4640']];
 const chipColors=[['#b78960','#f2ca98','#724331'],['#7d5540','#bc956f','#482c22'],['#ac6944','#f3ab59','#623926']];
-let chargeStart=-2000;
+let chargeStart=-2000,whirlStart=-2000;
 function chargeHome(){
- if(homeSwap||selChar!=='dzik'||performance.now()-chargeStart<930)return;
+ if(homeSwap)return;
+ if(selChar==='tornado'){
+  const now=performance.now();
+  if(reducedMotion.matches||now-whirlStart<1450)return;
+  whirlStart=now;homeDirty=true;return;
+ }
+ if(selChar!=='dzik'||performance.now()-chargeStart<930)return;
  chargeStart=performance.now();homeDirty=true;uiClip('dzik-chrum');
 }
 function homeParticles(parent,n,color){
@@ -36771,13 +36825,13 @@ function boarIdle(p,now,rush=0){
   if(p.dust.visible)homeBlock(p.dust,i,(i%2?1:-1)*(.32+.45*a),.05+.22*a,-.4-a*1.12,.13*(1-a)*dash,i+a*4);
  }
 }
-function drawSuction(p,t){
+function drawSuction(p,t,extraCycle=0){
  if(!p.rubble){
   p.rubble=homeParticles(p.scene,24,0xffffff);
   for(let i=0;i<24;i++)p.rubble.setColorAt(i,new THREE.Color([0xa75b38,0xcac0ae,0x766353,0xeab35c][i%4]));
  }
  for(let i=0;i<24;i++){
-  const v=(i*.618+t*.41)%1,a=i*2.39+v*(3+6*v),r=.35+5.25*(1-v)**1.55;
+  const v=(i*.618+t*.41+extraCycle)%1,a=i*2.39+v*(3+6*v),r=.35+5.25*(1-v)**1.55;
   homeBlock(p.rubble,i,r*Math.cos(a),.34+v*v*3.9+.3*Math.sin(a),r*Math.sin(a)*.55,(.16+i%4*.072)*Math.sin(Math.PI*v)**.45,a*2);
  }
 }
@@ -36962,22 +37016,34 @@ function drawHome(now){
  drawTitle(now,tornado);
  if(homeType!==selChar){
   homeFigure.style.filter=tornado?'':'none';
-  chargeStart=-2000;homeType=selChar;homeAngle=tornado?0:.64;homeDirty=true;
-  homeFigure.setAttribute('aria-label',(tornado?'Tornado':'Dzik · stuknij, żeby zaszarżować')+' · przeciągnij, żeby obrócić');
+  chargeStart=whirlStart=-2000;homeType=selChar;homeAngle=tornado?0:.64;homeDirty=true;
+  homeFigure.setAttribute('aria-label',(tornado?(reducedMotion.matches?'Tornado':'Tornado · stuknij, żeby uruchomić wir'):'Dzik · stuknij, żeby zaszarżować')+' · przeciągnij, żeby obrócić');
  }
  if(!homeDirty&&(reducedMotion.matches||now-homeLast<(homeSwap?24:48)))return;
  if(homeDirty)fitHomeFigure();
  if(!homeFigure.clientHeight)return;
  homeDirty=false;homeLast=now;
+ if(homeSwap&&homeStorm){
+  homeStorm.model.expressionState.eyes='';
+  homeStorm.model.expressionState.wind=0;
+  whirlStart=-2000;
+ }
  if(homeChange(now,tornado))return;
  if(tornado){
   if(!homeStorm)homeStorm=makeStormPreview();
   const m=homeStorm.model;m.equip(wallet.stormSkin);m.root.rotation.y=homeAngle;
   const t=reducedMotion.matches?0:now*.001;
-  m.root.rotation.z=.085*Math.sin(1.7*t);
-  m.root.scale.y=1+.055*Math.sin(2.7*t);
-  m.animate(reducedMotion.matches?.9:t+.32*Math.sin(1.52*t),false,.1);
-  drawSuction(homeStorm,reducedMotion.matches?.9:now*.001);drawMenu3D(homeFigure,homeStorm);
+  // Stuknięcie: przysiad, wir, oszołomienie. Pełny dodatkowy obieg gruzu bez skoku na końcu.
+  const age=reducedMotion.matches?2:Math.max(0,(now-whirlStart)*.001);
+  const crouch=age<.24?Math.sin(Math.PI*age/.24):0;
+  const spin=THREE.MathUtils.smoothstep(age,.14,.88);
+  const kick=Math.sin(Math.PI*spin),dazed=age>=.88&&age<1.38;
+  m.expressionState.eyes=dazed?'spir':'';
+  m.expressionState.wind=kick;
+  m.root.rotation.z=.085*Math.sin(1.7*t)+.18*kick*Math.sin(11*age);
+  m.root.scale.y=1+.055*Math.sin(2.7*t)-.14*crouch-.045*kick;
+  m.animate(reducedMotion.matches?.9:t+.32*Math.sin(1.52*t)+.24*kick,age>=.17&&age<.88,.1);
+  drawSuction(homeStorm,reducedMotion.matches?.9:t,spin);drawMenu3D(homeFigure,homeStorm);
  }else{
   prepareHomeBoar();
   homeBoar.model.rotation.y=homeAngle;boarIdle(homeBoar,now);
@@ -37692,7 +37758,7 @@ function frame(now){requestAnimationFrame(frame);fpsTick(now);
  updChunks(dt);wreckStep(dt);
  updRoofSnow(dt);updateRooms(dt);
  if(statDirty){flushStat();statDirty=false;}
- if(mapId!=='grunwald'&&mapId!=='wigilia'&&mapId!=='kraina'&&mapId!=='magia'&&mapId!=='chiny'&&mapId!=='rejs'&&mapId!=='dino'&&!(mapId==='nevada'&&nev.phase==='moon')){updLife(dt);updateStreet(dt);}updBooms(dt);if(state==='play'&&!roundFree){updMissions();updateGuide(roundDt);}if(mapId==='wigilia')wigUpdate(dt,roundDt);if(mapId==='kraina')kraUpdate(dt,roundDt);if(mapId==='city3')aurTick(dt,roundDt);if(mapId==='poznan')pozUpdate(dt,roundDt);if(mapId==='krakow')krkUpdate(dt,roundDt);if(mapId==='port')gdUpdate(dt,roundDt);if(mapId==='egipt')ezUpdate(dt,roundDt);if(mapId==='warszawa')waUpdate(dt,roundDt);zsStep(dt);if(mapId==='morze')koUpdate(dt,roundDt);if(mapId==='zakopane')zkaUpdate(dt,roundDt);updCoach(dt);updBarrier(dt);fx2050(dt);updEater(dt);updMut(dt);updDebris(dt);updCracks(dt);fracture8.update();updMetro(dt);updBoss(dt);updBoarEffects(dt);updNight(dt);environment7.update(dt);updateDust(dt);updChase(dt);if(reportRun)reportCamera(reportRun);else updCamera(realDt);updModels(dt);chaseVisual();if(mapId==='kraina')kraLate();updNet(dt);updArrow();if(state==='play')updMini(realDt);{const f=cine>0;$('film').classList.toggle('hide',!f);document.body.classList.toggle('filming',f&&(mapId==='wigilia'||mapId==='kraina'||mapId==='poznan'||mapId==='krakow'));if(f){$('mission').style.visibility=$('arrow').style.visibility='hidden';}else if($('mission').style.visibility){$('mission').style.visibility=$('arrow').style.visibility='';}}if(state==='play')updHud();
+ if(mapId!=='grunwald'&&mapId!=='wigilia'&&mapId!=='kraina'&&mapId!=='magia'&&mapId!=='chiny'&&mapId!=='rejs'&&mapId!=='dino'&&!(mapId==='nevada'&&nev.phase==='moon')){updLife(dt);updateStreet(dt);}updBooms(dt);if(state==='play'&&!roundFree){updMissions();updateGuide(roundDt);}if(mapId==='wigilia')wigUpdate(dt,roundDt);if(mapId==='kraina')kraUpdate(dt,roundDt);if(mapId==='city3')aurTick(dt,roundDt);if(mapId==='poznan')pozUpdate(dt,roundDt);if(mapId==='krakow')krkUpdate(dt,roundDt);if(mapId==='port')gdUpdate(dt,roundDt);if(mapId==='egipt')ezUpdate(dt,roundDt);if(mapId==='warszawa')waUpdate(dt,roundDt);zsStep(dt);if(mapId==='morze')koUpdate(dt,roundDt);if(mapId==='zakopane')zkaUpdate(dt,roundDt);updCoach(dt);updBarrier(dt);fx2050(dt);updEater(dt);updMut(dt);updDebris(dt);updCracks(dt);fracture8.update();updMetro(dt);updBoss(dt);updBoarEffects(dt);updNight(dt);environment7.update(dt);updateDust(dt);updChase(dt);if(reportRun)reportCamera(reportRun);else updCamera(realDt);updModels(dt);impactStars.update();chaseVisual();if(mapId==='kraina')kraLate();updNet(dt);updArrow();if(state==='play')updMini(realDt);{const f=cine>0;$('film').classList.toggle('hide',!f);document.body.classList.toggle('filming',f&&(mapId==='wigilia'||mapId==='kraina'||mapId==='poznan'||mapId==='krakow'));if(f){$('mission').style.visibility=$('arrow').style.visibility='hidden';}else if($('mission').style.visibility){$('mission').style.visibility=$('arrow').style.visibility='';}}if(state==='play')updHud();
  if(state==='play'&&mapId==='dino'&&dino.won&&pomp.escaped&&dino.ast&&!dino.ast.boom&&!dino.ast.film){
   dino.ast.film=beginImpact();
  }
