@@ -23305,11 +23305,12 @@ function makeDzikus(face){
  };
 }
 const UP_Z=new THREE.Vector3(0,0,1);
-// Lej z półprzezroczystych klocków: ciemny rdzeń, pierścienie szklanych kostek (każdy kręci się swoim tempem) i dwie wstęgi lecące szybciej.
-const SZKLO_RZEDY=[8,10,12].map(R=>Array.from({length:R},(_,j)=>{const h=(j+.45)/R,r=.17+1.66*h**1.55,size=(4.9/R)*(.50+.52*h),n=Math.max(4,Math.floor(6.283*r/(size*1.13)));
- return {h,r,size,n,speed:4.3-1.9*h,phase:j*2.4};}));
+// Trąba z półprzezroczystych klocków: ciemny rdzeń, cztery skręcone pasma, postrzępiona chmura u góry i pył przy ziemi.
+const TW_N=[20,27,34];
+// Sylwetka: cienki ogon, brzuch na wysokości twarzy, przewężenie i rozlana chmura.
+const twR=h=>.12+.36*h+.50*Math.exp(-(((h-.66)/.18)**2))+1.35*Math.pow(h,4.6);
 function createStorm(mistCount=14,player=false){
- const root=new THREE.Group(),cube=new THREE.BoxGeometry(),MAX=240;
+ const root=new THREE.Group(),cube=new THREE.BoxGeometry(),MAX=290;
  const glass=new THREE.MeshLambertMaterial({transparent:true,opacity:.76,depthWrite:false});
  // Jaśniejsze krawędzie robią z kostki szklany klocek zamiast płaskiej plamy.
  glass.onBeforeCompile=s=>{
@@ -23332,39 +23333,44 @@ function createStorm(mistCount=14,player=false){
  const eye=new THREE.Vector3(0,.55,1),inv=new THREE.Matrix4();
  cloud.onBeforeRender=(r,sc,cam)=>{inv.copy(cloud.matrixWorld).invert();eye.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(inv);eye.y-=2.8;eye.normalize();};
  const buf=new Float32Array(MAX*20),order=Array.from({length:MAX},(_,i)=>i),depth=new Float32Array(MAX),mix=new THREE.Color();
- function put(a,i,x,y,z,w,h,d,co,si,tilt){
+ function put(a,i,x,y,z,w,h,d,co,si,tilt,rise=0){
   a[i]=w*co;a[i+1]=tilt*w;a[i+2]=w*si;a[i+3]=0;a[i+4]=-co*tilt*h;a[i+5]=h;a[i+6]=-si*tilt*h;a[i+7]=0;
-  a[i+8]=-si*d;a[i+9]=0;a[i+10]=co*d;a[i+11]=0;a[i+12]=x;a[i+13]=y;a[i+14]=z;a[i+15]=1;}
+  a[i+8]=-si*d;a[i+9]=rise*d;a[i+10]=co*d;a[i+11]=0;a[i+12]=x;a[i+13]=y;a[i+14]=z;a[i+15]=1;}
  let swell=0,lastT=0;
  function animate(t,power,pitch,detail=2){
   const dt=Math.min(.1,Math.abs(t-lastT));lastT=t;swell+=((power?1:0)-swell)*(1-Math.exp(-dt*7));
-  const drift=.34*Math.sin(t*1.72),curl=.47+.24*Math.cos(t*1.26),roll=.17*Math.cos(t*1.63),boost=1+.13*swell;
-  const bx=h=>drift*h+curl*Math.sin(h*5.45),bz=h=>roll*Math.sin(h*5.45);
+  const boost=1+.13*swell,sway=.42*Math.sin(t*.9);
+  // Trąba wije się jak wąż: fala biegnie od ziemi w górę.
+  const bx=h=>sway*h+.74*Math.sin(h*5.6-t*2.1)*Math.min(1,h*3)*(1-.5*h),bz=h=>.36*Math.cos(h*4.6-t*1.7)*Math.min(1,h*3.2)*(1-.5*h);
   // Twarz: unosi się lekko na froncie leja.
-  const wx=.10*Math.sin(t*.83),wy=.10*Math.sin(t*1.7)+.05*Math.sin(t*2.5),fh=.74;
-  face.position.set(bx(fh)*.8+wx,4.22+wy,boost*1.50+bz(fh)*.5);
+  const wx=.05*Math.sin(t*.83),wy=.08*Math.sin(t*1.7),fh=.68;
+  face.position.set(bx(fh)+wx,4.02+wy,boost*1.42+bz(fh));
   face.rotation.set(-pitch*.55,.16*Math.sin(t*.53),.05*Math.sin(t*2.35)+(power?0:.12*stormFace.dizzy*Math.sin(t*9)));face.scale.setScalar(1.36+.05*swell);
   let n=0;
-  const add=(x,y,z,s,hh,d,co,si,tilt,c,k)=>{if(n>=MAX)return;const dx=x-face.position.x,dy=y-face.position.y;
+  const add=(x,y,z,s,hh,d,co,si,tilt,c,k,rise=0)=>{if(n>=MAX)return;const dx=x-face.position.x,dy=y-face.position.y;
    // Klocki rozsuwają się przed twarzą, żeby nie zasłaniały oczu.
-   if(z>0){const e=Math.max(Math.abs(dx)/1.25,Math.abs(dy)/1.35);if(e<1.15){const lim=boost*1.12;if(z>lim)z=THREE.MathUtils.lerp(lim,z,THREE.MathUtils.smoothstep(e,.8,1.15));}}
-   const i=n*20;put(buf,i,x,y,z,s,hh,d,co,si,tilt);mix.copy(colors[c]).multiplyScalar(k);buf[i+16]=mix.r;buf[i+17]=mix.g;buf[i+18]=mix.b;depth[n]=x*eye.x+(y-2.8)*eye.y+z*eye.z;n++;};
-  const rows=SZKLO_RZEDY[detail],top=rows.length-1;
-  for(let j=0;j<rows.length;j++){const q=rows[j],h=q.h,r=q.r*boost*(1+.03*Math.sin(t*3+j)),cx=bx(h),cz=bz(h);
-   for(let i=0;i<q.n;i++){const g=Math.sin(i*12.9+j*7.7)*.5+.5,a=q.phase+i/q.n*6.283-t*q.speed*(1+.35*swell),co=Math.cos(a),si=Math.sin(a);
-    const out=r*(1+.07*(g-.5)),s=q.size*(.82+.24*g),tone=j===top?(g>.45?5:4):Math.min(4,Math.max(1,Math.round(h*2.7+g*1.4)));
-    add(cx+co*out,.14+5.35*h+.07*Math.sin(a*2+t*2),cz+si*out,s*.86,s*.92,s,co,si,.10+.05*g,tone,j===top?.90:.92+.22*g);}}
-  // Dwie wstęgi mniejszych kostek pną się po zewnętrznej stronie.
-  const L=[9,13,17][detail];
-  for(let k=0;k<2;k++)for(let i=0;i<L;i++){const u=(i/L+t*.16)%1,h=.05+.90*u,a=k*3.1416+u*8.2-t*4.6,r=(.40+1.90*h**1.5)*boost,s=(.13+.20*h)*Math.min(1,u*8,(1-u)*7);
-   add(bx(h)+Math.cos(a)*r,.14+5.35*h,bz(h)+Math.sin(a)*r,s*.8,s*.8,s*1.35,Math.cos(a),Math.sin(a),.22,k&&i%3===0?6:5,1);}
+   if(z>0){const e=Math.max(Math.abs(dx)/1.25,Math.abs(dy)/1.35);if(e<1.15){const lim=face.position.z-.42;if(z>lim)z=THREE.MathUtils.lerp(lim,z,THREE.MathUtils.smoothstep(e,.8,1.15));}}
+   const i=n*20;put(buf,i,x,y,z,s,hh,d,co,si,tilt,rise);mix.copy(colors[c]).multiplyScalar(k);buf[i+16]=mix.r;buf[i+17]=mix.g;buf[i+18]=mix.b;depth[n]=x*eye.x+(y-2.8)*eye.y+z*eye.z;n++;};
+  // Cztery pasma owijają się wokół trąby: grube ciemne i cienkie jasne na zmianę.
+  const N=TW_N[detail],spin=t*(3.6+1.3*swell),fat=[1.42,.80,1.25,.80],shade=[2,4,1,4];
+  for(let k=0;k<4;k++)for(let i=0;i<N;i++){const g=Math.sin(i*12.9+k*7.7)*.5+.5,u=(i+.5)/N,h=Math.pow(u,.88)*.97,w=k*1.5708+12.4*Math.pow(h,.82),a=w-spin,co=Math.cos(a),si=Math.sin(a);
+   const R=twR(h)*boost*(1+.06*Math.sin(h*17-t*3+k))+.10*(g-.5)*h,dh=.88*.97*Math.pow(u,-.12)/N,da=12.4*.82*Math.pow(Math.max(h,.02),-.18)*dh,len=Math.min(.85,R*da),up=5.35*dh;
+   const size=(.13+.36*Math.pow(h,.8))*fat[k]*(.85+.3*g);
+   add(bx(h)+co*R,.10+5.35*h,bz(h)+si*R,size*.9,size,Math.hypot(len,up)*.98,co,si,.12,h>.9?(g>.4?5:4):Math.min(4,Math.max(1,shade[k]+(h<.3?-1:0)+(g>.8?1:0))),.9+.24*g,up/Math.max(.12,len)*.8);}
+  // Chmura: trzy ramiona jak w cyklonie, od środka na zewnątrz; od strony twarzy krótsze.
+  const C0=[12,20,28][detail];
+  for(let k=0;k<3;k++)for(let i=0;i<C0;i++){const u=(i+.5)/C0,g=Math.sin(i*9.1+k*5.3)*.5+.5,a=k*2.094+.5+u*4.4-t*2.3,si=Math.sin(a),co=Math.cos(a),R=(.55+1.62*Math.pow(u,.9)+.34*(g-.5))*boost*(1-.20*Math.max(0,si)*u),s=(.24+.36*Math.sin(3.1416*Math.min(1,u*.98+.12)))*(.66+.6*g);
+   add(bx(.95)+co*R,4.42+1.28*Math.pow(u,.8)+.14*Math.sin(a*2+t*1.4)+(i%3-1)*.17,bz(.95)+si*R-.15,s*.92,s*.78,s*1.40,co,si,.10,u<.25?(g>.5?3:2):g>.6?5:g>.25?4:3,1);}
+  // Pył i kamyki przy ziemi.
+  const D=[7,10,14][detail];
+  for(let i=0;i<D;i++){const u=(i*.618+t*.5)%1,a=i*2.4-t*5.2,R=(.35+1.25*u)*boost,s=(.10+.16*((i*.37)%1))*Math.sin(3.1416*u)*1.5;if(s>.02)add(Math.cos(a)*R,.10+.55*u*u,Math.sin(a)*R,s,s,s*1.5,Math.cos(a),Math.sin(a),.3,i%4===0?6:4,1);}
   for(let i=0;i<n;i++)order[i]=i;
   const sorted=order.slice(0,n).sort((p,q)=>depth[p]-depth[q]),M=cloud.instanceMatrix.array,C=cloud.instanceColor.array;
   for(let k=0;k<n;k++){const i=sorted[k]*20;for(let e=0;e<16;e++)M[k*16+e]=buf[i+e];C[k*3]=buf[i+16];C[k*3+1]=buf[i+17];C[k*3+2]=buf[i+18];}
   cloud.count=n;cloud.instanceMatrix.needsUpdate=cloud.instanceColor.needsUpdate=true;
   // Rdzeń: ciemne obracające się płyty, w środku od góry zostaje lejkowate wgłębienie.
   const K=detail?24:16,A=core.instanceMatrix.array;
-  for(let j=0;j<K;j++){const h=(j+.5)/K*.58,a=13*h-t*3.4,w=(.17+1.25*h**1.55)*boost*(1-.35*Math.max(0,h-.45)/.13);put(A,j*16,bx(h),.10+5.35*h,bz(h),w,3.5/K,w,Math.cos(a),Math.sin(a),.05);core.setColorAt(j,mix.copy(colors[0]).lerp(colors[1],h*.9+(j%3===0?.25:0)));}
+  for(let j=0;j<K;j++){const h=(j+.5)/K*.60,a=13*h-t*3.4,w=twR(h)*1.02*boost*(1-.5*Math.max(0,h-.46)/.14);put(A,j*16,bx(h),.10+5.35*h,bz(h)-(h>.4?.12:0),w,3.6/K,w,Math.cos(a),Math.sin(a),.05);core.setColorAt(j,mix.copy(colors[0]).lerp(colors[1],h*.9+(j%3===0?.25:0)));}
   core.count=K;core.instanceMatrix.needsUpdate=core.instanceColor.needsUpdate=true;
   // Iskry i drobinki.
   const fire=skin.id==='magma',frost=skin.id==='frost',S=6+detail*4,B=sparks.instanceMatrix.array;
