@@ -22596,10 +22596,10 @@ function updBonk(dt){const b=bonk;b.t=Math.max(0,b.t-dt);b.cd=Math.max(0,b.cd-dt
 
  // Pasma grzywy 0 (zad) .. 6 (kark). Zawias y=.9, kępy kładą się ku tyłowi.
  function hbLock(L,i){
-  const q=HB[L],prof=[.48,.68,.66,1.0,.95,1.2,.9][i],len=q.mane*prof*(L===1?1:L<4?1.23:1.04),top=[.0,.06,.12,.21,.32,.34,.25][i]+q.hump*[0,.2,.4,.7,1,1,.7][i];
+  const q=HB[L],prof=[.48,.68,.66,1.0,.95,1.2,.9][i],len=(L===6?.36:q.mane)*prof*(L===1?1:L<4?1.23:1.04),top=[.0,.06,.12,.21,.32,.34,.25][i]+q.hump*[0,.2,.4,.7,1,1,.7][i];
   return hbBuild(k=>{
    const w=(.10+.014*L)*(.8+.04*i),off=i===6?-.12:0;
-   const tuft=(x,l,ww,s,tip)=>k.horn([[x*.6,top-.15,.10+off],[x*1.2,top+l*.42,.08+off],[x*2,top+l*.88,-.05-l*.18+off],[x*2.5,top+l*1.0,-.12-l*.75+off]],ww*1.3,.075+.012*L,u=>u>.6?tip:[hbM,s],{n:7,m:4,leaf:true,flat:.75});
+   const tuft=(x,l,ww,s,tip)=>k.horn([[x*.6,top-.15,.10+off],[x*1.2,top+l*.42,.08+off],[x*2,top+l*.88,-.05-l*.18+off],[x*2.5,top+l*(L===6?.86:1),-.12-l*(L===6?.92:.75)+off]],ww*1.3,.075+.012*L,u=>u>(L===6?.78:.6)?tip:[hbM,s],{n:7,m:4,leaf:true,flat:.75});
    if(L>1)for(const s of [-1,1])tuft(s*(.052+.007*L)*(i>3?1.75:1),len*(.58+(i+(s>0))%2*.2),w*.7,1.2,[hbF,1.12]);
    // Dodatkowe pasma na bokach karku, czytelne spod kamery nad graczem.
    if(L>1&&i>=2)for(const s of [-1,1]){
@@ -22607,7 +22607,7 @@ function updBonk(dt){const b=bonk;b.t=Math.max(0,b.t-dt);b.cd=Math.max(0,b.cd-dt
     k.horn([[x*.52,top-.12,.04],[x*.86,top+.02,.02],[x*1.1,top+len*.28,-.16],[x*1.28,top+len*.22,-.32-len*.21]],
      w*.85,.085,u=>u>.72?[hbF,1.38]:[hbM,1.38],{leaf:true,n:5,m:5});
    }
-   tuft(0,len,w,1.35,[hbL,.66]);
+   tuft(0,len,w,1.35,L===6?[hbF,1.18]:[hbL,.66]);
   });
  }
 
